@@ -1,0 +1,503 @@
+﻿namespace ed_min_launcher_gui
+{
+    partial class MainForm
+    {
+        /// <summary>
+        /// Required designer variable.
+        /// </summary>
+        private System.ComponentModel.IContainer components = null;
+
+        /// <summary>
+        /// Clean up any resources being used.
+        /// </summary>
+        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && (components != null))
+            {
+                components.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        #region Windows Form Designer generated code
+
+        /// <summary>
+        /// Required method for Designer support - do not modify
+        /// the contents of this method with the code editor.
+        /// </summary>
+        private void InitializeComponent()
+        {
+            System.Windows.Forms.Label lable_profile;
+            System.Windows.Forms.GroupBox groupBox_conf_general_gui;
+            System.Windows.Forms.Label label1;
+            System.Windows.Forms.GroupBox groupBox_conf_general_launcher;
+            System.Windows.Forms.Button button1;
+            System.Windows.Forms.Label label_exe;
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
+            this.numericUpDown_conf_general_gui_launch_delay = new System.Windows.Forms.NumericUpDown();
+            this.checkBox_conf_general_gui_autoclose = new System.Windows.Forms.CheckBox();
+            this.checkBox_conf_general_gui_autolaunch = new System.Windows.Forms.CheckBox();
+            this.textBox_conf_general_launcher_exe = new System.Windows.Forms.TextBox();
+            this.checkBox_conf_general_launcher_dryrun = new System.Windows.Forms.CheckBox();
+            this.listBox_profiles = new System.Windows.Forms.ListBox();
+            this.label_server_status = new System.Windows.Forms.Label();
+            this.button_launch = new System.Windows.Forms.Button();
+            this.richTextBox_console = new System.Windows.Forms.RichTextBox();
+            this.splitContainer1 = new System.Windows.Forms.SplitContainer();
+            this.tabControl1 = new System.Windows.Forms.TabControl();
+            this.tabPage_console = new System.Windows.Forms.TabPage();
+            this.tabPage_config = new System.Windows.Forms.TabPage();
+            this.tabControl_config = new System.Windows.Forms.TabControl();
+            this.tabPage_config_general = new System.Windows.Forms.TabPage();
+            this.button_open_config = new System.Windows.Forms.Button();
+            this.tabPage_config_profiles = new System.Windows.Forms.TabPage();
+            this.button_config_profiles_edit = new System.Windows.Forms.Button();
+            this.listBox_config_profiles = new System.Windows.Forms.ListBox();
+            this.button_config_profiles_add = new System.Windows.Forms.Button();
+            this.button_config_profiles_delete = new System.Windows.Forms.Button();
+            this.tabPage_config_cmdrs = new System.Windows.Forms.TabPage();
+            this.listBox_config_cmdr = new System.Windows.Forms.ListBox();
+            this.button_config_cmdr_add = new System.Windows.Forms.Button();
+            this.button_config_cmdr_delete = new System.Windows.Forms.Button();
+            lable_profile = new System.Windows.Forms.Label();
+            groupBox_conf_general_gui = new System.Windows.Forms.GroupBox();
+            label1 = new System.Windows.Forms.Label();
+            groupBox_conf_general_launcher = new System.Windows.Forms.GroupBox();
+            button1 = new System.Windows.Forms.Button();
+            label_exe = new System.Windows.Forms.Label();
+            groupBox_conf_general_gui.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.numericUpDown_conf_general_gui_launch_delay)).BeginInit();
+            groupBox_conf_general_launcher.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.splitContainer1)).BeginInit();
+            this.splitContainer1.Panel1.SuspendLayout();
+            this.splitContainer1.Panel2.SuspendLayout();
+            this.splitContainer1.SuspendLayout();
+            this.tabControl1.SuspendLayout();
+            this.tabPage_console.SuspendLayout();
+            this.tabPage_config.SuspendLayout();
+            this.tabControl_config.SuspendLayout();
+            this.tabPage_config_general.SuspendLayout();
+            this.tabPage_config_profiles.SuspendLayout();
+            this.tabPage_config_cmdrs.SuspendLayout();
+            this.SuspendLayout();
+            // 
+            // lable_profile
+            // 
+            lable_profile.AutoSize = true;
+            lable_profile.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            lable_profile.ForeColor = System.Drawing.Color.Black;
+            lable_profile.Location = new System.Drawing.Point(3, 21);
+            lable_profile.Name = "lable_profile";
+            lable_profile.Size = new System.Drawing.Size(73, 17);
+            lable_profile.TabIndex = 8;
+            lable_profile.Text = "PROFILE";
+            lable_profile.Click += new System.EventHandler(this.lable_cmdr_Click);
+            // 
+            // groupBox_conf_general_gui
+            // 
+            groupBox_conf_general_gui.Controls.Add(label1);
+            groupBox_conf_general_gui.Controls.Add(this.numericUpDown_conf_general_gui_launch_delay);
+            groupBox_conf_general_gui.Controls.Add(this.checkBox_conf_general_gui_autoclose);
+            groupBox_conf_general_gui.Controls.Add(this.checkBox_conf_general_gui_autolaunch);
+            groupBox_conf_general_gui.Location = new System.Drawing.Point(3, 6);
+            groupBox_conf_general_gui.Name = "groupBox_conf_general_gui";
+            groupBox_conf_general_gui.Size = new System.Drawing.Size(788, 100);
+            groupBox_conf_general_gui.TabIndex = 0;
+            groupBox_conf_general_gui.TabStop = false;
+            groupBox_conf_general_gui.Text = "GUI";
+            // 
+            // label1
+            // 
+            label1.AutoSize = true;
+            label1.Location = new System.Drawing.Point(56, 65);
+            label1.Name = "label1";
+            label1.Size = new System.Drawing.Size(171, 13);
+            label1.TabIndex = 3;
+            label1.Text = "Auto launch/close delay (seconds)";
+            // 
+            // numericUpDown_conf_general_gui_launch_delay
+            // 
+            this.numericUpDown_conf_general_gui_launch_delay.Location = new System.Drawing.Point(7, 62);
+            this.numericUpDown_conf_general_gui_launch_delay.Maximum = new decimal(new int[] {
+            60,
+            0,
+            0,
+            0});
+            this.numericUpDown_conf_general_gui_launch_delay.Name = "numericUpDown_conf_general_gui_launch_delay";
+            this.numericUpDown_conf_general_gui_launch_delay.Size = new System.Drawing.Size(42, 20);
+            this.numericUpDown_conf_general_gui_launch_delay.TabIndex = 2;
+            this.numericUpDown_conf_general_gui_launch_delay.ValueChanged += new System.EventHandler(this.numericUpDown_conf_general_gui_launch_delay_ValueChanged);
+            // 
+            // checkBox_conf_general_gui_autoclose
+            // 
+            this.checkBox_conf_general_gui_autoclose.AutoSize = true;
+            this.checkBox_conf_general_gui_autoclose.Location = new System.Drawing.Point(7, 39);
+            this.checkBox_conf_general_gui_autoclose.Name = "checkBox_conf_general_gui_autoclose";
+            this.checkBox_conf_general_gui_autoclose.Size = new System.Drawing.Size(183, 17);
+            this.checkBox_conf_general_gui_autoclose.TabIndex = 1;
+            this.checkBox_conf_general_gui_autoclose.Text = "Auto close launcher on game exit";
+            this.checkBox_conf_general_gui_autoclose.UseVisualStyleBackColor = true;
+            this.checkBox_conf_general_gui_autoclose.CheckedChanged += new System.EventHandler(this.checkBox_conf_general_gui_autoclose_CheckedChanged);
+            // 
+            // checkBox_conf_general_gui_autolaunch
+            // 
+            this.checkBox_conf_general_gui_autolaunch.AutoSize = true;
+            this.checkBox_conf_general_gui_autolaunch.Location = new System.Drawing.Point(7, 20);
+            this.checkBox_conf_general_gui_autolaunch.Name = "checkBox_conf_general_gui_autolaunch";
+            this.checkBox_conf_general_gui_autolaunch.Size = new System.Drawing.Size(133, 17);
+            this.checkBox_conf_general_gui_autolaunch.TabIndex = 0;
+            this.checkBox_conf_general_gui_autolaunch.Text = "Auto launch last profile";
+            this.checkBox_conf_general_gui_autolaunch.UseVisualStyleBackColor = true;
+            this.checkBox_conf_general_gui_autolaunch.CheckedChanged += new System.EventHandler(this.checkBox_conf_general_gui_autolaunch_CheckedChanged);
+            // 
+            // groupBox_conf_general_launcher
+            // 
+            groupBox_conf_general_launcher.Controls.Add(button1);
+            groupBox_conf_general_launcher.Controls.Add(label_exe);
+            groupBox_conf_general_launcher.Controls.Add(this.textBox_conf_general_launcher_exe);
+            groupBox_conf_general_launcher.Controls.Add(this.checkBox_conf_general_launcher_dryrun);
+            groupBox_conf_general_launcher.Location = new System.Drawing.Point(3, 112);
+            groupBox_conf_general_launcher.Name = "groupBox_conf_general_launcher";
+            groupBox_conf_general_launcher.Size = new System.Drawing.Size(788, 100);
+            groupBox_conf_general_launcher.TabIndex = 2;
+            groupBox_conf_general_launcher.TabStop = false;
+            groupBox_conf_general_launcher.Text = "Launcher";
+            // 
+            // button1
+            // 
+            button1.Enabled = false;
+            button1.Location = new System.Drawing.Point(707, 30);
+            button1.Name = "button1";
+            button1.Size = new System.Drawing.Size(75, 23);
+            button1.TabIndex = 3;
+            button1.Text = "Browse";
+            button1.UseVisualStyleBackColor = true;
+            // 
+            // label_exe
+            // 
+            label_exe.AutoSize = true;
+            label_exe.Location = new System.Drawing.Point(6, 16);
+            label_exe.Name = "label_exe";
+            label_exe.Size = new System.Drawing.Size(138, 13);
+            label_exe.TabIndex = 2;
+            label_exe.Text = "Min ed launcher executable";
+            // 
+            // textBox_conf_general_launcher_exe
+            // 
+            this.textBox_conf_general_launcher_exe.Location = new System.Drawing.Point(9, 32);
+            this.textBox_conf_general_launcher_exe.Name = "textBox_conf_general_launcher_exe";
+            this.textBox_conf_general_launcher_exe.Size = new System.Drawing.Size(692, 20);
+            this.textBox_conf_general_launcher_exe.TabIndex = 1;
+            this.textBox_conf_general_launcher_exe.TextChanged += new System.EventHandler(this.textBox_conf_general_launcher_exe_TextChanged);
+            // 
+            // checkBox_conf_general_launcher_dryrun
+            // 
+            this.checkBox_conf_general_launcher_dryrun.AutoSize = true;
+            this.checkBox_conf_general_launcher_dryrun.Location = new System.Drawing.Point(9, 58);
+            this.checkBox_conf_general_launcher_dryrun.Name = "checkBox_conf_general_launcher_dryrun";
+            this.checkBox_conf_general_launcher_dryrun.Size = new System.Drawing.Size(60, 17);
+            this.checkBox_conf_general_launcher_dryrun.TabIndex = 0;
+            this.checkBox_conf_general_launcher_dryrun.Text = "Dry run";
+            this.checkBox_conf_general_launcher_dryrun.UseVisualStyleBackColor = true;
+            this.checkBox_conf_general_launcher_dryrun.CheckedChanged += new System.EventHandler(this.checkBox_conf_general_launcher_dryrun_CheckedChanged);
+            // 
+            // listBox_profiles
+            // 
+            this.listBox_profiles.FormattingEnabled = true;
+            this.listBox_profiles.Location = new System.Drawing.Point(6, 41);
+            this.listBox_profiles.Name = "listBox_profiles";
+            this.listBox_profiles.Size = new System.Drawing.Size(227, 69);
+            this.listBox_profiles.TabIndex = 14;
+            // 
+            // label_server_status
+            // 
+            this.label_server_status.AutoSize = true;
+            this.label_server_status.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label_server_status.ForeColor = System.Drawing.Color.Black;
+            this.label_server_status.Location = new System.Drawing.Point(239, 93);
+            this.label_server_status.Name = "label_server_status";
+            this.label_server_status.Size = new System.Drawing.Size(226, 17);
+            this.label_server_status.TabIndex = 13;
+            this.label_server_status.Text = "SERVER STATUS: UNKNOWN";
+            this.label_server_status.TextAlign = System.Drawing.ContentAlignment.BottomCenter;
+            this.label_server_status.Click += new System.EventHandler(this.label_server_status_Click);
+            // 
+            // button_launch
+            // 
+            this.button_launch.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.button_launch.Location = new System.Drawing.Point(7, 116);
+            this.button_launch.Name = "button_launch";
+            this.button_launch.Size = new System.Drawing.Size(800, 45);
+            this.button_launch.TabIndex = 2;
+            this.button_launch.Text = "LAUNCH";
+            this.button_launch.UseVisualStyleBackColor = true;
+            this.button_launch.Click += new System.EventHandler(this.button_launch_Click);
+            // 
+            // richTextBox_console
+            // 
+            this.richTextBox_console.BackColor = System.Drawing.SystemColors.MenuText;
+            this.richTextBox_console.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.richTextBox_console.ForeColor = System.Drawing.SystemColors.Window;
+            this.richTextBox_console.Location = new System.Drawing.Point(3, 3);
+            this.richTextBox_console.Name = "richTextBox_console";
+            this.richTextBox_console.ReadOnly = true;
+            this.richTextBox_console.ScrollBars = System.Windows.Forms.RichTextBoxScrollBars.Vertical;
+            this.richTextBox_console.Size = new System.Drawing.Size(805, 549);
+            this.richTextBox_console.TabIndex = 12;
+            this.richTextBox_console.Text = "Console";
+            // 
+            // splitContainer1
+            // 
+            this.splitContainer1.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.splitContainer1.FixedPanel = System.Windows.Forms.FixedPanel.Panel1;
+            this.splitContainer1.Location = new System.Drawing.Point(0, 0);
+            this.splitContainer1.Name = "splitContainer1";
+            this.splitContainer1.Orientation = System.Windows.Forms.Orientation.Horizontal;
+            // 
+            // splitContainer1.Panel1
+            // 
+            this.splitContainer1.Panel1.Controls.Add(this.tabControl1);
+            this.splitContainer1.Panel1.RightToLeft = System.Windows.Forms.RightToLeft.No;
+            this.splitContainer1.Panel1.Paint += new System.Windows.Forms.PaintEventHandler(this.splitContainer1_Panel1_Paint);
+            // 
+            // splitContainer1.Panel2
+            // 
+            this.splitContainer1.Panel2.Controls.Add(this.button_launch);
+            this.splitContainer1.Panel2.Controls.Add(this.label_server_status);
+            this.splitContainer1.Panel2.Controls.Add(lable_profile);
+            this.splitContainer1.Panel2.Controls.Add(this.listBox_profiles);
+            this.splitContainer1.Panel2.RightToLeft = System.Windows.Forms.RightToLeft.No;
+            this.splitContainer1.RightToLeft = System.Windows.Forms.RightToLeft.No;
+            this.splitContainer1.Size = new System.Drawing.Size(819, 754);
+            this.splitContainer1.SplitterDistance = 581;
+            this.splitContainer1.TabIndex = 15;
+            // 
+            // tabControl1
+            // 
+            this.tabControl1.Controls.Add(this.tabPage_console);
+            this.tabControl1.Controls.Add(this.tabPage_config);
+            this.tabControl1.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tabControl1.Location = new System.Drawing.Point(0, 0);
+            this.tabControl1.Name = "tabControl1";
+            this.tabControl1.SelectedIndex = 0;
+            this.tabControl1.Size = new System.Drawing.Size(819, 581);
+            this.tabControl1.TabIndex = 0;
+            // 
+            // tabPage_console
+            // 
+            this.tabPage_console.Controls.Add(this.richTextBox_console);
+            this.tabPage_console.Location = new System.Drawing.Point(4, 22);
+            this.tabPage_console.Name = "tabPage_console";
+            this.tabPage_console.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPage_console.Size = new System.Drawing.Size(811, 555);
+            this.tabPage_console.TabIndex = 0;
+            this.tabPage_console.Text = "Console";
+            this.tabPage_console.UseVisualStyleBackColor = true;
+            // 
+            // tabPage_config
+            // 
+            this.tabPage_config.Controls.Add(this.tabControl_config);
+            this.tabPage_config.Location = new System.Drawing.Point(4, 22);
+            this.tabPage_config.Name = "tabPage_config";
+            this.tabPage_config.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPage_config.Size = new System.Drawing.Size(811, 555);
+            this.tabPage_config.TabIndex = 1;
+            this.tabPage_config.Text = "Configuration";
+            this.tabPage_config.UseVisualStyleBackColor = true;
+            this.tabPage_config.Click += new System.EventHandler(this.tabPage2_Click);
+            // 
+            // tabControl_config
+            // 
+            this.tabControl_config.Controls.Add(this.tabPage_config_general);
+            this.tabControl_config.Controls.Add(this.tabPage_config_profiles);
+            this.tabControl_config.Controls.Add(this.tabPage_config_cmdrs);
+            this.tabControl_config.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tabControl_config.Location = new System.Drawing.Point(3, 3);
+            this.tabControl_config.Name = "tabControl_config";
+            this.tabControl_config.SelectedIndex = 0;
+            this.tabControl_config.Size = new System.Drawing.Size(805, 549);
+            this.tabControl_config.TabIndex = 0;
+            // 
+            // tabPage_config_general
+            // 
+            this.tabPage_config_general.Controls.Add(groupBox_conf_general_launcher);
+            this.tabPage_config_general.Controls.Add(this.button_open_config);
+            this.tabPage_config_general.Controls.Add(groupBox_conf_general_gui);
+            this.tabPage_config_general.Location = new System.Drawing.Point(4, 22);
+            this.tabPage_config_general.Name = "tabPage_config_general";
+            this.tabPage_config_general.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPage_config_general.Size = new System.Drawing.Size(797, 523);
+            this.tabPage_config_general.TabIndex = 0;
+            this.tabPage_config_general.Text = "General";
+            this.tabPage_config_general.UseVisualStyleBackColor = true;
+            this.tabPage_config_general.Click += new System.EventHandler(this.tabPage1_Click);
+            // 
+            // button_open_config
+            // 
+            this.button_open_config.Location = new System.Drawing.Point(666, 494);
+            this.button_open_config.Name = "button_open_config";
+            this.button_open_config.Size = new System.Drawing.Size(125, 23);
+            this.button_open_config.TabIndex = 1;
+            this.button_open_config.Text = "Open config directory";
+            this.button_open_config.UseVisualStyleBackColor = true;
+            this.button_open_config.Click += new System.EventHandler(this.button_open_config_Click);
+            // 
+            // tabPage_config_profiles
+            // 
+            this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_edit);
+            this.tabPage_config_profiles.Controls.Add(this.listBox_config_profiles);
+            this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_add);
+            this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_delete);
+            this.tabPage_config_profiles.Location = new System.Drawing.Point(4, 22);
+            this.tabPage_config_profiles.Name = "tabPage_config_profiles";
+            this.tabPage_config_profiles.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPage_config_profiles.Size = new System.Drawing.Size(797, 523);
+            this.tabPage_config_profiles.TabIndex = 1;
+            this.tabPage_config_profiles.Text = "Profiles";
+            this.tabPage_config_profiles.UseVisualStyleBackColor = true;
+            this.tabPage_config_profiles.Click += new System.EventHandler(this.tabPage2_Click_1);
+            // 
+            // button_config_profiles_edit
+            // 
+            this.button_config_profiles_edit.Location = new System.Drawing.Point(133, 5);
+            this.button_config_profiles_edit.Name = "button_config_profiles_edit";
+            this.button_config_profiles_edit.Size = new System.Drawing.Size(75, 23);
+            this.button_config_profiles_edit.TabIndex = 6;
+            this.button_config_profiles_edit.Text = "Edit";
+            this.button_config_profiles_edit.UseVisualStyleBackColor = true;
+            this.button_config_profiles_edit.Click += new System.EventHandler(this.button_config_profiles_edit_Click);
+            // 
+            // listBox_config_profiles
+            // 
+            this.listBox_config_profiles.FormattingEnabled = true;
+            this.listBox_config_profiles.Location = new System.Drawing.Point(7, 34);
+            this.listBox_config_profiles.Name = "listBox_config_profiles";
+            this.listBox_config_profiles.Size = new System.Drawing.Size(784, 485);
+            this.listBox_config_profiles.TabIndex = 5;
+            // 
+            // button_config_profiles_add
+            // 
+            this.button_config_profiles_add.Location = new System.Drawing.Point(6, 4);
+            this.button_config_profiles_add.Name = "button_config_profiles_add";
+            this.button_config_profiles_add.Size = new System.Drawing.Size(121, 23);
+            this.button_config_profiles_add.TabIndex = 4;
+            this.button_config_profiles_add.Text = "Add new";
+            this.button_config_profiles_add.UseVisualStyleBackColor = true;
+            this.button_config_profiles_add.Click += new System.EventHandler(this.button_config_profiles_add_Click);
+            // 
+            // button_config_profiles_delete
+            // 
+            this.button_config_profiles_delete.Location = new System.Drawing.Point(670, 4);
+            this.button_config_profiles_delete.Name = "button_config_profiles_delete";
+            this.button_config_profiles_delete.Size = new System.Drawing.Size(121, 23);
+            this.button_config_profiles_delete.TabIndex = 3;
+            this.button_config_profiles_delete.Text = "Delete selected";
+            this.button_config_profiles_delete.UseVisualStyleBackColor = true;
+            // 
+            // tabPage_config_cmdrs
+            // 
+            this.tabPage_config_cmdrs.Controls.Add(this.listBox_config_cmdr);
+            this.tabPage_config_cmdrs.Controls.Add(this.button_config_cmdr_add);
+            this.tabPage_config_cmdrs.Controls.Add(this.button_config_cmdr_delete);
+            this.tabPage_config_cmdrs.Location = new System.Drawing.Point(4, 22);
+            this.tabPage_config_cmdrs.Name = "tabPage_config_cmdrs";
+            this.tabPage_config_cmdrs.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPage_config_cmdrs.Size = new System.Drawing.Size(797, 523);
+            this.tabPage_config_cmdrs.TabIndex = 2;
+            this.tabPage_config_cmdrs.Text = "CMDR\'s";
+            this.tabPage_config_cmdrs.UseVisualStyleBackColor = true;
+            this.tabPage_config_cmdrs.Click += new System.EventHandler(this.tabPage1_Click_1);
+            // 
+            // listBox_config_cmdr
+            // 
+            this.listBox_config_cmdr.FormattingEnabled = true;
+            this.listBox_config_cmdr.Location = new System.Drawing.Point(7, 36);
+            this.listBox_config_cmdr.Name = "listBox_config_cmdr";
+            this.listBox_config_cmdr.Size = new System.Drawing.Size(784, 485);
+            this.listBox_config_cmdr.TabIndex = 2;
+            // 
+            // button_config_cmdr_add
+            // 
+            this.button_config_cmdr_add.Location = new System.Drawing.Point(6, 6);
+            this.button_config_cmdr_add.Name = "button_config_cmdr_add";
+            this.button_config_cmdr_add.Size = new System.Drawing.Size(121, 23);
+            this.button_config_cmdr_add.TabIndex = 1;
+            this.button_config_cmdr_add.Text = "Add new";
+            this.button_config_cmdr_add.UseVisualStyleBackColor = true;
+            this.button_config_cmdr_add.Click += new System.EventHandler(this.button_config_cmdr_add_Click);
+            // 
+            // button_config_cmdr_delete
+            // 
+            this.button_config_cmdr_delete.Location = new System.Drawing.Point(670, 6);
+            this.button_config_cmdr_delete.Name = "button_config_cmdr_delete";
+            this.button_config_cmdr_delete.Size = new System.Drawing.Size(121, 23);
+            this.button_config_cmdr_delete.TabIndex = 0;
+            this.button_config_cmdr_delete.Text = "Delete selected";
+            this.button_config_cmdr_delete.UseVisualStyleBackColor = true;
+            this.button_config_cmdr_delete.Click += new System.EventHandler(this.button_config_cmdr_delete_Click);
+            // 
+            // MainForm
+            // 
+            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.BackColor = System.Drawing.SystemColors.Window;
+            this.ClientSize = new System.Drawing.Size(819, 754);
+            this.Controls.Add(this.splitContainer1);
+            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
+            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
+            this.MaximizeBox = false;
+            this.Name = "MainForm";
+            this.Text = "ED Launcher";
+            this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainForm_FormClosing);
+            this.Load += new System.EventHandler(this.Form1_Load);
+            groupBox_conf_general_gui.ResumeLayout(false);
+            groupBox_conf_general_gui.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.numericUpDown_conf_general_gui_launch_delay)).EndInit();
+            groupBox_conf_general_launcher.ResumeLayout(false);
+            groupBox_conf_general_launcher.PerformLayout();
+            this.splitContainer1.Panel1.ResumeLayout(false);
+            this.splitContainer1.Panel2.ResumeLayout(false);
+            this.splitContainer1.Panel2.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.splitContainer1)).EndInit();
+            this.splitContainer1.ResumeLayout(false);
+            this.tabControl1.ResumeLayout(false);
+            this.tabPage_console.ResumeLayout(false);
+            this.tabPage_config.ResumeLayout(false);
+            this.tabControl_config.ResumeLayout(false);
+            this.tabPage_config_general.ResumeLayout(false);
+            this.tabPage_config_profiles.ResumeLayout(false);
+            this.tabPage_config_cmdrs.ResumeLayout(false);
+            this.ResumeLayout(false);
+
+        }
+
+        #endregion
+        private System.Windows.Forms.ListBox listBox_profiles;
+        private System.Windows.Forms.Label label_server_status;
+        private System.Windows.Forms.Button button_launch;
+        private System.Windows.Forms.RichTextBox richTextBox_console;
+        private System.Windows.Forms.SplitContainer splitContainer1;
+        private System.Windows.Forms.TabControl tabControl1;
+        private System.Windows.Forms.TabPage tabPage_console;
+        private System.Windows.Forms.TabPage tabPage_config;
+        private System.Windows.Forms.TabControl tabControl_config;
+        private System.Windows.Forms.TabPage tabPage_config_general;
+        private System.Windows.Forms.TabPage tabPage_config_profiles;
+        private System.Windows.Forms.TabPage tabPage_config_cmdrs;
+        private System.Windows.Forms.Button button_config_cmdr_delete;
+        private System.Windows.Forms.Button button_config_cmdr_add;
+        private System.Windows.Forms.ListBox listBox_config_cmdr;
+        private System.Windows.Forms.CheckBox checkBox_conf_general_gui_autolaunch;
+        private System.Windows.Forms.CheckBox checkBox_conf_general_gui_autoclose;
+        private System.Windows.Forms.ListBox listBox_config_profiles;
+        private System.Windows.Forms.Button button_config_profiles_add;
+        private System.Windows.Forms.Button button_config_profiles_delete;
+        private System.Windows.Forms.Button button_config_profiles_edit;
+        private System.Windows.Forms.Button button_open_config;
+        private System.Windows.Forms.CheckBox checkBox_conf_general_launcher_dryrun;
+        private System.Windows.Forms.TextBox textBox_conf_general_launcher_exe;
+        private System.Windows.Forms.NumericUpDown numericUpDown_conf_general_gui_launch_delay;
+    }
+}
+
