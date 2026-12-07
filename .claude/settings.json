@@ -20,8 +20,15 @@
       "Bash(*MinEdLauncher.exe*)",
       "Bash(*ed-min-launcher-gui.exe*)",
       "Read(**/*.pfx)",
-      "Read(~/AppData/Local/min-ed-launcher/**/*.cred)",
-      "Read(~/AppData/Local/min-ed-launcher/*.cred)"
+      "Read(~/AppData/Local/min-ed-launcher/**/*.cred*)",
+      "Read(~/AppData/Local/min-ed-launcher/*.cred*)",
+      "Read(**/.frontier-*)",
+      "Edit(~/AppData/Local/min-ed-launcher/**)",
+      "Write(~/AppData/Local/min-ed-launcher/**)",
+      "Bash(*.cred*)",
+      "Bash(*.frontier-*)",
+      "PowerShell(*.cred*)",
+      "PowerShell(*.frontier-*)"
     ]
   },
   "hooks": {

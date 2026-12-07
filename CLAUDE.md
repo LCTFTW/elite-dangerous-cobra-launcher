@@ -51,7 +51,7 @@ Never run the app or `MinEdLauncher.exe` yourself (both are denied in settings).
 - **[pref]** When editing forms, keep `*.Designer.cs` changes minimal and update the `.cs` handlers in the same commit. The designer wires handlers by name.
 - **[pref]** Pass process arguments with `ProcessStartInfo.ArgumentList`, never by string concatenation.
 
-The guard hook (`.claude/hooks/guard-git.ps1`) enforces the git rules: no amend/rebase/force-push/reset --hard, no commits on `main`, no staging of `bin/ obj/ .vs/ packages/ *.pfx *.cred`.
+The guard hook (`.claude/hooks/guard-git.ps1`) enforces the git rules: no amend/rebase/force-push/reset --hard, no commits on `main`, no staging of `bin/ obj/ .vs/ packages/ *.pfx *.cred`. It also blocks shell commands that name a credential file or read the min-ed-launcher folder by wildcard, recursion or pipe (min-ed-launcher keeps `.frontier-<alias>.cred` next to our `gui_*.json`). Name `gui_*.json` files explicitly when you read them. Because of this, a shell command can't contain the text `.cred` at all: edit docs that mention it with the Edit tool.
 
 ## Out of scope (until moved from `docs/backlog.md`)
 
