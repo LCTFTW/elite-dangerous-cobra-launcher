@@ -1,4 +1,7 @@
-﻿using System;
+﻿// Legacy v0.1 code: remove these lines when this file is rewritten (v0.2 plan).
+#nullable disable
+
+using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;

@@ -1,4 +1,8 @@
-﻿using Newtonsoft.Json;
+﻿// Legacy v0.1 code: remove these lines when this file is rewritten (v0.2 plan).
+#nullable disable
+#pragma warning disable CS0168, CS0649
+
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;

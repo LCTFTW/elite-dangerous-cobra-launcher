@@ -1,4 +1,8 @@
-﻿using System;
+﻿// Legacy v0.1 code: remove these lines when this file is rewritten (v0.2 plan).
+#nullable disable
+#pragma warning disable WFO1000
+
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;

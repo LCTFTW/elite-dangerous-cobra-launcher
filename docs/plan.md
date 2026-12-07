@@ -15,8 +15,8 @@ Branch: `v0.2-modernise`. Decisions: `docs/decisions/v0.2.md`.
 In-GUI login, WPF, dark mode, per-profile login status, automated tests (all in `docs/backlog.md`).
 
 ## For the builder
-- The old csproj doesn't build with `dotnet`. Build checks start at step 4.
-- Nullable warnings on legacy files: in step 4, put `#nullable disable` at the top of every legacy `.cs` file (not `*.Designer.cs`) so the build has 0 warnings. Remove it from each file as it gets rewritten. No `#nullable disable` should be left after step 12.
+- Build checks (0 warnings, format clean) apply from step 4 on.
+- Legacy files start with a 3-line header (`// Legacy v0.1 code...`, `#nullable disable`, and sometimes `#pragma warning disable ...`). Remove the whole header from each file as it gets rewritten. No header should be left after step 12.
 - Newtonsoft stays as a `PackageReference` from step 4 until its last use is gone (step 10). Remove it in the step where it's last used. No other packages.
 - **Verify before step 7:** in the min-ed-launcher source (github.com/rfvgyhn/min-ed-launcher), check the exact login prompt strings (credentials, username, password, verification/2FA code) and the "Press any key to quit" text, and record them in `docs/launcher.md`.
 - `%LOCALAPPDATA%\min-ed-launcher` belongs to min-ed-launcher. Hard invariant: only `gui_*.json` are ours.
@@ -40,7 +40,7 @@ In-GUI login, WPF, dark mode, per-profile login status, automated tests (all in 
 1. ~~Set version: create the branch, set the version to 0.2.0 in `Properties/AssemblyInfo.cs` and in this heading.~~
 2. ~~Checkpoint the existing WIP **source** changes (`*.cs`, `*.resx`, `*.csproj`, `App.config`, `packages.config`, `Credentials.*`). Don't stage `bin/ obj/ .vs/`.~~
 3. ~~Repo hygiene: Visual Studio `.gitignore` (+ `*.pfx`); `git rm -r --cached` `bin/ obj/ .vs/ packages/`, `ed-min-launcher-gui/.vs/`, `*.csproj.user`, `*_TemporaryKey.pfx`. Remove `claude-plan-draft.md`.~~
-4. SDK-style csproj (`net10.0-windows`, WinForms, nullable, implicit usings, PerMonitorV2, `<Version>0.2.0</Version>`). Delete `packages.config`, `App.config`, `Properties/AssemblyInfo.cs`, ClickOnce props. `Program.cs`: `ApplicationConfiguration.Initialize()`, global exception handlers. `#nullable disable` on legacy files. Build has 0 warnings. Update the Commands section in `CLAUDE.md` if anything differs.
+4. ~~SDK-style csproj (`net10.0-windows`, WinForms, nullable, implicit usings, PerMonitorV2, `<Version>0.2.0</Version>`). Delete `packages.config`, `App.config`, `Properties/AssemblyInfo.cs`, ClickOnce props. `Program.cs`: `ApplicationConfiguration.Initialize()`, global exception handlers. `#nullable disable` on legacy files. Build has 0 warnings. Update the Commands section in `CLAUDE.md` if anything differs.~~ Also removed the empty `Properties/Settings.*` and `Properties/Resources.*`. Legacy files also got a `#pragma warning disable` line for their non-nullable warnings (see decisions).
 5. Data layer: `AppStore` + records, replacing `ConfigManager`/`CmdrManager`/`ProfileManager`. Forms take the store through their constructors. Stop creating `settings.json`.
 6. `GameDirDetector`.
 7. Remove the credential flow (`Credentials.*`, `askCredentials`, `setCredentials`, stdin writes). Add `LauncherProcess` with the login-prompt guard.
@@ -53,6 +53,6 @@ In-GUI login, WPF, dark mode, per-profile login status, automated tests (all in 
 
 ## Done when
 - All steps struck through. Release build has 0 warnings and format is clean.
-- No `#nullable disable` left, and no Newtonsoft.
+- No legacy header (`#nullable disable` / `#pragma warning disable`) left, and no Newtonsoft.
 - The owner has run `docs/smoke-test.md` sections A–G on a real install and they pass.
 - The `settings.json` hash in `%LOCALAPPDATA%\min-ed-launcher` is the same before and after a session (smoke-test A).

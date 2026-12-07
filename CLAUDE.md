@@ -29,15 +29,13 @@ C# / WinForms. v0.2 moves the project from .NET Framework 4.8 (old-style csproj,
 
 ## Commands
 
-Once v0.2 step 4 (SDK-style csproj) has landed:
-
 ```
 dotnet build ed-min-launcher-gui.sln -c Release      # must finish with 0 warnings
 dotnet format ed-min-launcher-gui.sln --verify-no-changes
 dotnet publish ed-min-launcher-gui -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
 
-Before that, the old csproj builds only in Visual Studio (after a NuGet restore). There are **no automated tests**, by decision (see `docs/decisions/v0.2.md`). Verification is build + format + `docs/smoke-test.md`, which the owner runs.
+There are **no automated tests**, by decision (see `docs/decisions/v0.2.md`). Verification is build + format + `docs/smoke-test.md`, which the owner runs.
 
 Never run the app or `MinEdLauncher.exe` yourself (both are denied in settings). Auto-run can start the real game on a real account, and you can't drive the GUI anyway.
 
