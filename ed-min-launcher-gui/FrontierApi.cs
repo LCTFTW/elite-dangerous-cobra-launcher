@@ -19,7 +19,7 @@ namespace ed_min_launcher_gui
         protected OrderedDictionary endpoints = new OrderedDictionary();
 
         private HttpClient client = new HttpClient();
-        
+
 
         public FrontierApi()
         {

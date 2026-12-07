@@ -30,7 +30,7 @@ namespace ed_min_launcher_gui
 
             JArray parsedProfiles = JArray.Parse(fileData);
 
-            foreach ( JObject profile in parsedProfiles )
+            foreach (JObject profile in parsedProfiles)
             {
                 Profile parsedProfile = profile.ToObject<Profile>();
                 profiles.Add(parsedProfile);
@@ -96,7 +96,7 @@ namespace ed_min_launcher_gui
             {
                 deleteProfile(profile);
                 profiles = this.GetProfiles();
-            } 
+            }
 
             profiles.Add(profile);
             this.setProfilesConfig(profiles);
@@ -105,7 +105,8 @@ namespace ed_min_launcher_gui
 
     public class Profile
     {
-        public Profile() {
+        public Profile()
+        {
             this.vr = false;
             this.AutoRestart = false;
             this.RestartDelay = 5;

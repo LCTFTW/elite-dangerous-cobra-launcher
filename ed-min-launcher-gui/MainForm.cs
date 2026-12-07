@@ -141,7 +141,8 @@ namespace ed_min_launcher_gui
             List<Cmdr> commanders = this.cmdrManager.getCmdrs();
 
             //Convert to names for now
-            foreach (Cmdr cmdr in commanders) {
+            foreach (Cmdr cmdr in commanders)
+            {
                 if (cmdr.index != null)
                 {
                     cmdrs.Add(cmdr.index, "CMDR " + cmdr.username + " [" + cmdr.alias + "]");
@@ -185,7 +186,8 @@ namespace ed_min_launcher_gui
             if (button_launch.Text == "LAUNCH")
             {
                 execute_launch(0, launchConfig.autoRunDelay, restartDelay);
-            } else if (button_launch.Text == "CANCEL")
+            }
+            else if (button_launch.Text == "CANCEL")
             {
 
                 if (this.activeLauncher != null && !this.activeLauncher.HasExited)
@@ -196,7 +198,8 @@ namespace ed_min_launcher_gui
                 this.autoAbort = true;
                 this.button_launch.Text = "LAUNCH";
 
-            } else
+            }
+            else
             {
                 MessageBox.Show("Unexpected error");
             }
@@ -337,11 +340,12 @@ namespace ed_min_launcher_gui
                 {
                     line = this.activeLauncher.StandardOutput.ReadLine();
                     //line = this.activeLauncher.StandardOutput.ReadToEnd();
-                } catch (Exception ex)
+                }
+                catch (Exception ex)
                 {
                     line = "";
                 }
-                
+
 
                 if (line == "Press any key to quit...")
                 {
@@ -425,7 +429,7 @@ namespace ed_min_launcher_gui
         }
         private void button_config_profiles_edit_Click(object sender, EventArgs e)
         {
-            KeyValuePair<int?, string> selectedProfile = (KeyValuePair<int?, string>) listBox_config_profiles.SelectedItem;
+            KeyValuePair<int?, string> selectedProfile = (KeyValuePair<int?, string>)listBox_config_profiles.SelectedItem;
 
             Profile profile = this.profileManager.getProfileById(selectedProfile.Key.Value);
 
@@ -439,7 +443,7 @@ namespace ed_min_launcher_gui
         private void button_download_minlauncher_Click(object sender, EventArgs e)
         {
             string version = "0.12.2";
-            string url = "https://github.com/rfvgyhn/min-ed-launcher/releases/download/v"+ version +"/min-ed-launcher_v"+ version +"_win-x64.zip";
+            string url = "https://github.com/rfvgyhn/min-ed-launcher/releases/download/v" + version + "/min-ed-launcher_v" + version + "_win-x64.zip";
             //Download latest?
 
             Config conf = this.configManager.getLauncherConfig();

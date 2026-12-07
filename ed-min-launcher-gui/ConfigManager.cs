@@ -36,7 +36,8 @@ namespace ed_min_launcher_gui
 
 
             // Make sure all the files exist
-            foreach (string file in files) {
+            foreach (string file in files)
+            {
                 string path = Path.Combine(configFolder, file);
                 if (!File.Exists(path))
                 {
@@ -64,7 +65,7 @@ namespace ed_min_launcher_gui
                     setLauncherConfig(conf);
                 }
             }
-            
+
         }
 
         protected string detectGameDirectory()
@@ -121,7 +122,8 @@ namespace ed_min_launcher_gui
                 conf.gameDir = (string)parsed["gameDir"];
 
 
-            } catch (Exception e)
+            }
+            catch (Exception e)
             {
                 //Write new config
                 setLauncherConfig(conf);
@@ -143,7 +145,8 @@ namespace ed_min_launcher_gui
             this.setLauncherConfigData(json);
         }
 
-        public string getCmdrsData() {
+        public string getCmdrsData()
+        {
             string path = configFolder + "\\" + cmdrsName;
 
             return File.ReadAllText(path);
@@ -169,7 +172,7 @@ namespace ed_min_launcher_gui
 
             File.WriteAllText(path, data);
         }
-   
+
     }
 
     internal class LauncherConfig

@@ -75,7 +75,7 @@ namespace ed_min_launcher_gui
 
             this.checkBox_vr.Checked = profile.vr;
             this.checkBox_auto_restart.Checked = profile.AutoRestart;
-            this.numericUpDown_restart_delay.Value = (decimal) profile.RestartDelay;
+            this.numericUpDown_restart_delay.Value = (decimal)profile.RestartDelay;
         }
 
         private Dictionary<string, string> getProducts()
@@ -91,7 +91,7 @@ namespace ed_min_launcher_gui
         private void textBox1_TextChanged(object sender, EventArgs e)
         {
 
-        
+
         }
 
         private void EditProfile_Load(object sender, EventArgs e)
@@ -122,7 +122,7 @@ namespace ed_min_launcher_gui
             this.profile.vr = checkBox_vr.Checked;
             this.profile.AutoRestart = checkBox_auto_restart.Checked;
 
-            this.profile.RestartDelay = (int) numericUpDown_restart_delay.Value;
+            this.profile.RestartDelay = (int)numericUpDown_restart_delay.Value;
 
             this.profileManager.addProfile(this.profile);
             this.Close();
