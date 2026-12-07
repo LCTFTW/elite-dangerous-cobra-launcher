@@ -1,0 +1,30 @@
+# Data
+
+Folder: `%LOCALAPPDATA%\min-ed-launcher`. This is **min-ed-launcher's own config folder**. Its `settings.json` and credential files live here too and are **not ours** (hard invariant: never write or delete them). v0.1 wrongly creates `settings.json` with `[]` when it's missing. v0.2 stops that.
+
+All files are owned by the GUI, and their field names are fixed (existing user files must load):
+
+### `gui_settings.json`: a single object
+| Field | Type | Default |
+|---|---|---|
+| `dryRun` | bool | false |
+| `minEdLauncherExecutable` | string | `""` (file name, relative to `gameDir`) |
+| `gameDir` | string | `""` |
+| `autoRun` | bool | false |
+| `autoClose` | bool | false |
+| `lastProfileId` | int? | null |
+| `autoRunDelay` | int (seconds) | 5 |
+
+v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys. v0.2 must tolerate extra and missing keys.
+
+### `gui_cmdrs.json`: array
+`{ "index": int?, "username": string, "alias": string }`. `alias` is the min-ed-launcher `/frontier` profile name, and `username` is only shown in the UI.
+
+### `gui_profiles.json`: array, sorted by `id`
+`{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int? }`
+- `CmdrIndex` refers to `Cmdr.index`.
+- `product` is one of `edo` (Odyssey), `edh4` (Horizons), `edh` (Horizons legacy), or null.
+- **Mixed casing is real**: keep `CmdrIndex`, `AutoRestart`, `RestartDelay` as-is when writing.
+
+### IDs
+v0.1 assigns `Count` as the new id/index, which collides after a delete. v0.2 uses `max+1`.
