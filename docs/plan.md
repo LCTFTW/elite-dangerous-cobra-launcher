@@ -37,9 +37,9 @@ In-GUI login, WPF, dark mode, per-profile login status, automated tests (all in 
 - **Download**: GET `https://api.github.com/repos/rfvgyhn/min-ed-launcher/releases/latest` (send a User-Agent header). Asset matching `*_win-x64.zip` → temp dir under `Path.GetTempPath()` → extract `MinEdLauncher.exe` → confirm overwrite → copy into gameDir. Clean up in `finally`. Show progress in the console tab and the version in the Config tab. The UI stays responsive.
 
 ## Steps
-1. Set version: create the branch, set the version to 0.2.0 in `Properties/AssemblyInfo.cs` and in this heading.
-2. Checkpoint the existing WIP **source** changes (`*.cs`, `*.resx`, `*.csproj`, `App.config`, `packages.config`, `Credentials.*`). Don't stage `bin/ obj/ .vs/`.
-3. Repo hygiene: Visual Studio `.gitignore` (+ `*.pfx`); `git rm -r --cached` `bin/ obj/ .vs/ packages/`, `ed-min-launcher-gui/.vs/`, `*.csproj.user`, `*_TemporaryKey.pfx`. Remove `claude-plan-draft.md`.
+1. ~~Set version: create the branch, set the version to 0.2.0 in `Properties/AssemblyInfo.cs` and in this heading.~~
+2. ~~Checkpoint the existing WIP **source** changes (`*.cs`, `*.resx`, `*.csproj`, `App.config`, `packages.config`, `Credentials.*`). Don't stage `bin/ obj/ .vs/`.~~
+3. ~~Repo hygiene: Visual Studio `.gitignore` (+ `*.pfx`); `git rm -r --cached` `bin/ obj/ .vs/ packages/`, `ed-min-launcher-gui/.vs/`, `*.csproj.user`, `*_TemporaryKey.pfx`. Remove `claude-plan-draft.md`.~~
 4. SDK-style csproj (`net10.0-windows`, WinForms, nullable, implicit usings, PerMonitorV2, `<Version>0.2.0</Version>`). Delete `packages.config`, `App.config`, `Properties/AssemblyInfo.cs`, ClickOnce props. `Program.cs`: `ApplicationConfiguration.Initialize()`, global exception handlers. `#nullable disable` on legacy files. Build has 0 warnings. Update the Commands section in `CLAUDE.md` if anything differs.
 5. Data layer: `AppStore` + records, replacing `ConfigManager`/`CmdrManager`/`ProfileManager`. Forms take the store through their constructors. Stop creating `settings.json`.
 6. `GameDirDetector`.

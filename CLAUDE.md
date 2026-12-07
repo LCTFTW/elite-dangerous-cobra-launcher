@@ -37,7 +37,7 @@ dotnet format ed-min-launcher-gui.sln --verify-no-changes
 dotnet publish ed-min-launcher-gui -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
 
-Before that, the old csproj builds only in Visual Studio. There are **no automated tests**, by decision (see `docs/decisions/v0.2.md`). Verification is build + format + `docs/smoke-test.md`, which the owner runs.
+Before that, the old csproj builds only in Visual Studio (after a NuGet restore). There are **no automated tests**, by decision (see `docs/decisions/v0.2.md`). Verification is build + format + `docs/smoke-test.md`, which the owner runs.
 
 Never run the app or `MinEdLauncher.exe` yourself (both are denied in settings). Auto-run can start the real game on a real account, and you can't drive the GUI anyway.
 
