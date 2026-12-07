@@ -12,7 +12,7 @@ namespace ed_min_launcher_gui
 {
     internal class ConfigManager
     {
-        public string configFolder = "C:\\Users\\lucas\\AppData\\Local\\min-ed-launcher";
+        public string configFolder = "\\AppData\\Local\\min-ed-launcher";
         public string configName = "gui_settings.json";
         public string launcherConfigName = "settings.json";
 
@@ -22,8 +22,16 @@ namespace ed_min_launcher_gui
 
         public ConfigManager()
         {
+            // Add user path to config folder path
+            configFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + configFolder;
+
+            // Make sure the config folder exists
+            System.IO.Directory.CreateDirectory(configFolder);
+
             string[] files = { configName, launcherConfigName, cmdrsName, profilesName };
 
+
+            // Make sure all the files exist
             foreach (string file in files) {
                 string path = Path.Combine(configFolder, file);
                 if (!File.Exists(path))
@@ -31,6 +39,42 @@ namespace ed_min_launcher_gui
                     File.WriteAllText(path, "[]");
                 }
             }
+
+            // Make sure the settings are populated
+            Config conf = getLauncherConfig();
+
+            if (conf.gameDir.Length < 1)
+            {
+                //Attempt to detect game dir
+                string gameDir = detectGameDirectory();
+
+                if (gameDir.Length > 0)
+                {
+                    conf.gameDir = gameDir;
+
+                    if (File.Exists(gameDir + "\\MinEdLauncher.exe"))
+                    {
+                        conf.minEdLauncherExecutable = "MinEdLauncher.exe";
+                    }
+
+                    setLauncherConfig(conf);
+                }
+            }
+            
+        }
+
+        protected string detectGameDirectory()
+        {
+            //Try default steam install location
+            string steamPath = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86) + "\\Steam\\steamapps\\common\\Elite Dangerous";
+
+            if (Directory.Exists(steamPath))
+            {
+                return steamPath;
+            }
+
+
+            return "";
         }
 
         protected string getLauncherConfigData()
@@ -47,7 +91,7 @@ namespace ed_min_launcher_gui
             File.WriteAllText(path, data);
         }
 
-        public Config getLauncherConfig()
+        public Config getLauncherConfig(bool is_recursive = false)
         {
             Config conf = new Config();
 
@@ -57,7 +101,7 @@ namespace ed_min_launcher_gui
             {
                 JObject parsed = JObject.Parse(data);
 
-                if (parsed.Count != 6)
+                if (parsed.Count != 7)
                 {
                     throw new Exception();
                 }
@@ -70,12 +114,19 @@ namespace ed_min_launcher_gui
                 conf.lastProfileId = (int?)parsed["lastProfileId"];
                 conf.autoRunDelay = (int)parsed["autoRunDelay"];
 
+                conf.gameDir = (string)parsed["gameDir"];
+
 
             } catch (Exception e)
             {
+                //Write new config
                 setLauncherConfig(conf);
 
-                return conf;
+                //Attempt to parse again
+                if (!is_recursive)
+                {
+                    return getLauncherConfig(true);
+                }
             }
 
             return conf;
@@ -133,6 +184,7 @@ namespace ed_min_launcher_gui
         {
             this.dryRun = false;
             this.minEdLauncherExecutable = "";
+            this.gameDir = "";
 
             this.autoRun = false;
             this.autoClose = false;
@@ -142,6 +194,7 @@ namespace ed_min_launcher_gui
 
         public bool dryRun;
         public string minEdLauncherExecutable;
+        public string gameDir;
 
         public bool autoRun;
         public bool autoClose;

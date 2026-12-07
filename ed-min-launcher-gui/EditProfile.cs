@@ -69,6 +69,10 @@ namespace ed_min_launcher_gui
                     loopIndex++;
                 }
             }
+
+            this.checkBox_vr.Checked = profile.vr;
+            this.checkBox_auto_restart.Checked = profile.AutoRestart;
+            this.numericUpDown_restart_delay.Value = (decimal) profile.RestartDelay;
         }
 
         private Dictionary<string, string> getProducts()
@@ -112,8 +116,18 @@ namespace ed_min_launcher_gui
             this.profile.CmdrIndex = Int32.Parse(comboBox_cmdr.GetItemText(comboBox_cmdr.SelectedValue));
             this.profile.product = comboBox_game.GetItemText(comboBox_game.SelectedValue);
 
+            this.profile.vr = checkBox_vr.Checked;
+            this.profile.AutoRestart = checkBox_auto_restart.Checked;
+
+            this.profile.RestartDelay = (int) numericUpDown_restart_delay.Value;
+
             this.profileManager.addProfile(this.profile);
             this.Close();
+        }
+
+        private void checkBox_vr_CheckedChanged(object sender, EventArgs e)
+        {
+
         }
     }
 }

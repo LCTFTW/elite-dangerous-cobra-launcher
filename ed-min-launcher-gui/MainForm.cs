@@ -11,6 +11,9 @@ using System.Diagnostics;
 using System.Threading;
 using System.Xml;
 using static System.Windows.Forms.LinkLabel;
+using System.Net;
+using System.IO;
+using System.IO.Compression;
 
 namespace ed_min_launcher_gui
 {
@@ -47,7 +50,7 @@ namespace ed_min_launcher_gui
 
             if (launcherConfig.autoRun)
             {
-                execute_launch(launcherConfig.autoRunDelay, launcherConfig.autoRunDelay);
+                _ = execute_launch(launcherConfig.autoRunDelay, launcherConfig.autoRunDelay);
             }
         }
 
@@ -65,6 +68,7 @@ namespace ed_min_launcher_gui
 
             this.checkBox_conf_general_launcher_dryrun.Checked = launcherConfig.dryRun;
             this.textBox_conf_general_launcher_exe.Text = launcherConfig.minEdLauncherExecutable;
+            this.textBox_conf_general_game_dir.Text = launcherConfig.gameDir;
             this.checkBox_conf_general_gui_autolaunch.Checked = launcherConfig.autoRun;
             this.checkBox_conf_general_gui_autoclose.Checked = launcherConfig.autoClose;
             this.numericUpDown_conf_general_gui_launch_delay.Value = launcherConfig.autoRunDelay;
@@ -89,7 +93,7 @@ namespace ed_min_launcher_gui
                     l++;
                 }
             }
-            
+
             if (profiles.Count > 0)
             {
                 this.listBox_profiles.DataSource = new BindingSource(profiles, null);
@@ -104,7 +108,7 @@ namespace ed_min_launcher_gui
                 this.listBox_config_profiles.DataSource = new BindingSource(profiles, null);
                 this.listBox_config_profiles.ValueMember = "Key";
                 this.listBox_config_profiles.DisplayMember = "Value";
-                
+
                 if (selectedIndexCProfiles != -1)
                 {
                     this.listBox_config_profiles.SelectedIndex = selectedIndexCProfiles;
@@ -136,7 +140,7 @@ namespace ed_min_launcher_gui
             foreach (Cmdr cmdr in commanders) {
                 if (cmdr.index != null)
                 {
-                    cmdrs.Add(cmdr.index, "CMDR " + cmdr.username + " ["+ cmdr.alias + "]");
+                    cmdrs.Add(cmdr.index, "CMDR " + cmdr.username + " [" + cmdr.alias + "]");
                 }
             }
 
@@ -165,12 +169,21 @@ namespace ed_min_launcher_gui
         {
             Config launchConfig = this.configManager.getLauncherConfig();
 
+            string profileIdString = this.listBox_profiles.GetItemText(this.listBox_profiles.SelectedValue);
+            Profile selectedProfile = this.profileManager.getProfileById(Int32.Parse(profileIdString));
+
+            int restartDelay = 0;
+            if (selectedProfile.AutoRestart)
+            {
+                restartDelay = (int)selectedProfile.RestartDelay;
+            }
+
             if (button_launch.Text == "LAUNCH")
             {
-                execute_launch(0, launchConfig.autoRunDelay);
+                execute_launch(0, launchConfig.autoRunDelay, restartDelay);
             } else if (button_launch.Text == "CANCEL")
             {
-           
+
                 if (this.activeLauncher != null && !this.activeLauncher.HasExited)
                 {
                     this.activeLauncher.Kill();
@@ -183,10 +196,10 @@ namespace ed_min_launcher_gui
             {
                 MessageBox.Show("Unexpected error");
             }
-            
+
         }
 
-        private async void execute_launch(int waitStart = 0, int waitClose = 5)
+        private async Task execute_launch(int waitStart = 0, int waitClose = 5, int autoRestartDelay = 0)
         {
             Config launchConfig = this.configManager.getLauncherConfig();
 
@@ -218,7 +231,7 @@ namespace ed_min_launcher_gui
                     {
                         this.richTextBox_console.Text += "\nAuto launch aborted.";
                         this.button_launch.Text = "LAUNCH";
-                        
+
                         return;
                     }
 
@@ -230,16 +243,17 @@ namespace ed_min_launcher_gui
             this.autoAbort = false;
 
 
-
-            this.richTextBox_console.Text += "\nStarting (" + launchConfig.minEdLauncherExecutable + ") with: " + args + "\n";
+            string startPath = Path.Combine(launchConfig.gameDir, launchConfig.minEdLauncherExecutable);
+            this.richTextBox_console.Text += "\nStarting (" + startPath + ") with: " + args + "\n";
 
             Process minLauncher = new Process();
-            minLauncher.StartInfo.FileName = launchConfig.minEdLauncherExecutable;
+            minLauncher.StartInfo.FileName = startPath;
             //minLauncher.StartInfo.Arguments = "/autorun /autoquit /edo /frontier " + cmdr.alias +" /dryrun";
             minLauncher.StartInfo.Arguments = args;
             minLauncher.StartInfo.UseShellExecute = false;
             minLauncher.StartInfo.CreateNoWindow = true;
             minLauncher.StartInfo.RedirectStandardOutput = true;
+            minLauncher.StartInfo.RedirectStandardInput = true;
 
             this.activeLauncher = minLauncher;
 
@@ -248,6 +262,11 @@ namespace ed_min_launcher_gui
             this.configManager.setLauncherConfig(launchConfig);
 
             await Task.Run(() => updateConsoleWhileRunning());
+
+            while (autoRestartDelay > 0 && !this.autoAbort)
+            {
+                await execute_launch(autoRestartDelay, 0, 0);
+            }
 
             if (launchConfig.autoClose)
             {
@@ -282,6 +301,11 @@ namespace ed_min_launcher_gui
                 args += " /dryrun";
             }
 
+            if (profile.vr)
+            {
+                args += " /vr";
+            }
+
             if (profile.product != null)
             {
                 args += " /" + profile.product;
@@ -294,22 +318,26 @@ namespace ed_min_launcher_gui
         {
             if (this.activeLauncher == null) return;
 
-            //string oldButtonValue = "";
-            //string newButtonValue = "CANCEL";
-
             this.Invoke(new MethodInvoker(delegate ()
             {
-                //this.richTextBox_console.Clear();
-                //this.button_launch.Enabled = false;
-
-                //oldButtonValue = this.button_launch.Text;
                 this.button_launch.Text = "CANCEL";
             }));
 
+            var streamWriter = this.activeLauncher.StandardInput;
+            string[] creds = { };
 
             while (!this.activeLauncher.HasExited)
             {
-                string line = this.activeLauncher.StandardOutput.ReadLine();
+                string line = "";
+                try
+                {
+                    line = this.activeLauncher.StandardOutput.ReadLine();
+                    //line = this.activeLauncher.StandardOutput.ReadToEnd();
+                } catch (Exception ex)
+                {
+                    line = "";
+                }
+                
 
                 if (line == "Press any key to quit...")
                 {
@@ -324,15 +352,47 @@ namespace ed_min_launcher_gui
                     this.richTextBox_console.SelectionStart = this.richTextBox_console.Text.Length;
                     this.richTextBox_console.ScrollToCaret();
                 }));
+
+                if (line == "Enter Frontier credentials")
+                {
+                    creds = this.askCredentials();
+
+                    streamWriter.Write("a\r");
+                }
+
+                if (line == "Username (Email): " && creds.Length > 0)
+                {
+                    //streamWriter.WriteLine(creds[0]);
+                    streamWriter.Write("a");
+                }
             }
 
             this.Invoke(new MethodInvoker(delegate ()
             {
                 this.richTextBox_console.Text += "min-ed-launcher exited: " + this.activeLauncher.ExitCode.ToString();
-                //this.button_launch.Enabled = true;
-                //this.button_launch.Text = oldButtonValue;
                 this.button_launch.Text = "LAUNCH";
             }));
+        }
+
+        private string[] askCredentials()
+        {
+            using (var form = new Form_credentials())
+            {
+                var result = form.ShowDialog();
+
+
+                if (result == DialogResult.OK)
+                {
+                    return new string[] { form.username, form.password };
+                }
+
+                return new string[] { };
+            }
+        }
+
+        public void setCredentials(string username, string password)
+        {
+            MessageBox.Show(username + ":" + password);
         }
 
         private void button_config_cmdr_delete_Click(object sender, EventArgs e)
@@ -370,6 +430,75 @@ namespace ed_min_launcher_gui
             profileForm.ShowDialog();
 
             refreshUiData();
+        }
+
+        private void button_download_minlauncher_Click(object sender, EventArgs e)
+        {
+            string version = "0.12.2";
+            string url = "https://github.com/rfvgyhn/min-ed-launcher/releases/download/v"+ version +"/min-ed-launcher_v"+ version +"_win-x64.zip";
+            //Download latest?
+
+            Config conf = this.configManager.getLauncherConfig();
+
+            if (conf.gameDir.Length < 1 || !Directory.Exists(conf.gameDir))
+            {
+                MessageBox.Show("Game directory not set/found.");
+                return;
+            }
+
+            string temp_path = Path.Combine(this.configManager.configFolder, "temp");
+
+            if (!Directory.Exists(temp_path))
+            {
+                Directory.CreateDirectory(temp_path);
+            }
+
+            WebClient client = new WebClient();
+            string local_path = Path.Combine(temp_path, "edml_dl.zip");
+            client.DownloadFile(url, local_path);
+
+            using (ZipArchive archive = ZipFile.OpenRead(local_path))
+            {
+                ZipArchiveEntry entry = archive.GetEntry("min-ed-launcher_v" + version + "_win-x64/MinEdLauncher.exe");
+
+                if (entry != null)
+                {
+                    // Extract the file to the specified directory
+                    string destinationPath = Path.Combine(temp_path, entry.Name);
+                    entry.ExtractToFile(destinationPath, overwrite: true);
+
+                    bool canMove = true;
+                    if (File.Exists(conf.gameDir + "/" + entry.Name))
+                    {
+                        DialogResult result = MessageBox.Show($"File already exists in game dir, do you want to overwrite?", "Confirmation", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+
+                        if (result == DialogResult.Yes)
+                        {
+                            File.Delete(conf.gameDir + "/" + entry.Name);
+                        }
+                        else
+                        {
+                            canMove = false;
+                        }
+                    }
+
+                    if (canMove)
+                    {
+                        File.Move(destinationPath, $"{conf.gameDir}\\{entry.Name}");
+                        conf.minEdLauncherExecutable = entry.Name;
+                        this.configManager.setLauncherConfig(conf);
+                        this.refreshUiData();
+                    }
+
+                }
+                else
+                {
+                    MessageBox.Show($"File MinEdLauncher.exe not found in the ZIP archive.");
+                }
+            }
+
+            Directory.Delete(temp_path, true);
+            MessageBox.Show("MinEdLauncher downloaded successfully.");
         }
 
         private void label_server_status_Click(object sender, EventArgs e)
@@ -412,6 +541,12 @@ namespace ed_min_launcher_gui
             Process.Start("explorer.exe", this.configManager.configFolder);
         }
 
+        private void button_open_gamedir_Click(object sender, EventArgs e)
+        {
+            Config conf = this.configManager.getLauncherConfig();
+            Process.Start("explorer.exe", conf.gameDir);
+        }
+
         private void checkBox_conf_general_launcher_dryrun_CheckedChanged(object sender, EventArgs e)
         {
             Config c = this.configManager.getLauncherConfig();
@@ -452,6 +587,25 @@ namespace ed_min_launcher_gui
         {
             Config c = this.configManager.getLauncherConfig();
             c.autoRunDelay = (int)numericUpDown_conf_general_gui_launch_delay.Value;
+
+            this.configManager.setLauncherConfig(c);
+            this.refreshUiData();
+        }
+
+        private void richTextBox_console_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void listBox_config_cmdr_SelectedIndexChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void textBox_conf_general_game_dir_TextChanged(object sender, EventArgs e)
+        {
+            Config c = this.configManager.getLauncherConfig();
+            c.gameDir = textBox_conf_general_game_dir.Text;
 
             this.configManager.setLauncherConfig(c);
             this.refreshUiData();

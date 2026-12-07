@@ -104,6 +104,8 @@ namespace ed_min_launcher_gui
     {
         public Profile() {
             this.vr = false;
+            this.AutoRestart = false;
+            this.RestartDelay = 5;
         }
 
         public int? id;
@@ -114,6 +116,9 @@ namespace ed_min_launcher_gui
         public string product;
 
         public bool vr;
+
+        public bool AutoRestart;
+        public int? RestartDelay;
 
         //todo additional programs?
     }
