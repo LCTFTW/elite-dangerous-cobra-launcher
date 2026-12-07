@@ -24,27 +24,24 @@ namespace ed_min_launcher_gui
     public partial class MainForm : Form
     {
         private FrontierApi frontier;
-        private ConfigManager configManager;
-        private CmdrManager cmdrManager;
-        private ProfileManager profileManager;
+        private readonly AppStore store;
 
         Process activeLauncher;
 
         bool autoAbort = false;
 
-        public MainForm()
+        internal MainForm(AppStore store)
         {
             this.frontier = new FrontierApi();
-            this.configManager = new ConfigManager();
-            this.cmdrManager = new CmdrManager(this.configManager);
-            this.profileManager = new ProfileManager(this.configManager);
+            // Set before InitializeComponent: designer-set values can fire the config handlers.
+            this.store = store;
 
             InitializeComponent();
         }
 
         private async void Form1_Load(object sender, EventArgs e)
         {
-            Config launcherConfig = this.configManager.getLauncherConfig();
+            AppConfig launcherConfig = this.store.Config;
 
             refreshUiData();
 
@@ -52,9 +49,9 @@ namespace ed_min_launcher_gui
 
             this.label_server_status.Text = server_status;
 
-            if (launcherConfig.autoRun)
+            if (launcherConfig.AutoRun)
             {
-                _ = execute_launch(launcherConfig.autoRunDelay, launcherConfig.autoRunDelay);
+                _ = execute_launch(launcherConfig.AutoRunDelay, launcherConfig.AutoRunDelay);
             }
         }
 
@@ -68,14 +65,14 @@ namespace ed_min_launcher_gui
 
         private void refreshUiData()
         {
-            Config launcherConfig = this.configManager.getLauncherConfig();
+            AppConfig launcherConfig = this.store.Config;
 
-            this.checkBox_conf_general_launcher_dryrun.Checked = launcherConfig.dryRun;
-            this.textBox_conf_general_launcher_exe.Text = launcherConfig.minEdLauncherExecutable;
-            this.textBox_conf_general_game_dir.Text = launcherConfig.gameDir;
-            this.checkBox_conf_general_gui_autolaunch.Checked = launcherConfig.autoRun;
-            this.checkBox_conf_general_gui_autoclose.Checked = launcherConfig.autoClose;
-            this.numericUpDown_conf_general_gui_launch_delay.Value = launcherConfig.autoRunDelay;
+            this.checkBox_conf_general_launcher_dryrun.Checked = launcherConfig.DryRun;
+            this.textBox_conf_general_launcher_exe.Text = launcherConfig.MinEdLauncherExecutable;
+            this.textBox_conf_general_game_dir.Text = launcherConfig.GameDir;
+            this.checkBox_conf_general_gui_autolaunch.Checked = launcherConfig.AutoRun;
+            this.checkBox_conf_general_gui_autoclose.Checked = launcherConfig.AutoClose;
+            this.numericUpDown_conf_general_gui_launch_delay.Value = launcherConfig.AutoRunDelay;
 
             int selectedIndexProfiles = this.listBox_profiles.SelectedIndex;
             int selectedIndexCProfiles = this.listBox_config_profiles.SelectedIndex;
@@ -85,12 +82,12 @@ namespace ed_min_launcher_gui
             Dictionary<int?, string> cmdrs = getCommanders();
 
 
-            if (launcherConfig.lastProfileId != null && selectedIndexProfiles == -1)
+            if (launcherConfig.LastProfileId != null && selectedIndexProfiles == -1)
             {
                 int l = 0;
                 foreach (int key in profiles.Keys)
                 {
-                    if (key == launcherConfig.lastProfileId)
+                    if (key == launcherConfig.LastProfileId)
                     {
                         selectedIndexProfiles = l;
                     }
@@ -136,17 +133,9 @@ namespace ed_min_launcher_gui
         {
             Dictionary<int?, string> cmdrs = new Dictionary<int?, string>();
 
-            //List<string> names = new List<string>();
-
-            List<Cmdr> commanders = this.cmdrManager.getCmdrs();
-
-            //Convert to names for now
-            foreach (Cmdr cmdr in commanders)
+            foreach (Cmdr cmdr in this.store.Cmdrs)
             {
-                if (cmdr.index != null)
-                {
-                    cmdrs.Add(cmdr.index, "CMDR " + cmdr.username + " [" + cmdr.alias + "]");
-                }
+                cmdrs.Add(cmdr.Index, "CMDR " + cmdr.Username + " [" + cmdr.Alias + "]");
             }
 
             return cmdrs;
@@ -156,15 +145,9 @@ namespace ed_min_launcher_gui
         {
             Dictionary<int?, string> prof = new Dictionary<int?, string>();
 
-            //List<string> names = new List<string>();
-            List<Profile> profiles = this.profileManager.GetProfiles();
-
-            foreach (Profile profile in profiles)
+            foreach (Profile profile in this.store.Profiles)
             {
-                if (profile.id != null)
-                {
-                    prof.Add(profile.id, profile.name);
-                }
+                prof.Add(profile.Id, profile.Name);
             }
 
             return prof;
@@ -172,20 +155,20 @@ namespace ed_min_launcher_gui
 
         private async void button_launch_Click(object sender, EventArgs e)
         {
-            Config launchConfig = this.configManager.getLauncherConfig();
+            AppConfig launchConfig = this.store.Config;
 
             string profileIdString = this.listBox_profiles.GetItemText(this.listBox_profiles.SelectedValue);
-            Profile selectedProfile = this.profileManager.getProfileById(Int32.Parse(profileIdString));
+            Profile selectedProfile = this.store.GetProfile(Int32.Parse(profileIdString));
 
             int restartDelay = 0;
             if (selectedProfile.AutoRestart)
             {
-                restartDelay = (int)selectedProfile.RestartDelay;
+                restartDelay = selectedProfile.RestartDelay;
             }
 
             if (button_launch.Text == "LAUNCH")
             {
-                execute_launch(0, launchConfig.autoRunDelay, restartDelay);
+                execute_launch(0, launchConfig.AutoRunDelay, restartDelay);
             }
             else if (button_launch.Text == "CANCEL")
             {
@@ -208,10 +191,10 @@ namespace ed_min_launcher_gui
 
         private async Task execute_launch(int waitStart = 0, int waitClose = 5, int autoRestartDelay = 0)
         {
-            Config launchConfig = this.configManager.getLauncherConfig();
+            AppConfig launchConfig = this.store.Config;
 
             string profileIdString = this.listBox_profiles.GetItemText(this.listBox_profiles.SelectedValue);
-            Profile selectedProfile = this.profileManager.getProfileById(Int32.Parse(profileIdString));
+            Profile selectedProfile = this.store.GetProfile(Int32.Parse(profileIdString));
 
             if (selectedProfile == null)
             {
@@ -219,18 +202,12 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            // Set last lauched profile
-            launchConfig.lastProfileId = selectedProfile.id;
-
-
-            Cmdr cmdr = this.cmdrManager.getCmdrByIndex(selectedProfile.CmdrIndex.Value);
-
             string args = this.buildArgs(launchConfig, selectedProfile);
 
             if (waitStart > 0)
             {
                 this.button_launch.Text = "CANCEL";
-                this.richTextBox_console.Text += "\nAutolauching profile " + selectedProfile.name + " in " + waitStart + " seconds...\n";
+                this.richTextBox_console.Text += "\nAutolauching profile " + selectedProfile.Name + " in " + waitStart + " seconds...\n";
 
                 for (int i = 0; i < waitStart; i++)
                 {
@@ -250,7 +227,7 @@ namespace ed_min_launcher_gui
             this.autoAbort = false;
 
 
-            string startPath = Path.Combine(launchConfig.gameDir, launchConfig.minEdLauncherExecutable);
+            string startPath = Path.Combine(launchConfig.GameDir, launchConfig.MinEdLauncherExecutable);
             this.richTextBox_console.Text += "\nStarting (" + startPath + ") with: " + args + "\n";
 
             Process minLauncher = new Process();
@@ -266,7 +243,8 @@ namespace ed_min_launcher_gui
 
             minLauncher.Start();
 
-            this.configManager.setLauncherConfig(launchConfig);
+            // Remember the last launched profile.
+            this.store.UpdateConfig(c => c with { LastProfileId = selectedProfile.Id });
 
             await Task.Run(() => updateConsoleWhileRunning());
 
@@ -275,7 +253,7 @@ namespace ed_min_launcher_gui
                 await execute_launch(autoRestartDelay, 0, 0);
             }
 
-            if (launchConfig.autoClose)
+            if (launchConfig.AutoClose)
             {
                 this.button_launch.Text = "CANCEL";
                 this.richTextBox_console.Text += "\nClosing in " + waitClose + " seconds...\n";
@@ -297,25 +275,25 @@ namespace ed_min_launcher_gui
             }
         }
 
-        private string buildArgs(Config config, Profile profile)
+        private string buildArgs(AppConfig config, Profile profile)
         {
-            Cmdr cmdr = this.cmdrManager.getCmdrByIndex(profile.CmdrIndex.Value);
+            Cmdr cmdr = this.store.GetCmdr(profile.CmdrIndex);
 
-            string args = "/autorun /autoquit /frontier " + cmdr.alias;
+            string args = "/autorun /autoquit /frontier " + cmdr.Alias;
 
-            if (config.dryRun)
+            if (config.DryRun)
             {
                 args += " /dryrun";
             }
 
-            if (profile.vr)
+            if (profile.Vr)
             {
                 args += " /vr";
             }
 
-            if (profile.product != null)
+            if (profile.Product != null)
             {
-                args += " /" + profile.product;
+                args += " /" + profile.Product;
             }
 
             return args;
@@ -406,21 +384,30 @@ namespace ed_min_launcher_gui
         private void button_config_cmdr_delete_Click(object sender, EventArgs e)
         {
             string selected = this.listBox_config_cmdr.GetItemText(this.listBox_config_cmdr.SelectedValue);
-            Cmdr cmdr = this.cmdrManager.getCmdrByIndex(Int32.Parse(selected));
 
-            this.cmdrManager.deleteCmdr(cmdr);
+            if (!this.store.TryDeleteCmdr(Int32.Parse(selected), out IReadOnlyList<string> usedBy))
+            {
+                if (usedBy.Count > 0)
+                {
+                    MessageBox.Show("CMDR is used by profiles: " + string.Join(", ", usedBy) + ". Remove or edit those profiles first.",
+                        "Can't delete CMDR", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+
+                return;
+            }
+
             refreshUiData();
         }
         private void button_config_cmdr_add_Click(object sender, EventArgs e)
         {
-            var AddCmdrForm = new AddCmdr();
+            var AddCmdrForm = new AddCmdr(this.store);
             AddCmdrForm.ShowDialog();
             refreshUiData();
         }
 
         private void button_config_profiles_add_Click(object sender, EventArgs e)
         {
-            Form profileForm = new EditProfile(getCommanders());
+            Form profileForm = new EditProfile(this.store, getCommanders());
 
             profileForm.ShowDialog();
 
@@ -431,9 +418,9 @@ namespace ed_min_launcher_gui
         {
             KeyValuePair<int?, string> selectedProfile = (KeyValuePair<int?, string>)listBox_config_profiles.SelectedItem;
 
-            Profile profile = this.profileManager.getProfileById(selectedProfile.Key.Value);
+            Profile profile = this.store.GetProfile(selectedProfile.Key.Value);
 
-            Form profileForm = new EditProfile(getCommanders(), profile);
+            Form profileForm = new EditProfile(this.store, getCommanders(), profile);
 
             profileForm.ShowDialog();
 
@@ -446,15 +433,15 @@ namespace ed_min_launcher_gui
             string url = "https://github.com/rfvgyhn/min-ed-launcher/releases/download/v" + version + "/min-ed-launcher_v" + version + "_win-x64.zip";
             //Download latest?
 
-            Config conf = this.configManager.getLauncherConfig();
+            AppConfig conf = this.store.Config;
 
-            if (conf.gameDir.Length < 1 || !Directory.Exists(conf.gameDir))
+            if (conf.GameDir.Length < 1 || !Directory.Exists(conf.GameDir))
             {
                 MessageBox.Show("Game directory not set/found.");
                 return;
             }
 
-            string temp_path = Path.Combine(this.configManager.configFolder, "temp");
+            string temp_path = Path.Combine(this.store.FolderPath, "temp");
 
             if (!Directory.Exists(temp_path))
             {
@@ -476,13 +463,13 @@ namespace ed_min_launcher_gui
                     entry.ExtractToFile(destinationPath, overwrite: true);
 
                     bool canMove = true;
-                    if (File.Exists(conf.gameDir + "/" + entry.Name))
+                    if (File.Exists(conf.GameDir + "/" + entry.Name))
                     {
                         DialogResult result = MessageBox.Show($"File already exists in game dir, do you want to overwrite?", "Confirmation", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
 
                         if (result == DialogResult.Yes)
                         {
-                            File.Delete(conf.gameDir + "/" + entry.Name);
+                            File.Delete(conf.GameDir + "/" + entry.Name);
                         }
                         else
                         {
@@ -492,9 +479,8 @@ namespace ed_min_launcher_gui
 
                     if (canMove)
                     {
-                        File.Move(destinationPath, $"{conf.gameDir}\\{entry.Name}");
-                        conf.minEdLauncherExecutable = entry.Name;
-                        this.configManager.setLauncherConfig(conf);
+                        File.Move(destinationPath, $"{conf.GameDir}\\{entry.Name}");
+                        this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = entry.Name });
                         this.refreshUiData();
                     }
 
@@ -546,57 +532,41 @@ namespace ed_min_launcher_gui
 
         private void button_open_config_Click(object sender, EventArgs e)
         {
-            Process.Start("explorer.exe", this.configManager.configFolder);
+            Process.Start("explorer.exe", this.store.FolderPath);
         }
 
         private void button_open_gamedir_Click(object sender, EventArgs e)
         {
-            Config conf = this.configManager.getLauncherConfig();
-            Process.Start("explorer.exe", conf.gameDir);
+            Process.Start("explorer.exe", this.store.Config.GameDir);
         }
 
         private void checkBox_conf_general_launcher_dryrun_CheckedChanged(object sender, EventArgs e)
         {
-            Config c = this.configManager.getLauncherConfig();
-            c.dryRun = checkBox_conf_general_launcher_dryrun.Checked;
-
-            this.configManager.setLauncherConfig(c);
+            this.store.UpdateConfig(c => c with { DryRun = checkBox_conf_general_launcher_dryrun.Checked });
             this.refreshUiData();
         }
 
         private void textBox_conf_general_launcher_exe_TextChanged(object sender, EventArgs e)
         {
-            Config c = this.configManager.getLauncherConfig();
-            c.minEdLauncherExecutable = textBox_conf_general_launcher_exe.Text;
-
-            this.configManager.setLauncherConfig(c);
+            this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = textBox_conf_general_launcher_exe.Text });
             this.refreshUiData();
         }
 
         private void checkBox_conf_general_gui_autolaunch_CheckedChanged(object sender, EventArgs e)
         {
-            Config c = this.configManager.getLauncherConfig();
-            c.autoRun = checkBox_conf_general_gui_autolaunch.Checked;
-
-            this.configManager.setLauncherConfig(c);
+            this.store.UpdateConfig(c => c with { AutoRun = checkBox_conf_general_gui_autolaunch.Checked });
             this.refreshUiData();
         }
 
         private void checkBox_conf_general_gui_autoclose_CheckedChanged(object sender, EventArgs e)
         {
-            Config c = this.configManager.getLauncherConfig();
-            c.autoClose = checkBox_conf_general_gui_autoclose.Checked;
-
-            this.configManager.setLauncherConfig(c);
+            this.store.UpdateConfig(c => c with { AutoClose = checkBox_conf_general_gui_autoclose.Checked });
             this.refreshUiData();
         }
 
         private void numericUpDown_conf_general_gui_launch_delay_ValueChanged(object sender, EventArgs e)
         {
-            Config c = this.configManager.getLauncherConfig();
-            c.autoRunDelay = (int)numericUpDown_conf_general_gui_launch_delay.Value;
-
-            this.configManager.setLauncherConfig(c);
+            this.store.UpdateConfig(c => c with { AutoRunDelay = (int)numericUpDown_conf_general_gui_launch_delay.Value });
             this.refreshUiData();
         }
 
@@ -612,10 +582,7 @@ namespace ed_min_launcher_gui
 
         private void textBox_conf_general_game_dir_TextChanged(object sender, EventArgs e)
         {
-            Config c = this.configManager.getLauncherConfig();
-            c.gameDir = textBox_conf_general_game_dir.Text;
-
-            this.configManager.setLauncherConfig(c);
+            this.store.UpdateConfig(c => c with { GameDir = textBox_conf_general_game_dir.Text });
             this.refreshUiData();
         }
     }

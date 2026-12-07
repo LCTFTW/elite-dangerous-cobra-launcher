@@ -3,12 +3,9 @@
 Remove entries when they're fixed. The plan step that fixes each one is in brackets.
 
 - Launch/edit/delete with nothing selected → `Int32.Parse("")` crash. [v0.2 #8]
-- A profile whose CMDR was deleted → NullReferenceException in `buildArgs`. [v0.2 #5, #8]
-- `ConfigManager` creates min-ed-launcher's `settings.json` with `[]` if it's missing. [v0.2 #5]
-- `gui_settings.json` is reset to defaults unless it has exactly 7 keys. [v0.2 #5]
-- New CMDR/profile id = `Count` → collides with or overwrites an existing entry after a delete. [v0.2 #5]
-- CMDR delete matches by `alias` (removes the wrong one if aliases repeat), and it's allowed while profiles still use the CMDR. [v0.2 #5, #8]
+- A profile without a CMDR, or whose CMDR is missing (only possible with v0.1 data now), → NullReferenceException in `buildArgs`. [v0.2 #8]
 - The profile "Delete selected" button has no handler. [v0.2 #8]
+- Deleting the last CMDR or profile leaves it visible in the list, because `refreshUiData` only rebinds non-empty lists. [v0.2 #8]
 - Every keystroke in the config textboxes rewrites the file and rebinds all lists. [v0.2 #9]
 - The server status call has no error handling: offline startup → unhandled exception. [v0.2 #10]
 - Auto-launch on startup ignores the profile's auto-restart. Auto-restart works by recursion, and the `autoAbort` bool leaks between launches. [v0.2 #11]

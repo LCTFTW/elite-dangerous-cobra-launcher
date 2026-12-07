@@ -15,7 +15,25 @@
             };
 
             ApplicationConfiguration.Initialize();
-            Application.Run(new MainForm());
+
+            var store = new AppStore();
+            if (store.LoadMessages.Count > 0)
+            {
+                MessageBox.Show(string.Join(Environment.NewLine + Environment.NewLine, store.LoadMessages),
+                    "ed-min-launcher-gui: settings repaired", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+
+            if (store.Config.GameDir.Length == 0 && GameDirDetector.Detect() is string gameDir)
+            {
+                bool hasLauncher = File.Exists(Path.Combine(gameDir, GameDirDetector.LauncherExe));
+                store.UpdateConfig(c => c with
+                {
+                    GameDir = gameDir,
+                    MinEdLauncherExecutable = hasLauncher ? GameDirDetector.LauncherExe : c.MinEdLauncherExecutable,
+                });
+            }
+
+            Application.Run(new MainForm(store));
         }
 
         private static void ShowError(Exception? ex)

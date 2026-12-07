@@ -1,45 +1,34 @@
-﻿// Legacy v0.1 code: remove these lines when this file is rewritten (v0.2 plan).
-#nullable disable
-
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
-
-namespace ed_min_launcher_gui
+﻿namespace ed_min_launcher_gui
 {
     public partial class AddCmdr : Form
     {
-        ConfigManager configManager;
-        CmdrManager cmdrManager;
+        private readonly AppStore store;
 
-        public AddCmdr()
+        internal AddCmdr(AppStore store)
         {
-            configManager = new ConfigManager();
-            cmdrManager = new CmdrManager(configManager);
-
+            this.store = store;
             InitializeComponent();
         }
 
-        private void button_add_cmdr_Click(object sender, EventArgs e)
+        private void button_add_cmdr_Click(object? sender, EventArgs e)
         {
-            if (this.textBox_cmdr_alias.Text == "" || this.textBox_cmdr_username.Text == "")
+            string username = textBox_cmdr_username.Text.Trim();
+            string alias = textBox_cmdr_alias.Text.Trim();
+
+            if (username.Length == 0 || alias.Length == 0)
             {
                 MessageBox.Show("Please fill all text boxes...", "Error");
                 return;
             }
 
-            Cmdr newCmdr = new Cmdr();
-            newCmdr.username = this.textBox_cmdr_username.Text;
-            newCmdr.alias = this.textBox_cmdr_alias.Text;
+            if (!store.TryAddCmdr(username, alias))
+            {
+                MessageBox.Show($"A CMDR with the alias '{alias}' already exists.", "Duplicate alias",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
 
-            this.cmdrManager.addCommander(newCmdr);
-            this.Close();
+            Close();
         }
     }
 }

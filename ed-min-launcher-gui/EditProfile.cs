@@ -15,20 +15,16 @@ namespace ed_min_launcher_gui
 {
     public partial class EditProfile : Form
     {
-        private ConfigManager configManager;
-        private ProfileManager profileManager;
+        private readonly AppStore store;
 
-        private Profile profile = new Profile();
+        // null when adding a new profile.
+        private readonly Profile existing;
 
-        public EditProfile(Dictionary<int?, string> cmdrs, Profile profile = null)
+        internal EditProfile(AppStore store, Dictionary<int?, string> cmdrs, Profile profile = null)
         {
-            this.configManager = new ConfigManager();
-            this.profileManager = new ProfileManager(this.configManager);
-
-            if (profile == null)
-            {
-                profile = new Profile();
-            }
+            this.store = store;
+            this.existing = profile;
+            profile ??= new Profile();
 
             InitializeComponent();
 
@@ -50,21 +46,19 @@ namespace ed_min_launcher_gui
                 }
             }
 
-            this.profile = profile;
-
-            this.textBox_name.Text = profile.name;
+            this.textBox_name.Text = profile.Name;
 
             Dictionary<string, string> products = getProducts();
             this.comboBox_game.DataSource = new BindingSource(products, null);
             this.comboBox_game.ValueMember = "Key";
             this.comboBox_game.DisplayMember = "Value";
 
-            if (profile.product != null)
+            if (profile.Product != null)
             {
                 int loopIndex = 0;
                 foreach (KeyValuePair<string, string> product in products)
                 {
-                    if (profile.product == product.Key)
+                    if (profile.Product == product.Key)
                     {
                         this.comboBox_game.SelectedIndex = loopIndex;
                     }
@@ -73,9 +67,9 @@ namespace ed_min_launcher_gui
                 }
             }
 
-            this.checkBox_vr.Checked = profile.vr;
+            this.checkBox_vr.Checked = profile.Vr;
             this.checkBox_auto_restart.Checked = profile.AutoRestart;
-            this.numericUpDown_restart_delay.Value = (decimal)profile.RestartDelay;
+            this.numericUpDown_restart_delay.Value = profile.RestartDelay;
         }
 
         private Dictionary<string, string> getProducts()
@@ -108,23 +102,25 @@ namespace ed_min_launcher_gui
         {
             //todo validate
 
-            List<Profile> profiles = this.profileManager.GetProfiles();
-
-            if (this.profile.id == null)
+            Profile edited = (this.existing ?? new Profile()) with
             {
-                this.profile.id = profiles.Count;
+                Name = textBox_name.Text,
+                CmdrIndex = Int32.Parse(comboBox_cmdr.GetItemText(comboBox_cmdr.SelectedValue)),
+                Product = comboBox_game.GetItemText(comboBox_game.SelectedValue),
+                Vr = checkBox_vr.Checked,
+                AutoRestart = checkBox_auto_restart.Checked,
+                RestartDelay = (int)numericUpDown_restart_delay.Value,
+            };
+
+            if (this.existing == null)
+            {
+                this.store.AddProfile(edited);
+            }
+            else
+            {
+                this.store.UpdateProfile(edited);
             }
 
-            this.profile.name = textBox_name.Text;
-            this.profile.CmdrIndex = Int32.Parse(comboBox_cmdr.GetItemText(comboBox_cmdr.SelectedValue));
-            this.profile.product = comboBox_game.GetItemText(comboBox_game.SelectedValue);
-
-            this.profile.vr = checkBox_vr.Checked;
-            this.profile.AutoRestart = checkBox_auto_restart.Checked;
-
-            this.profile.RestartDelay = (int)numericUpDown_restart_delay.Value;
-
-            this.profileManager.addProfile(this.profile);
             this.Close();
         }
 

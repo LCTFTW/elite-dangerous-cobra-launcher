@@ -1,0 +1,38 @@
+using System.Text.Json.Serialization;
+
+namespace ed_min_launcher_gui;
+
+// The JSON names are fixed by existing user files (see docs/data.md). Mixed casing is intentional.
+
+/// <summary>gui_settings.json</summary>
+internal sealed record AppConfig
+{
+    [JsonPropertyName("dryRun")] public bool DryRun { get; init; }
+    [JsonPropertyName("minEdLauncherExecutable")] public string MinEdLauncherExecutable { get; init; } = "";
+    [JsonPropertyName("gameDir")] public string GameDir { get; init; } = "";
+    [JsonPropertyName("autoRun")] public bool AutoRun { get; init; }
+    [JsonPropertyName("autoClose")] public bool AutoClose { get; init; }
+    [JsonPropertyName("lastProfileId")] public int? LastProfileId { get; init; }
+    [JsonPropertyName("autoRunDelay")] public int AutoRunDelay { get; init; } = 5;
+}
+
+/// <summary>One entry of gui_cmdrs.json. <see cref="Alias"/> is the min-ed-launcher <c>/frontier</c> name.</summary>
+internal sealed record Cmdr
+{
+    [JsonPropertyName("index")] public int Index { get; init; }
+    [JsonPropertyName("username")] public string Username { get; init; } = "";
+    [JsonPropertyName("alias")] public string Alias { get; init; } = "";
+}
+
+/// <summary>One entry of gui_profiles.json. <see cref="CmdrIndex"/> refers to <see cref="Cmdr.Index"/>.</summary>
+internal sealed record Profile
+{
+    [JsonPropertyName("id")] public int Id { get; init; }
+    [JsonPropertyName("name")] public string Name { get; init; } = "";
+    [JsonPropertyName("CmdrIndex")] public int? CmdrIndex { get; init; }
+    /// <summary><c>edo</c>, <c>edh4</c>, <c>edh</c> or null.</summary>
+    [JsonPropertyName("product")] public string? Product { get; init; }
+    [JsonPropertyName("vr")] public bool Vr { get; init; }
+    [JsonPropertyName("AutoRestart")] public bool AutoRestart { get; init; }
+    [JsonPropertyName("RestartDelay")] public int RestartDelay { get; init; } = 5;
+}
