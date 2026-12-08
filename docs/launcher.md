@@ -4,17 +4,17 @@ Upstream: https://github.com/rfvgyhn/min-ed-launcher (settings reference is in i
 
 ## Invocation
 `<gameDir>\<minEdLauncherExecutable>` with:
-`/autorun /autoquit /frontier <cmdr.alias>`, plus `/dryrun` (config), `/vr` (profile) and `/<product>` (`edo`|`edh4`|`edh`), in that order (`LaunchArgs.Build`).
+`/autorun /autoquit waitForExit /frontier <cmdr.alias>`, plus `/dryrun` (config), `/vr` (profile) and `/<product>` (`edo`|`edh4`|`edh`), in that order (`LaunchArgs.Build`).
 A Steam-compatible profile launched while the GUI was started by Steam gets `/steam` instead of `/frontier <cmdr.alias>` (see "Steam login").
 `/dryrun` makes min-ed-launcher go through the flow without starting the game. Use it when testing.
+`/autoquit waitForExit` (case-insensitive) keeps min-ed-launcher running until the game exits, so the GUI's auto-restart and auto-close wait for the game, and min-ed-launcher's own game-lifetime features (`/restart`, `processes`, `shutdownProcesses`) keep working. A bare `/autoquit` means "quit as soon as the game has started" since min-ed-launcher 0.11 (its changelog calls the value `waitForQuit`; the code accepts `waitForExit`). Older versions ignore the extra word.
 
 ## Process I/O
 - `LauncherProcess` runs it hidden (`CreateNoWindow`), arguments via `ArgumentList`, stdout and stderr redirected and read asynchronously in chunks, streamed into the Console tab.
 - **stdin is redirected and left open, never written.** With closed stdin, min-ed-launcher's `ReadLine()` gets EOF (null) at once and carries on with a null username or code (crash, or a failed 2FA request) before the GUI can react. Open stdin makes it block at the prompt.
 - Login prompts are printed **without a trailing newline**, so a line-based `ReadLine` loop never sees them. Read in chunks and match against the current partial line.
 - `Press any key to quit...` is only printed when stdin is **not** redirected (`waitForQuit` checks `Console.IsInputRedirected`), so the GUI never sees it. With `/autoquit` it isn't shown on normal completion anyway; on errors it would be.
-- The game inherits min-ed-launcher's output pipe, so the output ends only when the game has closed. min-ed-launcher can exit right after `Launching …` even with `/autoquit` (seen with Odyssey from a Steam install). After a normal exit the GUI therefore waits for the end of output, printing `min-ed-launcher has exited. Waiting for the game to close...` if that takes over 2 s. Only then do auto-restart and auto-close start. v0.1 behaved like this (blocking `ReadLine`); v0.2 to v0.3-dev cut the wait to 2 s, so auto-close started while the game ran.
-- Cancel kills min-ed-launcher only, not a game it already started, and ends the wait above. After a kill (Cancel or login prompt) the GUI waits at most 2 s for the end of output.
+- Cancel kills min-ed-launcher only, not a game it already started. The game may inherit min-ed-launcher's output pipe, so after exit the GUI waits at most 2 s for the end of output.
 - Log lines look like `[HH:mm:ss INF] <message>`; prompts have no such prefix. Useful lines: `Logging in`, `Logged in via <platform> as <name>`, `Launching <product>`, `Shutdown <product>`, `Couldn't login: <reason>`.
 
 ## Login (v0.2 behaviour)
@@ -53,7 +53,7 @@ With `hideTokens` on (default), `TokenMasker` replaces those values with `[hidde
 
 ## Steam login (v0.3)
 - **Started by Steam** = the GUI's environment has `SteamAppId` or `SteamGameId` equal to `359320` (`SteamLaunch.IsStartedBySteam`, read once in `Program`). Steam sets these on whatever the launch options run; min-ed-launcher inherits them and needs them for `SteamAPI_Init`. The `%command%` arguments are not used.
-- A profile with `steamCompatible` launched while started by Steam: `/autorun /autoquit /steam [/dryrun] [/vr] [/<product>]`. The CMDR isn't needed. In every other case the profile launches with `/frontier <alias>` as before, silently.
+- A profile with `steamCompatible` launched while started by Steam: `/autorun /autoquit waitForExit /steam [/dryrun] [/vr] [/<product>]`. The CMDR isn't needed. In every other case the profile launches with `/frontier <alias>` as before, silently.
 - The console says at startup which case applies, and each "Starting ..." line ends with `(Steam login)` or `(Frontier login)`.
 - The login guard is unchanged: if a Steam-mode run hits a Frontier prompt, the usual "log in manually" message appears.
 

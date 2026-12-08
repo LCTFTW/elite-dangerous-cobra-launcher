@@ -41,8 +41,7 @@ internal sealed class LauncherProcess
 
     /// <summary>
     /// Starts the process and completes with its exit code when it has exited and all output
-    /// has been read, which includes a game still holding the output pipe. Cancelling kills
-    /// min-ed-launcher only, not a game it already started.
+    /// has been read. Cancelling kills min-ed-launcher only, not a game it already started.
     /// </summary>
     public async Task<int> RunAsync(CancellationToken cancellationToken)
     {
@@ -72,24 +71,9 @@ internal sealed class LauncherProcess
 
         await process.WaitForExitAsync().ConfigureAwait(false);
 
-        // The game inherits our output pipe, so the output only ends when the game has closed too.
-        // min-ed-launcher can exit right after "Launching" (seen with /autoquit and Odyssey), so after a
-        // normal exit keep waiting for the end of output, as v0.1 did; Cancel ends that wait.
-        // After a kill (Cancel, login prompt) the game may keep running, so only drain briefly.
-        Task output = Task.WhenAll(stdout, stderr);
-        await Task.WhenAny(output, Task.Delay(OutputDrainTimeout)).ConfigureAwait(false);
-        if (!output.IsCompleted && !cancellationToken.IsCancellationRequested && !WasLoginRequired)
-        {
-            Output?.Invoke(Environment.NewLine + "min-ed-launcher has exited. Waiting for the game to close..." + Environment.NewLine);
-            try
-            {
-                await output.WaitAsync(cancellationToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                // Cancelled while the game runs: leave the game alone.
-            }
-        }
+        // A game started by min-ed-launcher can inherit our output pipe and keep it open after
+        // min-ed-launcher is killed, so don't wait for end-of-output for long.
+        await Task.WhenAny(Task.WhenAll(stdout, stderr), Task.Delay(OutputDrainTimeout)).ConfigureAwait(false);
 
         process.StandardInput.Dispose();
         return process.ExitCode;

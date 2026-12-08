@@ -12,7 +12,9 @@ internal static class LaunchArgs
     /// </summary>
     public static List<string>? Build(AppConfig config, Profile profile, Cmdr? cmdr, bool startedBySteam)
     {
-        var args = new List<string> { "/autorun", "/autoquit" };
+        // A bare /autoquit makes min-ed-launcher (0.11+) quit as soon as the game has started;
+        // waitForExit keeps it running until the game exits, so auto-restart and auto-close wait for the game.
+        var args = new List<string> { "/autorun", "/autoquit", "waitForExit" };
 
         if (UsesSteamLogin(profile, startedBySteam))
         {

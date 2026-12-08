@@ -25,7 +25,7 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 - [ ] (v0.3) With a logged-in CMDR, the dry run's game command line shows `ServerToken [hidden] [hidden]`. Untick "Hide login tokens in the console": the next dry run shows the real values. Tick it again.
 - [ ] Cancel during the countdown and while running: both stop cleanly.
 - [ ] Auto-launch on startup picks the last profile. Auto-close closes the app after the delay.
-- [ ] (v0.3) Real launch with auto-close on: the console shows `min-ed-launcher has exited. Waiting for the game to close...` (if min-ed-launcher exits early), the button stays CANCEL while the game runs, and the auto-close countdown only starts after you quit the game. Cancel during the wait leaves the game running.
+- [ ] (v0.3) Real launch with auto-close on: after `Launching ...` min-ed-launcher keeps running (no `min-ed-launcher exited`), the button stays CANCEL while the game runs, and after you quit the game the log shows `Shutdown <product>` and only then the auto-close countdown.
 - [ ] Profile with auto-restart: it relaunches after the delay, and Cancel ends the loop. When min-ed-launcher exits with an error, it is not restarted.
 - [ ] Closing the window while running asks for confirmation first.
 

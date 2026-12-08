@@ -64,8 +64,8 @@ Decisions: `docs/decisions/v0.3.md`. Branch: `v0.3-steam-tests`.
 - **EditProfile:** a checkbox labelled "Use Steam login when started from Steam", placed under the existing launch options.
 - **Detection:** `SteamLaunch.IsStartedBySteam(IDictionary environment)` is true when `SteamAppId` or `SteamGameId` equals `"359320"`. `Program` evaluates it once from `Environment.GetEnvironmentVariables()` and passes the result to `MainForm`.
 - **Arguments** (`LaunchArgs.Build(config, profile, cmdr, startedBySteam)`):
-  - When `profile.SteamCompatible && startedBySteam`: `/autorun /autoquit /steam [/dryrun] [/vr] [/<product>]`. This path doesn't need the CMDR.
-  - Otherwise: `/autorun /autoquit /frontier <alias> …` as today, or null when the CMDR is missing.
+  - When `profile.SteamCompatible && startedBySteam`: `/autorun /autoquit waitForExit /steam [/dryrun] [/vr] [/<product>]`. This path doesn't need the CMDR.
+  - Otherwise: `/autorun /autoquit waitForExit /frontier <alias> …` as today, or null when the CMDR is missing.
 - **Console:**
   - At startup, when started by Steam only, one line: `Started by Steam: profiles marked for Steam login will use it.` (Nothing otherwise: owner request during testing.)
   - The per-launch "Starting …" line ends with ` (Steam login)` or ` (Frontier login)`.
