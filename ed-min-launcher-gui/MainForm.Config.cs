@@ -211,12 +211,12 @@ namespace ed_min_launcher_gui
 
         private void button_open_config_Click(object sender, EventArgs e)
         {
-            Process.Start("explorer.exe", this.store.FolderPath);
+            openInExplorer(this.store.FolderPath);
         }
 
         private void button_open_gamedir_Click(object sender, EventArgs e)
         {
-            Process.Start("explorer.exe", this.store.Config.GameDir);
+            openInExplorer(this.store.Config.GameDir);
         }
 
         private void checkBox_conf_general_gui_hide_tokens_CheckedChanged(object? sender, EventArgs e)
@@ -243,6 +243,11 @@ namespace ed_min_launcher_gui
                 return;
             }
 
+            openInExplorer(folder);
+        }
+
+        private static void openInExplorer(string folder)
+        {
             var psi = new ProcessStartInfo("explorer.exe");
             psi.ArgumentList.Add(folder);
             Process.Start(psi);

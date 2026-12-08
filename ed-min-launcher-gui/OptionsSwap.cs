@@ -213,8 +213,8 @@ internal sealed class OptionsSwap
 
         if (Directory.Exists(GameFolder))
         {
-            // A symlink or another kind of link we didn't make.
-            if (File.GetAttributes(GameFolder).HasFlag(FileAttributes.ReparsePoint))
+            // A symlink or another kind of link we didn't make, or one we may not even look at.
+            if (isReparsePointOrUnreadable(GameFolder))
             {
                 return OptionsState.Foreign;
             }
@@ -228,6 +228,18 @@ internal sealed class OptionsSwap
         }
 
         return original ? OptionsState.HalfRestored : OptionsState.Missing;
+    }
+
+    private static bool isReparsePointOrUnreadable(string path)
+    {
+        try
+        {
+            return File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return true;
+        }
     }
 
     /// <summary>The set the game's folder links to right now, or null.</summary>
@@ -350,8 +362,9 @@ internal sealed class OptionsSwap
             switch (GetState())
             {
                 case OptionsState.Normal:
-                    // A swap interrupted before the rename: nothing was linked, so its snapshot is just a copy.
-                    dropState(keepSnapshot: false);
+                    // A swap interrupted before the rename (the snapshot is just a copy), or a restore whose compare
+                    // failed after the folder was back. Compare now, so a changed set's snapshot isn't lost.
+                    compareWithSnapshot(ReadState()?.Set, log);
                     break;
                 case OptionsState.Swapped:
                     if (!this.isGameRunning())
@@ -380,7 +393,10 @@ internal sealed class OptionsSwap
                     log($"{Kind.FolderName}: both {GameFolder} and {OriginalFolder} exist, so no set is switched in. Keep the one with the {Kind.FolderName.ToLowerInvariant()} you want as {Kind.FolderName} and move the other one away.");
                     break;
                 case OptionsState.Foreign:
-                    log($"{Kind.FolderName}: {GameFolder} (or {OriginalFolder}) is a link or file this launcher didn't make, so no set is switched in.");
+                    string? otherBuild = linkedByOtherBuild();
+                    log(otherBuild != null
+                        ? $"{Kind.FolderName}: set {Path.GetFileName(otherBuild)} is linked in by the other build (Debug or Release) of this launcher ({otherBuild}), so no set is switched in. Start that build with Elite closed to put the game's own folder back."
+                        : $"{Kind.FolderName}: {GameFolder} (or {OriginalFolder}) is a link or file this launcher didn't make, so no set is switched in.");
                     break;
                 case OptionsState.Missing:
                     break;
@@ -403,20 +419,40 @@ internal sealed class OptionsSwap
     }
 
     /// <summary>Keeps the swap's snapshot as a backup if the game changed the set, else deletes it. Ends the swap's state.</summary>
+    /// <remarks>
+    /// Logs its own errors, since the game's folder is already back by then. The state file stays, so the next
+    /// start compares again.
+    /// </remarks>
     private void compareWithSnapshot(string? set, Action<string> log)
     {
-        SwapStateFile? state = ReadState();
-        if (state != null && set != null && string.Equals(state.Set, set, StringComparison.OrdinalIgnoreCase)
-            && Directory.Exists(state.Snapshot) && IsUnder(state.Snapshot, BackupsFolder)
-            && !SameFiles(SetFolder(set), state.Snapshot, Kind.ComparedPatterns))
+        try
         {
-            log($"{Kind.FolderName} set {set} was changed in game; the previous version is in {state.Snapshot}.");
-            dropState(keepSnapshot: true);
-            pruneBackups(set);
-            return;
-        }
+            SwapStateFile? state = ReadState();
+            if (state != null && set != null && string.Equals(state.Set, set, StringComparison.OrdinalIgnoreCase)
+                && Directory.Exists(state.Snapshot) && IsUnder(state.Snapshot, BackupsFolder))
+            {
+                if (!Directory.Exists(SetFolder(set)))
+                {
+                    log($"{Kind.FolderName} set {set} is gone; its copy from before the launch is in {state.Snapshot}.");
+                    dropState(keepSnapshot: true);
+                    return;
+                }
 
-        dropState(keepSnapshot: false);
+                if (!SameFiles(SetFolder(set), state.Snapshot, Kind.ComparedPatterns))
+                {
+                    log($"{Kind.FolderName} set {set} was changed in game; the previous version is in {state.Snapshot}.");
+                    dropState(keepSnapshot: true);
+                    pruneBackups(set);
+                    return;
+                }
+            }
+
+            dropState(keepSnapshot: false);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log($"{Kind.FolderName}: the game's own folder is back, but set {set} couldn't be compared with its copy from before the launch: {e.Message} The launcher tries again at the next start.");
+        }
     }
 
     private bool swapIn(string set, string setFolder, Action<string> log)
@@ -518,6 +554,26 @@ internal sealed class OptionsSwap
     private static bool IsUnder(string path, string folder) =>
         Path.GetFullPath(path).StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar,
             StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The link's target if it is a set of this launcher's other build (<c>ed-min-launcher-gui</c> vs <c>-dev</c>),
+    /// else null. That build's state file has the snapshot, so only that build may put the folder back.
+    /// </summary>
+    private string? linkedByOtherBuild()
+    {
+        string? target = Junction.TargetOf(GameFolder);
+        if (target == null || IsOurSet(target))
+        {
+            return null;
+        }
+
+        string? sets = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(target)));
+        string? root = sets == null ? null : Path.GetDirectoryName(sets);
+        bool other = sets != null && root != null
+            && string.Equals(Path.GetFileName(sets), Kind.OurName, StringComparison.OrdinalIgnoreCase)
+            && Path.GetFileName(root).StartsWith("ed-min-launcher-gui", StringComparison.OrdinalIgnoreCase);
+        return other ? target : null;
+    }
 
     private bool IsOurSet(string target) =>
         string.Equals(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(target))),

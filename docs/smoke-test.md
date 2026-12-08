@@ -19,7 +19,7 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 ## C. Config tab
 - [ ] Typing in the textboxes doesn't lag or jump the selection. Values persist after a restart.
 - [ ] The game dir browse button works. With an empty `gameDir`, auto-detect finds the install.
-- [ ] (v0.4) "Write the console to a log file" is off by default. Turn it on, do a dry run: `launcher_gui_logs\console.log` next to the exe has a `==== <date time> Launch: <profile> ====` line and the same output as the console, with `ServerToken [hidden] [hidden]`. "Open log folder" opens that folder. Turn it off, dry run again: nothing is added.
+- [ ] (v0.4) "Write the console to a log file" is off by default. Turn it on, do a dry run: `launcher_gui_logs\console.log` next to the exe has a `==== <date time> Launch: <profile> ====` line and the same output as the console, with `ServerToken [hidden] [hidden]`. "Open log folder" opens that folder. With a countdown (e.g. auto-close), the log has one line for it (`Closing in 30s`, or `..., cancelled at 12s`), not only the first number. Turn it off, dry run again: nothing is added.
 - [ ] (v0.3) Colour mode: switch to Dark; the console says it applies on the next start. Restart: the GUI is dark, and PROFILE, SERVER STATUS and every other label are readable (also in the profile editor). Same for Light. System follows the Windows setting.
 
 ## D. Launch

@@ -281,6 +281,7 @@ public sealed class OptionsSwapTests : IDisposable
         Setup();
         string snapshot = Path.Combine(this.swap.BackupsFolder, "HOTAS", "20261208-201530");
         Write(snapshot, "Custom.4.2.binds", "hotas");
+        Write(snapshot, "StartPreset.4.start", "Custom");
         File.WriteAllText(this.swap.StateFile, "{\"kind\":\"Bindings\",\"set\":\"HOTAS\",\"snapshot\":" +
             System.Text.Json.JsonSerializer.Serialize(snapshot) + ",\"startedUtc\":\"2026-12-08T19:15:30Z\"}");
 
@@ -289,6 +290,42 @@ public sealed class OptionsSwapTests : IDisposable
         Assert.False(File.Exists(this.swap.StateFile));
         Assert.False(Directory.Exists(snapshot));
         Assert.Empty(this.logged);
+    }
+
+    [Fact]
+    public void Recover_RestoredButNotCompared_KeepsTheSnapshotOfAChangedSet()
+    {
+        // The folder was put back, but comparing failed (e.g. a locked file): the state file is still there.
+        Setup();
+        Assert.True(this.swap.SwapIn("HOTAS", Log));
+        Write(this.swap.GameFolder, "Custom.4.2.binds", "changed in game");
+        Junction.Remove(this.swap.GameFolder);
+        Directory.Move(this.swap.OriginalFolder, this.swap.GameFolder);
+        Assert.Equal(OptionsState.Normal, this.swap.GetState());
+
+        this.swap.Recover(Log);
+
+        Assert.False(File.Exists(this.swap.StateFile));
+        string kept = Assert.Single(Backups("HOTAS"));
+        Assert.Equal("hotas", Read(Path.Combine(this.swap.BackupsFolder, "HOTAS", kept), "Custom.4.2.binds"));
+    }
+
+    [Fact]
+    public void Recover_SetLinkedByTheOtherBuild_SaysSoAndTouchesNothing()
+    {
+        Setup();
+        string root = this.temp.Dir("builds");
+        var release = new OptionsSwap(OptionsKind.Bindings, this.options, Path.Combine(root, "ed-min-launcher-gui"), () => false);
+        var debug = new OptionsSwap(OptionsKind.Bindings, this.options, Path.Combine(root, "ed-min-launcher-gui-dev"), () => false);
+        Write(release.SetFolder("HOTAS"), "Custom.4.2.binds", "hotas");
+        Assert.True(release.SwapIn("HOTAS", Log));
+        this.logged.Clear();
+
+        debug.Recover(Log);
+
+        Assert.Equal(OptionsState.Foreign, debug.GetState());
+        Assert.Equal(OptionsState.Swapped, release.GetState());
+        Assert.Contains(this.logged, l => l.Contains("other build", StringComparison.Ordinal) && l.Contains("HOTAS", StringComparison.Ordinal));
     }
 
     [Fact]

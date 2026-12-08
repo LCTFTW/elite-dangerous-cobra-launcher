@@ -201,11 +201,15 @@
             return RunOutcome.Completed;
         }
 
-        /// <summary>Counts down in the console on one line, updating the number in place. False if cancelled.</summary>
+        /// <summary>
+        /// Counts down in the console on one line, updating the number in place. False if cancelled. The log file
+        /// gets one line at the end, with where the count stopped.
+        /// </summary>
         private async Task<bool> countdownAsync(string label, int seconds, CancellationToken token)
         {
             string shown = seconds + "s";
-            appendConsole(Environment.NewLine + label + " " + shown);
+            appendConsole(Environment.NewLine + label + " " + shown, toLogFile: false);
+            bool finished = false;
             try
             {
                 for (int remaining = seconds; remaining > 0; remaining--)
@@ -214,13 +218,21 @@
                     shown = replaceConsoleTail(shown, (remaining - 1) + "s");
                 }
 
-                appendConsole(Environment.NewLine);
+                finished = true;
                 return true;
             }
             catch (OperationCanceledException)
             {
-                appendConsole(Environment.NewLine);
                 return false;
+            }
+            finally
+            {
+                if (!this.IsDisposed && !this.Disposing)
+                {
+                    writeLogFile(Environment.NewLine + label + " " + seconds + "s" + (finished ? "" : ", cancelled at " + shown));
+                }
+
+                appendConsole(Environment.NewLine);
             }
         }
     }

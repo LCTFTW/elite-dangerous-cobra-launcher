@@ -5,7 +5,8 @@ namespace ed_min_launcher_gui;
 /// <summary>
 /// One Configuration sub-tab for a kind of options sets (Bindings, Graphics): the set list and its buttons, and the
 /// swap around each run, including the wait that puts the game's own folder back once Elite has closed.
-/// Built in code so both tabs share it. UI thread only, except <see cref="SwapForRun"/>.
+/// Built in code so both tabs share it. UI thread only, except <see cref="SwapForRun"/>; set file work runs on a
+/// worker thread through <c>busy</c>.
 /// </summary>
 internal sealed class OptionSetsPage
 {
@@ -194,7 +195,7 @@ internal sealed class OptionSetsPage
 
     private string? selectedSet() => this.list.SelectedValue as string;
 
-    private void save_Click(object? sender, EventArgs e)
+    private async void save_Click(object? sender, EventArgs e)
     {
         string title = "Save current " + this.noun;
         string? name = NamePrompt.Ask(owner(), title, "Name for the new set (for example " + this.exampleNames + "):", "", n => this.sets.CheckName(n));
@@ -203,20 +204,14 @@ internal sealed class OptionSetsPage
             return;
         }
 
-        try
+        string? saved = await busy(title, () => this.sets.SaveCurrentAs(name));
+        if (saved != null)
         {
-            name = this.sets.SaveCurrentAs(name);
+            RefreshList(saved);
         }
-        catch (IOException ex)
-        {
-            warn(ex.Message, title);
-            return;
-        }
-
-        RefreshList(name);
     }
 
-    private void rename_Click(object? sender, EventArgs e)
+    private async void rename_Click(object? sender, EventArgs e)
     {
         string title = "Rename " + this.noun + " set";
         string? set = selectedSet();
@@ -232,20 +227,32 @@ internal sealed class OptionSetsPage
             return;
         }
 
+        string? renamed = await busy(title, () => this.sets.Rename(set, name));
+        if (renamed == null)
+        {
+            RefreshList();
+            return;
+        }
+
         try
         {
-            name = this.sets.Rename(set, name);
-            this.store.RenameSet(Kind, set, name);
+            this.store.RenameSet(Kind, set, renamed);
         }
         catch (IOException ex)
         {
-            warn(ex.Message, title);
+            // The profiles still name the old set, so the folder goes back too.
+            string? back = await busy(title, () => this.sets.Rename(renamed, set), quiet: true);
+            warn(ex.Message + (back != null
+                ? " Set " + set + " keeps its old name."
+                : " The set is now called " + renamed + ", but profiles still use " + set + ": rename it back by hand."), title);
+            RefreshList(back ?? renamed);
+            return;
         }
 
-        RefreshList(name);
+        RefreshList(renamed);
     }
 
-    private void delete_Click(object? sender, EventArgs e)
+    private async void delete_Click(object? sender, EventArgs e)
     {
         string title = "Delete " + this.noun + " set";
         string? set = selectedSet();
@@ -269,19 +276,15 @@ internal sealed class OptionSetsPage
             return;
         }
 
-        try
+        await busy(title, () =>
         {
             this.sets.Delete(set);
-        }
-        catch (IOException ex)
-        {
-            warn(ex.Message, title);
-        }
-
+            return set;
+        });
         RefreshList();
     }
 
-    private void load_Click(object? sender, EventArgs e)
+    private async void load_Click(object? sender, EventArgs e)
     {
         string title = "Load " + this.noun + " into the game";
         string? set = selectedSet();
@@ -300,14 +303,9 @@ internal sealed class OptionSetsPage
             return;
         }
 
-        string backup;
-        try
+        string? backup = await busy(title, () => Swap.LoadIntoGame(set));
+        if (backup == null || this.closing)
         {
-            backup = Swap.LoadIntoGame(set);
-        }
-        catch (IOException ex)
-        {
-            warn(ex.Message, title);
             return;
         }
 
@@ -358,6 +356,35 @@ internal sealed class OptionSetsPage
         var psi = new ProcessStartInfo("explorer.exe");
         psi.ArgumentList.Add(folder);
         Process.Start(psi);
+    }
+
+    /// <summary>
+    /// Runs set file work on a worker thread with the page disabled, so the window stays responsive and nothing
+    /// is clicked twice. Shows an <see cref="IOException"/> (unless <paramref name="quiet"/>) and returns null.
+    /// </summary>
+    private async Task<string?> busy(string title, Func<string> work, bool quiet = false)
+    {
+        this.page.Enabled = false;
+        try
+        {
+            return await Task.Run(work);
+        }
+        catch (IOException ex)
+        {
+            if (!quiet && !this.closing)
+            {
+                warn(ex.Message, title);
+            }
+
+            return null;
+        }
+        finally
+        {
+            if (!this.closing)
+            {
+                this.page.Enabled = true;
+            }
+        }
     }
 
     private IWin32Window owner() => (IWin32Window?)this.page.FindForm() ?? this.page;

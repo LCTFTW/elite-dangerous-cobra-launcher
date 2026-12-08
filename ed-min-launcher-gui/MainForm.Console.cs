@@ -4,7 +4,10 @@
     public partial class MainForm
     {
         /// <summary>Appends launcher output. Called from background threads.</summary>
-        private void appendConsole(string text)
+        private void appendConsole(string text) => appendConsole(text, toLogFile: true);
+
+        /// <param name="toLogFile">False for text the log file gets in another form (the countdown).</param>
+        private void appendConsole(string text, bool toLogFile)
         {
             if (this.IsDisposed || this.Disposing)
             {
@@ -15,7 +18,7 @@
             {
                 try
                 {
-                    this.BeginInvoke(new Action<string>(appendConsole), text);
+                    this.BeginInvoke(() => appendConsole(text, toLogFile));
                 }
                 catch (InvalidOperationException)
                 {
@@ -27,7 +30,10 @@
 
             RichTextBox console = this.richTextBox_console;
             console.AppendText(text);
-            writeLogFile(text);
+            if (toLogFile)
+            {
+                writeLogFile(text);
+            }
 
             if (console.TextLength > ConsoleMaxChars)
             {
@@ -45,6 +51,7 @@
         /// <summary>
         /// Replaces <paramref name="previous"/> at the end of the console with <paramref name="text"/> (UI thread only).
         /// If something else was appended since, appends <paramref name="text"/> instead. Returns <paramref name="text"/>.
+        /// Console only: the caller writes the log file.
         /// </summary>
         private string replaceConsoleTail(string previous, string text)
         {
@@ -67,7 +74,7 @@
                 }
             }
 
-            appendConsole(" " + text);
+            appendConsole(" " + text, toLogFile: false);
             return text;
         }
 

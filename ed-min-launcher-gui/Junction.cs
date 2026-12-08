@@ -79,8 +79,16 @@ internal static class Junction
     private static string? ReadTarget(string path)
     {
         string full = Path.GetFullPath(path);
-        if (!Directory.Exists(full) || !File.GetAttributes(full).HasFlag(FileAttributes.ReparsePoint))
+        try
         {
+            if (!Directory.Exists(full) || !File.GetAttributes(full).HasFlag(FileAttributes.ReparsePoint))
+            {
+                return null;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Can't even read its attributes: not one we can vouch for.
             return null;
         }
 
@@ -93,7 +101,7 @@ internal static class Junction
                 return null;
             }
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // Can't be read, so not one we can vouch for: callers treat it as someone else's link.
             return null;
