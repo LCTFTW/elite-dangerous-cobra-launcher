@@ -28,6 +28,7 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 
 ## E. Not logged in
 - [ ] Use a CMDR alias that has never logged in: the process stops, the "log in manually" message appears, and nothing hangs.
+- [ ] (v0.3) That alias shows `(not logged in)` in the CMDRs tab; aliases that are logged in don't. Log it in manually with min-ed-launcher in a terminal, switch back to the GUI: the marker is gone without a restart.
 
 ## F. Network
 - [ ] Start with the network off: server status shows UNKNOWN, no crash.

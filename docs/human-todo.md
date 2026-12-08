@@ -4,6 +4,7 @@ Things only the owner can do. Claude adds items, and the owner ticks them off.
 
 ## Open
 - [ ] v0.3 Steam login: smoke test H (both from Steam and from a desktop shortcut), including the overlay check with a real launch.
+- [ ] v0.3 login status: smoke test E (the new `(not logged in)` item).
 - [ ] For each CMDR alias: run min-ed-launcher once manually with `/frontier <alias>` and log in. From v0.2 on, the GUI won't do this.
 
 ## Done

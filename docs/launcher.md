@@ -32,6 +32,7 @@ min-ed-launcher stores a login per `/frontier` alias. When one is missing, it pr
 - A saved login with username + password but no token skips straight to the verification-code prompt.
 - No retry: a wrong code ends with `Couldn't login: <reason>`, and min-ed-launcher drops the token from its stored login.
 - Stored login: `.frontier-<alias lower-cased>.cred` in min-ed-launcher's config folder (`Settings.fs`, `frontierCredPath`). The GUI never reads it.
+- **Login status (v0.3):** `LoginStatus.HasStoredLogin` only calls `File.Exists` on that path, always in min-ed-launcher's real folder (`AppStore.DefaultFolder()`, also with `--data-dir` or in Debug builds). A CMDR without it shows ` (not logged in)` in the Config tab's CMDR list. The list is re-checked on `refreshLists()` and whenever the main window is activated, so a manual login in another window shows up on return. An alias with characters that aren't allowed in a file name counts as not logged in. Launching is unchanged: the prompt guard still handles a missing login.
 - The GUI matches the start of a line (after trimming leading spaces) against: `Enter Frontier credentials`, `Username (Email):`, `Password:`, `Enter verification code that was sent to`.
 
 ## Steam overlay (investigated 2026-12-08)

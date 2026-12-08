@@ -105,10 +105,10 @@ Decisions: `docs/decisions/v0.3.md`. Branch: `v0.3-steam-tests`.
      - ~~`data.md` and `launcher.md`: invocation, plus a "Steam login" section.~~
      - ~~`smoke-test.md`: new section H.~~
      - ~~`human-todo.md`: the owner's Steam checks.~~
-6. **Login status** (`v0.3: show login status in the CMDR list`):
-   - `LoginStatus`, the list text, and the refresh on activate.
-   - Tests with a temp folder.
-   - Docs: `launcher.md`, plus a smoke item.
+~~6. **Login status** (`v0.3: show login status in the CMDR list`):~~
+   - ~~`LoginStatus`, the list text, and the refresh on activate.~~
+   - ~~Tests with a temp folder.~~
+   - ~~Docs: `launcher.md`, plus a smoke item.~~
 7. **Dark mode** (`v0.3: colour mode setting (System/Light/Dark)`):
    - The data field, `ColorModes.Parse` with tests, the Program call, the Config combo, and the label colours.
    - Docs: `data.md`, plus a smoke item.

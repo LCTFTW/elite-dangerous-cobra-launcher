@@ -36,6 +36,7 @@ namespace ed_min_launcher_gui
             this.startedBySteam = startedBySteam;
 
             InitializeComponent();
+            this.Activated += MainForm_Activated;
         }
 
         private async void Form1_Load(object sender, EventArgs e)
@@ -139,12 +140,11 @@ namespace ed_min_launcher_gui
         private void refreshLists()
         {
             List<KeyValuePair<int?, string>> profiles = getProfiles();
-            List<KeyValuePair<int?, string>> cmdrs = getCommanders();
 
             // The launch list falls back to the last launched profile.
             bindList(this.listBox_profiles, profiles, (this.listBox_profiles.SelectedValue as int?) ?? this.store.Config.LastProfileId);
             bindList(this.listBox_config_profiles, profiles, this.listBox_config_profiles.SelectedValue as int?);
-            bindList(this.listBox_config_cmdr, cmdrs, this.listBox_config_cmdr.SelectedValue as int?);
+            refreshCmdrList();
         }
 
         /// <summary>
@@ -169,8 +169,33 @@ namespace ed_min_launcher_gui
             list.SelectedIndex = index;
         }
 
+        /// <summary>
+        /// Rebinds the Config tab's CMDR list with each alias's login status, if any text changed.
+        /// Also runs when the window is activated, so a login done in another window shows up.
+        /// </summary>
+        private void refreshCmdrList()
+        {
+            // Logins are min-ed-launcher's, so always look in its real folder, even with a dev data folder.
+            string minEdLauncherFolder = AppStore.DefaultFolder();
+            List<KeyValuePair<int?, string>> cmdrs = this.store.Cmdrs
+                .Select(c => new KeyValuePair<int?, string>(
+                    c.Index, LoginStatus.Label(cmdrText(c), LoginStatus.HasStoredLogin(minEdLauncherFolder, c.Alias))))
+                .ToList();
+
+            if (this.listBox_config_cmdr.DataSource is List<KeyValuePair<int?, string>> current && current.SequenceEqual(cmdrs))
+            {
+                return;
+            }
+
+            bindList(this.listBox_config_cmdr, cmdrs, this.listBox_config_cmdr.SelectedValue as int?);
+        }
+
+        private void MainForm_Activated(object? sender, EventArgs e) => refreshCmdrList();
+
         private List<KeyValuePair<int?, string>> getCommanders() =>
-            this.store.Cmdrs.Select(c => new KeyValuePair<int?, string>(c.Index, "CMDR " + c.Username + " [" + c.Alias + "]")).ToList();
+            this.store.Cmdrs.Select(c => new KeyValuePair<int?, string>(c.Index, cmdrText(c))).ToList();
+
+        private static string cmdrText(Cmdr c) => "CMDR " + c.Username + " [" + c.Alias + "]";
 
         private List<KeyValuePair<int?, string>> getProfiles() =>
             this.store.Profiles.Select(p => new KeyValuePair<int?, string>(p.Id, p.Name)).ToList();
