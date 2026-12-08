@@ -7,6 +7,7 @@ Things only the owner can do. Claude adds items, and the owner ticks them off.
 - [ ] v0.3 login status: smoke test E (the new `(not logged in)` item).
 - [ ] v0.3 colour mode: smoke test C (the new colour mode item), again after the dark-mode fixes.
 - [ ] v0.3 hidden tokens: smoke test D (the new token item).
+- [ ] v0.3 small fixes: smoke test D (in-place countdown, and a real launch with auto-close that waits for the game via `/autoquit waitForExit`).
 - [ ] v0.3 wrap-up: smoke test A–G, and check that a `gui_*.json` set saved by v0.3 still loads in v0.2.
 - [ ] For each CMDR alias: run min-ed-launcher once manually with `/frontier <alias>` and log in. From v0.2 on, the GUI won't do this.
 
