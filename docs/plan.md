@@ -1,4 +1,4 @@
-# Plan: v0.3 (draft, awaiting owner approval)
+# Plan: v0.3.0
 
 Decisions: `docs/decisions/v0.3.md`. Branch: `v0.3-steam-tests`.
 
@@ -87,7 +87,7 @@ Decisions: `docs/decisions/v0.3.md`. Branch: `v0.3-steam-tests`.
 - **Contrast:** the hard-coded black labels follow the theme (see "For the builder").
 
 ## Steps
-1. **Set version** (`v0.3: set version`): `<Version>0.3.0</Version>`, the plan heading, and open `docs/devlog/v0.3.md`.
+~~1. **Set version** (`v0.3: set version`): `<Version>0.3.0</Version>`, the plan heading, and open `docs/devlog/v0.3.md`.~~
 2. **Test project** (`v0.3: add unit test project with AppStore tests`):
    - The project, `InternalsVisibleTo`, and the `AppStore` tests.
    - Update `docs/architecture.md` (test project). `CLAUDE.md`, the version skill and the `dotnet test` permission were already updated in the dev-setup commit.
