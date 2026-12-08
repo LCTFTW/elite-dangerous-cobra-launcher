@@ -1,16 +1,16 @@
-# Plan: v0.4 (release packaging, console log, keybinds design)
+# Plan: v0.4 (release packaging, console log, keybinds)
 
 Owner, 2026-12-08: "Implement 1 and 2. Then plan how the code will work for the controls. When that works we implement the same system for the graphics." Recorded as approval to build items 1 and 2 straight away. Decisions are in `docs/decisions/v0.4.md`.
 
 ## Scope
 1. **Release packaging:** one script builds the two release exes (standalone and needs-.NET 10) plus a zip each, into `dist/`. The window title shows the version. The README gets a "Download and first run" section (which exe, SmartScreen, logging in).
 2. **Console log to a file:** a setting, off by default. Everything the console shows is appended to one file, `launcher_gui_logs\console.log` next to the exe, kept under about 5 MB.
-3. **Per-profile keybinds: design only** (section "Keybinds design" below). Built after the owner approves it. Graphics follows with the same mechanism once keybinds works.
+3. **Per-profile keybinds** (section "Keybinds design" below). Owner approved the design on 2026-12-08 ("Go build the first version of the keybind manager"). Graphics follows with the same mechanism once keybinds works.
 
 ## Non-scope
 - Code signing, GitHub releases, update checks (the repo is private; the owner shares the files themselves).
 - A log viewer in the GUI, per-launch log files, timestamps on every line.
-- Building keybinds or graphics in this pass.
+- Graphics sets, until keybinds passes the smoke test.
 
 ## For the builder
 - `AppContext.BaseDirectory` is the exe's folder, also for a single-file publish (`Assembly.Location` is empty there).
@@ -47,7 +47,7 @@ Owner, 2026-12-08: "Implement 1 and 2. Then plan how the code will work for the 
 - With the log setting on, a dry run's output ends up in `launcher_gui_logs\console.log` next to the exe, tokens masked; off by default.
 - Smoke test: the new C (log) and I (release exes) items pass.
 
-## Keybinds design (proposal, needs owner approval)
+## Keybinds design (approved 2026-12-08)
 Owner's answers of 2026-12-08 are in `docs/decisions/v0.4.md`. Graphics reuses all of it with `Graphics` in place of `Bindings` (see the end).
 
 ### Idea in one paragraph
@@ -90,8 +90,8 @@ Binding sets are named copies of the game's `Options\Bindings` folder, kept in `
 - Profile field `bindingsSet` (string, `""` = don't switch; `docs/data.md`).
 - UI: a **Bindings** sub-tab under Configuration (set list; Save current bindings as..., Rename, Delete, Open folder). The profile editor gets a "Bindings" dropdown ("Don't switch" + the sets).
 
-### Steps (one commit each, after approval)
-6. `Junction` + tests (junctions in temp folders).
+### Steps (one commit each)
+~~6. `Junction` + tests (junctions in temp folders).~~
 7. `OptionsSwap`: states, swap, restore, compare, backups, recovery + tests (temp options folder, fake `isGameRunning`).
 8. `OptionSets` + profile field `bindingsSet` + tests.
 9. UI: Bindings sub-tab, profile editor dropdown.
