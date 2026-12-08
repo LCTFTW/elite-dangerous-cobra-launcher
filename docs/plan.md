@@ -89,7 +89,7 @@ Binding sets are named copies of the game's `Options\Bindings` folder, kept in `
 - `OptionsSwap(kind, optionsFolder, ourFolder, isGameRunning)`: `GetState`, `Recover`, `SwapIn(set)`, `Restore()`, the compare and the backups. `isGameRunning` is a `Func<bool>` (real: `Process.GetProcessesByName("EliteDangerous64")`), so tests fake it. Every result comes back as console lines; nothing throws into the launch.
 - `OptionSets(kind, ourFolder)`: list, "save the game's current folder as a new set" (copies `Bindings`, or the original if swapped, without `*.backup` and `*.log`), rename (updates profiles), delete (refused while a profile uses it or it's linked), name check (valid folder name, unique ignoring case).
 - Profile field `bindingsSet` (string, `""` = don't switch; `docs/data.md`).
-- UI: a **Bindings** sub-tab under Configuration (set list; Save current bindings as..., Rename, Delete, Open folder). The profile editor gets a "Bindings" dropdown ("Don't switch" + the sets).
+- UI: a **Bindings** sub-tab under Configuration (set list; Save current bindings as..., Rename, Delete, Open sets folder, Open game folder). The profile editor gets a "Bindings" dropdown ("Don't switch" + the sets).
 
 ### Steps (one commit each)
 ~~6. `Junction` + tests (junctions in temp folders).~~

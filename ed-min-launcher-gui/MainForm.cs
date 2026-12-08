@@ -831,7 +831,7 @@ namespace ed_min_launcher_gui
             showInfo(done, title);
         }
 
-        private void button_config_bindings_open_Click(object? sender, EventArgs e)
+        private void button_config_bindings_open_sets_Click(object? sender, EventArgs e)
         {
             // The folder with all sets, not the selected one (owner, 2026-12-08).
             string folder = this.bindingsSwap.SetsFolder;
@@ -841,10 +841,35 @@ namespace ed_min_launcher_gui
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                showInfo("Couldn't create " + folder + ": " + ex.Message, "Open folder");
+                showInfo("Couldn't create " + folder + ": " + ex.Message, "Open sets folder");
                 return;
             }
 
+            openInExplorer(folder);
+        }
+
+        /// <summary>The game's own Options\Bindings. Never created here: that folder is the game's.</summary>
+        private void button_config_bindings_open_game_Click(object? sender, EventArgs e)
+        {
+            string folder = this.bindingsSwap.GameFolder;
+            if (!Directory.Exists(folder))
+            {
+                showInfo("The game's bindings folder doesn't exist yet: " + folder
+                    + Environment.NewLine + "Elite creates it the first time you change a binding.", "Open game folder");
+                return;
+            }
+
+            string? linked = this.bindingsSwap.LinkedSet();
+            if (linked != null)
+            {
+                log("Bindings set " + linked + " is linked in for the running game, so the game folder shows that set's files.");
+            }
+
+            openInExplorer(folder);
+        }
+
+        private static void openInExplorer(string folder)
+        {
             var psi = new ProcessStartInfo("explorer.exe");
             psi.ArgumentList.Add(folder);
             Process.Start(psi);
