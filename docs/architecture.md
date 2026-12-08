@@ -1,6 +1,6 @@
 # Architecture
 
-All code is in `ed-min-launcher-gui/`, namespace `ed_min_launcher_gui`. There are three forms: `MainForm` (profile list + LAUNCH button and server status on top; tabs Console and Configuration with General / Profiles / CMDR's), `EditProfile` (add/edit profile dialog) and `AddCmdr`. Non-UI classes: `AppStore` + `Models.cs`, `GameDirDetector`, `LauncherProcess`, `FrontierApi`, `MinEdLauncherInstaller`. `Program` picks the data folder (dev folder in Debug builds, `--data-dir`).
+All code is in `ed-min-launcher-gui/`, namespace `ed_min_launcher_gui`. There are three forms: `MainForm` (profile list + LAUNCH button and server status on top; tabs Console and Configuration with General / Profiles / CMDR's), `EditProfile` (add/edit profile dialog) and `AddCmdr`. Non-UI classes: `AppStore` + `Models.cs`, `GameDirDetector`, `LauncherProcess` + `LoginPromptMatcher`, `LaunchArgs`, `SteamLaunch`, `LoginStatus`, `ColorModes`, `FrontierApi`, `MinEdLauncherInstaller`. `Program` picks the data folder (dev folder in Debug builds, `--data-dir`), applies the colour mode and checks once whether Steam started the GUI (passed to `MainForm`).
 
 ## Current state (v0.2)
 
