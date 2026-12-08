@@ -18,6 +18,18 @@ Unit tests arrive in v0.3 (`docs/decisions/v0.3.md`). The remaining layers, each
 Smoke tests then shrink to what needs a real install: a real launch, Steam/overlay, real login state.
 
 ## Steam overlay for Frontier-login profiles
-Only if upstream or the mod scene changes. Options looked at on 2026-12-08, all set aside:
+The owner wants a workaround (2026-12-08, again after v0.3 testing). Options looked at on 2026-12-08, all set aside for v0.3:
 - Ask min-ed-launcher for an option to pass `/steam` with `/frontier` (unknown whether the game accepts that combination).
 - A small native proxy DLL (e.g. behind ED-UP's `advanced.real_dll`, or an ASI loader) that loads `steamclient64.dll` + `GameOverlayRenderer64.dll` before device creation. Unproven; needs a C++ component, a decision, and reinstalling after a Steam file verify.
+
+## Per-profile keybinds and other game settings (owner, 2026-12-08)
+A settings manager in the GUI, so each profile can use its own control bindings (e.g. a HOTAS setup on the main account and keyboard and mouse on an alt).
+- The game keeps presets in `%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Options\Bindings\` (`*.binds`), and the active preset in `StartPreset*.start`. A profile could name a preset, and the GUI would write the start file before the launch. Verify the file names and format against a real install first.
+- The same idea could cover graphics settings (`Options\Graphics\`).
+- These are the game's files, not min-ed-launcher's, but writing them still needs a decision: back them up first, and never touch them while the game is running.
+
+## ED-UP support (owner, 2026-12-08)
+If ED-UP is installed, manage its settings from the GUI (per profile, if that makes sense). Probably leave installing it to ED-UP's own installer, unless it's as simple as the min-ed-launcher download. Read ED-UP's docs before designing (where its config lives, what format it uses, whether it is per-game or per-user). Related: the overlay idea above uses its `advanced.real_dll`.
+
+## UI refresh (owner, 2026-12-08, low priority)
+The current UI is fine for now. Includes the tab headers, which stay light in dark mode because WinForms on .NET 10 doesn't theme them (owner-drawn tabs would fix it). See also "WPF rewrite".
