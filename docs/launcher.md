@@ -25,5 +25,13 @@ min-ed-launcher stores a login per `/frontier` alias. When one is missing, it pr
 | End | `Press any key to quit...` | no |
 | Stored-login file name and location | ? | no |
 
+## Steam overlay (investigated 2026-12-08)
+- The overlay DLL (`GameOverlayRenderer64.dll`) is loaded by the **game itself**, when it starts the Steam API. With a Steam login, `tasklist /m GameOverlayRenderer64.dll` lists only `EliteDangerous64.exe`, not `cmd` or `MinEdLauncher`. So Steam doesn't load it from outside, and the GUI in the chain is not the problem.
+- min-ed-launcher passes `/steam` to the game only on the Steam platform (`Product.fs`, `createArgString`: `| Steam, true -> "/steam"`). `/frontier <profile>` sets the Frontier platform, so the game gets no `/steam` and no overlay. There's no option to force it. In `parseArgs` the last platform flag wins.
+- min-ed-launcher rebuilds the game's arguments itself. Steam's `%command%` args (`EDLaunch.exe /Steam /novr`) are only parsed, never forwarded.
+- Starting `EliteDangerous64.exe` by hand with a dry-run `ServerToken` (with or without `/steam`) hangs on a black screen, even with a Steam token. Not a usable test.
+- ED-UP (`ed-unofficial-patch`) plugins can't help: they only load in VR, and the plugin interface is experimental.
+- Result: Frontier-login profiles have no Steam overlay. Steam login mode is planned (backlog, v0.3).
+
 ## Download
 v0.1 downloads a hard-coded `v0.12.2` zip. v0.2 uses `releases/latest` from the GitHub API, picks the asset `*_win-x64.zip`, and copies `MinEdLauncher.exe` from it into the game dir.
