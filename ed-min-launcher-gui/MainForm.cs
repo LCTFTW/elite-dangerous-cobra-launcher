@@ -133,6 +133,7 @@ namespace ed_min_launcher_gui
             this.checkBox_conf_general_gui_autolaunch.Checked = launcherConfig.AutoRun;
             this.checkBox_conf_general_gui_autoclose.Checked = launcherConfig.AutoClose;
             this.numericUpDown_conf_general_gui_launch_delay.Value = launcherConfig.AutoRunDelay;
+            this.comboBox_conf_general_gui_color_mode.SelectedIndex = ColorModes.All.ToList().IndexOf(ColorModes.Normalize(launcherConfig.ColorMode));
             updateInstalledLabel();
         }
 
@@ -699,6 +700,34 @@ namespace ed_min_launcher_gui
         private void numericUpDown_conf_general_gui_launch_delay_ValueChanged(object sender, EventArgs e)
         {
             this.store.UpdateConfig(c => c with { AutoRunDelay = (int)numericUpDown_conf_general_gui_launch_delay.Value });
+        }
+
+        private void comboBox_conf_general_gui_color_mode_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            int index = this.comboBox_conf_general_gui_color_mode.SelectedIndex;
+            if (index < 0 || index >= ColorModes.All.Count)
+            {
+                return;
+            }
+
+            // Also reached when refreshConfigControls shows the stored value: only a real change is saved.
+            string mode = ColorModes.All[index];
+            if (mode == ColorModes.Normalize(this.store.Config.ColorMode))
+            {
+                return;
+            }
+
+            try
+            {
+                this.store.UpdateConfig(c => c with { ColorMode = mode });
+            }
+            catch (IOException ex)
+            {
+                log(ex.Message);
+                return;
+            }
+
+            log("Colour mode changes apply the next time you start the GUI.");
         }
 
         private void textBox_conf_general_game_dir_Leave(object sender, EventArgs e)

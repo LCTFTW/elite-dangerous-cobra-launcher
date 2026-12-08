@@ -31,11 +31,13 @@
             System.Windows.Forms.Label lable_profile;
             System.Windows.Forms.GroupBox groupBox_conf_general_gui;
             System.Windows.Forms.Label label1;
+            System.Windows.Forms.Label label_color_mode;
             System.Windows.Forms.GroupBox groupBox_conf_general_launcher;
             System.Windows.Forms.Label label_exe;
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
             this.numericUpDown_conf_general_gui_launch_delay = new System.Windows.Forms.NumericUpDown();
             this.checkBox_conf_general_gui_autoclose = new System.Windows.Forms.CheckBox();
+            this.comboBox_conf_general_gui_color_mode = new System.Windows.Forms.ComboBox();
             this.checkBox_conf_general_gui_autolaunch = new System.Windows.Forms.CheckBox();
             this.button_download_minlauncher = new System.Windows.Forms.Button();
             this.comboBox_minlauncher_version = new System.Windows.Forms.ComboBox();
@@ -69,6 +71,7 @@
             this.button_config_cmdr_delete = new System.Windows.Forms.Button();
             lable_profile = new System.Windows.Forms.Label();
             groupBox_conf_general_gui = new System.Windows.Forms.GroupBox();
+            label_color_mode = new System.Windows.Forms.Label();
             label1 = new System.Windows.Forms.Label();
             groupBox_conf_general_launcher = new System.Windows.Forms.GroupBox();
             label_exe = new System.Windows.Forms.Label();
@@ -92,7 +95,7 @@
             // 
             lable_profile.AutoSize = true;
             lable_profile.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            lable_profile.ForeColor = System.Drawing.Color.Black;
+            lable_profile.ForeColor = System.Drawing.SystemColors.ControlText;
             lable_profile.Location = new System.Drawing.Point(3, 21);
             lable_profile.Name = "lable_profile";
             lable_profile.Size = new System.Drawing.Size(73, 17);
@@ -101,6 +104,8 @@
             // 
             // groupBox_conf_general_gui
             // 
+            groupBox_conf_general_gui.Controls.Add(label_color_mode);
+            groupBox_conf_general_gui.Controls.Add(this.comboBox_conf_general_gui_color_mode);
             groupBox_conf_general_gui.Controls.Add(label1);
             groupBox_conf_general_gui.Controls.Add(this.numericUpDown_conf_general_gui_launch_delay);
             groupBox_conf_general_gui.Controls.Add(this.checkBox_conf_general_gui_autoclose);
@@ -120,6 +125,29 @@
             label1.Size = new System.Drawing.Size(171, 13);
             label1.TabIndex = 3;
             label1.Text = "Auto launch/close delay (seconds)";
+            // 
+            // label_color_mode
+            // 
+            label_color_mode.AutoSize = true;
+            label_color_mode.Location = new System.Drawing.Point(400, 21);
+            label_color_mode.Name = "label_color_mode";
+            label_color_mode.Size = new System.Drawing.Size(63, 13);
+            label_color_mode.TabIndex = 4;
+            label_color_mode.Text = "Colour mode";
+            // 
+            // comboBox_conf_general_gui_color_mode
+            // 
+            this.comboBox_conf_general_gui_color_mode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.comboBox_conf_general_gui_color_mode.FormattingEnabled = true;
+            this.comboBox_conf_general_gui_color_mode.Items.AddRange(new object[] {
+            "System",
+            "Light",
+            "Dark"});
+            this.comboBox_conf_general_gui_color_mode.Location = new System.Drawing.Point(472, 17);
+            this.comboBox_conf_general_gui_color_mode.Name = "comboBox_conf_general_gui_color_mode";
+            this.comboBox_conf_general_gui_color_mode.Size = new System.Drawing.Size(121, 21);
+            this.comboBox_conf_general_gui_color_mode.TabIndex = 5;
+            this.comboBox_conf_general_gui_color_mode.SelectedIndexChanged += new System.EventHandler(this.comboBox_conf_general_gui_color_mode_SelectedIndexChanged);
             // 
             // numericUpDown_conf_general_gui_launch_delay
             // 
@@ -280,7 +308,7 @@
             // 
             this.label_server_status.AutoSize = true;
             this.label_server_status.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label_server_status.ForeColor = System.Drawing.Color.Black;
+            this.label_server_status.ForeColor = System.Drawing.SystemColors.ControlText;
             this.label_server_status.Location = new System.Drawing.Point(239, 93);
             this.label_server_status.Name = "label_server_status";
             this.label_server_status.Size = new System.Drawing.Size(226, 17);
@@ -563,6 +591,7 @@
         private System.Windows.Forms.ListBox listBox_config_cmdr;
         private System.Windows.Forms.CheckBox checkBox_conf_general_gui_autolaunch;
         private System.Windows.Forms.CheckBox checkBox_conf_general_gui_autoclose;
+        private System.Windows.Forms.ComboBox comboBox_conf_general_gui_color_mode;
         private System.Windows.Forms.ListBox listBox_config_profiles;
         private System.Windows.Forms.Button button_config_profiles_add;
         private System.Windows.Forms.Button button_config_profiles_delete;

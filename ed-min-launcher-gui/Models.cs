@@ -14,6 +14,8 @@ internal sealed record AppConfig
     [JsonPropertyName("autoClose")] public bool AutoClose { get; init; }
     [JsonPropertyName("lastProfileId")] public int? LastProfileId { get; init; }
     [JsonPropertyName("autoRunDelay")] public int AutoRunDelay { get; init; } = 5;
+    /// <summary><c>system</c>, <c>light</c> or <c>dark</c> (see <see cref="ColorModes"/>). Applied at startup.</summary>
+    [JsonPropertyName("colorMode")] public string ColorMode { get; init; } = ColorModes.System;
 }
 
 /// <summary>One entry of gui_cmdrs.json. <see cref="Alias"/> is the min-ed-launcher <c>/frontier</c> name.</summary>

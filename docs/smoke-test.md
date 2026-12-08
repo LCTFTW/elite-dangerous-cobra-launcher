@@ -18,6 +18,7 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 ## C. Config tab
 - [ ] Typing in the textboxes doesn't lag or jump the selection. Values persist after a restart.
 - [ ] The game dir browse button works. With an empty `gameDir`, auto-detect finds the install.
+- [ ] (v0.3) Colour mode: switch to Dark; the console says it applies on the next start. Restart: the GUI is dark, and PROFILE, SERVER STATUS and every other label are readable (also in the profile editor). Same for Light. System follows the Windows setting.
 
 ## D. Launch
 - [ ] A dry-run launch shows the args and streams output live. The button turns into Cancel and back.

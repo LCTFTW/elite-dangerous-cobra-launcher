@@ -145,6 +145,20 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void ColorMode_DefaultsToSystem_LoadsAndSaves()
+    {
+        dir.Write(AppStore.SettingsFile, """{ "dryRun": false }""");
+        var store = new AppStore(dir.Path);
+        Assert.Equal("system", store.Config.ColorMode);
+
+        store.UpdateConfig(c => c with { ColorMode = "dark" });
+
+        var saved = (JsonObject)JsonNode.Parse(dir.Read(AppStore.SettingsFile))!;
+        Assert.Equal("dark", (string)saved["colorMode"]!);
+        Assert.Equal("dark", new AppStore(dir.Path).Config.ColorMode);
+    }
+
+    [Fact]
     public void Save_RoundTrips()
     {
         var store = new AppStore(dir.Path);
