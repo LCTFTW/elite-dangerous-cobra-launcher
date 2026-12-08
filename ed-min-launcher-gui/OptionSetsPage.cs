@@ -39,11 +39,12 @@ internal sealed class OptionSetsPage
         this.sets = new OptionSets(swap);
 
         // Row 1: what you do with sets, Save and Load first (owner, 2026-12-08). Row 2: the two folders.
-        var row1 = newRow(new Point(3, 3),
+        // Placed straight on the page: a FlowLayoutPanel starts at 200x100 and doesn't shrink, so it hid row 2 and the label.
+        Button[] row1 = placeRow(6,
             newButton("Save current " + noun + " as...", save_Click),
             newButton("Load into game...", load_Click),
             newButton("Rename...", rename_Click));
-        var row2 = newRow(new Point(3, 32),
+        Button[] row2 = placeRow(35,
             newButton("Open sets folder", openSets_Click),
             newButton("Open game folder", openGame_Click));
 
@@ -68,7 +69,7 @@ internal sealed class OptionSetsPage
             Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
         };
 
-        page.Controls.AddRange([row1, row2, delete, label, this.list]);
+        page.Controls.AddRange([.. row1, .. row2, delete, label, this.list]);
     }
 
     public OptionsSwap Swap { get; }
@@ -380,15 +381,16 @@ internal sealed class OptionSetsPage
         return button;
     }
 
-    private static FlowLayoutPanel newRow(Point location, params Button[] buttons)
+    /// <summary>Puts <paramref name="buttons"/> side by side at height <paramref name="y"/>, from the left edge.</summary>
+    private static Button[] placeRow(int y, params Button[] buttons)
     {
-        var row = new FlowLayoutPanel
+        int x = 6;
+        foreach (Button button in buttons)
         {
-            Location = location,
-            AutoSize = true,
-            WrapContents = false,
-        };
-        row.Controls.AddRange(buttons);
-        return row;
+            button.Location = new Point(x, y);
+            x += Math.Max(button.PreferredSize.Width, button.MinimumSize.Width) + 6;
+        }
+
+        return buttons;
     }
 }
