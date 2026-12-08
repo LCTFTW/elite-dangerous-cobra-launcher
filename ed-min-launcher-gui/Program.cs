@@ -49,6 +49,7 @@
 
             bool startedBySteam = SteamLaunch.IsStartedBySteam(Environment.GetEnvironmentVariables());
             var mainForm = new MainForm(store, startedBySteam);
+            mainForm.Text += " " + AppVersion.Current;
             if (!IsSameFolder(store.FolderPath, AppStore.DefaultFolder()))
             {
                 mainForm.Text += " [DEV: " + store.FolderPath + "]";

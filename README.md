@@ -15,8 +15,19 @@ You set up your **CMDRs** (Frontier accounts) and **profiles** (a CMDR plus game
 
 ## Requirements
 - Windows 10 or 11 (x64).
-- The [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0), unless you use a self-contained build (see Building).
+- The [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0), only for the small `needs-dotnet10` exe.
 - Elite Dangerous from Steam, Epic or Frontier.
+
+## Download and first run
+Each release comes as two exes (also zipped with this README). Pick one:
+- **`ed-min-launcher-gui-<version>-standalone.exe`** (about 110 MB): runs as is. Take this one if unsure.
+- **`ed-min-launcher-gui-<version>-needs-dotnet10.exe`** (under 1 MB): needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64, "Desktop Runtime"). Without it, Windows offers to download it on the first start.
+
+Put the exe in a folder of its own, or in the game folder if you want to start it from Steam (see below). It's a single file: no installer, and deleting it removes the program (your settings stay, see "Where settings live").
+
+**Windows SmartScreen:** the exe isn't signed, so the first start may show "Windows protected your PC". Click **More info**, then **Run anyway**. Only do this for an exe you got from someone you trust.
+
+Then follow the first-time setup below. The one step the GUI can't do for you is logging in: once per Frontier account, run min-ed-launcher by hand (step 4).
 
 ## First-time setup
 1. **Game folder.** Open Configuration → General. The Elite Dangerous folder is usually filled in already; otherwise use **Browse...** and pick the folder that contains `EDLaunch.exe`.
@@ -51,11 +62,14 @@ Needs the .NET 10 SDK or newer.
 ```
 dotnet build ed-min-launcher-gui.sln -c Release
 ```
-Self-contained single-file exe (no .NET runtime needed on the target machine):
+Release exes (runs the tests, then builds both exes and a zip of each into `dist\<version>\`):
+```
+powershell -ExecutionPolicy Bypass -File build-release.ps1
+```
+Or just the self-contained single-file exe (no .NET runtime needed on the target machine), which ends up in `ed-min-launcher-gui\bin\Release\net10.0-windows\win-x64\publish\`:
 ```
 dotnet publish ed-min-launcher-gui -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
-The exe ends up in `ed-min-launcher-gui\bin\Release\net10.0-windows\win-x64\publish\`.
 
 Developer notes (architecture, decisions, manual test checklist) are in `docs/`, starting with `CLAUDE.md`.
 

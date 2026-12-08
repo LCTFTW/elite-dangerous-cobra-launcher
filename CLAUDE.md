@@ -35,6 +35,7 @@ dotnet format ed-min-launcher-gui.sln --verify-no-changes
 dotnet test ed-min-launcher-gui.sln                  # unit tests
 dotnet test ed-min-launcher-gui.sln --filter "FullyQualifiedName~AppStoreTests"   # one test class
 dotnet publish ed-min-launcher-gui -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+powershell -ExecutionPolicy Bypass -File build-release.ps1      # release: tests + both exes + zips in dist\<version>\
 ```
 
 Verification is build + format + unit tests + `docs/smoke-test.md`, which the owner runs. Unit tests (xUnit, `ed-min-launcher-gui.Tests`, from v0.3 on) cover the logic without UI: the data store, argument building, prompt matching, game folder detection and similar. UI, process handling and anything that needs a real install stay in the smoke test. There is no fake launcher, CI or UI automation (backlog).
