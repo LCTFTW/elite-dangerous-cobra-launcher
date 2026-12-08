@@ -16,12 +16,33 @@ internal static class GameDirDetector
     private const string SteamAppId = "359320";
     private const string SteamDefaultInstallDir = "Elite Dangerous";
 
-    /// <summary>The game folder, or null if none was found.</summary>
-    public static string? Detect() => FromSteam() ?? FromEpic() ?? FromFrontier();
-
-    private static string? FromSteam()
+    /// <summary>The game folder, or null if none was found. Reads the registry, ProgramData and Program Files.</summary>
+    public static string? Detect()
     {
-        string? steamRoot = SteamRoot();
+        string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        string?[] steamRootCandidates =
+        [
+            Try(() => Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string),
+            Try(() => Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath", null) as string),
+            Path.Combine(programFilesX86, "Steam"),
+        ];
+
+        return Detect(
+            steamRootCandidates,
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            programFilesX86);
+    }
+
+    /// <summary>
+    /// The same search with the machine's locations passed in: Steam root candidates in order (null or blank
+    /// entries are skipped), the ProgramData folder (Epic manifests) and Program Files (x86) (Frontier launcher).
+    /// </summary>
+    internal static string? Detect(IEnumerable<string?> steamRootCandidates, string programData, string programFilesX86) =>
+        FromSteam(steamRootCandidates) ?? FromEpic(programData) ?? FromFrontier(programFilesX86);
+
+    private static string? FromSteam(IEnumerable<string?> steamRootCandidates)
+    {
+        string? steamRoot = SteamRoot(steamRootCandidates);
         if (steamRoot is null)
         {
             return null;
@@ -52,15 +73,8 @@ internal static class GameDirDetector
         return null;
     }
 
-    private static string? SteamRoot()
+    private static string? SteamRoot(IEnumerable<string?> candidates)
     {
-        string?[] candidates =
-        [
-            Try(() => Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string),
-            Try(() => Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath", null) as string),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Steam"),
-        ];
-
         foreach (string? candidate in candidates)
         {
             // SteamPath uses forward slashes ("c:/program files (x86)/steam"); GetFullPath normalises them.
@@ -100,11 +114,9 @@ internal static class GameDirDetector
         return libraries;
     }
 
-    private static string? FromEpic()
+    private static string? FromEpic(string programData)
     {
-        string manifests = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-            "Epic", "EpicGamesLauncher", "Data", "Manifests");
+        string manifests = Path.Combine(programData, "Epic", "EpicGamesLauncher", "Data", "Manifests");
 
         string[] files = Try(() => Directory.Exists(manifests) ? Directory.GetFiles(manifests, "*.item") : null) ?? [];
 
@@ -135,10 +147,9 @@ internal static class GameDirDetector
         return null;
     }
 
-    private static string? FromFrontier()
+    private static string? FromFrontier(string programFilesX86)
     {
-        string dir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Frontier", "EDLaunch");
+        string dir = Path.Combine(programFilesX86, "Frontier", "EDLaunch");
         return Directory.Exists(dir) ? dir : null;
     }
 

@@ -95,9 +95,9 @@ Decisions: `docs/decisions/v0.3.md`. Branch: `v0.3-steam-tests`.
    - ~~Move `MainForm.buildArgs` to `LaunchArgs.Build` (without the Steam path yet).~~
    - ~~Move the prompt matching out of `LauncherProcess` into `LoginPromptMatcher`.~~
    - ~~Tests for both. No behaviour change.~~
-4. **Detector testable** (`v0.3: make GameDirDetector testable`):
-   - An internal overload of `Detect` that takes the Steam root candidates, ProgramData and Program Files. `Detect()` calls it with the real values.
-   - Tests. No behaviour change.
+~~4. **Detector testable** (`v0.3: make GameDirDetector testable`):~~
+   - ~~An internal overload of `Detect` that takes the Steam root candidates, ProgramData and Program Files. `Detect()` calls it with the real values.~~
+   - ~~Tests. No behaviour change.~~
 5. **Steam login mode** (`v0.3: Steam login mode for Steam-compatible profiles`):
    - The data field, the checkbox, `SteamLaunch`, the `LaunchArgs` Steam path, and the console lines.
    - Tests.
