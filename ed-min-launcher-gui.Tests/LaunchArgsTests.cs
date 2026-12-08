@@ -81,4 +81,29 @@ public sealed class LaunchArgsTests
 
         Assert.Null(LaunchArgs.Build(new AppConfig(), profile, null, startedBySteam: false));
     }
+
+    [Fact]
+    public void Build_AppendsExtraArgsLast()
+    {
+        var profile = new Profile { CmdrIndex = 0, Product = "edo", ExtraArgs = "/restart 10  /skipinstallprompt" };
+
+        Assert.Equal(
+            ["/autorun", "/autoquit", "waitForExit", "/frontier", "main", "/dryrun", "/edo", "/restart", "10", "/skipinstallprompt"],
+            LaunchArgs.Build(new AppConfig { DryRun = true }, profile, Main, startedBySteam: false));
+    }
+
+    [Theory]
+    [InlineData(null, new string[0])]
+    [InlineData("", new string[0])]
+    [InlineData("   ", new string[0])]
+    [InlineData("/novr", new[] { "/novr" })]
+    [InlineData(" a \t b ", new[] { "a", "b" })]
+    [InlineData("/x \"C:\\Program Files\\y\" z", new[] { "/x", "C:\\Program Files\\y", "z" })]
+    [InlineData("pre\"fix with\"space", new[] { "prefix withspace" })]
+    [InlineData("a \"\" b", new[] { "a", "", "b" })]
+    [InlineData("a \"unclosed quote", new[] { "a", "unclosed quote" })]
+    public void SplitExtra_SplitsOnWhitespaceWithQuotes(string? text, string[] expected)
+    {
+        Assert.Equal(expected, LaunchArgs.SplitExtra(text));
+    }
 }

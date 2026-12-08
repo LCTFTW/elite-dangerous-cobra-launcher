@@ -116,6 +116,9 @@ Decisions: `docs/decisions/v0.3.md`. Branch: `v0.3-steam-tests`.
    - ~~`hideTokens` setting (default true), Config checkbox, `TokenMasker` used per stream by `LauncherProcess`. Tests.~~
    - ~~Dark mode fixes: fixed console colours, themed tab page backgrounds in dark mode.~~
    - ~~Docs: `data.md`, `launcher.md` ("Tokens in the output"), smoke items.~~
+~~9. **Extra arguments** (`v0.3: per-profile extra min-ed-launcher arguments`), added on owner request (decisions, 2026-12-08):~~
+   - ~~`extraArgs` profile field (default ""), a textbox in the profile editor, `LaunchArgs.SplitExtra` (whitespace, double quotes group), appended after the GUI's own arguments. Tests.~~
+   - ~~Docs: `data.md`, `launcher.md`, a smoke item.~~
 
 ## Done when
 - `dotnet build ed-min-launcher-gui.sln -c Release` passes with 0 warnings, `dotnet format … --verify-no-changes` is clean, and `dotnet test ed-min-launcher-gui.sln` passes.

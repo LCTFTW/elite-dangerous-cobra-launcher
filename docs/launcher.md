@@ -6,6 +6,7 @@ Upstream: https://github.com/rfvgyhn/min-ed-launcher (settings reference is in i
 `<gameDir>\<minEdLauncherExecutable>` with:
 `/autorun /autoquit waitForExit /frontier <cmdr.alias>`, plus `/dryrun` (config), `/vr` (profile) and `/<product>` (`edo`|`edh4`|`edh`), in that order (`LaunchArgs.Build`).
 A Steam-compatible profile launched while the GUI was started by Steam gets `/steam` instead of `/frontier <cmdr.alias>` (see "Steam login").
+A profile's **extra arguments** (`extraArgs`) come last, split on whitespace with double quotes grouping (`LaunchArgs.SplitExtra`). They are passed as-is: the GUI doesn't check them, and the last platform flag wins in min-ed-launcher, so an extra `/frontier <other>` overrides the CMDR. Useful for testing and for min-ed-launcher options the GUI has no control for.
 `/dryrun` makes min-ed-launcher go through the flow without starting the game. Use it when testing.
 `/autoquit waitForExit` (case-insensitive) keeps min-ed-launcher running until the game exits, so the GUI's auto-restart and auto-close wait for the game, and min-ed-launcher's own game-lifetime features (`/restart`, `processes`, `shutdownProcesses`) keep working. A bare `/autoquit` means "quit as soon as the game has started" since min-ed-launcher 0.11 (its changelog calls the value `waitForQuit`; the code accepts `waitForExit`). Older versions ignore the extra word.
 

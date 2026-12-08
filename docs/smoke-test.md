@@ -23,6 +23,7 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 ## D. Launch
 - [ ] A dry-run launch shows the args and streams output live. The button turns into Cancel and back.
 - [ ] (v0.3) With a logged-in CMDR, the dry run's game command line shows `ServerToken [hidden] [hidden]`. Untick "Hide login tokens in the console": the next dry run shows the real values. Tick it again.
+- [ ] (v0.3) Profile editor: type `/novr "a b"` in Extra arguments, save, reopen: the text is kept. A dry run's Starting line ends with `/novr a b` (after the product). Clear the field again.
 - [ ] Cancel during the countdown and while running: both stop cleanly.
 - [ ] (v0.3) Countdowns (auto-launch, restart, auto-close) are one line whose number counts down in place (`Closing in 30s` ... `0s`), not a row of numbers. Cancelled, the line keeps the last number and the cancel message follows on its own line.
 - [ ] Auto-launch on startup picks the last profile. Auto-close closes the app after the delay.

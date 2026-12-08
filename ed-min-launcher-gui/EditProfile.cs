@@ -55,6 +55,7 @@
             this.checkBox_vr.Checked = profile.Vr;
             this.checkBox_auto_restart.Checked = profile.AutoRestart;
             this.checkBox_steam.Checked = profile.SteamCompatible;
+            this.textBox_extra_args.Text = profile.ExtraArgs;
             this.numericUpDown_restart_delay.Value = Math.Clamp(profile.RestartDelay,
                 (int)this.numericUpDown_restart_delay.Minimum, (int)this.numericUpDown_restart_delay.Maximum);
         }
@@ -83,6 +84,7 @@
                 AutoRestart = this.checkBox_auto_restart.Checked,
                 RestartDelay = (int)this.numericUpDown_restart_delay.Value,
                 SteamCompatible = this.checkBox_steam.Checked,
+                ExtraArgs = this.textBox_extra_args.Text.Trim(),
             };
 
             if (this.existing == null)

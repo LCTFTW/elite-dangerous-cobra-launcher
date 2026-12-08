@@ -121,7 +121,7 @@ public sealed class AppStoreTests : IDisposable
 
         var profile = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
         Assert.Equal(
-            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible"],
+            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible", "extraArgs"],
             profile.Select(p => p.Key));
         Assert.Equal(0, (int)profile["CmdrIndex"]!);
         Assert.True((bool)profile["AutoRestart"]!);
@@ -142,6 +142,19 @@ public sealed class AppStoreTests : IDisposable
 
         var saved = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
         Assert.False((bool)saved["steamCompatible"]!);
+    }
+
+    [Fact]
+    public void ExtraArgs_MissingLoadsEmpty_AndSaves()
+    {
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "A" } ]""");
+        var store = new AppStore(dir.Path);
+        Assert.Equal("", store.GetProfile(0)!.ExtraArgs);
+
+        store.UpdateProfile(store.GetProfile(0)! with { ExtraArgs = "/novr" });
+
+        var saved = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
+        Assert.Equal("/novr", (string)saved["extraArgs"]!);
     }
 
     [Fact]

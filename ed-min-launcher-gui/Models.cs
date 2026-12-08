@@ -41,4 +41,6 @@ internal sealed record Profile
     [JsonPropertyName("RestartDelay")] public int RestartDelay { get; init; } = 5;
     /// <summary>Launch with <c>/steam</c> instead of <c>/frontier</c> when the GUI was started by Steam.</summary>
     [JsonPropertyName("steamCompatible")] public bool SteamCompatible { get; init; }
+    /// <summary>Extra min-ed-launcher arguments, appended after the GUI's own (see <see cref="LaunchArgs.SplitExtra"/>).</summary>
+    [JsonPropertyName("extraArgs")] public string ExtraArgs { get; init; } = "";
 }

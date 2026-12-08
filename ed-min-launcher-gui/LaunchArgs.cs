@@ -45,6 +45,50 @@ internal static class LaunchArgs
             args.Add("/" + profile.Product);
         }
 
+        args.AddRange(SplitExtra(profile.ExtraArgs));
         return args;
+    }
+
+    /// <summary>
+    /// Splits a profile's extra arguments on whitespace. Double quotes group a part that contains spaces
+    /// and are removed (<c>a "b c"</c> gives <c>a</c>, <c>b c</c>); <c>""</c> gives an empty argument.
+    /// An unclosed quote runs to the end. No other escapes.
+    /// </summary>
+    public static List<string> SplitExtra(string? text)
+    {
+        var parts = new List<string>();
+        var current = new System.Text.StringBuilder();
+        bool inQuotes = false;
+        bool hasPart = false;
+
+        foreach (char c in text ?? "")
+        {
+            if (c == '"')
+            {
+                inQuotes = !inQuotes;
+                hasPart = true;
+            }
+            else if (char.IsWhiteSpace(c) && !inQuotes)
+            {
+                if (hasPart)
+                {
+                    parts.Add(current.ToString());
+                    current.Clear();
+                    hasPart = false;
+                }
+            }
+            else
+            {
+                current.Append(c);
+                hasPart = true;
+            }
+        }
+
+        if (hasPart)
+        {
+            parts.Add(current.ToString());
+        }
+
+        return parts;
     }
 }
