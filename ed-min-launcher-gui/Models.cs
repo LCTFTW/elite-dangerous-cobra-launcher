@@ -45,4 +45,6 @@ internal sealed record Profile
     [JsonPropertyName("steamCompatible")] public bool SteamCompatible { get; init; }
     /// <summary>Extra min-ed-launcher arguments, appended after the GUI's own (see <see cref="LaunchArgs.SplitExtra"/>).</summary>
     [JsonPropertyName("extraArgs")] public string ExtraArgs { get; init; } = "";
+    /// <summary>Bindings set linked in for this profile's launches (see <see cref="OptionsSwap"/>); <c>""</c> = don't switch.</summary>
+    [JsonPropertyName("bindingsSet")] public string BindingsSet { get; init; } = "";
 }

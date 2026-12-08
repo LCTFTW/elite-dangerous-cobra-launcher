@@ -121,7 +121,7 @@ public sealed class AppStoreTests : IDisposable
 
         var profile = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
         Assert.Equal(
-            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible", "extraArgs"],
+            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible", "extraArgs", "bindingsSet"],
             profile.Select(p => p.Key));
         Assert.Equal(0, (int)profile["CmdrIndex"]!);
         Assert.True((bool)profile["AutoRestart"]!);
@@ -155,6 +155,20 @@ public sealed class AppStoreTests : IDisposable
 
         var saved = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
         Assert.Equal("/novr", (string)saved["extraArgs"]!);
+    }
+
+    [Fact]
+    public void BindingsSet_MissingLoadsEmpty_RenameUpdatesEveryUser()
+    {
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "A" }, { "id": 1, "name": "B", "bindingsSet": "hotas" }, { "id": 2, "name": "C", "bindingsSet": "HOTAS" } ]""");
+        var store = new AppStore(dir.Path);
+        Assert.Equal("", store.GetProfile(0)!.BindingsSet);
+        Assert.Equal(["B", "C"], store.ProfilesUsingBindingsSet("Hotas"));
+
+        store.RenameBindingsSet("HOTAS", "Stick");
+
+        var reloaded = new AppStore(dir.Path);
+        Assert.Equal(["", "Stick", "Stick"], reloaded.Profiles.Select(p => p.BindingsSet));
     }
 
     [Fact]

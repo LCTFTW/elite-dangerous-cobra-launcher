@@ -28,12 +28,22 @@ v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.
 `{ "index": int?, "username": string, "alias": string }`. `alias` is the min-ed-launcher `/frontier` profile name, and `username` is only shown in the UI.
 
 ### `gui_profiles.json`: array, sorted by `id`
-`{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int?, "steamCompatible": bool, "extraArgs": string }`
+`{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int?, "steamCompatible": bool, "extraArgs": string, "bindingsSet": string }`
 - `CmdrIndex` refers to `Cmdr.index`.
 - `product` is one of `edo` (Odyssey), `edh4` (Horizons), `edh` (Horizons legacy), or null.
 - `steamCompatible` (v0.3, default false): launch with `/steam` when the GUI was started by Steam (`docs/launcher.md`, "Steam login"). v0.2 ignores it.
 - `extraArgs` (v0.3, default ""): extra min-ed-launcher arguments, appended after the GUI's own (`docs/launcher.md`, "Invocation"). v0.2 ignores it.
+- `bindingsSet` (v0.4, default ""): name of the bindings set linked in for this profile's launches; "" = don't switch. A name that no longer exists launches with the game's own bindings and a console line. Older versions ignore it.
 - **Mixed casing is real**: keep `CmdrIndex`, `AutoRestart`, `RestartDelay` as-is when writing.
+
+### Bindings sets (v0.4): not in this folder
+`%LOCALAPPDATA%\ed-min-launcher-gui\` (Debug builds: `ed-min-launcher-gui-dev\`):
+- `bindings\<set>\`: one folder per set, a copy of the game's `Options\Bindings` (without `*.backup` and `*.log`).
+- `backups\bindings\<set>\<yyyyMMdd-HHmmss>\`: the version before the game changed the set; the 10 newest per set are kept.
+- `backups\original-bindings-<yyyyMMdd-HHmmss>\`: one full copy of the game's own `Bindings`, made before the first swap.
+- `swap_state_bindings.json`: `{ "kind", "set", "snapshot", "startedUtc" }`, only while a set is linked in.
+
+While a set is linked in, the game's `Options\Bindings` is a junction to the set and the game's own folder is `Options\Bindings.edgui-original`. See `docs/architecture.md`.
 
 ### IDs
 v0.1 assigns `Count` as the new id/index, which collides after a delete. v0.2 uses `max+1`.

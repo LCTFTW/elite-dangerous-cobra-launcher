@@ -119,6 +119,22 @@ internal sealed class AppStore
         SaveProfiles([.. profiles.Select(p => p.Id == profile.Id ? profile : p)]);
     }
 
+    /// <summary>Names of the profiles that use bindings set <paramref name="set"/> (case-insensitive).</summary>
+    public IReadOnlyList<string> ProfilesUsingBindingsSet(string set) =>
+        [.. profiles.Where(p => string.Equals(p.BindingsSet, set, StringComparison.OrdinalIgnoreCase)).Select(p => p.Name)];
+
+    /// <summary>Points every profile that uses bindings set <paramref name="oldName"/> at <paramref name="newName"/>.</summary>
+    public void RenameBindingsSet(string oldName, string newName)
+    {
+        if (ProfilesUsingBindingsSet(oldName).Count == 0)
+        {
+            return;
+        }
+
+        SaveProfiles([.. profiles.Select(p =>
+            string.Equals(p.BindingsSet, oldName, StringComparison.OrdinalIgnoreCase) ? p with { BindingsSet = newName } : p)]);
+    }
+
     public void DeleteProfile(int id)
     {
         if (GetProfile(id) is null)

@@ -94,7 +94,7 @@ Binding sets are named copies of the game's `Options\Bindings` folder, kept in `
 ### Steps (one commit each)
 ~~6. `Junction` + tests (junctions in temp folders).~~
 ~~7. `OptionsSwap`: states, swap, restore, compare, backups, recovery + tests (temp options folder, fake `isGameRunning`).~~
-8. `OptionSets` + profile field `bindingsSet` + tests.
+~~8. `OptionSets` + profile field `bindingsSet` + tests.~~
 9. UI: Bindings sub-tab, profile editor dropdown.
 10. MainForm: recovery at startup, swap/restore around each run, the wait-for-game restore; docs (`data.md`, `architecture.md`, `launcher.md`, `gotchas.md`), smoke-test section J (keybinds), human-todo.
 
