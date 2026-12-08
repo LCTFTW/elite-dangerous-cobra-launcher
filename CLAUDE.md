@@ -1,0 +1,74 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+A Windows-only WinForms GUI that sits in front of [min-ed-launcher](https://github.com/rfvgyhn/min-ed-launcher), the command-line Elite Dangerous launcher. Users define CMDRs (Frontier accounts, each identified by a min-ed-launcher alias) and profiles (CMDR + product + options). The GUI runs `MinEdLauncher.exe` for the selected profile and streams its output into a console tab.
+
+## Docs: read what the task touches
+
+| File | What's in it |
+|---|---|
+| `docs/plan.md` | The **current version only**: scope, spec, steps. Start here. |
+| `docs/architecture.md` | How the pieces fit together, current state vs target |
+| `docs/data.md` | JSON files, field names, compatibility rules |
+| `docs/launcher.md` | min-ed-launcher integration: args, process I/O, login, download |
+| `docs/gotchas.md` | Traps that already cost time. Read before touching an area. |
+| `docs/known-bugs.md` | Known defects not yet fixed |
+| `docs/human-todo.md` | Things only the owner can do (logins, smoke tests, installs) |
+| `docs/smoke-test.md` | Manual click-through checklist |
+| `docs/backlog.md` | Future versions and ideas. Not in scope until moved to `plan.md`. |
+| `docs/changelog.md` | What shipped, newest first |
+| `docs/decisions/<version>.md` | Dated decisions |
+| `docs/devlog/<version>.md` | Per session: done / open / next |
+
+`docs/decisions/` and `docs/devlog/` grow without bound: never read them whole. List titles with `grep -rn '^## ' docs/decisions/`, read the newest file first, and add entries at the bottom of the current version's file.
+
+## Stack
+
+C# / WinForms on **`net10.0-windows`**: SDK-style csproj, nullable enabled everywhere (no `#nullable disable` left), System.Text.Json, **no NuGet packages**. (v0.1 was .NET Framework 4.8 with Newtonsoft.Json; v0.2 migrated it.) Only the .NET **11** SDK is installed on the dev machine. It builds `net10.0` fine. User-facing docs are in `README.md`.
+
+## Commands
+
+```
+dotnet build ed-min-launcher-gui.sln -c Release      # must finish with 0 warnings
+dotnet format ed-min-launcher-gui.sln --verify-no-changes
+dotnet publish ed-min-launcher-gui -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+```
+
+There are **no automated tests**, by decision (see `docs/decisions/v0.2.md`). Verification is build + format + `docs/smoke-test.md`, which the owner runs.
+
+Never run the app or `MinEdLauncher.exe` yourself (both are denied in settings). Auto-run can start the real game on a real account, and you can't drive the GUI anyway.
+
+## Invariants
+
+**[hard]** = stop and ask before breaking it. **[pref]** = follow it, but use judgment.
+
+- **[hard]** Never write, delete or reformat min-ed-launcher's own files (`settings.json`, `*.cred`) in `%LOCALAPPDATA%\min-ed-launcher`. Only the GUI's `gui_*.json` files are ours.
+- **[hard]** Existing `gui_*.json` files must keep loading. Don't rename JSON fields (mixed casing included), and treat missing fields as defaults. See `docs/data.md`.
+- **[hard]** The GUI does not handle Frontier credentials: no dialogs, no stdin writes, never log or store them. Users log in manually through min-ed-launcher.
+- **[hard]** No new NuGet dependency, UI framework or target framework without a decision recorded.
+- **[pref]** Never block the UI thread. Do process and HTTP work async, and marshal to the UI with `Invoke`/`await`.
+- **[pref]** When editing forms, keep `*.Designer.cs` changes minimal and update the `.cs` handlers in the same commit. The designer wires handlers by name.
+- **[pref]** Pass process arguments with `ProcessStartInfo.ArgumentList`, never by string concatenation.
+
+The guard hook (`.claude/hooks/guard-git.ps1`) enforces the git rules: no amend/rebase/force-push/reset --hard, no commits on `main`, no staging of `bin/ obj/ .vs/ packages/ *.pfx *.cred`. It also blocks shell commands that name a credential file or read the min-ed-launcher folder by wildcard, recursion or pipe (min-ed-launcher keeps `.frontier-<alias>.cred` next to our `gui_*.json`). Name `gui_*.json` files explicitly when you read them. Because of this, a shell command can't contain the text `.cred` at all: edit docs that mention it with the Edit tool.
+
+## Out of scope (until moved from `docs/backlog.md`)
+
+In-GUI Frontier login, a WPF/Avalonia rewrite, non-Windows support, an automated test project.
+
+## Workflow
+
+Use the **`version` skill** (`.claude/skills/version/SKILL.md`) for all version work: design → start → build → done checklist → review → finish.
+
+Roles: **owner + Claude design together** (Claude asks, the owner decides, Claude records). **Claude builds.** **Review happens separately**: the owner reviews on their own, Claude runs a review in a fresh pass, and the owner answers the findings before the merge.
+
+Stop and ask whenever the plan is unclear or wrong. Don't improvise scope.
+
+## Commits
+
+- Branch per version: `v<version>-<slug>` (e.g. `v0.2-modernise`). Never commit to `main`.
+- One commit per plan step. Subject: `v0.2: <imperative summary>`, ≤ 72 chars.
+- End every message with the `Co-Authored-By` trailer.
+- Check `git status` before committing. Stage files by name, not with `git add -A`.
+- Don't merge, tag or push unless the owner asks.

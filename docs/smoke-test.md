@@ -1,0 +1,38 @@
+# Smoke test (manual, owner)
+
+This replaces automated tests (decision, v0.2). Turn on **Dry run** unless an item says otherwise. Note results in the current devlog or tell Claude.
+
+Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-launcher-gui.exe`): it keeps its data in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` (title shows `[DEV: ...]`), so your real CMDRs and profiles aren't touched. Section A is the exception: it checks the real files, so use the Release build there, after backing up the three `gui_*.json` files. min-ed-launcher's logins are shared in both cases.
+
+## A. Data safety
+- [ ] Record the hash of `%LOCALAPPDATA%\min-ed-launcher\settings.json` (`Get-FileHash`). Use the app for a while, close it, and check that the hash hasn't changed.
+- [ ] Existing `gui_settings.json` / `gui_cmdrs.json` / `gui_profiles.json` from v0.1 load with all values intact.
+- [ ] Add an unknown key to `gui_settings.json` by hand: the app starts and the settings are kept.
+
+## B. CMDRs and profiles
+- [ ] Add 2 CMDRs, delete the first, add another: no duplicate or overwritten entries.
+- [ ] Deleting a CMDR that a profile uses is blocked, and the message names the profile.
+- [ ] Add, edit and delete a profile (including the Delete button).
+- [ ] With nothing selected, Launch / Edit / Delete show a message and don't crash.
+
+## C. Config tab
+- [ ] Typing in the textboxes doesn't lag or jump the selection. Values persist after a restart.
+- [ ] The game dir browse button works. With an empty `gameDir`, auto-detect finds the install.
+
+## D. Launch
+- [ ] A dry-run launch shows the args and streams output live. The button turns into Cancel and back.
+- [ ] Cancel during the countdown and while running: both stop cleanly.
+- [ ] Auto-launch on startup picks the last profile. Auto-close closes the app after the delay.
+- [ ] Profile with auto-restart: it relaunches after the delay, and Cancel ends the loop. When min-ed-launcher exits with an error, it is not restarted.
+- [ ] Closing the window while running asks for confirmation first.
+
+## E. Not logged in
+- [ ] Use a CMDR alias that has never logged in: the process stops, the "log in manually" message appears, and nothing hangs.
+
+## F. Network
+- [ ] Start with the network off: server status shows UNKNOWN, no crash.
+
+## G. Download
+- [ ] Opening the Configuration tab fills the version dropdown (first entry "Latest (vX)" or "Latest compatible (vX)", then all releases). "Installed: ..." shows the installed version.
+- [ ] Installing a selected version puts `MinEdLauncher.exe` into the game dir (replace prompt works), shows progress in the console, and the UI stays responsive. "Installed: ..." updates.
+- [ ] With the network off: the dropdown shows "(offline)" after Refresh, and Install says no release is available, without a crash.

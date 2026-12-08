@@ -30,9 +30,10 @@
         {
             System.Windows.Forms.GroupBox Details;
             System.Windows.Forms.Label label1;
-            this.label2 = new System.Windows.Forms.Label();
-            this.textBox_cmdr_username = new System.Windows.Forms.TextBox();
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(AddCmdr));
             this.textBox_cmdr_alias = new System.Windows.Forms.TextBox();
+            this.textBox_cmdr_username = new System.Windows.Forms.TextBox();
+            this.label2 = new System.Windows.Forms.Label();
             this.button_add_cmdr = new System.Windows.Forms.Button();
             Details = new System.Windows.Forms.GroupBox();
             label1 = new System.Windows.Forms.Label();
@@ -52,14 +53,19 @@
             Details.TabStop = false;
             Details.Text = "Details";
             // 
-            // label1
+            // textBox_cmdr_alias
             // 
-            label1.AutoSize = true;
-            label1.Location = new System.Drawing.Point(6, 34);
-            label1.Name = "label1";
-            label1.Size = new System.Drawing.Size(39, 13);
-            label1.TabIndex = 0;
-            label1.Text = "CMDR";
+            this.textBox_cmdr_alias.Location = new System.Drawing.Point(52, 57);
+            this.textBox_cmdr_alias.Name = "textBox_cmdr_alias";
+            this.textBox_cmdr_alias.Size = new System.Drawing.Size(354, 20);
+            this.textBox_cmdr_alias.TabIndex = 3;
+            // 
+            // textBox_cmdr_username
+            // 
+            this.textBox_cmdr_username.Location = new System.Drawing.Point(51, 31);
+            this.textBox_cmdr_username.Name = "textBox_cmdr_username";
+            this.textBox_cmdr_username.Size = new System.Drawing.Size(355, 20);
+            this.textBox_cmdr_username.TabIndex = 2;
             // 
             // label2
             // 
@@ -70,19 +76,14 @@
             this.label2.TabIndex = 1;
             this.label2.Text = "ALIAS";
             // 
-            // textBox_cmdr_username
+            // label1
             // 
-            this.textBox_cmdr_username.Location = new System.Drawing.Point(51, 31);
-            this.textBox_cmdr_username.Name = "textBox_cmdr_username";
-            this.textBox_cmdr_username.Size = new System.Drawing.Size(355, 20);
-            this.textBox_cmdr_username.TabIndex = 2;
-            // 
-            // textBox_cmdr_alias
-            // 
-            this.textBox_cmdr_alias.Location = new System.Drawing.Point(52, 57);
-            this.textBox_cmdr_alias.Name = "textBox_cmdr_alias";
-            this.textBox_cmdr_alias.Size = new System.Drawing.Size(354, 20);
-            this.textBox_cmdr_alias.TabIndex = 3;
+            label1.AutoSize = true;
+            label1.Location = new System.Drawing.Point(6, 34);
+            label1.Name = "label1";
+            label1.Size = new System.Drawing.Size(39, 13);
+            label1.TabIndex = 0;
+            label1.Text = "CMDR";
             // 
             // button_add_cmdr
             // 
@@ -101,7 +102,11 @@
             this.ClientSize = new System.Drawing.Size(436, 150);
             this.Controls.Add(this.button_add_cmdr);
             this.Controls.Add(Details);
+            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
+            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
+            this.MaximizeBox = false;
             this.Name = "AddCmdr";
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             this.Text = "Add CMDR";
             Details.ResumeLayout(false);
             Details.PerformLayout();

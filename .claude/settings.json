@@ -1,0 +1,47 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build:*)",
+      "Bash(dotnet restore:*)",
+      "Bash(dotnet format:*)",
+      "Bash(dotnet --list-sdks)",
+      "Bash(dotnet --list-runtimes)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git branch:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git ls-files:*)",
+      "Bash(grep -rn:*)"
+    ],
+    "deny": [
+      "Bash(dotnet run:*)",
+      "Bash(*MinEdLauncher.exe*)",
+      "Bash(*ed-min-launcher-gui.exe*)",
+      "Read(**/*.pfx)",
+      "Read(~/AppData/Local/min-ed-launcher/**/*.cred*)",
+      "Read(~/AppData/Local/min-ed-launcher/*.cred*)",
+      "Read(**/.frontier-*)",
+      "Edit(~/AppData/Local/min-ed-launcher/**)",
+      "Write(~/AppData/Local/min-ed-launcher/**)",
+      "Bash(*.cred*)",
+      "Bash(*.frontier-*)",
+      "PowerShell(*.cred*)",
+      "PowerShell(*.frontier-*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-git.ps1\""
+          }
+        ]
+      }
+    ]
+  }
+}

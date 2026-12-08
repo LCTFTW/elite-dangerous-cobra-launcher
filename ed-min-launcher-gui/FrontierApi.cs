@@ -1,40 +1,56 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Collections.Specialized;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Net.Http.Headers;
-using System.Net.Http;
-using System.Runtime.CompilerServices;
-using Newtonsoft.Json;
+﻿using System.Text.Json;
 
-namespace ed_min_launcher_gui
+namespace ed_min_launcher_gui;
+
+/// <summary>Frontier's public game server status.</summary>
+internal static class FrontierApi
 {
-    internal class FrontierApi
+    public const string Unknown = "UNKNOWN";
+
+    private const string ServerStatusUrl = "https://ed-server-status.orerve.net/";
+
+    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(5) };
+
+    /// <summary>
+    /// "status" or "status - message", e.g. "Good - OK". Any failure (offline, timeout, HTTP error,
+    /// unexpected JSON) gives <see cref="Unknown"/>; this never throws.
+    /// </summary>
+    public static async Task<string> GetServerStatusAsync()
     {
-        protected OrderedDictionary endpoints = new OrderedDictionary();
-
-        private HttpClient client = new HttpClient();
-        
-
-        public FrontierApi()
+        try
         {
-            endpoints.Add("server_status", "https://ed-server-status.orerve.net/");
+            string json = await Client.GetStringAsync(ServerStatusUrl).ConfigureAwait(false);
+
+            using JsonDocument doc = JsonDocument.Parse(json);
+            string status = ReadText(doc.RootElement, "status");
+            string message = ReadText(doc.RootElement, "message");
+
+            if (status.Length == 0)
+            {
+                return Unknown;
+            }
+
+            return message.Length == 0 ? status : status + " - " + message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+        {
+            return Unknown;
+        }
+    }
+
+    /// <summary>A string or number property as text (the API's types aren't documented), else "".</summary>
+    private static string ReadText(JsonElement obj, string name)
+    {
+        if (obj.ValueKind != JsonValueKind.Object || !obj.TryGetProperty(name, out JsonElement value))
+        {
+            return "";
         }
 
-        public async Task<string> getGameServerStatusStr()
+        return value.ValueKind switch
         {
-            string endpoint = this.endpoints["server_status"].ToString();
-            var json = await this.client.GetStringAsync(endpoint);
-
-            if (json == null) return "No response...";
-
-            dynamic result = JsonConvert.DeserializeObject(json);
-
-            if (result.message == null || result.message == "") return result.status;
-
-            return result.status + " - " + result.message;
-        }
+            JsonValueKind.String => value.GetString()?.Trim() ?? "",
+            JsonValueKind.Number => value.GetRawText(),
+            _ => "",
+        };
     }
 }

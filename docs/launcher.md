@@ -1,0 +1,49 @@
+# min-ed-launcher integration
+
+Upstream: https://github.com/rfvgyhn/min-ed-launcher (settings reference is in its README).
+
+## Invocation
+`<gameDir>\<minEdLauncherExecutable>` with:
+`/autorun /autoquit /frontier <cmdr.alias>`, plus `/dryrun` (config), `/vr` (profile) and `/<product>` (`edo`|`edh4`|`edh`).
+`/dryrun` makes min-ed-launcher go through the flow without starting the game. Use it when testing.
+
+## Process I/O
+- `LauncherProcess` runs it hidden (`CreateNoWindow`), arguments via `ArgumentList`, stdout and stderr redirected and read asynchronously in chunks, streamed into the Console tab.
+- **stdin is redirected and left open, never written.** With closed stdin, min-ed-launcher's `ReadLine()` gets EOF (null) at once and carries on with a null username or code (crash, or a failed 2FA request) before the GUI can react. Open stdin makes it block at the prompt.
+- Login prompts are printed **without a trailing newline**, so a line-based `ReadLine` loop never sees them. Read in chunks and match against the current partial line.
+- `Press any key to quit...` is only printed when stdin is **not** redirected (`waitForQuit` checks `Console.IsInputRedirected`), so the GUI never sees it. With `/autoquit` it isn't shown on normal completion anyway; on errors it would be.
+- Cancel kills min-ed-launcher only, not a game it already started. The game may inherit min-ed-launcher's output pipe, so after exit the GUI waits at most 2 s for the end of output.
+- Log lines look like `[HH:mm:ss INF] <message>`; prompts have no such prefix. Useful lines: `Logging in`, `Logged in via <platform> as <name>`, `Launching <product>`, `Shutdown <product>`, `Couldn't login: <reason>`.
+
+## Login (v0.2 behaviour)
+min-ed-launcher stores a login per `/frontier` alias. When one is missing, it prompts on the console. **The GUI does not answer.** It detects the prompt, kills the process and tells the user to run min-ed-launcher manually once with `/frontier <alias>`. In-GUI login is backlog work (`docs/backlog.md`).
+
+### Prompt strings (verified against upstream `Console.fs`, master, 2026-12-08)
+| Prompt | Exact text | Printed with | Read with |
+|---|---|---|---|
+| Credentials header | `Enter Frontier credentials` | `printfn` (newline) | — |
+| Username | `Username (Email): ` | `printf` (no newline) | `Console.ReadLine()` |
+| Password | `Password: ` | `printf` | masked `Console.ReadKey(true)` loop (throws with redirected stdin) |
+| Verification code | `Enter verification code that was sent to <email>: ` | `printf` | `Console.ReadLine()` |
+| Product choice (no product given and several owned) | `Product: ` | `printf` | `Console.ReadKey(true)` (throws with redirected stdin → error, exit 1) |
+| End | `Press any key to quit...` | `printfn` | `Console.ReadKey()`, skipped when stdin is redirected |
+
+- A saved login with username + password but no token skips straight to the verification-code prompt.
+- No retry: a wrong code ends with `Couldn't login: <reason>`, and min-ed-launcher drops the token from its stored login.
+- Stored login: `.frontier-<alias lower-cased>.cred` in min-ed-launcher's config folder (`Settings.fs`, `frontierCredPath`). The GUI never reads it.
+- The GUI matches the start of a line (after trimming leading spaces) against: `Enter Frontier credentials`, `Username (Email):`, `Password:`, `Enter verification code that was sent to`.
+
+## Steam overlay (investigated 2026-12-08)
+- The overlay DLL (`GameOverlayRenderer64.dll`) is loaded by the **game itself**, when it starts the Steam API. With a Steam login, `tasklist /m GameOverlayRenderer64.dll` lists only `EliteDangerous64.exe`, not `cmd` or `MinEdLauncher`. So Steam doesn't load it from outside, and the GUI in the chain is not the problem.
+- min-ed-launcher passes `/steam` to the game only on the Steam platform (`Product.fs`, `createArgString`: `| Steam, true -> "/steam"`). `/frontier <profile>` sets the Frontier platform, so the game gets no `/steam` and no overlay. There's no option to force it. In `parseArgs` the last platform flag wins.
+- min-ed-launcher rebuilds the game's arguments itself. Steam's `%command%` args (`EDLaunch.exe /Steam /novr`) are only parsed, never forwarded.
+- Starting `EliteDangerous64.exe` by hand with a dry-run `ServerToken` (with or without `/steam`) hangs on a black screen, even with a Steam token. Not a usable test.
+- ED-UP (`ed-unofficial-patch`) plugins can't help: they only load in VR, and the plugin interface is experimental.
+- Result: Frontier-login profiles have no Steam overlay. Steam login mode is planned (backlog, v0.3).
+
+## Download
+`MinEdLauncherInstaller` (v0.2). v0.1 downloaded a hard-coded `v0.12.2` zip synchronously.
+- Release list: `GET https://api.github.com/repos/rfvgyhn/min-ed-launcher/releases?per_page=100` with a User-Agent, 10 s timeout. Drafts, pre-releases, tags that aren't a version and releases without a `*_win-x64.zip` asset are skipped; newest first. Fetched once per app run when the Configuration tab is first opened (Refresh refetches); no cache file. Unauthenticated limit: 60 requests/hour per IP.
+- `CompatibleVersion` (code constant): `null` = all releases are compatible; `"0.12"` = `0.12` and `0.12.x`; a full version pins one. The dropdown's first entry is the newest compatible release; others outside it are marked "(untested)".
+- Install: zip into a fresh folder under `%TEMP%` → extract the entry named `MinEdLauncher.exe` (any folder in the zip) → confirm if one is already installed → copy into gameDir → set `minEdLauncherExecutable`. The temp folder is deleted in `finally`. The download fails with a "stalled" message when no data arrives for 30 s (no overall timeout). Progress goes to the console tab. Blocked while a launch is active (the exe would be in use).
+- Installed version: `FileVersionInfo.ProductVersion` (else `FileVersion`) of the configured exe, with `+build` metadata cut off. Reading version info doesn't run the exe.

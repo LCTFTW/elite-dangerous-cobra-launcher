@@ -1,460 +1,746 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
-using System.Diagnostics;
-using System.Threading;
-using System.Xml;
-using static System.Windows.Forms.LinkLabel;
+﻿using System.Diagnostics;
 
 namespace ed_min_launcher_gui
 {
     public partial class MainForm : Form
     {
-        private FrontierApi frontier;
-        private ConfigManager configManager;
-        private CmdrManager cmdrManager;
-        private ProfileManager profileManager;
+        private readonly AppStore store;
 
-        Process activeLauncher;
+        private enum LaunchState { Idle, CountingDown, Running, Restarting, Closing }
 
-        bool autoAbort = false;
+        private enum RunOutcome { Completed, Cancelled, LoginRequired, Failed }
 
-        public MainForm()
+        /// <summary>The console keeps at most this many characters; older text is trimmed from the top.</summary>
+        private const int ConsoleMaxChars = 200_000;
+        private const int ConsoleTrimToChars = 150_000;
+
+        private LaunchState launchState = LaunchState.Idle;
+
+        /// <summary>One per launch (countdown, runs, restarts, auto-close); Cancel and closing the form cancel it.</summary>
+        private CancellationTokenSource? launchCts;
+
+        /// <summary>Set when auto-close closes the form, so closing doesn't ask for confirmation.</summary>
+        private bool closingByAutoClose;
+
+        /// <summary>min-ed-launcher releases, fetched once per app run (null = not fetched yet).</summary>
+        private IReadOnlyList<MinEdRelease>? releases;
+        private bool releasesLoading;
+
+        internal MainForm(AppStore store)
         {
-            this.frontier = new FrontierApi();
-            this.configManager = new ConfigManager();
-            this.cmdrManager = new CmdrManager(this.configManager);
-            this.profileManager = new ProfileManager(this.configManager);
+            // Set before InitializeComponent: designer-set values can fire the config handlers.
+            this.store = store;
 
             InitializeComponent();
         }
 
         private async void Form1_Load(object sender, EventArgs e)
         {
-            Config launcherConfig = this.configManager.getLauncherConfig();
-
             refreshUiData();
+            await detectGameDirAsync();
+            AppConfig launcherConfig = this.store.Config;
 
-            string server_status = "SERVER STATUS: " + await this.frontier.getGameServerStatusStr();
+            string server_status = "SERVER STATUS: " + await FrontierApi.GetServerStatusAsync();
 
             this.label_server_status.Text = server_status;
 
-            if (launcherConfig.autoRun)
+            if (launcherConfig.AutoRun)
             {
-                execute_launch(launcherConfig.autoRunDelay, launcherConfig.autoRunDelay);
+                // refreshLists already selected the last launched profile if it still exists.
+                Profile? lastProfile = this.store.GetProfile(launcherConfig.LastProfileId);
+                if (lastProfile == null)
+                {
+                    log("Auto-launch skipped: no last launched profile.");
+                    return;
+                }
+
+                await runLaunchAsync(lastProfile.Id, launcherConfig.AutoRunDelay);
             }
+        }
+
+        /// <summary>
+        /// Fills in an empty game folder from the Steam/Epic/Frontier install, off the UI thread
+        /// (it reads the registry and every Steam library).
+        /// </summary>
+        private async Task detectGameDirAsync()
+        {
+            if (this.store.Config.GameDir.Length > 0)
+            {
+                return;
+            }
+
+            (string Dir, bool HasLauncher)? found = await Task.Run(() =>
+                GameDirDetector.Detect() is string dir
+                    ? (dir, File.Exists(Path.Combine(dir, GameDirDetector.LauncherExe)))
+                    : ((string, bool)?)null);
+
+            // The user may have typed a folder while detection ran.
+            if (found is not { } f || this.IsDisposed || this.store.Config.GameDir.Length > 0)
+            {
+                return;
+            }
+
+            this.store.UpdateConfig(c => c with
+            {
+                GameDir = f.Dir,
+                MinEdLauncherExecutable = f.HasLauncher ? GameDirDetector.LauncherExe : c.MinEdLauncherExecutable,
+            });
+            refreshConfigControls();
+            log("Game folder detected: " + f.Dir);
         }
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            if (this.activeLauncher != null && !this.activeLauncher.HasExited)
+            if (this.launchState == LaunchState.Running && !this.closingByAutoClose && e.CloseReason == CloseReason.UserClosing)
             {
-                this.activeLauncher.Kill();
+                DialogResult answer = MessageBox.Show(
+                    "min-ed-launcher is still running. Closing stops it (a game that has already started keeps running). Close anyway?",
+                    "Close ed-min-launcher-gui", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+
+                if (answer != DialogResult.Yes)
+                {
+                    e.Cancel = true;
+                    return;
+                }
             }
+
+            // A textbox edit is only saved on Leave, which closing the window doesn't always fire.
+            saveTextConfig();
+            this.launchCts?.Cancel();
         }
 
         private void refreshUiData()
         {
-            Config launcherConfig = this.configManager.getLauncherConfig();
-
-            this.checkBox_conf_general_launcher_dryrun.Checked = launcherConfig.dryRun;
-            this.textBox_conf_general_launcher_exe.Text = launcherConfig.minEdLauncherExecutable;
-            this.checkBox_conf_general_gui_autolaunch.Checked = launcherConfig.autoRun;
-            this.checkBox_conf_general_gui_autoclose.Checked = launcherConfig.autoClose;
-            this.numericUpDown_conf_general_gui_launch_delay.Value = launcherConfig.autoRunDelay;
-
-            int selectedIndexProfiles = this.listBox_profiles.SelectedIndex;
-            int selectedIndexCProfiles = this.listBox_config_profiles.SelectedIndex;
-            int selectedIndexCCmdr = this.listBox_config_cmdr.SelectedIndex;
-
-            Dictionary<int?, string> profiles = getProfiles();
-            Dictionary<int?, string> cmdrs = getCommanders();
-
-
-            if (launcherConfig.lastProfileId != null && selectedIndexProfiles == -1)
-            {
-                int l = 0;
-                foreach (int key in profiles.Keys)
-                {
-                    if (key == launcherConfig.lastProfileId)
-                    {
-                        selectedIndexProfiles = l;
-                    }
-                    l++;
-                }
-            }
-            
-            if (profiles.Count > 0)
-            {
-                this.listBox_profiles.DataSource = new BindingSource(profiles, null);
-                this.listBox_profiles.ValueMember = "Key";
-                this.listBox_profiles.DisplayMember = "Value";
-
-                if (selectedIndexProfiles != -1)
-                {
-                    this.listBox_profiles.SelectedIndex = selectedIndexProfiles;
-                }
-
-                this.listBox_config_profiles.DataSource = new BindingSource(profiles, null);
-                this.listBox_config_profiles.ValueMember = "Key";
-                this.listBox_config_profiles.DisplayMember = "Value";
-                
-                if (selectedIndexCProfiles != -1)
-                {
-                    this.listBox_config_profiles.SelectedIndex = selectedIndexCProfiles;
-                }
-            }
-
-            if (cmdrs.Count > 0)
-            {
-                this.listBox_config_cmdr.DataSource = new BindingSource(cmdrs, null);
-                this.listBox_config_cmdr.ValueMember = "Key";
-                this.listBox_config_cmdr.DisplayMember = "Value";
-
-                if (selectedIndexCCmdr != -1)
-                {
-                    this.listBox_config_cmdr.SelectedIndex = selectedIndexCCmdr;
-                }
-            }
+            refreshConfigControls();
+            refreshLists();
         }
 
-        private Dictionary<int?, string> getCommanders()
+        private void refreshConfigControls()
         {
-            Dictionary<int?, string> cmdrs = new Dictionary<int?, string>();
+            AppConfig launcherConfig = this.store.Config;
 
-            //List<string> names = new List<string>();
-
-            List<Cmdr> commanders = this.cmdrManager.getCmdrs();
-
-            //Convert to names for now
-            foreach (Cmdr cmdr in commanders) {
-                if (cmdr.index != null)
-                {
-                    cmdrs.Add(cmdr.index, "CMDR " + cmdr.username + " ["+ cmdr.alias + "]");
-                }
-            }
-
-            return cmdrs;
+            this.checkBox_conf_general_launcher_dryrun.Checked = launcherConfig.DryRun;
+            this.textBox_conf_general_launcher_exe.Text = launcherConfig.MinEdLauncherExecutable;
+            this.textBox_conf_general_game_dir.Text = launcherConfig.GameDir;
+            this.checkBox_conf_general_gui_autolaunch.Checked = launcherConfig.AutoRun;
+            this.checkBox_conf_general_gui_autoclose.Checked = launcherConfig.AutoClose;
+            this.numericUpDown_conf_general_gui_launch_delay.Value = launcherConfig.AutoRunDelay;
+            updateInstalledLabel();
         }
 
-        private Dictionary<int?, string> getProfiles()
+        /// <summary>Rebinds the three lists from the store, keeping each selection by id where possible.</summary>
+        private void refreshLists()
         {
-            Dictionary<int?, string> prof = new Dictionary<int?, string>();
+            List<KeyValuePair<int?, string>> profiles = getProfiles();
+            List<KeyValuePair<int?, string>> cmdrs = getCommanders();
 
-            //List<string> names = new List<string>();
-            List<Profile> profiles = this.profileManager.GetProfiles();
+            // The launch list falls back to the last launched profile.
+            bindList(this.listBox_profiles, profiles, (this.listBox_profiles.SelectedValue as int?) ?? this.store.Config.LastProfileId);
+            bindList(this.listBox_config_profiles, profiles, this.listBox_config_profiles.SelectedValue as int?);
+            bindList(this.listBox_config_cmdr, cmdrs, this.listBox_config_cmdr.SelectedValue as int?);
+        }
 
-            foreach (Profile profile in profiles)
+        /// <summary>
+        /// Binds a typed list (so an empty list also clears the box). Selects <paramref name="selectKey"/> if it's
+        /// still there, else the neighbour of the old selection (after a delete), else the first item.
+        /// </summary>
+        private static void bindList(ListBox list, List<KeyValuePair<int?, string>> items, int? selectKey)
+        {
+            int oldIndex = list.SelectedIndex;
+
+            list.DataSource = null;
+            list.DisplayMember = "Value";
+            list.ValueMember = "Key";
+            list.DataSource = items;
+
+            int index = selectKey == null ? -1 : items.FindIndex(kv => kv.Key == selectKey);
+            if (index < 0 && items.Count > 0)
             {
-                if (profile.id != null)
-                {
-                    prof.Add(profile.id, profile.name);
-                }
+                index = oldIndex >= 0 ? Math.Min(oldIndex, items.Count - 1) : 0;
             }
 
-            return prof;
+            list.SelectedIndex = index;
         }
+
+        private List<KeyValuePair<int?, string>> getCommanders() =>
+            this.store.Cmdrs.Select(c => new KeyValuePair<int?, string>(c.Index, "CMDR " + c.Username + " [" + c.Alias + "]")).ToList();
+
+        private List<KeyValuePair<int?, string>> getProfiles() =>
+            this.store.Profiles.Select(p => new KeyValuePair<int?, string>(p.Id, p.Name)).ToList();
 
         private async void button_launch_Click(object sender, EventArgs e)
         {
-            Config launchConfig = this.configManager.getLauncherConfig();
-
-            if (button_launch.Text == "LAUNCH")
+            if (this.launchState != LaunchState.Idle)
             {
-                execute_launch(0, launchConfig.autoRunDelay);
-            } else if (button_launch.Text == "CANCEL")
-            {
-           
-                if (this.activeLauncher != null && !this.activeLauncher.HasExited)
-                {
-                    this.activeLauncher.Kill();
-                }
-
-                this.autoAbort = true;
-                this.button_launch.Text = "LAUNCH";
-
-            } else
-            {
-                MessageBox.Show("Unexpected error");
-            }
-            
-        }
-
-        private async void execute_launch(int waitStart = 0, int waitClose = 5)
-        {
-            Config launchConfig = this.configManager.getLauncherConfig();
-
-            string profileIdString = this.listBox_profiles.GetItemText(this.listBox_profiles.SelectedValue);
-            Profile selectedProfile = this.profileManager.getProfileById(Int32.Parse(profileIdString));
-
-            if (selectedProfile == null)
-            {
-                MessageBox.Show("Error loading profile...");
+                this.launchCts?.Cancel();
                 return;
             }
 
-            // Set last lauched profile
-            launchConfig.lastProfileId = selectedProfile.id;
-
-
-            Cmdr cmdr = this.cmdrManager.getCmdrByIndex(selectedProfile.CmdrIndex.Value);
-
-            string args = this.buildArgs(launchConfig, selectedProfile);
-
-            if (waitStart > 0)
+            Profile? selectedProfile = this.store.GetProfile(this.listBox_profiles.SelectedValue as int?);
+            if (selectedProfile == null)
             {
-                this.button_launch.Text = "CANCEL";
-                this.richTextBox_console.Text += "\nAutolauching profile " + selectedProfile.name + " in " + waitStart + " seconds...\n";
-
-                for (int i = 0; i < waitStart; i++)
-                {
-                    if (this.autoAbort)
-                    {
-                        this.richTextBox_console.Text += "\nAuto launch aborted.";
-                        this.button_launch.Text = "LAUNCH";
-                        
-                        return;
-                    }
-
-                    this.richTextBox_console.Text += "" + (waitStart - i) + ".";
-                    await Task.Delay(1000);
-                }
+                showInfo("Select a profile first.", "Launch");
+                return;
             }
 
-            this.autoAbort = false;
+            await runLaunchAsync(selectedProfile.Id, 0);
+        }
 
+        private static void showInfo(string message, string title)
+        {
+            MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
 
-
-            this.richTextBox_console.Text += "\nStarting (" + launchConfig.minEdLauncherExecutable + ") with: " + args + "\n";
-
-            Process minLauncher = new Process();
-            minLauncher.StartInfo.FileName = launchConfig.minEdLauncherExecutable;
-            //minLauncher.StartInfo.Arguments = "/autorun /autoquit /edo /frontier " + cmdr.alias +" /dryrun";
-            minLauncher.StartInfo.Arguments = args;
-            minLauncher.StartInfo.UseShellExecute = false;
-            minLauncher.StartInfo.CreateNoWindow = true;
-            minLauncher.StartInfo.RedirectStandardOutput = true;
-
-            this.activeLauncher = minLauncher;
-
-            minLauncher.Start();
-
-            this.configManager.setLauncherConfig(launchConfig);
-
-            await Task.Run(() => updateConsoleWhileRunning());
-
-            if (launchConfig.autoClose)
+        private void setState(LaunchState state)
+        {
+            this.launchState = state;
+            if (!this.IsDisposed)
             {
-                this.button_launch.Text = "CANCEL";
-                this.richTextBox_console.Text += "\nClosing in " + waitClose + " seconds...\n";
-
-                for (int i = 0; i < waitClose; i++)
-                {
-                    if (autoAbort)
-                    {
-                        this.richTextBox_console.Text += "\nAuto close aborted.";
-                        this.button_launch.Text = "LAUNCH";
-                        return;
-                    }
-
-                    this.richTextBox_console.Text += "" + (waitClose - i) + "...";
-                    await Task.Delay(1000);
-                }
-
-                this.Close();
+                this.button_launch.Text = state == LaunchState.Idle ? "LAUNCH" : "CANCEL";
             }
         }
 
-        private string buildArgs(Config config, Profile profile)
+        /// <summary>
+        /// One launch: optional start countdown, then run; while the profile has auto-restart, count down its
+        /// delay and run again; then auto-close if configured. Cancel at any point ends the whole launch.
+        /// A login prompt, a missing CMDR or a start failure also end it (no restart, no auto-close).
+        /// </summary>
+        private async Task runLaunchAsync(int profileId, int startDelay)
         {
-            Cmdr cmdr = this.cmdrManager.getCmdrByIndex(profile.CmdrIndex.Value);
+            using var cts = new CancellationTokenSource();
+            this.launchCts = cts;
+            CancellationToken token = cts.Token;
 
-            string args = "/autorun /autoquit /frontier " + cmdr.alias;
-
-            if (config.dryRun)
+            try
             {
-                args += " /dryrun";
+                if (startDelay > 0)
+                {
+                    setState(LaunchState.CountingDown);
+                    string name = this.store.GetProfile(profileId)?.Name ?? "?";
+                    if (!await countdownAsync("Launching profile " + name + " in", startDelay, token))
+                    {
+                        log("Launch cancelled.");
+                        return;
+                    }
+                }
+
+                while (true)
+                {
+                    // Re-read every run, so edits made while running apply to the next restart.
+                    Profile? profile = this.store.GetProfile(profileId);
+                    if (profile == null)
+                    {
+                        log("The profile no longer exists.");
+                        return;
+                    }
+
+                    if (await runOnceAsync(profile, token) != RunOutcome.Completed)
+                    {
+                        return;
+                    }
+
+                    if (!profile.AutoRestart)
+                    {
+                        break;
+                    }
+
+                    setState(LaunchState.Restarting);
+                    if (!await countdownAsync("Restarting in", profile.RestartDelay, token))
+                    {
+                        log("Restart cancelled.");
+                        return;
+                    }
+                }
+
+                AppConfig config = this.store.Config;
+                if (config.AutoClose)
+                {
+                    setState(LaunchState.Closing);
+                    if (!await countdownAsync("Closing in", config.AutoRunDelay, token))
+                    {
+                        log("Auto-close cancelled.");
+                        return;
+                    }
+
+                    this.closingByAutoClose = true;
+                    this.Close();
+                }
+            }
+            finally
+            {
+                this.launchCts = null;
+                setState(LaunchState.Idle);
+            }
+        }
+
+        private async Task<RunOutcome> runOnceAsync(Profile profile, CancellationToken token)
+        {
+            AppConfig config = this.store.Config;
+
+            List<string>? args = this.buildArgs(config, profile);
+            if (args == null)
+            {
+                showInfo("Profile '" + profile.Name + "' has no CMDR. Edit the profile and choose one.", "Launch");
+                return RunOutcome.Failed;
             }
 
-            if (profile.product != null)
+            setState(LaunchState.Running);
+
+            string startPath = Path.Combine(config.GameDir, config.MinEdLauncherExecutable);
+            log("Starting (" + startPath + ") with: " + string.Join(" ", args));
+
+            var launcher = new LauncherProcess(startPath, args);
+            launcher.Output += appendConsole;
+
+            // Remember the last launched profile. Saved before the start, so a save error can't leave
+            // a running min-ed-launcher behind; failing to save it doesn't stop the launch.
+            try
             {
-                args += " /" + profile.product;
+                this.store.UpdateConfig(c => c with { LastProfileId = profile.Id });
+            }
+            catch (IOException ex)
+            {
+                log(ex.Message);
+            }
+
+            int exitCode;
+            try
+            {
+                exitCode = await launcher.RunAsync(token);
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                log("Couldn't start min-ed-launcher: " + ex.Message);
+                return RunOutcome.Failed;
+            }
+
+            log("min-ed-launcher exited: " + exitCode);
+
+            if (token.IsCancellationRequested)
+            {
+                log("Cancelled.");
+                return RunOutcome.Cancelled;
+            }
+
+            if (launcher.WasLoginRequired)
+            {
+                string alias = this.store.GetCmdr(profile.CmdrIndex)?.Alias ?? "?";
+                string message = "Profile '" + profile.Name + "' (alias " + alias + ") isn't logged in. "
+                    + "Run min-ed-launcher once manually with /frontier " + alias + " to log in, then launch again.";
+                log(message);
+                showInfo(message, "Login required");
+                return RunOutcome.LoginRequired;
+            }
+
+            if (exitCode != 0)
+            {
+                // min-ed-launcher failed (bad game folder, settings, network...). Restarting would
+                // fail the same way, so stop here instead of looping.
+                log("min-ed-launcher reported an error, so it won't be restarted. See the output above.");
+                return RunOutcome.Failed;
+            }
+
+            return RunOutcome.Completed;
+        }
+
+        /// <summary>Counts down in the console. False if cancelled.</summary>
+        private async Task<bool> countdownAsync(string label, int seconds, CancellationToken token)
+        {
+            appendConsole(Environment.NewLine + label + " " + seconds + " seconds: ");
+            try
+            {
+                for (int remaining = seconds; remaining > 0; remaining--)
+                {
+                    appendConsole(remaining + " ");
+                    await Task.Delay(1000, token);
+                }
+
+                appendConsole(Environment.NewLine);
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                appendConsole(Environment.NewLine);
+                return false;
+            }
+        }
+
+        /// <summary>The min-ed-launcher arguments, or null if the profile's CMDR is missing.</summary>
+        private List<string>? buildArgs(AppConfig config, Profile profile)
+        {
+            Cmdr? cmdr = this.store.GetCmdr(profile.CmdrIndex);
+            if (cmdr == null)
+            {
+                return null;
+            }
+
+            var args = new List<string> { "/autorun", "/autoquit", "/frontier", cmdr.Alias };
+
+            if (config.DryRun)
+            {
+                args.Add("/dryrun");
+            }
+
+            if (profile.Vr)
+            {
+                args.Add("/vr");
+            }
+
+            if (profile.Product != null)
+            {
+                args.Add("/" + profile.Product);
             }
 
             return args;
         }
 
-        private void updateConsoleWhileRunning()
+        /// <summary>Appends launcher output. Called from background threads.</summary>
+        private void appendConsole(string text)
         {
-            if (this.activeLauncher == null) return;
-
-            //string oldButtonValue = "";
-            //string newButtonValue = "CANCEL";
-
-            this.Invoke(new MethodInvoker(delegate ()
+            if (this.IsDisposed || this.Disposing)
             {
-                //this.richTextBox_console.Clear();
-                //this.button_launch.Enabled = false;
-
-                //oldButtonValue = this.button_launch.Text;
-                this.button_launch.Text = "CANCEL";
-            }));
-
-
-            while (!this.activeLauncher.HasExited)
-            {
-                string line = this.activeLauncher.StandardOutput.ReadLine();
-
-                if (line == "Press any key to quit...")
-                {
-                    this.activeLauncher.Kill();
-                    break;
-                }
-
-                this.Invoke(new MethodInvoker(delegate ()
-                {
-                    this.richTextBox_console.Text += line + "\n";
-
-                    this.richTextBox_console.SelectionStart = this.richTextBox_console.Text.Length;
-                    this.richTextBox_console.ScrollToCaret();
-                }));
+                return;
             }
 
-            this.Invoke(new MethodInvoker(delegate ()
+            if (this.InvokeRequired)
             {
-                this.richTextBox_console.Text += "min-ed-launcher exited: " + this.activeLauncher.ExitCode.ToString();
-                //this.button_launch.Enabled = true;
-                //this.button_launch.Text = oldButtonValue;
-                this.button_launch.Text = "LAUNCH";
-            }));
+                try
+                {
+                    this.BeginInvoke(new Action<string>(appendConsole), text);
+                }
+                catch (InvalidOperationException)
+                {
+                    // The form is closing.
+                }
+
+                return;
+            }
+
+            RichTextBox console = this.richTextBox_console;
+            console.AppendText(text);
+
+            if (console.TextLength > ConsoleMaxChars)
+            {
+                // Trim from the top, at a line start, keeping the newest ConsoleTrimToChars characters.
+                string all = console.Text;
+                int cut = all.Length - ConsoleTrimToChars;
+                int lineStart = all.IndexOf('\n', cut);
+                console.Text = all.Substring(lineStart >= 0 ? lineStart + 1 : cut);
+            }
+
+            console.SelectionStart = console.TextLength;
+            console.ScrollToCaret();
+        }
+
+        /// <summary>A line from the GUI itself in the console.</summary>
+        private void log(string line)
+        {
+            appendConsole(Environment.NewLine + line + Environment.NewLine);
         }
 
         private void button_config_cmdr_delete_Click(object sender, EventArgs e)
         {
-            string selected = this.listBox_config_cmdr.GetItemText(this.listBox_config_cmdr.SelectedValue);
-            Cmdr cmdr = this.cmdrManager.getCmdrByIndex(Int32.Parse(selected));
+            int? index = this.listBox_config_cmdr.SelectedValue as int?;
+            if (index == null)
+            {
+                showInfo("Select a CMDR first.", "Delete CMDR");
+                return;
+            }
 
-            this.cmdrManager.deleteCmdr(cmdr);
-            refreshUiData();
+            if (!this.store.TryDeleteCmdr(index.Value, out IReadOnlyList<string> usedBy))
+            {
+                if (usedBy.Count > 0)
+                {
+                    MessageBox.Show("CMDR is used by profiles: " + string.Join(", ", usedBy) + ". Remove or edit those profiles first.",
+                        "Can't delete CMDR", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+
+                return;
+            }
+
+            refreshLists();
         }
         private void button_config_cmdr_add_Click(object sender, EventArgs e)
         {
-            var AddCmdrForm = new AddCmdr();
+            var AddCmdrForm = new AddCmdr(this.store);
             AddCmdrForm.ShowDialog();
-            refreshUiData();
+            refreshLists();
         }
 
         private void button_config_profiles_add_Click(object sender, EventArgs e)
         {
-            Form profileForm = new EditProfile(getCommanders());
+            Form profileForm = new EditProfile(this.store, getCommanders());
 
             profileForm.ShowDialog();
 
-            refreshUiData();
+            refreshLists();
 
         }
         private void button_config_profiles_edit_Click(object sender, EventArgs e)
         {
-            KeyValuePair<int?, string> selectedProfile = (KeyValuePair<int?, string>) listBox_config_profiles.SelectedItem;
+            Profile? profile = this.store.GetProfile(this.listBox_config_profiles.SelectedValue as int?);
+            if (profile == null)
+            {
+                showInfo("Select a profile first.", "Edit profile");
+                return;
+            }
 
-            Profile profile = this.profileManager.getProfileById(selectedProfile.Key.Value);
-
-            Form profileForm = new EditProfile(getCommanders(), profile);
+            Form profileForm = new EditProfile(this.store, getCommanders(), profile);
 
             profileForm.ShowDialog();
 
-            refreshUiData();
+            refreshLists();
         }
 
-        private void label_server_status_Click(object sender, EventArgs e)
+        private void button_config_profiles_delete_Click(object sender, EventArgs e)
         {
+            int? id = this.listBox_config_profiles.SelectedValue as int?;
+            if (id == null)
+            {
+                showInfo("Select a profile first.", "Delete profile");
+                return;
+            }
 
+            this.store.DeleteProfile(id.Value);
+            refreshLists();
         }
 
-        private void lable_cmdr_Click(object sender, EventArgs e)
+        /// <summary>One entry in the version dropdown; <see cref="Release"/> is null when nothing can be installed.</summary>
+        private sealed record VersionChoice(string Text, MinEdRelease? Release)
         {
-
+            public override string ToString() => Text;
         }
 
-        private void splitContainer1_Panel1_Paint(object sender, PaintEventArgs e)
+        private void tabControl1_SelectedIndexChanged(object sender, EventArgs e)
         {
-
+            // The release list is fetched once per app run, the first time the Configuration tab is opened.
+            if (this.tabControl1.SelectedTab == this.tabPage_config && this.releases == null && !this.releasesLoading)
+            {
+                _ = loadReleasesAsync();
+            }
         }
 
-        private void tabPage2_Click(object sender, EventArgs e)
+        private async void button_refresh_versions_Click(object sender, EventArgs e)
         {
-
+            await loadReleasesAsync();
         }
 
-        private void tabPage1_Click(object sender, EventArgs e)
+        private async Task loadReleasesAsync()
         {
+            if (this.releasesLoading)
+            {
+                return;
+            }
 
+            this.releasesLoading = true;
+            this.button_refresh_versions.Enabled = false;
+            this.comboBox_minlauncher_version.Items.Clear();
+            this.comboBox_minlauncher_version.Items.Add(new VersionChoice("Loading...", null));
+            this.comboBox_minlauncher_version.SelectedIndex = 0;
+
+            bool offline = false;
+            try
+            {
+                this.releases = await MinEdLauncherInstaller.GetReleasesAsync(CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
+            {
+                this.releases = Array.Empty<MinEdRelease>();
+                offline = true;
+                log("Couldn't load the min-ed-launcher release list: " + ex.Message);
+            }
+            finally
+            {
+                this.releasesLoading = false;
+                if (!this.IsDisposed)
+                {
+                    this.button_refresh_versions.Enabled = true;
+                }
+            }
+
+            if (!this.IsDisposed)
+            {
+                fillVersionList(offline);
+            }
         }
 
-        private void tabPage2_Click_1(object sender, EventArgs e)
+        private void fillVersionList(bool offline)
         {
+            IReadOnlyList<MinEdRelease> list = this.releases ?? Array.Empty<MinEdRelease>();
+            MinEdRelease? defaultRelease = MinEdLauncherInstaller.DefaultRelease(list);
 
+            string defaultText = MinEdLauncherInstaller.CompatibleVersion == null ? "Latest" : "Latest compatible";
+            defaultText += defaultRelease != null ? " (" + defaultRelease.Tag + ")" : offline ? " (offline)" : " (none found)";
+
+            ComboBox box = this.comboBox_minlauncher_version;
+            box.BeginUpdate();
+            box.Items.Clear();
+            box.Items.Add(new VersionChoice(defaultText, defaultRelease));
+            foreach (MinEdRelease release in list)
+            {
+                box.Items.Add(new VersionChoice(release.Tag + (MinEdLauncherInstaller.IsCompatible(release) ? "" : " (untested)"), release));
+            }
+
+            box.SelectedIndex = 0;
+            box.EndUpdate();
         }
 
-        private void tabPage1_Click_1(object sender, EventArgs e)
+        private void updateInstalledLabel()
         {
+            AppConfig config = this.store.Config;
+            string exe = config.MinEdLauncherExecutable.Length > 0 ? config.MinEdLauncherExecutable : MinEdLauncherInstaller.ExeName;
+            string? version = config.GameDir.Length > 0 ? MinEdLauncherInstaller.InstalledVersion(Path.Combine(config.GameDir, exe)) : null;
+            this.label_minlauncher_installed.Text = "Installed: " + (version ?? "none");
+        }
 
+        private async void button_download_minlauncher_Click(object sender, EventArgs e)
+        {
+            const string title = "Install min-ed-launcher";
+
+            if (this.launchState != LaunchState.Idle)
+            {
+                showInfo("Stop the current launch first.", title);
+                return;
+            }
+
+            saveTextConfig();
+            string gameDir = this.store.Config.GameDir;
+            if (gameDir.Length == 0 || !Directory.Exists(gameDir))
+            {
+                showInfo("Set the Elite Dangerous folder first.", title);
+                return;
+            }
+
+            if (this.releases == null)
+            {
+                await loadReleasesAsync();
+            }
+
+            MinEdRelease? release = (this.comboBox_minlauncher_version.SelectedItem as VersionChoice)?.Release;
+            if (release == null)
+            {
+                showInfo("No min-ed-launcher release is available. Check your connection and press Refresh.", title);
+                return;
+            }
+
+            string? installed = MinEdLauncherInstaller.InstalledVersion(Path.Combine(gameDir, MinEdLauncherInstaller.ExeName));
+            if (installed != null)
+            {
+                DialogResult answer = MessageBox.Show(
+                    MinEdLauncherInstaller.ExeName + " " + installed + " is already installed. Replace it with " + release.Tag + "?",
+                    title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                if (answer != DialogResult.Yes)
+                {
+                    return;
+                }
+            }
+
+            this.button_download_minlauncher.Enabled = false;
+            this.button_launch.Enabled = false;
+            this.tabControl1.SelectedTab = this.tabPage_console;
+
+            try
+            {
+                // Progress<T> reports on the UI thread (captured here).
+                await MinEdLauncherInstaller.InstallAsync(release, gameDir, new Progress<string>(log), CancellationToken.None);
+                this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = MinEdLauncherInstaller.ExeName });
+                refreshConfigControls();
+                showInfo("Installed min-ed-launcher " + release.Tag + ".", title);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException or TaskCanceledException or TimeoutException)
+            {
+                log("Install failed: " + ex.Message);
+                MessageBox.Show("Installing min-ed-launcher failed: " + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                if (!this.IsDisposed)
+                {
+                    this.button_download_minlauncher.Enabled = true;
+                    this.button_launch.Enabled = true;
+                }
+            }
         }
 
         private void button_open_config_Click(object sender, EventArgs e)
         {
-            Process.Start("explorer.exe", this.configManager.configFolder);
+            Process.Start("explorer.exe", this.store.FolderPath);
+        }
+
+        private void button_open_gamedir_Click(object sender, EventArgs e)
+        {
+            Process.Start("explorer.exe", this.store.Config.GameDir);
         }
 
         private void checkBox_conf_general_launcher_dryrun_CheckedChanged(object sender, EventArgs e)
         {
-            Config c = this.configManager.getLauncherConfig();
-            c.dryRun = checkBox_conf_general_launcher_dryrun.Checked;
-
-            this.configManager.setLauncherConfig(c);
-            this.refreshUiData();
+            this.store.UpdateConfig(c => c with { DryRun = checkBox_conf_general_launcher_dryrun.Checked });
         }
 
-        private void textBox_conf_general_launcher_exe_TextChanged(object sender, EventArgs e)
+        private void textBox_conf_general_launcher_exe_Leave(object sender, EventArgs e)
         {
-            Config c = this.configManager.getLauncherConfig();
-            c.minEdLauncherExecutable = textBox_conf_general_launcher_exe.Text;
-
-            this.configManager.setLauncherConfig(c);
-            this.refreshUiData();
+            saveTextConfig();
         }
 
         private void checkBox_conf_general_gui_autolaunch_CheckedChanged(object sender, EventArgs e)
         {
-            Config c = this.configManager.getLauncherConfig();
-            c.autoRun = checkBox_conf_general_gui_autolaunch.Checked;
-
-            this.configManager.setLauncherConfig(c);
-            this.refreshUiData();
+            this.store.UpdateConfig(c => c with { AutoRun = checkBox_conf_general_gui_autolaunch.Checked });
         }
 
         private void checkBox_conf_general_gui_autoclose_CheckedChanged(object sender, EventArgs e)
         {
-            Config c = this.configManager.getLauncherConfig();
-            c.autoClose = checkBox_conf_general_gui_autoclose.Checked;
-
-            this.configManager.setLauncherConfig(c);
-            this.refreshUiData();
+            this.store.UpdateConfig(c => c with { AutoClose = checkBox_conf_general_gui_autoclose.Checked });
         }
 
         private void numericUpDown_conf_general_gui_launch_delay_ValueChanged(object sender, EventArgs e)
         {
-            Config c = this.configManager.getLauncherConfig();
-            c.autoRunDelay = (int)numericUpDown_conf_general_gui_launch_delay.Value;
+            this.store.UpdateConfig(c => c with { AutoRunDelay = (int)numericUpDown_conf_general_gui_launch_delay.Value });
+        }
 
-            this.configManager.setLauncherConfig(c);
-            this.refreshUiData();
+        private void textBox_conf_general_game_dir_Leave(object sender, EventArgs e)
+        {
+            saveTextConfig();
+        }
+
+        /// <summary>Saves both config textboxes (on Leave, after Browse and on close; the store skips unchanged values).</summary>
+        private void saveTextConfig()
+        {
+            string exe = this.textBox_conf_general_launcher_exe.Text.Trim();
+            string gameDir = this.textBox_conf_general_game_dir.Text.Trim();
+            this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = exe, GameDir = gameDir });
+            updateInstalledLabel();
+        }
+
+        private void button_browse_gamedir_Click(object sender, EventArgs e)
+        {
+            using var dialog = new FolderBrowserDialog
+            {
+                Description = "Select the Elite Dangerous folder (the one with EDLaunch.exe)",
+                UseDescriptionForTitle = true,
+                ShowNewFolderButton = false,
+            };
+
+            string current = this.textBox_conf_general_game_dir.Text.Trim();
+            if (current.Length > 0 && Directory.Exists(current))
+            {
+                dialog.InitialDirectory = current;
+            }
+
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            this.textBox_conf_general_game_dir.Text = dialog.SelectedPath;
+
+            // Fill in the launcher name if it's empty and the exe is there.
+            if (this.textBox_conf_general_launcher_exe.Text.Trim().Length == 0
+                && File.Exists(Path.Combine(dialog.SelectedPath, GameDirDetector.LauncherExe)))
+            {
+                this.textBox_conf_general_launcher_exe.Text = GameDirDetector.LauncherExe;
+            }
+
+            saveTextConfig();
         }
     }
 }

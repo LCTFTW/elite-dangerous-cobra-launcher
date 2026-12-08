@@ -32,12 +32,18 @@
             System.Windows.Forms.GroupBox groupBox_conf_general_gui;
             System.Windows.Forms.Label label1;
             System.Windows.Forms.GroupBox groupBox_conf_general_launcher;
-            System.Windows.Forms.Button button1;
             System.Windows.Forms.Label label_exe;
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
             this.numericUpDown_conf_general_gui_launch_delay = new System.Windows.Forms.NumericUpDown();
             this.checkBox_conf_general_gui_autoclose = new System.Windows.Forms.CheckBox();
             this.checkBox_conf_general_gui_autolaunch = new System.Windows.Forms.CheckBox();
+            this.button_download_minlauncher = new System.Windows.Forms.Button();
+            this.comboBox_minlauncher_version = new System.Windows.Forms.ComboBox();
+            this.button_refresh_versions = new System.Windows.Forms.Button();
+            this.label_minlauncher_installed = new System.Windows.Forms.Label();
+            this.textBox_conf_general_game_dir = new System.Windows.Forms.TextBox();
+            this.button_browse_gamedir = new System.Windows.Forms.Button();
+            this.label_gamedir = new System.Windows.Forms.Label();
             this.textBox_conf_general_launcher_exe = new System.Windows.Forms.TextBox();
             this.checkBox_conf_general_launcher_dryrun = new System.Windows.Forms.CheckBox();
             this.listBox_profiles = new System.Windows.Forms.ListBox();
@@ -50,6 +56,7 @@
             this.tabPage_config = new System.Windows.Forms.TabPage();
             this.tabControl_config = new System.Windows.Forms.TabControl();
             this.tabPage_config_general = new System.Windows.Forms.TabPage();
+            this.button_open_gamedir = new System.Windows.Forms.Button();
             this.button_open_config = new System.Windows.Forms.Button();
             this.tabPage_config_profiles = new System.Windows.Forms.TabPage();
             this.button_config_profiles_edit = new System.Windows.Forms.Button();
@@ -64,7 +71,6 @@
             groupBox_conf_general_gui = new System.Windows.Forms.GroupBox();
             label1 = new System.Windows.Forms.Label();
             groupBox_conf_general_launcher = new System.Windows.Forms.GroupBox();
-            button1 = new System.Windows.Forms.Button();
             label_exe = new System.Windows.Forms.Label();
             groupBox_conf_general_gui.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.numericUpDown_conf_general_gui_launch_delay)).BeginInit();
@@ -92,7 +98,6 @@
             lable_profile.Size = new System.Drawing.Size(73, 17);
             lable_profile.TabIndex = 8;
             lable_profile.Text = "PROFILE";
-            lable_profile.Click += new System.EventHandler(this.lable_cmdr_Click);
             // 
             // groupBox_conf_general_gui
             // 
@@ -153,48 +158,109 @@
             // 
             // groupBox_conf_general_launcher
             // 
-            groupBox_conf_general_launcher.Controls.Add(button1);
+            groupBox_conf_general_launcher.Controls.Add(this.button_download_minlauncher);
+            groupBox_conf_general_launcher.Controls.Add(this.comboBox_minlauncher_version);
+            groupBox_conf_general_launcher.Controls.Add(this.button_refresh_versions);
+            groupBox_conf_general_launcher.Controls.Add(this.label_minlauncher_installed);
+            groupBox_conf_general_launcher.Controls.Add(this.textBox_conf_general_game_dir);
+            groupBox_conf_general_launcher.Controls.Add(this.button_browse_gamedir);
             groupBox_conf_general_launcher.Controls.Add(label_exe);
+            groupBox_conf_general_launcher.Controls.Add(this.label_gamedir);
             groupBox_conf_general_launcher.Controls.Add(this.textBox_conf_general_launcher_exe);
             groupBox_conf_general_launcher.Controls.Add(this.checkBox_conf_general_launcher_dryrun);
             groupBox_conf_general_launcher.Location = new System.Drawing.Point(3, 112);
             groupBox_conf_general_launcher.Name = "groupBox_conf_general_launcher";
-            groupBox_conf_general_launcher.Size = new System.Drawing.Size(788, 100);
+            groupBox_conf_general_launcher.Size = new System.Drawing.Size(788, 137);
             groupBox_conf_general_launcher.TabIndex = 2;
             groupBox_conf_general_launcher.TabStop = false;
             groupBox_conf_general_launcher.Text = "Launcher";
             // 
-            // button1
+            // button_download_minlauncher
             // 
-            button1.Enabled = false;
-            button1.Location = new System.Drawing.Point(707, 30);
-            button1.Name = "button1";
-            button1.Size = new System.Drawing.Size(75, 23);
-            button1.TabIndex = 3;
-            button1.Text = "Browse";
-            button1.UseVisualStyleBackColor = true;
+            this.button_download_minlauncher.Location = new System.Drawing.Point(637, 107);
+            this.button_download_minlauncher.Name = "button_download_minlauncher";
+            this.button_download_minlauncher.Size = new System.Drawing.Size(145, 23);
+            this.button_download_minlauncher.TabIndex = 6;
+            this.button_download_minlauncher.Text = "Install selected version";
+            this.button_download_minlauncher.UseVisualStyleBackColor = true;
+            this.button_download_minlauncher.Click += new System.EventHandler(this.button_download_minlauncher_Click);
+            // 
+            // comboBox_minlauncher_version
+            // 
+            this.comboBox_minlauncher_version.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.comboBox_minlauncher_version.FormattingEnabled = true;
+            this.comboBox_minlauncher_version.Location = new System.Drawing.Point(331, 108);
+            this.comboBox_minlauncher_version.Name = "comboBox_minlauncher_version";
+            this.comboBox_minlauncher_version.Size = new System.Drawing.Size(220, 21);
+            this.comboBox_minlauncher_version.TabIndex = 8;
+            // 
+            // button_refresh_versions
+            // 
+            this.button_refresh_versions.Location = new System.Drawing.Point(556, 107);
+            this.button_refresh_versions.Name = "button_refresh_versions";
+            this.button_refresh_versions.Size = new System.Drawing.Size(75, 23);
+            this.button_refresh_versions.TabIndex = 9;
+            this.button_refresh_versions.Text = "Refresh";
+            this.button_refresh_versions.UseVisualStyleBackColor = true;
+            this.button_refresh_versions.Click += new System.EventHandler(this.button_refresh_versions_Click);
+            // 
+            // label_minlauncher_installed
+            // 
+            this.label_minlauncher_installed.AutoSize = true;
+            this.label_minlauncher_installed.Location = new System.Drawing.Point(90, 112);
+            this.label_minlauncher_installed.Name = "label_minlauncher_installed";
+            this.label_minlauncher_installed.Size = new System.Drawing.Size(100, 13);
+            this.label_minlauncher_installed.TabIndex = 10;
+            this.label_minlauncher_installed.Text = "Installed: -";
+            // 
+            // textBox_conf_general_game_dir
+            // 
+            this.textBox_conf_general_game_dir.Location = new System.Drawing.Point(9, 32);
+            this.textBox_conf_general_game_dir.Name = "textBox_conf_general_game_dir";
+            this.textBox_conf_general_game_dir.Size = new System.Drawing.Size(692, 20);
+            this.textBox_conf_general_game_dir.TabIndex = 4;
+            this.textBox_conf_general_game_dir.Leave += new System.EventHandler(this.textBox_conf_general_game_dir_Leave);
+            // 
+            // button_browse_gamedir
+            // 
+            this.button_browse_gamedir.Location = new System.Drawing.Point(707, 30);
+            this.button_browse_gamedir.Name = "button_browse_gamedir";
+            this.button_browse_gamedir.Size = new System.Drawing.Size(75, 23);
+            this.button_browse_gamedir.TabIndex = 7;
+            this.button_browse_gamedir.Text = "Browse...";
+            this.button_browse_gamedir.UseVisualStyleBackColor = true;
+            this.button_browse_gamedir.Click += new System.EventHandler(this.button_browse_gamedir_Click);
             // 
             // label_exe
             // 
             label_exe.AutoSize = true;
-            label_exe.Location = new System.Drawing.Point(6, 16);
+            label_exe.Location = new System.Drawing.Point(6, 65);
             label_exe.Name = "label_exe";
-            label_exe.Size = new System.Drawing.Size(138, 13);
+            label_exe.Size = new System.Drawing.Size(137, 13);
             label_exe.TabIndex = 2;
-            label_exe.Text = "Min ed launcher executable";
+            label_exe.Text = "MinEdLauncher executable";
+            // 
+            // label_gamedir
+            // 
+            this.label_gamedir.AutoSize = true;
+            this.label_gamedir.Location = new System.Drawing.Point(6, 16);
+            this.label_gamedir.Name = "label_gamedir";
+            this.label_gamedir.Size = new System.Drawing.Size(127, 13);
+            this.label_gamedir.TabIndex = 5;
+            this.label_gamedir.Text = "Elite Dangerous Directory";
             // 
             // textBox_conf_general_launcher_exe
             // 
-            this.textBox_conf_general_launcher_exe.Location = new System.Drawing.Point(9, 32);
+            this.textBox_conf_general_launcher_exe.Location = new System.Drawing.Point(9, 81);
             this.textBox_conf_general_launcher_exe.Name = "textBox_conf_general_launcher_exe";
-            this.textBox_conf_general_launcher_exe.Size = new System.Drawing.Size(692, 20);
+            this.textBox_conf_general_launcher_exe.Size = new System.Drawing.Size(773, 20);
             this.textBox_conf_general_launcher_exe.TabIndex = 1;
-            this.textBox_conf_general_launcher_exe.TextChanged += new System.EventHandler(this.textBox_conf_general_launcher_exe_TextChanged);
+            this.textBox_conf_general_launcher_exe.Leave += new System.EventHandler(this.textBox_conf_general_launcher_exe_Leave);
             // 
             // checkBox_conf_general_launcher_dryrun
             // 
             this.checkBox_conf_general_launcher_dryrun.AutoSize = true;
-            this.checkBox_conf_general_launcher_dryrun.Location = new System.Drawing.Point(9, 58);
+            this.checkBox_conf_general_launcher_dryrun.Location = new System.Drawing.Point(9, 111);
             this.checkBox_conf_general_launcher_dryrun.Name = "checkBox_conf_general_launcher_dryrun";
             this.checkBox_conf_general_launcher_dryrun.Size = new System.Drawing.Size(60, 17);
             this.checkBox_conf_general_launcher_dryrun.TabIndex = 0;
@@ -221,7 +287,6 @@
             this.label_server_status.TabIndex = 13;
             this.label_server_status.Text = "SERVER STATUS: UNKNOWN";
             this.label_server_status.TextAlign = System.Drawing.ContentAlignment.BottomCenter;
-            this.label_server_status.Click += new System.EventHandler(this.label_server_status_Click);
             // 
             // button_launch
             // 
@@ -259,7 +324,6 @@
             // 
             this.splitContainer1.Panel1.Controls.Add(this.tabControl1);
             this.splitContainer1.Panel1.RightToLeft = System.Windows.Forms.RightToLeft.No;
-            this.splitContainer1.Panel1.Paint += new System.Windows.Forms.PaintEventHandler(this.splitContainer1_Panel1_Paint);
             // 
             // splitContainer1.Panel2
             // 
@@ -281,6 +345,7 @@
             this.tabControl1.Location = new System.Drawing.Point(0, 0);
             this.tabControl1.Name = "tabControl1";
             this.tabControl1.SelectedIndex = 0;
+            this.tabControl1.SelectedIndexChanged += new System.EventHandler(this.tabControl1_SelectedIndexChanged);
             this.tabControl1.Size = new System.Drawing.Size(819, 581);
             this.tabControl1.TabIndex = 0;
             // 
@@ -305,7 +370,6 @@
             this.tabPage_config.TabIndex = 1;
             this.tabPage_config.Text = "Configuration";
             this.tabPage_config.UseVisualStyleBackColor = true;
-            this.tabPage_config.Click += new System.EventHandler(this.tabPage2_Click);
             // 
             // tabControl_config
             // 
@@ -321,6 +385,7 @@
             // 
             // tabPage_config_general
             // 
+            this.tabPage_config_general.Controls.Add(this.button_open_gamedir);
             this.tabPage_config_general.Controls.Add(groupBox_conf_general_launcher);
             this.tabPage_config_general.Controls.Add(this.button_open_config);
             this.tabPage_config_general.Controls.Add(groupBox_conf_general_gui);
@@ -331,7 +396,16 @@
             this.tabPage_config_general.TabIndex = 0;
             this.tabPage_config_general.Text = "General";
             this.tabPage_config_general.UseVisualStyleBackColor = true;
-            this.tabPage_config_general.Click += new System.EventHandler(this.tabPage1_Click);
+            // 
+            // button_open_gamedir
+            // 
+            this.button_open_gamedir.Location = new System.Drawing.Point(535, 494);
+            this.button_open_gamedir.Name = "button_open_gamedir";
+            this.button_open_gamedir.Size = new System.Drawing.Size(125, 23);
+            this.button_open_gamedir.TabIndex = 3;
+            this.button_open_gamedir.Text = "Open game directory";
+            this.button_open_gamedir.UseVisualStyleBackColor = true;
+            this.button_open_gamedir.Click += new System.EventHandler(this.button_open_gamedir_Click);
             // 
             // button_open_config
             // 
@@ -356,7 +430,6 @@
             this.tabPage_config_profiles.TabIndex = 1;
             this.tabPage_config_profiles.Text = "Profiles";
             this.tabPage_config_profiles.UseVisualStyleBackColor = true;
-            this.tabPage_config_profiles.Click += new System.EventHandler(this.tabPage2_Click_1);
             // 
             // button_config_profiles_edit
             // 
@@ -394,6 +467,7 @@
             this.button_config_profiles_delete.TabIndex = 3;
             this.button_config_profiles_delete.Text = "Delete selected";
             this.button_config_profiles_delete.UseVisualStyleBackColor = true;
+            this.button_config_profiles_delete.Click += new System.EventHandler(this.button_config_profiles_delete_Click);
             // 
             // tabPage_config_cmdrs
             // 
@@ -407,7 +481,6 @@
             this.tabPage_config_cmdrs.TabIndex = 2;
             this.tabPage_config_cmdrs.Text = "CMDR\'s";
             this.tabPage_config_cmdrs.UseVisualStyleBackColor = true;
-            this.tabPage_config_cmdrs.Click += new System.EventHandler(this.tabPage1_Click_1);
             // 
             // listBox_config_cmdr
             // 
@@ -498,6 +571,14 @@
         private System.Windows.Forms.CheckBox checkBox_conf_general_launcher_dryrun;
         private System.Windows.Forms.TextBox textBox_conf_general_launcher_exe;
         private System.Windows.Forms.NumericUpDown numericUpDown_conf_general_gui_launch_delay;
+        private System.Windows.Forms.Button button_open_gamedir;
+        private System.Windows.Forms.Button button_browse_gamedir;
+        private System.Windows.Forms.TextBox textBox_conf_general_game_dir;
+        private System.Windows.Forms.Label label_gamedir;
+        private System.Windows.Forms.Button button_download_minlauncher;
+        private System.Windows.Forms.ComboBox comboBox_minlauncher_version;
+        private System.Windows.Forms.Button button_refresh_versions;
+        private System.Windows.Forms.Label label_minlauncher_installed;
     }
 }
 

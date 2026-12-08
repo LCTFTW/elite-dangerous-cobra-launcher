@@ -1,0 +1,289 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace ed_min_launcher_gui;
+
+/// <summary>
+/// The GUI's own data: gui_settings.json, gui_cmdrs.json and gui_profiles.json. Loaded once, kept in memory,
+/// and each file is saved atomically when it changes. Never reads or writes min-ed-launcher's own files,
+/// which live in the same folder. Use from the UI thread only.
+/// </summary>
+internal sealed class AppStore
+{
+    public const string SettingsFile = "gui_settings.json";
+    public const string CmdrsFile = "gui_cmdrs.json";
+    public const string ProfilesFile = "gui_profiles.json";
+
+    private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
+    private static readonly JsonSerializerOptions WriteOptions = new()
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+    private static readonly JsonNodeOptions NodeOptions = new() { PropertyNameCaseInsensitive = true };
+    private static readonly JsonDocumentOptions DocumentOptions = new()
+    {
+        AllowTrailingCommas = true,
+        CommentHandling = JsonCommentHandling.Skip,
+    };
+
+    private readonly List<string> loadMessages = [];
+    private List<Cmdr> cmdrs;
+    private List<Profile> profiles;
+
+    public AppStore() : this(DefaultFolder()) { }
+
+    public AppStore(string folderPath)
+    {
+        FolderPath = folderPath;
+        Config = Load(SettingsFile, ToConfig, () => new AppConfig());
+        cmdrs = Load(CmdrsFile, n => ToList<Cmdr>(n, CmdrsFile, "index", c => c.Index, (c, i) => c with { Index = i }), () => []);
+        profiles = Load(ProfilesFile, n => ToList<Profile>(n, ProfilesFile, "id", p => p.Id, (p, i) => p with { Id = i }), () => []);
+        profiles = [.. profiles.OrderBy(p => p.Id)];
+    }
+
+    /// <summary>%LOCALAPPDATA%\min-ed-launcher. Shared with min-ed-launcher: only gui_*.json are ours.</summary>
+    public static string DefaultFolder() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "min-ed-launcher");
+
+    public string FolderPath { get; }
+    public AppConfig Config { get; private set; }
+    public IReadOnlyList<Cmdr> Cmdrs => cmdrs;
+    /// <summary>Sorted by id.</summary>
+    public IReadOnlyList<Profile> Profiles => profiles;
+    /// <summary>What loading had to repair or back up. Empty when everything loaded cleanly.</summary>
+    public IReadOnlyList<string> LoadMessages => loadMessages;
+
+    public Cmdr? GetCmdr(int? index) => index is null ? null : cmdrs.FirstOrDefault(c => c.Index == index);
+    public Profile? GetProfile(int? id) => id is null ? null : profiles.FirstOrDefault(p => p.Id == id);
+
+    /// <summary>Applies <paramref name="change"/> (usually <c>c => c with { ... }</c>) and saves if anything changed.</summary>
+    public void UpdateConfig(Func<AppConfig, AppConfig> change)
+    {
+        AppConfig next = change(Config);
+        if (next == Config)
+        {
+            return;
+        }
+
+        Save(SettingsFile, next);
+        Config = next;
+    }
+
+    /// <summary>Adds a CMDR with the next free index. Returns false, and changes nothing, if the alias is taken (case-insensitive).</summary>
+    public bool TryAddCmdr(string username, string alias)
+    {
+        if (cmdrs.Any(c => string.Equals(c.Alias, alias, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        var cmdr = new Cmdr { Index = NextId(cmdrs.Select(c => c.Index)), Username = username, Alias = alias };
+        SaveCmdrs([.. cmdrs, cmdr]);
+        return true;
+    }
+
+    /// <summary>
+    /// Deletes the CMDR unless a profile uses it. On refusal <paramref name="usedBy"/> holds those profiles' names.
+    /// Returns false with an empty <paramref name="usedBy"/> if there is no such CMDR.
+    /// </summary>
+    public bool TryDeleteCmdr(int index, out IReadOnlyList<string> usedBy)
+    {
+        usedBy = [.. profiles.Where(p => p.CmdrIndex == index).Select(p => p.Name)];
+        if (usedBy.Count > 0 || GetCmdr(index) is null)
+        {
+            return false;
+        }
+
+        SaveCmdrs([.. cmdrs.Where(c => c.Index != index)]);
+        return true;
+    }
+
+    /// <summary>Adds the profile with the next free id (its own <see cref="Profile.Id"/> is ignored) and returns it.</summary>
+    public Profile AddProfile(Profile profile)
+    {
+        Profile added = profile with { Id = NextId(profiles.Select(p => p.Id)) };
+        SaveProfiles([.. profiles, added]);
+        return added;
+    }
+
+    /// <summary>Replaces the profile with the same id.</summary>
+    public void UpdateProfile(Profile profile)
+    {
+        if (GetProfile(profile.Id) is null)
+        {
+            throw new InvalidOperationException($"Profile {profile.Id} doesn't exist.");
+        }
+
+        SaveProfiles([.. profiles.Select(p => p.Id == profile.Id ? profile : p)]);
+    }
+
+    public void DeleteProfile(int id)
+    {
+        if (GetProfile(id) is null)
+        {
+            return;
+        }
+
+        SaveProfiles([.. profiles.Where(p => p.Id != id)]);
+    }
+
+    private static int NextId(IEnumerable<int> ids) => ids.Any() ? ids.Max() + 1 : 0;
+
+    private void SaveCmdrs(List<Cmdr> next)
+    {
+        Save(CmdrsFile, next);
+        cmdrs = next;
+    }
+
+    private void SaveProfiles(List<Profile> next)
+    {
+        next = [.. next.OrderBy(p => p.Id)];
+        Save(ProfilesFile, next);
+        profiles = next;
+    }
+
+    /// <summary>Writes <c>&lt;file&gt;.tmp</c>, then swaps it in. Creates the folder if needed.</summary>
+    private void Save<T>(string fileName, T value)
+    {
+        string path = Path.Combine(FolderPath, fileName);
+        string tmp = path + ".tmp";
+        try
+        {
+            Directory.CreateDirectory(FolderPath);
+            File.WriteAllText(tmp, JsonSerializer.Serialize(value, WriteOptions));
+            if (File.Exists(path))
+            {
+                File.Replace(tmp, path, null);
+            }
+            else
+            {
+                File.Move(tmp, path);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            try
+            {
+                File.Delete(tmp);
+            }
+            catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
+            {
+                // Best effort; the next successful save overwrites it.
+            }
+
+            throw new IOException($"Couldn't save {fileName}: {e.Message} The change was not saved.", e);
+        }
+    }
+
+    /// <summary>
+    /// Missing, blank, <c>null</c> or <c>[]</c> → defaults. Unreadable → renamed to a timestamped .bak, then defaults.
+    /// </summary>
+    private T Load<T>(string fileName, Func<JsonNode, T> convert, Func<T> defaults)
+    {
+        string path = Path.Combine(FolderPath, fileName);
+        if (!File.Exists(path))
+        {
+            return defaults();
+        }
+
+        string text = File.ReadAllText(path);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return defaults();
+        }
+
+        try
+        {
+            JsonNode? node = JsonNode.Parse(text, NodeOptions, DocumentOptions);
+            // v0.1 wrote "[]" into a new gui_settings.json, so an empty array means "no data" for every file.
+            if (node is null or JsonArray { Count: 0 })
+            {
+                return defaults();
+            }
+
+            return convert(node);
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or NotSupportedException)
+        {
+            BackUp(path, fileName, e.Message);
+            return defaults();
+        }
+    }
+
+    private static AppConfig ToConfig(JsonNode node)
+    {
+        if (node is not JsonObject obj)
+        {
+            throw new JsonException("Expected an object.");
+        }
+
+        RemoveNulls(obj);
+        return obj.Deserialize<AppConfig>(ReadOptions) ?? new AppConfig();
+    }
+
+    /// <summary>
+    /// Reads an array of objects. Items with a missing or duplicate id get the next free one (first occurrence wins);
+    /// the repair reaches disk on the next save of that file.
+    /// </summary>
+    private List<T> ToList<T>(JsonNode node, string fileName, string idName, Func<T, int> getId, Func<T, int, T> setId)
+    {
+        if (node is not JsonArray array)
+        {
+            throw new JsonException("Expected an array.");
+        }
+
+        var items = new List<(T Item, bool HasId)>();
+        foreach (JsonNode? element in array)
+        {
+            if (element is not JsonObject obj)
+            {
+                throw new JsonException("Expected an array of objects.");
+            }
+
+            RemoveNulls(obj);
+            T item = obj.Deserialize<T>(ReadOptions) ?? throw new JsonException("Empty item.");
+            items.Add((item, obj.ContainsKey(idName)));
+        }
+
+        var seen = new HashSet<int>();
+        bool[] keep = [.. items.Select(x => x.HasId && seen.Add(getId(x.Item)))];
+        int next = NextId(seen);
+        var result = new List<T>(items.Count);
+        for (int i = 0; i < items.Count; i++)
+        {
+            result.Add(keep[i] ? items[i].Item : setId(items[i].Item, next++));
+        }
+
+        int repaired = keep.Count(k => !k);
+        if (repaired > 0)
+        {
+            loadMessages.Add($"{fileName}: {repaired} item(s) had a missing or duplicate {idName} and got a new one.");
+        }
+
+        return result;
+    }
+
+    /// <summary>Drops null-valued properties so the record defaults apply (STJ can't read null into an int).</summary>
+    private static void RemoveNulls(JsonObject obj)
+    {
+        foreach (string key in obj.Where(p => p.Value is null).Select(p => p.Key).ToList())
+        {
+            obj.Remove(key);
+        }
+    }
+
+    private void BackUp(string path, string fileName, string reason)
+    {
+        string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        string backup = $"{path}.{stamp}.bak";
+        for (int n = 1; File.Exists(backup); n++)
+        {
+            backup = $"{path}.{stamp}-{n}.bak";
+        }
+
+        File.Move(path, backup);
+        loadMessages.Add($"{fileName} couldn't be read ({reason}). It was renamed to {Path.GetFileName(backup)} and defaults are used.");
+    }
+}
