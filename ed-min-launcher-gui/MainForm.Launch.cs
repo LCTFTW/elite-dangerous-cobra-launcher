@@ -134,6 +134,11 @@
 
             try
             {
+                if (token.IsCancellationRequested)
+                {
+                    return RunOutcome.Cancelled;
+                }
+
                 return await startAndWaitAsync(profile, args, token);
             }
             finally

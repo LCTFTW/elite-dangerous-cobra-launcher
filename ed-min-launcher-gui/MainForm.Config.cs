@@ -47,7 +47,8 @@ namespace ed_min_launcher_gui
             this.textBox_conf_general_game_dir.Text = launcherConfig.GameDir;
             this.checkBox_conf_general_gui_autolaunch.Checked = launcherConfig.AutoRun;
             this.checkBox_conf_general_gui_autoclose.Checked = launcherConfig.AutoClose;
-            this.numericUpDown_conf_general_gui_launch_delay.Value = launcherConfig.AutoRunDelay;
+            this.numericUpDown_conf_general_gui_launch_delay.Value = Math.Clamp(
+                launcherConfig.AutoRunDelay, (int)this.numericUpDown_conf_general_gui_launch_delay.Minimum, (int)this.numericUpDown_conf_general_gui_launch_delay.Maximum);
             this.comboBox_conf_general_gui_color_mode.SelectedIndex = ColorModes.All.ToList().IndexOf(ColorModes.Normalize(launcherConfig.ColorMode));
             updateInstalledLabel();
         }

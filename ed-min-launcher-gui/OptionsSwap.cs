@@ -163,7 +163,15 @@ internal sealed class OptionsSwap
                 throw new IOException($"Loading set {set} failed halfway: {e.Message} The game's {Kind.FolderName.ToLowerInvariant()} from before are in {backup}.", e);
             }
 
-            PruneFolder(GameBackupsFolder);
+            try
+            {
+                PruneFolder(GameBackupsFolder);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // The set is loaded; failing to tidy old backups must not look like a failed load.
+            }
+
             return backup;
         }
     }

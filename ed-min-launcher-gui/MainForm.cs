@@ -97,6 +97,12 @@
                     return;
                 }
 
+                // The user may have started a launch by hand while the startup checks ran.
+                if (this.launchState != LaunchState.Idle)
+                {
+                    return;
+                }
+
                 await runLaunchAsync(lastProfile.Id, launcherConfig.AutoRunDelay);
             }
         }
@@ -117,7 +123,15 @@
             }
 
             // A textbox edit is only saved on Leave, which closing the window doesn't always fire.
-            saveTextConfig();
+            try
+            {
+                saveTextConfig();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                log("Could not save the settings on close: " + ex.Message);
+            }
+
             this.launchCts?.Cancel();
 
             foreach (OptionSetsPage page in this.optionPages)

@@ -14,7 +14,7 @@ All code is in `ed-min-launcher-gui/`, namespace `ed_min_launcher_gui`. There ar
 | `MainForm.Designer.cs` | Designer code: every control except the Bindings and Graphics tabs' contents |
 | `OptionSetsPage.cs` | The Bindings and Graphics tabs' contents (built in code) and the swap around a run |
 
-## Current state (v0.2)
+## Current state
 
 - **Persistence (done):** `Program` creates one `AppStore` and passes it to `MainForm`, which passes it to `EditProfile` and `AddCmdr`. The store loads the three `gui_*.json` files once into immutable records (`Models.cs`) and saves a file atomically only when it changes. It never touches min-ed-launcher's files. `GameDirDetector` (Steam libraries, Epic, Frontier; read-only) runs on a worker thread from `MainForm` load when `gameDir` is empty. A file that can't be read at startup (locked, no access) stops the app with a message instead of falling back to defaults, so a later save can't overwrite it. A failed save deletes its `.tmp` and throws an `IOException` with a readable message; memory keeps the old state.
 - **UI refresh:** `refreshUiData()` = `refreshConfigControls()` + `refreshLists()`, only at load. Dialogs and deletes call `refreshLists()` (typed lists, selection kept by id). Config controls write the config without refreshing anything: checkboxes and the delay on change, the two textboxes on `Leave`, after Browse and on form closing.
