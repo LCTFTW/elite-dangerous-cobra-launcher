@@ -25,19 +25,21 @@ A Windows-only WinForms GUI that sits in front of [min-ed-launcher](https://gith
 
 ## Stack
 
-C# / WinForms on **`net10.0-windows`**: SDK-style csproj, nullable enabled everywhere (no `#nullable disable` left), System.Text.Json, **no NuGet packages**. (v0.1 was .NET Framework 4.8 with Newtonsoft.Json; v0.2 migrated it.) Only the .NET **11** SDK is installed on the dev machine. It builds `net10.0` fine. User-facing docs are in `README.md`.
+C# / WinForms on **`net10.0-windows`**: SDK-style csproj, nullable enabled everywhere (no `#nullable disable` left), System.Text.Json, **no NuGet packages in the app**. The test project `ed-min-launcher-gui.Tests` (xUnit) is the only project with packages (decision in `docs/decisions/v0.3.md`). (v0.1 was .NET Framework 4.8 with Newtonsoft.Json; v0.2 migrated it.) Only the .NET **11** SDK is installed on the dev machine. It builds `net10.0` fine. User-facing docs are in `README.md`.
 
 ## Commands
 
 ```
 dotnet build ed-min-launcher-gui.sln -c Release      # must finish with 0 warnings
 dotnet format ed-min-launcher-gui.sln --verify-no-changes
+dotnet test ed-min-launcher-gui.sln                  # unit tests
+dotnet test ed-min-launcher-gui.sln --filter "FullyQualifiedName~AppStoreTests"   # one test class
 dotnet publish ed-min-launcher-gui -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
 
-There are **no automated tests**, by decision (see `docs/decisions/v0.2.md`). Verification is build + format + `docs/smoke-test.md`, which the owner runs.
+Verification is build + format + unit tests + `docs/smoke-test.md`, which the owner runs. Unit tests (xUnit, `ed-min-launcher-gui.Tests`, from v0.3 on) cover the logic without UI: the data store, argument building, prompt matching, game folder detection and similar. UI, process handling and anything that needs a real install stay in the smoke test. There is no fake launcher, CI or UI automation (backlog).
 
-Never run the app or `MinEdLauncher.exe` yourself (both are denied in settings). Auto-run can start the real game on a real account, and you can't drive the GUI anyway.
+Never run the app or `MinEdLauncher.exe` yourself (both are denied in settings). Auto-run can start the real game on a real account, and you can't drive the GUI anyway. Running the unit tests is fine, but **tests must not touch real machine state**: no `%LOCALAPPDATA%\min-ed-launcher` or dev data folder, no registry, Steam or Program Files lookups, no started processes. Pass temp folders, paths and environment values in as parameters, and delete the temp folders afterwards. Code that only works against the real machine needs a parameterised overload first.
 
 ## Invariants
 
@@ -46,16 +48,16 @@ Never run the app or `MinEdLauncher.exe` yourself (both are denied in settings).
 - **[hard]** Never write, delete or reformat min-ed-launcher's own files (`settings.json`, `*.cred`) in `%LOCALAPPDATA%\min-ed-launcher`. Only the GUI's `gui_*.json` files are ours.
 - **[hard]** Existing `gui_*.json` files must keep loading. Don't rename JSON fields (mixed casing included), and treat missing fields as defaults. See `docs/data.md`.
 - **[hard]** The GUI does not handle Frontier credentials: no dialogs, no stdin writes, never log or store them. Users log in manually through min-ed-launcher.
-- **[hard]** No new NuGet dependency, UI framework or target framework without a decision recorded.
+- **[hard]** No new NuGet dependency, UI framework or target framework without a decision recorded. The app has no packages. The test project may use xUnit and the test SDK/runner; anything beyond that needs a decision too.
 - **[pref]** Never block the UI thread. Do process and HTTP work async, and marshal to the UI with `Invoke`/`await`.
 - **[pref]** When editing forms, keep `*.Designer.cs` changes minimal and update the `.cs` handlers in the same commit. The designer wires handlers by name.
 - **[pref]** Pass process arguments with `ProcessStartInfo.ArgumentList`, never by string concatenation.
 
-The guard hook (`.claude/hooks/guard-git.ps1`) enforces the git rules: no amend/rebase/force-push/reset --hard, no commits on `main`, no staging of `bin/ obj/ .vs/ packages/ *.pfx *.cred`. It also blocks shell commands that name a credential file or read the min-ed-launcher folder by wildcard, recursion or pipe (min-ed-launcher keeps `.frontier-<alias>.cred` next to our `gui_*.json`). Name `gui_*.json` files explicitly when you read them. Because of this, a shell command can't contain the text `.cred` at all: edit docs that mention it with the Edit tool.
+The guard hook (`.claude/hooks/guard-git.ps1`) enforces the git rules: no amend/rebase/force-push/reset --hard, no commits on `main`, no staging of `bin/ obj/ .vs/ packages/ *.pfx *.cred`. It also blocks shell commands that name a credential file or read the min-ed-launcher folder by wildcard, recursion or pipe (min-ed-launcher keeps `.frontier-<alias>.cred` next to our `gui_*.json`). Name `gui_*.json` files explicitly when you read them. Because of this, a shell command can't contain the text `.cred` or `.frontier-` at all (commit messages included): write docs, code and tests that mention them with the Edit/Write tools, and keep those strings out of commit messages. Tests that need a fake login file create it in a temp folder only.
 
 ## Out of scope (until moved from `docs/backlog.md`)
 
-In-GUI Frontier login, a WPF/Avalonia rewrite, non-Windows support, an automated test project.
+In-GUI Frontier login, a WPF/Avalonia rewrite, non-Windows support, a fake min-ed-launcher, CI, UI automation.
 
 ## Workflow
 

@@ -38,7 +38,7 @@ Versions are `v0.<n>` (v0.1 = the original prototype). Only one version is in pr
 **Each commit:**
 - [ ] `dotnet build ed-min-launcher-gui.sln -c Release` passes with **0 warnings** (nullable included)
 - [ ] `dotnet format ed-min-launcher-gui.sln --verify-no-changes` is clean
-- [ ] No automated tests by decision. If the step changes behaviour, add or adjust the matching item in `docs/smoke-test.md`.
+- [ ] `dotnet test ed-min-launcher-gui.sln` passes. New or changed logic without UI gets unit tests (temp folders and injected paths only, never real machine state). UI, process or real-install behaviour gets an added or adjusted item in `docs/smoke-test.md`.
 - [ ] Affected docs updated (`data.md`, `launcher.md`, `architecture.md`, plan strike-through)
 - [ ] `git status` shows only intended files
 
