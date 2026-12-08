@@ -390,16 +390,17 @@ namespace ed_min_launcher_gui
             return RunOutcome.Completed;
         }
 
-        /// <summary>Counts down in the console. False if cancelled.</summary>
+        /// <summary>Counts down in the console on one line, updating the number in place. False if cancelled.</summary>
         private async Task<bool> countdownAsync(string label, int seconds, CancellationToken token)
         {
-            appendConsole(Environment.NewLine + label + " " + seconds + " seconds: ");
+            string shown = seconds + "s";
+            appendConsole(Environment.NewLine + label + " " + shown);
             try
             {
                 for (int remaining = seconds; remaining > 0; remaining--)
                 {
-                    appendConsole(remaining + " ");
                     await Task.Delay(1000, token);
+                    shown = replaceConsoleTail(shown, (remaining - 1) + "s");
                 }
 
                 appendConsole(Environment.NewLine);
@@ -448,6 +449,35 @@ namespace ed_min_launcher_gui
 
             console.SelectionStart = console.TextLength;
             console.ScrollToCaret();
+        }
+
+        /// <summary>
+        /// Replaces <paramref name="previous"/> at the end of the console with <paramref name="text"/> (UI thread only).
+        /// If something else was appended since, appends <paramref name="text"/> instead. Returns <paramref name="text"/>.
+        /// </summary>
+        private string replaceConsoleTail(string previous, string text)
+        {
+            if (this.IsDisposed || this.Disposing)
+            {
+                return text;
+            }
+
+            RichTextBox console = this.richTextBox_console;
+            int start = console.TextLength - previous.Length;
+            if (start >= 0)
+            {
+                console.Select(start, previous.Length);
+                if (console.SelectedText == previous)
+                {
+                    console.SelectedText = text;
+                    console.SelectionStart = console.TextLength;
+                    console.ScrollToCaret();
+                    return text;
+                }
+            }
+
+            appendConsole(" " + text);
+            return text;
         }
 
         /// <summary>A line from the GUI itself in the console.</summary>
