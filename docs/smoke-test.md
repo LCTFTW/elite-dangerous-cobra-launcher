@@ -59,7 +59,7 @@ Build with `build-release.ps1`, then copy each exe on its own into an empty fold
 
 ## J. Bindings sets (v0.4)
 Before starting: copy `%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Options\Bindings` somewhere safe by hand. A Debug build keeps its sets in `%LOCALAPPDATA%\ed-min-launcher-gui-dev`, a release exe in `...\ed-min-launcher-gui`; the game's folder is the real one either way.
-- [ ] Configuration → Bindings → **Save current bindings as...** "Test": the set appears in the list ("no profile uses it"), and Open folder shows the `.binds` files without `*.backup` or `.log` files.
+- [ ] Configuration → Bindings → **Save current bindings as...** "Test": the set appears in the list ("no profile uses it"), **Open folder** opens the folder with all sets; the Test folder in it has the `.binds` files without `*.backup` or `.log` files.
 - [ ] Bad names are refused with a message: empty, `a/b`, `CON`, the name of an existing set in other case.
 - [ ] Edit a profile: the Bindings dropdown has "Don't switch" and Test. Pick Test, save; the Bindings tab now lists the profile next to Test.
 - [ ] **Dry run** launch of that profile: the console shows "first switch ... backed up once", "using set Test", then after min-ed-launcher exits "set Test unlinked". Afterwards `Options\Bindings` is a normal folder again, there is no `Bindings.edgui-original`, and `backups\original-bindings-<time>` exists once.

@@ -795,8 +795,8 @@ namespace ed_min_launcher_gui
 
         private void button_config_bindings_open_Click(object? sender, EventArgs e)
         {
-            string? set = selectedBindingsSet();
-            string folder = set != null ? this.bindingsSwap.SetFolder(set) : this.bindingsSwap.SetsFolder;
+            // The folder with all sets, not the selected one (owner, 2026-12-08).
+            string folder = this.bindingsSwap.SetsFolder;
             try
             {
                 Directory.CreateDirectory(folder);
