@@ -52,9 +52,11 @@ namespace ed_min_launcher_gui
         private async void Form1_Load(object sender, EventArgs e)
         {
             refreshUiData();
-            log(this.startedBySteam
-                ? "Started by Steam: profiles marked for Steam login will use it."
-                : "Not started by Steam: all profiles use their Frontier login.");
+            if (this.startedBySteam)
+            {
+                log("Started by Steam: profiles marked for Steam login will use it.");
+            }
+
             await detectGameDirAsync();
             AppConfig launcherConfig = this.store.Config;
 

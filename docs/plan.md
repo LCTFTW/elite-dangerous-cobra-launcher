@@ -67,7 +67,7 @@ Decisions: `docs/decisions/v0.3.md`. Branch: `v0.3-steam-tests`.
   - When `profile.SteamCompatible && startedBySteam`: `/autorun /autoquit /steam [/dryrun] [/vr] [/<product>]`. This path doesn't need the CMDR.
   - Otherwise: `/autorun /autoquit /frontier <alias> …` as today, or null when the CMDR is missing.
 - **Console:**
-  - At startup, one line: `Started by Steam: profiles marked for Steam login will use it.`, or `Not started by Steam: all profiles use their Frontier login.`
+  - At startup, when started by Steam only, one line: `Started by Steam: profiles marked for Steam login will use it.` (Nothing otherwise: owner request during testing.)
   - The per-launch "Starting …" line ends with ` (Steam login)` or ` (Frontier login)`.
 - **Login guard:** unchanged. If a Steam-mode run hits a Frontier prompt, the existing message is shown.
 
