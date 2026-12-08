@@ -7,7 +7,7 @@ namespace ed_min_launcher_gui;
 /// Hides the login tokens that min-ed-launcher prints with the game's command line (dry run, debug log):
 /// the two values after <c>ServerToken</c>, and the value after <c>/MachineToken</c>, <c>/AuthToken</c> and
 /// <c>ConfigureEpic</c> (see docs/launcher.md, "Tokens in the output"). Fed chunk by chunk: complete lines are
-/// masked and returned, and an unfinished line is held back until its newline or <see cref="Flush"/>, so a token
+/// masked and returned, and an unfinished line is held back until its line end (\n or \r) or <see cref="Flush"/>, so a token
 /// split across chunks can't slip through. One instance per output stream; not thread-safe.
 /// </summary>
 internal sealed partial class TokenMasker
@@ -16,12 +16,15 @@ internal sealed partial class TokenMasker
 
     private readonly StringBuilder pending = new();
 
-    /// <summary>The masked text of every line this chunk completes (with its newline), or "" if none.</summary>
+    /// <summary>
+    /// The masked text up to and including the last line end in what has been fed so far, or "" if there is none.
+    /// A carriage return counts as a line end, so a line that is rewritten in place (progress) shows up at once.
+    /// </summary>
     public string Feed(string chunk)
     {
         this.pending.Append(chunk);
         string text = this.pending.ToString();
-        int end = text.LastIndexOf('\n');
+        int end = text.LastIndexOfAny(['\n', '\r']);
         if (end < 0)
         {
             return "";
@@ -48,9 +51,10 @@ internal sealed partial class TokenMasker
     }
 
     // "ServerToken <machine token> <session token> [server args]". Values end at whitespace or a quote.
-    [GeneratedRegex(@"(ServerToken[ \t]+)[^\s""]+(?:([ \t]+)[^\s""]+)?", RegexOptions.IgnoreCase)]
+    // Quotes are allowed between the keyword and the first value ("/AuthToken" "abc" style), in case of quoted args.
+    [GeneratedRegex(@"(ServerToken""*[ \t]+""*)[^\s""]+(?:([ \t]+)[^\s""]+)?", RegexOptions.IgnoreCase)]
     private static partial Regex ServerTokenRegex();
 
-    [GeneratedRegex(@"((?:/MachineToken|/AuthToken|ConfigureEpic)[ \t]+)[^\s""]+", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"((?:/MachineToken|/AuthToken|ConfigureEpic)""*[ \t]+""*)[^\s""]+", RegexOptions.IgnoreCase)]
     private static partial Regex SingleTokenRegex();
 }

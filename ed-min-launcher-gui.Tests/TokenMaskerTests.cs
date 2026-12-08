@@ -25,6 +25,10 @@ public sealed class TokenMaskerTests
     [InlineData(
         "[18:09:35 DBG] Process: x.exe \"ServerToken abc def \" /novr",
         "[18:09:35 DBG] Process: x.exe \"ServerToken " + H + " " + H + " \" /novr")]
+    // Each argument quoted on its own.
+    [InlineData(
+        "\"/MachineToken\" \"abc\" \"/AuthToken\" \"def\" \"ServerToken\" \"ghi jkl\"",
+        "\"/MachineToken\" \"" + H + "\" \"/AuthToken\" \"" + H + "\" \"ServerToken\" \"" + H + " " + H + "\"")]
     public void MaskText_HidesTokens(string input, string expected)
     {
         Assert.Equal(expected, TokenMasker.MaskText(input));
@@ -48,6 +52,18 @@ public sealed class TokenMaskerTests
         Assert.Equal("a\r\nb\r\n", masker.Feed("a\r\nb\r\nUsername (Em"));
         Assert.Equal("", masker.Feed("ail): "));
         Assert.Equal("Username (Email): ", masker.Flush());
+        Assert.Equal("", masker.Flush());
+    }
+
+    [Fact]
+    public void Feed_CarriageReturnEndsALine_SoProgressShowsAtOnce()
+    {
+        var masker = new TokenMasker();
+
+        Assert.Equal("Downloading 1%\r", masker.Feed("Downloading 1%\rDownloading 2%"));
+        Assert.Equal("Downloading 2%\r", masker.Feed("\r"));
+        Assert.Equal("done\r", masker.Feed("done\r"));
+        Assert.Equal("\n", masker.Feed("\n"));
         Assert.Equal("", masker.Flush());
     }
 

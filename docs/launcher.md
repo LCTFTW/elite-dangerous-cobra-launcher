@@ -42,7 +42,7 @@ min-ed-launcher prints the game's full command line in a dry run (`App.fs`: a ta
 - `"ServerToken <machine token> <session token> <server args>"`, values separated by spaces, unquoted; the whole group is quoted (quotes doubled in watchdog mode).
 - Watchdog mode: `/MachineToken <t> … /AuthToken <t>`.
 - Epic: `"ConfigureEpic <refresh token> <sId> <dId>"`.
-With `hideTokens` on (default), `TokenMasker` replaces those values with `[hidden]`, per stream, in whole lines (an unfinished line waits for its newline, a login prompt or the end of the stream).
+With `hideTokens` on (default), `TokenMasker` replaces those values with `[hidden]`, per stream, in whole lines (an unfinished line waits for its line end, `\n` or `\r`, a login prompt or the end of the stream; `\r` counts so a progress line rewritten in place still shows). A quote between the keyword and its value (`"/AuthToken" "<t>"`) is allowed too.
 
 ## Steam overlay (investigated 2026-12-08)
 - The overlay DLL (`GameOverlayRenderer64.dll`) is loaded by the **game itself**, when it starts the Steam API. With a Steam login, `tasklist /m GameOverlayRenderer64.dll` lists only `EliteDangerous64.exe`, not `cmd` or `MinEdLauncher`. So Steam doesn't load it from outside, and the GUI in the chain is not the problem.
