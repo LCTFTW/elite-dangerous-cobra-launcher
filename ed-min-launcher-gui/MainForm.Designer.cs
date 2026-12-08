@@ -617,40 +617,40 @@
             // 
             // button_config_bindings_rename
             // 
-            this.button_config_bindings_rename.Location = new System.Drawing.Point(182, 6);
+            this.button_config_bindings_rename.Location = new System.Drawing.Point(308, 6);
             this.button_config_bindings_rename.Name = "button_config_bindings_rename";
             this.button_config_bindings_rename.Size = new System.Drawing.Size(100, 23);
-            this.button_config_bindings_rename.TabIndex = 1;
+            this.button_config_bindings_rename.TabIndex = 2;
             this.button_config_bindings_rename.Text = "Rename...";
             this.button_config_bindings_rename.UseVisualStyleBackColor = true;
             this.button_config_bindings_rename.Click += new System.EventHandler(this.button_config_bindings_rename_Click);
             // 
             // button_config_bindings_open_sets
             // 
-            this.button_config_bindings_open_sets.Location = new System.Drawing.Point(288, 6);
+            this.button_config_bindings_open_sets.Location = new System.Drawing.Point(6, 35);
             this.button_config_bindings_open_sets.Name = "button_config_bindings_open_sets";
             this.button_config_bindings_open_sets.Size = new System.Drawing.Size(110, 23);
-            this.button_config_bindings_open_sets.TabIndex = 2;
+            this.button_config_bindings_open_sets.TabIndex = 4;
             this.button_config_bindings_open_sets.Text = "Open sets folder";
             this.button_config_bindings_open_sets.UseVisualStyleBackColor = true;
             this.button_config_bindings_open_sets.Click += new System.EventHandler(this.button_config_bindings_open_sets_Click);
             // 
             // button_config_bindings_open_game
             // 
-            this.button_config_bindings_open_game.Location = new System.Drawing.Point(404, 6);
+            this.button_config_bindings_open_game.Location = new System.Drawing.Point(122, 35);
             this.button_config_bindings_open_game.Name = "button_config_bindings_open_game";
             this.button_config_bindings_open_game.Size = new System.Drawing.Size(115, 23);
-            this.button_config_bindings_open_game.TabIndex = 3;
+            this.button_config_bindings_open_game.TabIndex = 5;
             this.button_config_bindings_open_game.Text = "Open game folder";
             this.button_config_bindings_open_game.UseVisualStyleBackColor = true;
             this.button_config_bindings_open_game.Click += new System.EventHandler(this.button_config_bindings_open_game_Click);
             // 
             // button_config_bindings_load
             // 
-            this.button_config_bindings_load.Location = new System.Drawing.Point(525, 6);
+            this.button_config_bindings_load.Location = new System.Drawing.Point(182, 6);
             this.button_config_bindings_load.Name = "button_config_bindings_load";
             this.button_config_bindings_load.Size = new System.Drawing.Size(120, 23);
-            this.button_config_bindings_load.TabIndex = 4;
+            this.button_config_bindings_load.TabIndex = 1;
             this.button_config_bindings_load.Text = "Load into game...";
             this.button_config_bindings_load.UseVisualStyleBackColor = true;
             this.button_config_bindings_load.Click += new System.EventHandler(this.button_config_bindings_load_Click);
@@ -660,14 +660,14 @@
             this.button_config_bindings_delete.Location = new System.Drawing.Point(670, 6);
             this.button_config_bindings_delete.Name = "button_config_bindings_delete";
             this.button_config_bindings_delete.Size = new System.Drawing.Size(121, 23);
-            this.button_config_bindings_delete.TabIndex = 5;
+            this.button_config_bindings_delete.TabIndex = 3;
             this.button_config_bindings_delete.Text = "Delete selected";
             this.button_config_bindings_delete.UseVisualStyleBackColor = true;
             this.button_config_bindings_delete.Click += new System.EventHandler(this.button_config_bindings_delete_Click);
             // 
             // label_config_bindings_info
             // 
-            this.label_config_bindings_info.Location = new System.Drawing.Point(7, 36);
+            this.label_config_bindings_info.Location = new System.Drawing.Point(7, 64);
             this.label_config_bindings_info.Name = "label_config_bindings_info";
             this.label_config_bindings_info.Size = new System.Drawing.Size(784, 30);
             this.label_config_bindings_info.TabIndex = 6;
@@ -677,9 +677,9 @@
             // listBox_config_bindings
             // 
             this.listBox_config_bindings.FormattingEnabled = true;
-            this.listBox_config_bindings.Location = new System.Drawing.Point(7, 69);
+            this.listBox_config_bindings.Location = new System.Drawing.Point(7, 97);
             this.listBox_config_bindings.Name = "listBox_config_bindings";
-            this.listBox_config_bindings.Size = new System.Drawing.Size(784, 446);
+            this.listBox_config_bindings.Size = new System.Drawing.Size(784, 420);
             this.listBox_config_bindings.TabIndex = 7;
             // 
             // MainForm
