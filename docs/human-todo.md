@@ -4,7 +4,7 @@ Things only the owner can do. Claude adds items, and the owner ticks them off.
 
 ## Open
 - [ ] For each CMDR alias: run min-ed-launcher once manually with `/frontier <alias>` and log in. From v0.2 on, the GUI won't do this.
-- [ ] v0.2 checkpoint 1, after steps 7+8: Dry run on. Smoke test B (all items) and E. Claude says when it is ready.
+- [ ] v0.2 checkpoint 1, after steps 7+8: Dry run on. Smoke test B (all items) and E. **Ready since 2026-12-08** (commit after `d84dd35`).
 - [ ] v0.2 checkpoint 2, after step 11: smoke test D, including one real launch.
 - [ ] v0.2 checkpoint 3, wrap-up: run `docs/smoke-test.md` A–G and report the results.
 - [ ] Optional: the scratchpad checks for steps 5 (`rt\`) and 6 (`detect\`) were not run. Skipped by agreement; covered by checkpoint 3.

@@ -62,6 +62,12 @@ namespace ed_min_launcher_gui
 
         private void refreshUiData()
         {
+            refreshConfigControls();
+            refreshLists();
+        }
+
+        private void refreshConfigControls()
+        {
             AppConfig launcherConfig = this.store.Config;
 
             this.checkBox_conf_general_launcher_dryrun.Checked = launcherConfig.DryRun;
@@ -70,60 +76,40 @@ namespace ed_min_launcher_gui
             this.checkBox_conf_general_gui_autolaunch.Checked = launcherConfig.AutoRun;
             this.checkBox_conf_general_gui_autoclose.Checked = launcherConfig.AutoClose;
             this.numericUpDown_conf_general_gui_launch_delay.Value = launcherConfig.AutoRunDelay;
+        }
 
-            int selectedIndexProfiles = this.listBox_profiles.SelectedIndex;
-            int selectedIndexCProfiles = this.listBox_config_profiles.SelectedIndex;
-            int selectedIndexCCmdr = this.listBox_config_cmdr.SelectedIndex;
+        /// <summary>Rebinds the three lists from the store, keeping each selection by id where possible.</summary>
+        private void refreshLists()
+        {
+            List<KeyValuePair<int?, string>> profiles = getProfiles().ToList();
+            List<KeyValuePair<int?, string>> cmdrs = getCommanders().ToList();
 
-            Dictionary<int?, string> profiles = getProfiles();
-            Dictionary<int?, string> cmdrs = getCommanders();
+            // The launch list falls back to the last launched profile.
+            bindList(this.listBox_profiles, profiles, (this.listBox_profiles.SelectedValue as int?) ?? this.store.Config.LastProfileId);
+            bindList(this.listBox_config_profiles, profiles, this.listBox_config_profiles.SelectedValue as int?);
+            bindList(this.listBox_config_cmdr, cmdrs, this.listBox_config_cmdr.SelectedValue as int?);
+        }
 
+        /// <summary>
+        /// Binds a typed list (so an empty list also clears the box). Selects <paramref name="selectKey"/> if it's
+        /// still there, else the neighbour of the old selection (after a delete), else the first item.
+        /// </summary>
+        private static void bindList(ListBox list, List<KeyValuePair<int?, string>> items, int? selectKey)
+        {
+            int oldIndex = list.SelectedIndex;
 
-            if (launcherConfig.LastProfileId != null && selectedIndexProfiles == -1)
+            list.DataSource = null;
+            list.DisplayMember = "Value";
+            list.ValueMember = "Key";
+            list.DataSource = items;
+
+            int index = selectKey == null ? -1 : items.FindIndex(kv => kv.Key == selectKey);
+            if (index < 0 && items.Count > 0)
             {
-                int l = 0;
-                foreach (int key in profiles.Keys)
-                {
-                    if (key == launcherConfig.LastProfileId)
-                    {
-                        selectedIndexProfiles = l;
-                    }
-                    l++;
-                }
+                index = oldIndex >= 0 ? Math.Min(oldIndex, items.Count - 1) : 0;
             }
 
-            if (profiles.Count > 0)
-            {
-                this.listBox_profiles.DataSource = new BindingSource(profiles, null);
-                this.listBox_profiles.ValueMember = "Key";
-                this.listBox_profiles.DisplayMember = "Value";
-
-                if (selectedIndexProfiles != -1)
-                {
-                    this.listBox_profiles.SelectedIndex = selectedIndexProfiles;
-                }
-
-                this.listBox_config_profiles.DataSource = new BindingSource(profiles, null);
-                this.listBox_config_profiles.ValueMember = "Key";
-                this.listBox_config_profiles.DisplayMember = "Value";
-
-                if (selectedIndexCProfiles != -1)
-                {
-                    this.listBox_config_profiles.SelectedIndex = selectedIndexCProfiles;
-                }
-            }
-
-            if (cmdrs.Count > 0)
-            {
-                this.listBox_config_cmdr.DataSource = new BindingSource(cmdrs, null);
-                this.listBox_config_cmdr.ValueMember = "Key";
-                this.listBox_config_cmdr.DisplayMember = "Value";
-
-                if (selectedIndexCCmdr != -1)
-                {
-                    this.listBox_config_cmdr.SelectedIndex = selectedIndexCCmdr;
-                }
-            }
+            list.SelectedIndex = index;
         }
 
         private Dictionary<int?, string> getCommanders()
@@ -152,49 +138,47 @@ namespace ed_min_launcher_gui
 
         private async void button_launch_Click(object sender, EventArgs e)
         {
-            AppConfig launchConfig = this.store.Config;
-
-            string profileIdString = this.listBox_profiles.GetItemText(this.listBox_profiles.SelectedValue);
-            Profile selectedProfile = this.store.GetProfile(Int32.Parse(profileIdString));
-
-            int restartDelay = 0;
-            if (selectedProfile.AutoRestart)
-            {
-                restartDelay = selectedProfile.RestartDelay;
-            }
-
-            if (button_launch.Text == "LAUNCH")
-            {
-                execute_launch(0, launchConfig.AutoRunDelay, restartDelay);
-            }
-            else if (button_launch.Text == "CANCEL")
+            if (button_launch.Text == "CANCEL")
             {
                 this.launchCts?.Cancel();
                 this.autoAbort = true;
                 this.button_launch.Text = "LAUNCH";
-
+                return;
             }
-            else
+
+            Profile selectedProfile = this.store.GetProfile(this.listBox_profiles.SelectedValue as int?);
+            if (selectedProfile == null)
             {
-                MessageBox.Show("Unexpected error");
+                showInfo("Select a profile first.", "Launch");
+                return;
             }
 
+            int restartDelay = selectedProfile.AutoRestart ? selectedProfile.RestartDelay : 0;
+            await execute_launch(0, this.store.Config.AutoRunDelay, restartDelay);
+        }
+
+        private static void showInfo(string message, string title)
+        {
+            MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private async Task execute_launch(int waitStart = 0, int waitClose = 5, int autoRestartDelay = 0)
         {
             AppConfig launchConfig = this.store.Config;
 
-            string profileIdString = this.listBox_profiles.GetItemText(this.listBox_profiles.SelectedValue);
-            Profile selectedProfile = this.store.GetProfile(Int32.Parse(profileIdString));
-
+            Profile selectedProfile = this.store.GetProfile(this.listBox_profiles.SelectedValue as int?);
             if (selectedProfile == null)
             {
-                MessageBox.Show("Error loading profile...");
+                showInfo("Select a profile first.", "Launch");
                 return;
             }
 
             List<string> args = this.buildArgs(launchConfig, selectedProfile);
+            if (args == null)
+            {
+                showInfo("Profile '" + selectedProfile.Name + "' has no CMDR. Edit the profile and choose one.", "Launch");
+                return;
+            }
 
             if (waitStart > 0)
             {
@@ -295,9 +279,14 @@ namespace ed_min_launcher_gui
             }
         }
 
+        /// <summary>The min-ed-launcher arguments, or null if the profile's CMDR is missing.</summary>
         private List<string> buildArgs(AppConfig config, Profile profile)
         {
             Cmdr cmdr = this.store.GetCmdr(profile.CmdrIndex);
+            if (cmdr == null)
+            {
+                return null;
+            }
 
             var args = new List<string> { "/autorun", "/autoquit", "/frontier", cmdr.Alias };
 
@@ -347,9 +336,14 @@ namespace ed_min_launcher_gui
 
         private void button_config_cmdr_delete_Click(object sender, EventArgs e)
         {
-            string selected = this.listBox_config_cmdr.GetItemText(this.listBox_config_cmdr.SelectedValue);
+            int? index = this.listBox_config_cmdr.SelectedValue as int?;
+            if (index == null)
+            {
+                showInfo("Select a CMDR first.", "Delete CMDR");
+                return;
+            }
 
-            if (!this.store.TryDeleteCmdr(Int32.Parse(selected), out IReadOnlyList<string> usedBy))
+            if (!this.store.TryDeleteCmdr(index.Value, out IReadOnlyList<string> usedBy))
             {
                 if (usedBy.Count > 0)
                 {
@@ -360,13 +354,13 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            refreshUiData();
+            refreshLists();
         }
         private void button_config_cmdr_add_Click(object sender, EventArgs e)
         {
             var AddCmdrForm = new AddCmdr(this.store);
             AddCmdrForm.ShowDialog();
-            refreshUiData();
+            refreshLists();
         }
 
         private void button_config_profiles_add_Click(object sender, EventArgs e)
@@ -375,20 +369,36 @@ namespace ed_min_launcher_gui
 
             profileForm.ShowDialog();
 
-            refreshUiData();
+            refreshLists();
 
         }
         private void button_config_profiles_edit_Click(object sender, EventArgs e)
         {
-            KeyValuePair<int?, string> selectedProfile = (KeyValuePair<int?, string>)listBox_config_profiles.SelectedItem;
-
-            Profile profile = this.store.GetProfile(selectedProfile.Key.Value);
+            Profile profile = this.store.GetProfile(this.listBox_config_profiles.SelectedValue as int?);
+            if (profile == null)
+            {
+                showInfo("Select a profile first.", "Edit profile");
+                return;
+            }
 
             Form profileForm = new EditProfile(this.store, getCommanders(), profile);
 
             profileForm.ShowDialog();
 
-            refreshUiData();
+            refreshLists();
+        }
+
+        private void button_config_profiles_delete_Click(object sender, EventArgs e)
+        {
+            int? id = this.listBox_config_profiles.SelectedValue as int?;
+            if (id == null)
+            {
+                showInfo("Select a profile first.", "Delete profile");
+                return;
+            }
+
+            this.store.DeleteProfile(id.Value);
+            refreshLists();
         }
 
         private void button_download_minlauncher_Click(object sender, EventArgs e)
@@ -459,41 +469,6 @@ namespace ed_min_launcher_gui
             MessageBox.Show("MinEdLauncher downloaded successfully.");
         }
 
-        private void label_server_status_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void lable_cmdr_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void splitContainer1_Panel1_Paint(object sender, PaintEventArgs e)
-        {
-
-        }
-
-        private void tabPage2_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void tabPage1_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void tabPage2_Click_1(object sender, EventArgs e)
-        {
-
-        }
-
-        private void tabPage1_Click_1(object sender, EventArgs e)
-        {
-
-        }
-
         private void button_open_config_Click(object sender, EventArgs e)
         {
             Process.Start("explorer.exe", this.store.FolderPath);
@@ -507,47 +482,31 @@ namespace ed_min_launcher_gui
         private void checkBox_conf_general_launcher_dryrun_CheckedChanged(object sender, EventArgs e)
         {
             this.store.UpdateConfig(c => c with { DryRun = checkBox_conf_general_launcher_dryrun.Checked });
-            this.refreshUiData();
         }
 
         private void textBox_conf_general_launcher_exe_TextChanged(object sender, EventArgs e)
         {
             this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = textBox_conf_general_launcher_exe.Text });
-            this.refreshUiData();
         }
 
         private void checkBox_conf_general_gui_autolaunch_CheckedChanged(object sender, EventArgs e)
         {
             this.store.UpdateConfig(c => c with { AutoRun = checkBox_conf_general_gui_autolaunch.Checked });
-            this.refreshUiData();
         }
 
         private void checkBox_conf_general_gui_autoclose_CheckedChanged(object sender, EventArgs e)
         {
             this.store.UpdateConfig(c => c with { AutoClose = checkBox_conf_general_gui_autoclose.Checked });
-            this.refreshUiData();
         }
 
         private void numericUpDown_conf_general_gui_launch_delay_ValueChanged(object sender, EventArgs e)
         {
             this.store.UpdateConfig(c => c with { AutoRunDelay = (int)numericUpDown_conf_general_gui_launch_delay.Value });
-            this.refreshUiData();
-        }
-
-        private void richTextBox_console_TextChanged(object sender, EventArgs e)
-        {
-
-        }
-
-        private void listBox_config_cmdr_SelectedIndexChanged(object sender, EventArgs e)
-        {
-
         }
 
         private void textBox_conf_general_game_dir_TextChanged(object sender, EventArgs e)
         {
             this.store.UpdateConfig(c => c with { GameDir = textBox_conf_general_game_dir.Text });
-            this.refreshUiData();
         }
     }
 }

@@ -94,7 +94,6 @@
             lable_profile.Size = new System.Drawing.Size(73, 17);
             lable_profile.TabIndex = 8;
             lable_profile.Text = "PROFILE";
-            lable_profile.Click += new System.EventHandler(this.lable_cmdr_Click);
             // 
             // groupBox_conf_general_gui
             // 
@@ -242,7 +241,6 @@
             this.label_server_status.TabIndex = 13;
             this.label_server_status.Text = "SERVER STATUS: UNKNOWN";
             this.label_server_status.TextAlign = System.Drawing.ContentAlignment.BottomCenter;
-            this.label_server_status.Click += new System.EventHandler(this.label_server_status_Click);
             // 
             // button_launch
             // 
@@ -267,7 +265,6 @@
             this.richTextBox_console.Size = new System.Drawing.Size(805, 549);
             this.richTextBox_console.TabIndex = 12;
             this.richTextBox_console.Text = "Console";
-            this.richTextBox_console.TextChanged += new System.EventHandler(this.richTextBox_console_TextChanged);
             // 
             // splitContainer1
             // 
@@ -281,7 +278,6 @@
             // 
             this.splitContainer1.Panel1.Controls.Add(this.tabControl1);
             this.splitContainer1.Panel1.RightToLeft = System.Windows.Forms.RightToLeft.No;
-            this.splitContainer1.Panel1.Paint += new System.Windows.Forms.PaintEventHandler(this.splitContainer1_Panel1_Paint);
             // 
             // splitContainer1.Panel2
             // 
@@ -327,7 +323,6 @@
             this.tabPage_config.TabIndex = 1;
             this.tabPage_config.Text = "Configuration";
             this.tabPage_config.UseVisualStyleBackColor = true;
-            this.tabPage_config.Click += new System.EventHandler(this.tabPage2_Click);
             // 
             // tabControl_config
             // 
@@ -354,7 +349,6 @@
             this.tabPage_config_general.TabIndex = 0;
             this.tabPage_config_general.Text = "General";
             this.tabPage_config_general.UseVisualStyleBackColor = true;
-            this.tabPage_config_general.Click += new System.EventHandler(this.tabPage1_Click);
             // 
             // button_open_gamedir
             // 
@@ -389,7 +383,6 @@
             this.tabPage_config_profiles.TabIndex = 1;
             this.tabPage_config_profiles.Text = "Profiles";
             this.tabPage_config_profiles.UseVisualStyleBackColor = true;
-            this.tabPage_config_profiles.Click += new System.EventHandler(this.tabPage2_Click_1);
             // 
             // button_config_profiles_edit
             // 
@@ -427,6 +420,7 @@
             this.button_config_profiles_delete.TabIndex = 3;
             this.button_config_profiles_delete.Text = "Delete selected";
             this.button_config_profiles_delete.UseVisualStyleBackColor = true;
+            this.button_config_profiles_delete.Click += new System.EventHandler(this.button_config_profiles_delete_Click);
             // 
             // tabPage_config_cmdrs
             // 
@@ -440,7 +434,6 @@
             this.tabPage_config_cmdrs.TabIndex = 2;
             this.tabPage_config_cmdrs.Text = "CMDR\'s";
             this.tabPage_config_cmdrs.UseVisualStyleBackColor = true;
-            this.tabPage_config_cmdrs.Click += new System.EventHandler(this.tabPage1_Click_1);
             // 
             // listBox_config_cmdr
             // 
@@ -449,7 +442,6 @@
             this.listBox_config_cmdr.Name = "listBox_config_cmdr";
             this.listBox_config_cmdr.Size = new System.Drawing.Size(784, 485);
             this.listBox_config_cmdr.TabIndex = 2;
-            this.listBox_config_cmdr.SelectedIndexChanged += new System.EventHandler(this.listBox_config_cmdr_SelectedIndexChanged);
             // 
             // button_config_cmdr_add
             // 
