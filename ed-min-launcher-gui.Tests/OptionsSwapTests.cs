@@ -313,6 +313,67 @@ public sealed class OptionsSwapTests : IDisposable
     }
 
     [Fact]
+    public void LoadIntoGame_ReplacesTheGamesBindings_AfterABackup()
+    {
+        Setup();
+        Write(this.swap.GameFolder, "Old.3.0.binds", "only in the game");
+        Write(this.swap.GameFolder, "Custom.4.2.binds.backup", "game's backup");
+        Write(this.swap.SetFolder("HOTAS"), @"Sub\Extra.binds", "extra");
+
+        string backup = this.swap.LoadIntoGame("HOTAS");
+
+        Assert.Equal("hotas", Read(this.swap.GameFolder, "Custom.4.2.binds"));
+        Assert.Equal("extra", Read(this.swap.GameFolder, @"Sub\Extra.binds"));
+        Assert.False(File.Exists(Path.Combine(this.swap.GameFolder, "Old.3.0.binds")));
+        Assert.Equal("game's backup", Read(this.swap.GameFolder, "Custom.4.2.binds.backup"));
+        Assert.Equal(Path.Combine(this.swap.GameBackupsFolder, "20261208-201530"), backup);
+        Assert.Equal("game's own", Read(backup, "Custom.4.2.binds"));
+        Assert.Equal("only in the game", Read(backup, "Old.3.0.binds"));
+        Assert.Equal(OptionsState.Normal, this.swap.GetState());
+    }
+
+    [Fact]
+    public void LoadIntoGame_KeepsTheNewestTenBackups()
+    {
+        Setup();
+        for (int i = 0; i < OptionsSwap.KeptBackups + 2; i++)
+        {
+            this.clock = this.clock.AddMinutes(1);
+            this.swap.LoadIntoGame("HOTAS");
+        }
+
+        Assert.Equal(OptionsSwap.KeptBackups, Directory.GetDirectories(this.swap.GameBackupsFolder).Length);
+    }
+
+    [Fact]
+    public void LoadIntoGame_RefusedWhileTheGameRunsOrASetIsLinkedIn()
+    {
+        Setup();
+        this.gameRunning = true;
+        Assert.Contains("Elite is running", Assert.Throws<IOException>(() => this.swap.LoadIntoGame("HOTAS")).Message);
+
+        this.gameRunning = false;
+        this.swap.SwapIn("HOTAS", Log);
+        this.gameRunning = true;
+        Assert.Throws<IOException>(() => this.swap.LoadIntoGame("HOTAS"));
+
+        this.gameRunning = false;
+        Directory.CreateDirectory(Path.Combine(this.ours, "x"));
+        Assert.Throws<IOException>(() => this.swap.LoadIntoGame("HOTAS"));
+        Assert.Equal("game's own", Read(this.swap.OriginalFolder, "Custom.4.2.binds"));
+        Assert.False(Directory.Exists(this.swap.GameBackupsFolder));
+    }
+
+    [Fact]
+    public void LoadIntoGame_UnknownSetOrNoGameFolder_Throws()
+    {
+        Assert.Throws<IOException>(() => this.swap.LoadIntoGame("HOTAS"));
+        Setup();
+        Assert.Throws<IOException>(() => this.swap.LoadIntoGame("Keyboard"));
+        Assert.Equal("game's own", Read(this.swap.GameFolder, "Custom.4.2.binds"));
+    }
+
+    [Fact]
     public void SameFiles_ComparesOnlyTheGivenPatterns()
     {
         string a = this.temp.Dir("a");

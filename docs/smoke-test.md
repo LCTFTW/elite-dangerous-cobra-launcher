@@ -67,4 +67,5 @@ Before starting: copy `%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Opti
 - [ ] Start the game again with a profile set to "Don't switch": it has its own (unchanged) bindings.
 - [ ] Launch a profile with a set while Elite is already running (second account): the console says Elite is already running and nothing is switched; the launch goes ahead.
 - [ ] Close the GUI while the game runs with a set linked in, quit the game, start the GUI: the console says the set was unlinked, and `Options\Bindings` is the game's own again.
+- [ ] With Elite closed, change a binding in the Test folder's copy (or save a second set from different bindings), select it, **Load into game...**, answer Yes: the console names a backup in `backups\game-bindings\<time>`, and the game's `Options\Bindings` now has the set's `.binds` (the old ones are in the backup). With Elite running, Load is refused with a message.
 - [ ] Rename Test while no game runs: the profile follows the new name. Delete is refused while a profile uses the set.

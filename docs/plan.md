@@ -97,6 +97,7 @@ Binding sets are named copies of the game's `Options\Bindings` folder, kept in `
 ~~8. `OptionSets` + profile field `bindingsSet` + tests.~~
 ~~9. UI: Bindings sub-tab, profile editor dropdown.~~
 ~~10. MainForm: recovery at startup, swap/restore around each run, the wait-for-game restore; docs (`data.md`, `architecture.md`, `launcher.md`, `gotchas.md`), smoke-test section J (keybinds), human-todo.~~
+~~10a. After the owner's first test: Open folder opens `bindings\`; new **Load into game...** (copies a set over the game's own folder for good, backup in `backups\game-bindings\<time>` first; see `docs/decisions/v0.4.md`).~~
 
 ### Graphics afterwards (once keybinds passes the smoke test)
 11. `OptionsSwap`/`OptionSets` with kind `Graphics`, profile field `graphicsSet`, a Graphics sub-tab and dropdown. Compared files: `*.xml`, `*.fxcfg`, `*.start`. `DisplaySettings.xml` (resolution, monitor, VR/flat) is part of the set, which is probably the point (a VR profile and a flat one).

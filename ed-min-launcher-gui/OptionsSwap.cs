@@ -88,6 +88,80 @@ internal sealed class OptionsSwap
 
     public string SetFolder(string set) => Path.Combine(SetsFolder, set);
 
+    /// <summary><c>backups\game-bindings\&lt;time&gt;</c>: the game's own folder as it was before a set was loaded into it.</summary>
+    public string GameBackupsFolder => Path.Combine(this.ourFolder, "backups", "game-" + Kind.OurName);
+
+    /// <summary>
+    /// Copies <paramref name="set"/> over the game's own folder for good (owner, 2026-12-08: "load bindings"), after
+    /// backing the folder up to <see cref="GameBackupsFolder"/>. Files the set compares (<c>*.binds</c>, <c>*.start</c>)
+    /// that the set doesn't have are removed; other files (the game's backups and logs) stay. Unlike the swap methods
+    /// this one is a user action, so it throws <see cref="IOException"/> with a message for the user.
+    /// </summary>
+    /// <returns>The backup folder.</returns>
+    public string LoadIntoGame(string set)
+    {
+        lock (this.gate)
+        {
+            if (this.isGameRunning())
+            {
+                throw new IOException($"Elite is running. Close it first, then load set {set}.");
+            }
+
+            OptionsState state = GetState();
+            if (state == OptionsState.Missing)
+            {
+                throw new IOException($"{GameFolder} doesn't exist yet. Start the game once first.");
+            }
+
+            if (state != OptionsState.Normal)
+            {
+                throw new IOException($"{GameFolder} isn't the game's own folder right now (a set is still linked in, or it needs sorting out; see the console). Nothing was changed.");
+            }
+
+            string setFolder = SetFolder(set);
+            if (!Directory.Exists(setFolder))
+            {
+                throw new IOException($"Set {set} doesn't exist (looked in {setFolder}).");
+            }
+
+            string backup = UniqueFolder(Path.Combine(GameBackupsFolder, this.now().ToString(StampFormat)));
+            try
+            {
+                CopyFolder(GameFolder, backup, skip: []);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                if (Directory.Exists(backup))
+                {
+                    Directory.Delete(backup, recursive: true);
+                }
+
+                throw new IOException($"Couldn't back up {GameFolder} first, so nothing was changed: {e.Message}", e);
+            }
+
+            try
+            {
+                Dictionary<string, string> wanted = MatchingFiles(setFolder, Kind.ComparedPatterns);
+                foreach ((string relative, string path) in MatchingFiles(GameFolder, Kind.ComparedPatterns))
+                {
+                    if (!wanted.ContainsKey(relative))
+                    {
+                        File.Delete(path);
+                    }
+                }
+
+                CopyFolder(setFolder, GameFolder, skip: [], overwrite: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                throw new IOException($"Loading set {set} failed halfway: {e.Message} The game's bindings from before are in {backup}.", e);
+            }
+
+            PruneFolder(GameBackupsFolder);
+            return backup;
+        }
+    }
+
     /// <summary>%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Options</summary>
     public static string DefaultOptionsFolder() => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Frontier Developments", "Elite Dangerous", "Options");
@@ -413,9 +487,11 @@ internal sealed class OptionsSwap
         log($"{Kind.FolderName}: first switch, so the game's own folder was backed up once to {target}.");
     }
 
-    private void pruneBackups(string set)
+    private void pruneBackups(string set) => PruneFolder(Path.Combine(BackupsFolder, set));
+
+    /// <summary>Keeps the <see cref="KeptBackups"/> newest sub-folders (names are timestamps) and deletes the rest.</summary>
+    private static void PruneFolder(string folder)
     {
-        string folder = Path.Combine(BackupsFolder, set);
         foreach (string old in Directory.GetDirectories(folder).Order(StringComparer.Ordinal).Reverse().Skip(KeptBackups))
         {
             Directory.Delete(old, recursive: true);
@@ -470,8 +546,11 @@ internal sealed class OptionsSwap
         return candidate;
     }
 
-    /// <summary>Copies a folder tree; <paramref name="skip"/> are file name patterns left out (e.g. <c>*.log</c>).</summary>
-    internal static void CopyFolder(string from, string to, string[] skip)
+    /// <summary>
+    /// Copies a folder tree; <paramref name="skip"/> are file name patterns left out (e.g. <c>*.log</c>).
+    /// Existing files are only replaced with <paramref name="overwrite"/>.
+    /// </summary>
+    internal static void CopyFolder(string from, string to, string[] skip, bool overwrite = false)
     {
         Directory.CreateDirectory(to);
         foreach (string file in Directory.GetFiles(from))
@@ -479,13 +558,13 @@ internal sealed class OptionsSwap
             string name = Path.GetFileName(file);
             if (!skip.Any(p => FileSystemName.MatchesSimpleExpression(p, name)))
             {
-                File.Copy(file, Path.Combine(to, name));
+                File.Copy(file, Path.Combine(to, name), overwrite);
             }
         }
 
         foreach (string dir in Directory.GetDirectories(from))
         {
-            CopyFolder(dir, Path.Combine(to, Path.GetFileName(dir)), skip);
+            CopyFolder(dir, Path.Combine(to, Path.GetFileName(dir)), skip, overwrite);
         }
     }
 

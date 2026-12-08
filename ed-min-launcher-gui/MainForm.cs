@@ -793,6 +793,41 @@ namespace ed_min_launcher_gui
             refreshBindingsList(null);
         }
 
+        private void button_config_bindings_load_Click(object? sender, EventArgs e)
+        {
+            const string title = "Load bindings into the game";
+            string? set = selectedBindingsSet();
+            if (set == null)
+            {
+                showInfo("Select a set first.", title);
+                return;
+            }
+
+            DialogResult answer = MessageBox.Show(
+                "Replace the game's own bindings with set " + set + "? This is for good, also for profiles set to \"Don't switch\" "
+                + "and for launches outside this launcher. The current bindings are backed up to " + this.bindingsSwap.GameBackupsFolder + " first.",
+                title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (answer != DialogResult.Yes)
+            {
+                return;
+            }
+
+            string backup;
+            try
+            {
+                backup = this.bindingsSwap.LoadIntoGame(set);
+            }
+            catch (IOException ex)
+            {
+                MessageBox.Show(ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            string done = "Loaded bindings set " + set + " into the game. The game's previous bindings are in " + backup + ".";
+            log(done);
+            showInfo(done, title);
+        }
+
         private void button_config_bindings_open_Click(object? sender, EventArgs e)
         {
             // The folder with all sets, not the selected one (owner, 2026-12-08).

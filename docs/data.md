@@ -41,6 +41,7 @@ v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.
 - `bindings\<set>\`: one folder per set, a copy of the game's `Options\Bindings` (without `*.backup` and `*.log`).
 - `backups\bindings\<set>\<yyyyMMdd-HHmmss>\`: the version before the game changed the set; the 10 newest per set are kept.
 - `backups\original-bindings-<yyyyMMdd-HHmmss>\`: one full copy of the game's own `Bindings`, made before the first swap.
+- `backups\game-bindings\<yyyyMMdd-HHmmss>\`: the game's own `Bindings` before **Load into game** copied a set over it; the 10 newest are kept.
 - `swap_state_bindings.json`: `{ "kind", "set", "snapshot", "startedUtc" }`, only while a set is linked in.
 
 While a set is linked in, the game's `Options\Bindings` is a junction to the set and the game's own folder is `Options\Bindings.edgui-original`. See `docs/architecture.md`.

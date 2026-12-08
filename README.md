@@ -50,6 +50,8 @@ Elite keeps one set of controls per Windows account. The GUI can switch them per
 
 When you launch that profile, the GUI links the set in place of the game's `Options\Bindings` folder, and puts the game's own folder back once Elite has closed. Changes you make in game are saved into the set; the version before them is kept in `%LOCALAPPDATA%\ed-min-launcher-gui\backups`. Before the first switch the GUI also copies the game's own bindings there once.
 
+**Load into game...** on the Bindings tab does it the other way round: it copies the selected set over the game's own bindings for good, also for profiles set to "Don't switch" and for launches without this GUI. The game's bindings from before are backed up to `%LOCALAPPDATA%\ed-min-launcher-gui\backups\game-bindings` first. Close Elite before you use it.
+
 If Elite is already running (a second account), nothing is switched: all running copies share the first one's bindings. If the GUI is closed while the game runs, the game's own bindings come back the next time you start the GUI.
 
 ## Starting it from Steam

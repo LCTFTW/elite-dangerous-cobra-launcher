@@ -76,6 +76,7 @@
             this.button_config_bindings_save = new System.Windows.Forms.Button();
             this.button_config_bindings_rename = new System.Windows.Forms.Button();
             this.button_config_bindings_open = new System.Windows.Forms.Button();
+            this.button_config_bindings_load = new System.Windows.Forms.Button();
             this.button_config_bindings_delete = new System.Windows.Forms.Button();
             this.label_config_bindings_info = new System.Windows.Forms.Label();
             this.listBox_config_bindings = new System.Windows.Forms.ListBox();
@@ -590,6 +591,7 @@
             this.tabPage_config_bindings.Controls.Add(this.listBox_config_bindings);
             this.tabPage_config_bindings.Controls.Add(this.label_config_bindings_info);
             this.tabPage_config_bindings.Controls.Add(this.button_config_bindings_delete);
+            this.tabPage_config_bindings.Controls.Add(this.button_config_bindings_load);
             this.tabPage_config_bindings.Controls.Add(this.button_config_bindings_open);
             this.tabPage_config_bindings.Controls.Add(this.button_config_bindings_rename);
             this.tabPage_config_bindings.Controls.Add(this.button_config_bindings_save);
@@ -631,12 +633,22 @@
             this.button_config_bindings_open.UseVisualStyleBackColor = true;
             this.button_config_bindings_open.Click += new System.EventHandler(this.button_config_bindings_open_Click);
             // 
+            // button_config_bindings_load
+            // 
+            this.button_config_bindings_load.Location = new System.Drawing.Point(394, 6);
+            this.button_config_bindings_load.Name = "button_config_bindings_load";
+            this.button_config_bindings_load.Size = new System.Drawing.Size(120, 23);
+            this.button_config_bindings_load.TabIndex = 3;
+            this.button_config_bindings_load.Text = "Load into game...";
+            this.button_config_bindings_load.UseVisualStyleBackColor = true;
+            this.button_config_bindings_load.Click += new System.EventHandler(this.button_config_bindings_load_Click);
+            // 
             // button_config_bindings_delete
             // 
             this.button_config_bindings_delete.Location = new System.Drawing.Point(670, 6);
             this.button_config_bindings_delete.Name = "button_config_bindings_delete";
             this.button_config_bindings_delete.Size = new System.Drawing.Size(121, 23);
-            this.button_config_bindings_delete.TabIndex = 3;
+            this.button_config_bindings_delete.TabIndex = 4;
             this.button_config_bindings_delete.Text = "Delete selected";
             this.button_config_bindings_delete.UseVisualStyleBackColor = true;
             this.button_config_bindings_delete.Click += new System.EventHandler(this.button_config_bindings_delete_Click);
@@ -646,9 +658,9 @@
             this.label_config_bindings_info.Location = new System.Drawing.Point(7, 36);
             this.label_config_bindings_info.Name = "label_config_bindings_info";
             this.label_config_bindings_info.Size = new System.Drawing.Size(784, 30);
-            this.label_config_bindings_info.TabIndex = 4;
+            this.label_config_bindings_info.TabIndex = 5;
             this.label_config_bindings_info.Text = "A set is a saved copy of the game's bindings. A profile that uses a set gets it for its launches; "
-                + "changes you make in game are saved into the set. Set up the bindings in game, then save them here as a set.";
+                + "changes you make in game are saved into the set. Load into game copies a set over the game's own bindings for good (after a backup).";
             // 
             // listBox_config_bindings
             // 
@@ -656,7 +668,7 @@
             this.listBox_config_bindings.Location = new System.Drawing.Point(7, 69);
             this.listBox_config_bindings.Name = "listBox_config_bindings";
             this.listBox_config_bindings.Size = new System.Drawing.Size(784, 446);
-            this.listBox_config_bindings.TabIndex = 5;
+            this.listBox_config_bindings.TabIndex = 6;
             // 
             // MainForm
             // 
@@ -714,6 +726,7 @@
         private System.Windows.Forms.Button button_config_bindings_save;
         private System.Windows.Forms.Button button_config_bindings_rename;
         private System.Windows.Forms.Button button_config_bindings_open;
+        private System.Windows.Forms.Button button_config_bindings_load;
         private System.Windows.Forms.Button button_config_bindings_delete;
         private System.Windows.Forms.Label label_config_bindings_info;
         private System.Windows.Forms.ListBox listBox_config_bindings;
