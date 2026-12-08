@@ -14,6 +14,7 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 - [ ] Deleting a CMDR that a profile uses is blocked, and the message names the profile.
 - [ ] Add, edit and delete a profile (including the Delete button).
 - [ ] With nothing selected, Launch / Edit / Delete show a message and don't crash.
+- [ ] (v0.4) Configuration → Profiles: ▲ and ▼ next to Edit move the selected profile, the selection follows it, and the launch list above shows the same order. First ▲ and last ▼ do nothing. The order is still there after restarting the GUI.
 
 ## C. Config tab
 - [ ] Typing in the textboxes doesn't lag or jump the selection. Values persist after a restart.

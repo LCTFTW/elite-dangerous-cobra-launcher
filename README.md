@@ -40,7 +40,7 @@ Then follow the first-time setup below. The one step the GUI can't do for you is
    MinEdLauncher.exe /frontier <alias> /dryrun
    ```
    Enter your email, password and the verification code Frontier emails you. min-ed-launcher remembers the login for that alias. If you skip this, launching that CMDR stops with an "isn't logged in" message.
-5. **Profiles.** On Configuration → Profiles, add a profile: name, CMDR, game version and options.
+5. **Profiles.** On Configuration → Profiles, add a profile: name, CMDR, game version and options. ▲ and ▼ next to Edit change the order of the list.
 6. **Launch.** Select the profile in the list above the tabs and press **LAUNCH**. Output appears on the Console tab.
 
 ## Bindings sets

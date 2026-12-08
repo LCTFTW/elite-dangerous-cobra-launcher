@@ -3,7 +3,7 @@
 Things only the owner can do. Claude adds items, and the owner ticks them off.
 
 ## Open
-- [ ] v0.4 smoke test K (graphics sets), plus the new layout item at the end of J. Back up `Options\Graphics` by hand first.
+- [ ] v0.4 smoke test K (graphics sets), the new layout item at the end of J, and the profile order item in B (▲/▼). Back up `Options\Graphics` by hand first.
 - [ ] v0.4 smoke tests: C (log file item) and I (release exes, after running `build-release.ps1`). The needs-dotnet10 exe without the runtime is optional (needs a PC or VM without it).
 - [ ] For each CMDR alias: run min-ed-launcher once manually with `/frontier <alias>` and log in. From v0.2 on, the GUI won't do this.
 

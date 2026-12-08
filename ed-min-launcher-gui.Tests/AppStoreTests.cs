@@ -71,7 +71,8 @@ public sealed class AppStoreTests : IDisposable
         Assert.Equal("alt", store.GetCmdr(3)!.Alias);
         Assert.Equal("", store.GetCmdr(3)!.Username);
 
-        Assert.Equal([0, 2], store.Profiles.Select(p => p.Id));
+        // File order, not id order (v0.4: the user can move profiles).
+        Assert.Equal([2, 0], store.Profiles.Select(p => p.Id));
         Profile alt = store.GetProfile(2)!;
         Assert.Equal(3, alt.CmdrIndex);
         Assert.Null(alt.Product);
@@ -169,6 +170,29 @@ public sealed class AppStoreTests : IDisposable
 
         var reloaded = new AppStore(dir.Path);
         Assert.Equal(["", "Stick", "Stick"], reloaded.Profiles.Select(p => p.BindingsSet));
+    }
+
+    [Fact]
+    public void Profiles_KeepFileOrder_AndMoveUpAndDown()
+    {
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 2, "name": "C" }, { "id": 0, "name": "A" }, { "id": 1, "name": "B" } ]""");
+        var store = new AppStore(dir.Path);
+        Assert.Equal(["C", "A", "B"], store.Profiles.Select(p => p.Name));
+
+        Assert.True(store.MoveProfile(1, down: false));
+        Assert.Equal(["C", "B", "A"], store.Profiles.Select(p => p.Name));
+        Assert.True(store.MoveProfile(2, down: true));
+        Assert.Equal(["B", "C", "A"], new AppStore(dir.Path).Profiles.Select(p => p.Name));
+
+        // Already first or last, or unknown: nothing changes.
+        Assert.False(store.MoveProfile(1, down: false));
+        Assert.False(store.MoveProfile(0, down: true));
+        Assert.False(store.MoveProfile(7, down: true));
+        Assert.Equal(["B", "C", "A"], new AppStore(dir.Path).Profiles.Select(p => p.Name));
+
+        // A new profile goes to the end, whatever its id.
+        store.AddProfile(new Profile { Name = "D" });
+        Assert.Equal(["B", "C", "A", "D"], new AppStore(dir.Path).Profiles.Select(p => p.Name));
     }
 
     [Fact]

@@ -103,7 +103,7 @@ Binding sets are named copies of the game's `Options\Bindings` folder, kept in `
 ~~11. `OptionsSwap`/`OptionSets` with kind `Graphics`, profile field `graphicsSet`, a Graphics sub-tab and dropdown. Compared files: `*.xml`, `*.fxcfg`, `*.start`. `DisplaySettings.xml` (resolution, monitor, VR/flat) is part of the set, which is probably the point (a VR profile and a flat one).~~ Built with one `OptionSetsPage` class that fills both the Bindings and the Graphics tab.
 
 ### Profile order (owner, 2026-12-08)
-12. Move profiles up and down: two small buttons on the Profiles tab. The order is the order of `gui_profiles.json`, used by every profile list.
+~~12. Move profiles up and down: two small buttons on the Profiles tab. The order is the order of `gui_profiles.json`, used by every profile list.~~
 
 ### Risks to check first
 - Does the game follow the junction when it saves (it may write a temp file and rename it)? Smoke test: change a binding in game, quit, the set has the change and the original folder doesn't.

@@ -621,6 +621,25 @@ namespace ed_min_launcher_gui
             refreshLists();
         }
 
+        private void button_config_profiles_up_Click(object? sender, EventArgs e) => moveSelectedProfile(down: false);
+
+        private void button_config_profiles_down_Click(object? sender, EventArgs e) => moveSelectedProfile(down: true);
+
+        /// <summary>Moves the selected profile one place; the selection follows it (owner, 2026-12-08).</summary>
+        private void moveSelectedProfile(bool down)
+        {
+            if (this.listBox_config_profiles.SelectedValue is not int id)
+            {
+                showInfo("Select a profile first.", down ? "Move profile down" : "Move profile up");
+                return;
+            }
+
+            if (this.store.MoveProfile(id, down))
+            {
+                refreshLists();
+            }
+        }
+
         private void button_config_profiles_delete_Click(object sender, EventArgs e)
         {
             int? id = this.listBox_config_profiles.SelectedValue as int?;
