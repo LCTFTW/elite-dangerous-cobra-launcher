@@ -3,12 +3,10 @@
 Things only the owner can do. Claude adds items, and the owner ticks them off.
 
 ## Open
-- [ ] v0.4 smoke test K (graphics sets), the new layout item at the end of J, and the profile order item in B (▲/▼). Back up `Options\Graphics` by hand first.
-- [ ] v0.4 smoke tests: C (log file item) and I (release exes, after running `build-release.ps1`). The needs-dotnet10 exe without the runtime is optional (needs a PC or VM without it).
-- [ ] v0.4 smoke test H, the new "Steam account" item.
 - [ ] For each CMDR alias: run min-ed-launcher once manually with `/frontier <alias>` and log in. From v0.2 on, the GUI won't do this.
 
 ## Done
+- [x] v0.4 smoke tests K (graphics sets), J's layout item, B's profile order item, C (log file), I (release exes) and H's "Steam account" item (owner, 2026-12-09: "Test is good, wrap it up"). The optional check of the needs-dotnet10 exe on a PC without the runtime was not mentioned.
 - [x] v0.4 smoke test J (bindings sets), including saving through the link (owner, 2026-12-08: "it seems to work pretty decent").
 - [x] v0.3 smoke tests (Steam login from Steam and a shortcut, login status, colour mode, hidden tokens, in-place countdown, auto-close waiting for the game, extra arguments): owner tested during development and accepted for wrap-up (owner, 2026-12-08: "I tested enough"). Not confirmed one by one: the full A–G pass, the overlay `tasklist` check, and loading v0.3 files in v0.2.
 - [x] v0.2 checkpoint 3: quick test after the review fixes, accepted for merge (owner, 2026-12-08). The full A–G pass was not run.

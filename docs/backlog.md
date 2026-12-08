@@ -22,17 +22,11 @@ The owner wants a workaround (2026-12-08, again after v0.3 testing). Options loo
 - Ask min-ed-launcher for an option to pass `/steam` with `/frontier` (unknown whether the game accepts that combination).
 - A small native proxy DLL (e.g. behind ED-UP's `advanced.real_dll`, or an ASI loader) that loads `steamclient64.dll` + `GameOverlayRenderer64.dll` before device creation. Unproven; needs a C++ component, a decision, and reinstalling after a Steam file verify.
 
-## Per-profile keybinds (owner, 2026-12-08) [next: v0.4]
-Each profile can use its own control bindings (e.g. HOTAS on the main account, keyboard and mouse on an alt).
-- **Owner's idea:** the GUI keeps binding sets in its own folder ("Save current bindings as..." copies the game's `Options\Bindings\` folder in). On Launch, it renames the game's folder, links the profile's set in its place, and puts the original back when the game has closed (min-ed-launcher now waits for the game, so "launch finished" = "game closed").
-- **Recovery is the hard part:** a crash, a power cut or a killed GUI leaves the game's folder renamed. The GUI must notice and restore it at startup, and never swap while the game runs. Prefer a directory junction (no admin rights needed) over a symlink. Changes made in-game go into the profile's set through the link, which is probably what we want.
-- **Owner decision (2026-12-08): swap the whole folder.** The game's preset handling (`StartPreset*.start`, `*.binds` side by side) is unreliable in practice, so don't switch presets through those files.
-- Writing the game's files needs a decision either way (backups, never while the game runs).
+## Keybinds follow-ups (from the v0.4 keybinds item)
+Bindings sets per profile shipped in v0.4. Left from the owner's original item:
 - **"Open EDRefCard" button:** quick win. Open the EDRefCard site and the bindings folder (or the profile's `.binds` file) so it can be uploaded.
-- **Keybind editor:** a much bigger separate item, later. The `.binds` XML is documented by the community, but joystick and controller input (DirectInput/XInput device and axis names, capturing button presses) is most of the work.
+- **Keybind editor:** a much bigger separate item. The `.binds` XML is documented by the community, but joystick and controller input (DirectInput/XInput device and axis names, capturing button presses) is most of the work.
 
-## Per-profile graphics settings (owner, 2026-12-08) [next: v0.4]
-Same mechanism as the keybinds (`Options\Graphics\`), but a separate item. Do it after keybinds and reuse whatever approach worked.
 ## ED-UP support (owner, 2026-12-08)
 ED-UP (ED Unofficial Patch, https://github.com/characterecho-sean/ed-unofficial-patch, MIT) is a `d3d11.dll` mod plus its own launcher, `ed-up-launcher.exe`. Read on 2026-12-08: the launcher is mostly the mod's installer/updater (signed manifest, verified downloads, repair, elevated copy for Program Files), a C++ port of min-ed-launcher's sign-in and launch, and the mod's settings window. Sources: its `wiki/The-launcher.md` and `docs/design-launcher-2026-11-07.md`.
 
