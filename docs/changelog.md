@@ -2,6 +2,18 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.3: Steam login, tests, dark mode (2026-12-08)
+Branch `v0.3-steam-tests`. Decisions: `docs/decisions/v0.3.md`. Devlog: `docs/devlog/v0.3.md`.
+- Unit tests: xUnit v3 project `ed-min-launcher-gui.Tests` (130 tests), temp folders and injected paths only. `LaunchArgs` and `LoginPromptMatcher` extracted, `GameDirDetector` testable.
+- Steam login mode: a per-profile "Use Steam login when started from Steam" flag (`steamCompatible`). Started by Steam, those profiles launch with `/steam`; otherwise `/frontier <alias>` as before. The launch line says which login is used.
+- Login status: the CMDRs tab shows `(not logged in)` for aliases without a stored min-ed-launcher login (existence check only), refreshed when the window is activated.
+- Colour mode: System/Light/Dark (`colorMode`), applied on the next start. Labels, console and tab pages readable in dark mode.
+- Hide login tokens (`hideTokens`, default on): ServerToken, MachineToken, AuthToken and Epic refresh tokens are masked in the console, per line (`\n` or `\r`).
+- Per-profile extra min-ed-launcher arguments (`extraArgs`), appended after the GUI's own.
+- min-ed-launcher now gets `/autoquit waitForExit`, so auto-restart and auto-close wait for the game to close (a bare `/autoquit` quits as soon as the game starts).
+- The start, restart and close countdowns update one number in place.
+- Review: two items left as known bugs (countdown fallback with late output, launch log hides argument boundaries).
+
 ## v0.2: Modernise (2026-12-08)
 Branch `v0.2-modernise`. Decisions: `docs/decisions/v0.2.md`. Devlog: `docs/devlog/v0.2.md`.
 - Repo hygiene: `.gitignore`; build output, IDE state and the `.pfx` are no longer tracked.
