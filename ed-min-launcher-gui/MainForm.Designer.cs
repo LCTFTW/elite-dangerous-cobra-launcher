@@ -38,6 +38,9 @@
             this.checkBox_conf_general_gui_autoclose = new System.Windows.Forms.CheckBox();
             this.checkBox_conf_general_gui_autolaunch = new System.Windows.Forms.CheckBox();
             this.button_download_minlauncher = new System.Windows.Forms.Button();
+            this.comboBox_minlauncher_version = new System.Windows.Forms.ComboBox();
+            this.button_refresh_versions = new System.Windows.Forms.Button();
+            this.label_minlauncher_installed = new System.Windows.Forms.Label();
             this.textBox_conf_general_game_dir = new System.Windows.Forms.TextBox();
             this.button_browse_gamedir = new System.Windows.Forms.Button();
             this.label_gamedir = new System.Windows.Forms.Label();
@@ -156,6 +159,9 @@
             // groupBox_conf_general_launcher
             // 
             groupBox_conf_general_launcher.Controls.Add(this.button_download_minlauncher);
+            groupBox_conf_general_launcher.Controls.Add(this.comboBox_minlauncher_version);
+            groupBox_conf_general_launcher.Controls.Add(this.button_refresh_versions);
+            groupBox_conf_general_launcher.Controls.Add(this.label_minlauncher_installed);
             groupBox_conf_general_launcher.Controls.Add(this.textBox_conf_general_game_dir);
             groupBox_conf_general_launcher.Controls.Add(this.button_browse_gamedir);
             groupBox_conf_general_launcher.Controls.Add(label_exe);
@@ -175,9 +181,37 @@
             this.button_download_minlauncher.Name = "button_download_minlauncher";
             this.button_download_minlauncher.Size = new System.Drawing.Size(145, 23);
             this.button_download_minlauncher.TabIndex = 6;
-            this.button_download_minlauncher.Text = "Auto install MinEdLauncher";
+            this.button_download_minlauncher.Text = "Install selected version";
             this.button_download_minlauncher.UseVisualStyleBackColor = true;
             this.button_download_minlauncher.Click += new System.EventHandler(this.button_download_minlauncher_Click);
+            // 
+            // comboBox_minlauncher_version
+            // 
+            this.comboBox_minlauncher_version.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.comboBox_minlauncher_version.FormattingEnabled = true;
+            this.comboBox_minlauncher_version.Location = new System.Drawing.Point(331, 108);
+            this.comboBox_minlauncher_version.Name = "comboBox_minlauncher_version";
+            this.comboBox_minlauncher_version.Size = new System.Drawing.Size(220, 21);
+            this.comboBox_minlauncher_version.TabIndex = 8;
+            // 
+            // button_refresh_versions
+            // 
+            this.button_refresh_versions.Location = new System.Drawing.Point(556, 107);
+            this.button_refresh_versions.Name = "button_refresh_versions";
+            this.button_refresh_versions.Size = new System.Drawing.Size(75, 23);
+            this.button_refresh_versions.TabIndex = 9;
+            this.button_refresh_versions.Text = "Refresh";
+            this.button_refresh_versions.UseVisualStyleBackColor = true;
+            this.button_refresh_versions.Click += new System.EventHandler(this.button_refresh_versions_Click);
+            // 
+            // label_minlauncher_installed
+            // 
+            this.label_minlauncher_installed.AutoSize = true;
+            this.label_minlauncher_installed.Location = new System.Drawing.Point(90, 112);
+            this.label_minlauncher_installed.Name = "label_minlauncher_installed";
+            this.label_minlauncher_installed.Size = new System.Drawing.Size(100, 13);
+            this.label_minlauncher_installed.TabIndex = 10;
+            this.label_minlauncher_installed.Text = "Installed: -";
             // 
             // textBox_conf_general_game_dir
             // 
@@ -311,6 +345,7 @@
             this.tabControl1.Location = new System.Drawing.Point(0, 0);
             this.tabControl1.Name = "tabControl1";
             this.tabControl1.SelectedIndex = 0;
+            this.tabControl1.SelectedIndexChanged += new System.EventHandler(this.tabControl1_SelectedIndexChanged);
             this.tabControl1.Size = new System.Drawing.Size(819, 581);
             this.tabControl1.TabIndex = 0;
             // 
@@ -541,6 +576,9 @@
         private System.Windows.Forms.TextBox textBox_conf_general_game_dir;
         private System.Windows.Forms.Label label_gamedir;
         private System.Windows.Forms.Button button_download_minlauncher;
+        private System.Windows.Forms.ComboBox comboBox_minlauncher_version;
+        private System.Windows.Forms.Button button_refresh_versions;
+        private System.Windows.Forms.Label label_minlauncher_installed;
     }
 }
 

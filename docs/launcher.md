@@ -42,4 +42,8 @@ min-ed-launcher stores a login per `/frontier` alias. When one is missing, it pr
 - Result: Frontier-login profiles have no Steam overlay. Steam login mode is planned (backlog, v0.3).
 
 ## Download
-v0.1 downloads a hard-coded `v0.12.2` zip. v0.2 uses `releases/latest` from the GitHub API, picks the asset `*_win-x64.zip`, and copies `MinEdLauncher.exe` from it into the game dir.
+`MinEdLauncherInstaller` (v0.2). v0.1 downloaded a hard-coded `v0.12.2` zip synchronously.
+- Release list: `GET https://api.github.com/repos/rfvgyhn/min-ed-launcher/releases?per_page=100` with a User-Agent, 10 s timeout. Drafts, pre-releases, tags that aren't a version and releases without a `*_win-x64.zip` asset are skipped; newest first. Fetched once per app run when the Configuration tab is first opened (Refresh refetches); no cache file. Unauthenticated limit: 60 requests/hour per IP.
+- `CompatibleVersion` (code constant): `null` = all releases are compatible; `"0.12"` = `0.12` and `0.12.x`; a full version pins one. The dropdown's first entry is the newest compatible release; others outside it are marked "(untested)".
+- Install: zip into a fresh folder under `%TEMP%` → extract the entry named `MinEdLauncher.exe` (any folder in the zip) → confirm if one is already installed → copy into gameDir → set `minEdLauncherExecutable`. The temp folder is deleted in `finally`. Progress goes to the console tab. Blocked while a launch is active (the exe would be in use).
+- Installed version: `FileVersionInfo.ProductVersion` (else `FileVersion`) of the configured exe, with `+build` metadata cut off. Reading version info doesn't run the exe.

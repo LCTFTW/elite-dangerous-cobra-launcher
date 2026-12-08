@@ -33,4 +33,6 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 - [ ] Start with the network off: server status shows UNKNOWN, no crash.
 
 ## G. Download
-- [ ] Download installs the latest `MinEdLauncher.exe` into the game dir (overwrite prompt works), and the UI stays responsive.
+- [ ] Opening the Configuration tab fills the version dropdown (first entry "Latest (vX)" or "Latest compatible (vX)", then all releases). "Installed: ..." shows the installed version.
+- [ ] Installing a selected version puts `MinEdLauncher.exe` into the game dir (replace prompt works), shows progress in the console, and the UI stays responsive. "Installed: ..." updates.
+- [ ] With the network off: the dropdown shows "(offline)" after Refresh, and Install says no release is available, without a crash.

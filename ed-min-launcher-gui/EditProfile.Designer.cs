@@ -68,7 +68,6 @@
             label_cmdr.Size = new System.Drawing.Size(39, 13);
             label_cmdr.TabIndex = 3;
             label_cmdr.Text = "CMDR";
-            label_cmdr.Click += new System.EventHandler(this.label_cmdr_Click);
             // 
             // groupBox_general
             // 
@@ -91,7 +90,6 @@
             this.textBox_name.Name = "textBox_name";
             this.textBox_name.Size = new System.Drawing.Size(512, 20);
             this.textBox_name.TabIndex = 1;
-            this.textBox_name.TextChanged += new System.EventHandler(this.textBox1_TextChanged);
             // 
             // label1
             // 
@@ -150,7 +148,6 @@
             this.checkBox_vr.TabIndex = 0;
             this.checkBox_vr.Text = "VR Mode";
             this.checkBox_vr.UseVisualStyleBackColor = true;
-            this.checkBox_vr.CheckedChanged += new System.EventHandler(this.checkBox_vr_CheckedChanged);
             // 
             // button_save
             // 
@@ -203,7 +200,6 @@
             this.SizeGripStyle = System.Windows.Forms.SizeGripStyle.Hide;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             this.Text = "Profile editor";
-            this.Load += new System.EventHandler(this.EditProfile_Load);
             groupBox_general.ResumeLayout(false);
             groupBox_general.PerformLayout();
             groupBox_lauch_options.ResumeLayout(false);

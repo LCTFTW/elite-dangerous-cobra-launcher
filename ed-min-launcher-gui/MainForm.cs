@@ -1,23 +1,4 @@
-﻿// Legacy v0.1 code: remove these lines when this file is rewritten (v0.2 plan).
-#nullable disable
-#pragma warning disable CS0168, CS4014, SYSLIB0014
-
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
-using System.Diagnostics;
-using System.Threading;
-using System.Xml;
-using static System.Windows.Forms.LinkLabel;
-using System.Net;
-using System.IO;
-using System.IO.Compression;
+﻿using System.Diagnostics;
 
 namespace ed_min_launcher_gui
 {
@@ -36,10 +17,14 @@ namespace ed_min_launcher_gui
         private LaunchState launchState = LaunchState.Idle;
 
         /// <summary>One per launch (countdown, runs, restarts, auto-close); Cancel and closing the form cancel it.</summary>
-        private CancellationTokenSource launchCts;
+        private CancellationTokenSource? launchCts;
 
         /// <summary>Set when auto-close closes the form, so closing doesn't ask for confirmation.</summary>
         private bool closingByAutoClose;
+
+        /// <summary>min-ed-launcher releases, fetched once per app run (null = not fetched yet).</summary>
+        private IReadOnlyList<MinEdRelease>? releases;
+        private bool releasesLoading;
 
         internal MainForm(AppStore store)
         {
@@ -62,7 +47,7 @@ namespace ed_min_launcher_gui
             if (launcherConfig.AutoRun)
             {
                 // refreshLists already selected the last launched profile if it still exists.
-                Profile lastProfile = this.store.GetProfile(launcherConfig.LastProfileId);
+                Profile? lastProfile = this.store.GetProfile(launcherConfig.LastProfileId);
                 if (lastProfile == null)
                 {
                     log("Auto-launch skipped: no last launched profile.");
@@ -109,13 +94,14 @@ namespace ed_min_launcher_gui
             this.checkBox_conf_general_gui_autolaunch.Checked = launcherConfig.AutoRun;
             this.checkBox_conf_general_gui_autoclose.Checked = launcherConfig.AutoClose;
             this.numericUpDown_conf_general_gui_launch_delay.Value = launcherConfig.AutoRunDelay;
+            updateInstalledLabel();
         }
 
         /// <summary>Rebinds the three lists from the store, keeping each selection by id where possible.</summary>
         private void refreshLists()
         {
-            List<KeyValuePair<int?, string>> profiles = getProfiles().ToList();
-            List<KeyValuePair<int?, string>> cmdrs = getCommanders().ToList();
+            List<KeyValuePair<int?, string>> profiles = getProfiles();
+            List<KeyValuePair<int?, string>> cmdrs = getCommanders();
 
             // The launch list falls back to the last launched profile.
             bindList(this.listBox_profiles, profiles, (this.listBox_profiles.SelectedValue as int?) ?? this.store.Config.LastProfileId);
@@ -145,29 +131,11 @@ namespace ed_min_launcher_gui
             list.SelectedIndex = index;
         }
 
-        private Dictionary<int?, string> getCommanders()
-        {
-            Dictionary<int?, string> cmdrs = new Dictionary<int?, string>();
+        private List<KeyValuePair<int?, string>> getCommanders() =>
+            this.store.Cmdrs.Select(c => new KeyValuePair<int?, string>(c.Index, "CMDR " + c.Username + " [" + c.Alias + "]")).ToList();
 
-            foreach (Cmdr cmdr in this.store.Cmdrs)
-            {
-                cmdrs.Add(cmdr.Index, "CMDR " + cmdr.Username + " [" + cmdr.Alias + "]");
-            }
-
-            return cmdrs;
-        }
-
-        private Dictionary<int?, string> getProfiles()
-        {
-            Dictionary<int?, string> prof = new Dictionary<int?, string>();
-
-            foreach (Profile profile in this.store.Profiles)
-            {
-                prof.Add(profile.Id, profile.Name);
-            }
-
-            return prof;
-        }
+        private List<KeyValuePair<int?, string>> getProfiles() =>
+            this.store.Profiles.Select(p => new KeyValuePair<int?, string>(p.Id, p.Name)).ToList();
 
         private async void button_launch_Click(object sender, EventArgs e)
         {
@@ -177,7 +145,7 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            Profile selectedProfile = this.store.GetProfile(this.listBox_profiles.SelectedValue as int?);
+            Profile? selectedProfile = this.store.GetProfile(this.listBox_profiles.SelectedValue as int?);
             if (selectedProfile == null)
             {
                 showInfo("Select a profile first.", "Launch");
@@ -228,7 +196,7 @@ namespace ed_min_launcher_gui
                 while (true)
                 {
                     // Re-read every run, so edits made while running apply to the next restart.
-                    Profile profile = this.store.GetProfile(profileId);
+                    Profile? profile = this.store.GetProfile(profileId);
                     if (profile == null)
                     {
                         log("The profile no longer exists.");
@@ -278,7 +246,7 @@ namespace ed_min_launcher_gui
         {
             AppConfig config = this.store.Config;
 
-            List<string> args = this.buildArgs(config, profile);
+            List<string>? args = this.buildArgs(config, profile);
             if (args == null)
             {
                 showInfo("Profile '" + profile.Name + "' has no CMDR. Edit the profile and choose one.", "Launch");
@@ -353,9 +321,9 @@ namespace ed_min_launcher_gui
         }
 
         /// <summary>The min-ed-launcher arguments, or null if the profile's CMDR is missing.</summary>
-        private List<string> buildArgs(AppConfig config, Profile profile)
+        private List<string>? buildArgs(AppConfig config, Profile profile)
         {
-            Cmdr cmdr = this.store.GetCmdr(profile.CmdrIndex);
+            Cmdr? cmdr = this.store.GetCmdr(profile.CmdrIndex);
             if (cmdr == null)
             {
                 return null;
@@ -465,7 +433,7 @@ namespace ed_min_launcher_gui
         }
         private void button_config_profiles_edit_Click(object sender, EventArgs e)
         {
-            Profile profile = this.store.GetProfile(this.listBox_config_profiles.SelectedValue as int?);
+            Profile? profile = this.store.GetProfile(this.listBox_config_profiles.SelectedValue as int?);
             if (profile == null)
             {
                 showInfo("Select a profile first.", "Edit profile");
@@ -492,72 +460,161 @@ namespace ed_min_launcher_gui
             refreshLists();
         }
 
-        private void button_download_minlauncher_Click(object sender, EventArgs e)
+        /// <summary>One entry in the version dropdown; <see cref="Release"/> is null when nothing can be installed.</summary>
+        private sealed record VersionChoice(string Text, MinEdRelease? Release)
         {
-            string version = "0.12.2";
-            string url = "https://github.com/rfvgyhn/min-ed-launcher/releases/download/v" + version + "/min-ed-launcher_v" + version + "_win-x64.zip";
-            //Download latest?
+            public override string ToString() => Text;
+        }
 
-            AppConfig conf = this.store.Config;
-
-            if (conf.GameDir.Length < 1 || !Directory.Exists(conf.GameDir))
+        private void tabControl1_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            // The release list is fetched once per app run, the first time the Configuration tab is opened.
+            if (this.tabControl1.SelectedTab == this.tabPage_config && this.releases == null && !this.releasesLoading)
             {
-                MessageBox.Show("Game directory not set/found.");
+                _ = loadReleasesAsync();
+            }
+        }
+
+        private async void button_refresh_versions_Click(object sender, EventArgs e)
+        {
+            await loadReleasesAsync();
+        }
+
+        private async Task loadReleasesAsync()
+        {
+            if (this.releasesLoading)
+            {
                 return;
             }
 
-            string temp_path = Path.Combine(this.store.FolderPath, "temp");
+            this.releasesLoading = true;
+            this.button_refresh_versions.Enabled = false;
+            this.comboBox_minlauncher_version.Items.Clear();
+            this.comboBox_minlauncher_version.Items.Add(new VersionChoice("Loading...", null));
+            this.comboBox_minlauncher_version.SelectedIndex = 0;
 
-            if (!Directory.Exists(temp_path))
+            bool offline = false;
+            try
             {
-                Directory.CreateDirectory(temp_path);
+                this.releases = await MinEdLauncherInstaller.GetReleasesAsync(CancellationToken.None);
             }
-
-            WebClient client = new WebClient();
-            string local_path = Path.Combine(temp_path, "edml_dl.zip");
-            client.DownloadFile(url, local_path);
-
-            using (ZipArchive archive = ZipFile.OpenRead(local_path))
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
             {
-                ZipArchiveEntry entry = archive.GetEntry("min-ed-launcher_v" + version + "_win-x64/MinEdLauncher.exe");
-
-                if (entry != null)
+                this.releases = Array.Empty<MinEdRelease>();
+                offline = true;
+                log("Couldn't load the min-ed-launcher release list: " + ex.Message);
+            }
+            finally
+            {
+                this.releasesLoading = false;
+                if (!this.IsDisposed)
                 {
-                    // Extract the file to the specified directory
-                    string destinationPath = Path.Combine(temp_path, entry.Name);
-                    entry.ExtractToFile(destinationPath, overwrite: true);
-
-                    bool canMove = true;
-                    if (File.Exists(conf.GameDir + "/" + entry.Name))
-                    {
-                        DialogResult result = MessageBox.Show($"File already exists in game dir, do you want to overwrite?", "Confirmation", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-
-                        if (result == DialogResult.Yes)
-                        {
-                            File.Delete(conf.GameDir + "/" + entry.Name);
-                        }
-                        else
-                        {
-                            canMove = false;
-                        }
-                    }
-
-                    if (canMove)
-                    {
-                        File.Move(destinationPath, $"{conf.GameDir}\\{entry.Name}");
-                        this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = entry.Name });
-                        this.refreshUiData();
-                    }
-
-                }
-                else
-                {
-                    MessageBox.Show($"File MinEdLauncher.exe not found in the ZIP archive.");
+                    this.button_refresh_versions.Enabled = true;
                 }
             }
 
-            Directory.Delete(temp_path, true);
-            MessageBox.Show("MinEdLauncher downloaded successfully.");
+            if (!this.IsDisposed)
+            {
+                fillVersionList(offline);
+            }
+        }
+
+        private void fillVersionList(bool offline)
+        {
+            IReadOnlyList<MinEdRelease> list = this.releases ?? Array.Empty<MinEdRelease>();
+            MinEdRelease? defaultRelease = MinEdLauncherInstaller.DefaultRelease(list);
+
+            string defaultText = MinEdLauncherInstaller.CompatibleVersion == null ? "Latest" : "Latest compatible";
+            defaultText += defaultRelease != null ? " (" + defaultRelease.Tag + ")" : offline ? " (offline)" : " (none found)";
+
+            ComboBox box = this.comboBox_minlauncher_version;
+            box.BeginUpdate();
+            box.Items.Clear();
+            box.Items.Add(new VersionChoice(defaultText, defaultRelease));
+            foreach (MinEdRelease release in list)
+            {
+                box.Items.Add(new VersionChoice(release.Tag + (MinEdLauncherInstaller.IsCompatible(release) ? "" : " (untested)"), release));
+            }
+
+            box.SelectedIndex = 0;
+            box.EndUpdate();
+        }
+
+        private void updateInstalledLabel()
+        {
+            AppConfig config = this.store.Config;
+            string exe = config.MinEdLauncherExecutable.Length > 0 ? config.MinEdLauncherExecutable : MinEdLauncherInstaller.ExeName;
+            string? version = config.GameDir.Length > 0 ? MinEdLauncherInstaller.InstalledVersion(Path.Combine(config.GameDir, exe)) : null;
+            this.label_minlauncher_installed.Text = "Installed: " + (version ?? "none");
+        }
+
+        private async void button_download_minlauncher_Click(object sender, EventArgs e)
+        {
+            const string title = "Install min-ed-launcher";
+
+            if (this.launchState != LaunchState.Idle)
+            {
+                showInfo("Stop the current launch first.", title);
+                return;
+            }
+
+            saveTextConfig();
+            string gameDir = this.store.Config.GameDir;
+            if (gameDir.Length == 0 || !Directory.Exists(gameDir))
+            {
+                showInfo("Set the Elite Dangerous folder first.", title);
+                return;
+            }
+
+            if (this.releases == null)
+            {
+                await loadReleasesAsync();
+            }
+
+            MinEdRelease? release = (this.comboBox_minlauncher_version.SelectedItem as VersionChoice)?.Release;
+            if (release == null)
+            {
+                showInfo("No min-ed-launcher release is available. Check your connection and press Refresh.", title);
+                return;
+            }
+
+            string? installed = MinEdLauncherInstaller.InstalledVersion(Path.Combine(gameDir, MinEdLauncherInstaller.ExeName));
+            if (installed != null)
+            {
+                DialogResult answer = MessageBox.Show(
+                    MinEdLauncherInstaller.ExeName + " " + installed + " is already installed. Replace it with " + release.Tag + "?",
+                    title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                if (answer != DialogResult.Yes)
+                {
+                    return;
+                }
+            }
+
+            this.button_download_minlauncher.Enabled = false;
+            this.button_launch.Enabled = false;
+            this.tabControl1.SelectedTab = this.tabPage_console;
+
+            try
+            {
+                // Progress<T> reports on the UI thread (captured here).
+                await MinEdLauncherInstaller.InstallAsync(release, gameDir, new Progress<string>(log), CancellationToken.None);
+                this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = MinEdLauncherInstaller.ExeName });
+                refreshConfigControls();
+                showInfo("Installed min-ed-launcher " + release.Tag + ".", title);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException or TaskCanceledException)
+            {
+                log("Install failed: " + ex.Message);
+                MessageBox.Show("Installing min-ed-launcher failed: " + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                if (!this.IsDisposed)
+                {
+                    this.button_download_minlauncher.Enabled = true;
+                    this.button_launch.Enabled = true;
+                }
+            }
         }
 
         private void button_open_config_Click(object sender, EventArgs e)
@@ -606,6 +663,7 @@ namespace ed_min_launcher_gui
             string exe = this.textBox_conf_general_launcher_exe.Text.Trim();
             string gameDir = this.textBox_conf_general_game_dir.Text.Trim();
             this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = exe, GameDir = gameDir });
+            updateInstalledLabel();
         }
 
         private void button_browse_gamedir_Click(object sender, EventArgs e)
