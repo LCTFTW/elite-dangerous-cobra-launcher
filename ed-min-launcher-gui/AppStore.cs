@@ -147,17 +147,33 @@ internal sealed class AppStore
     /// <summary>Writes <c>&lt;file&gt;.tmp</c>, then swaps it in. Creates the folder if needed.</summary>
     private void Save<T>(string fileName, T value)
     {
-        Directory.CreateDirectory(FolderPath);
         string path = Path.Combine(FolderPath, fileName);
         string tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(value, WriteOptions));
-        if (File.Exists(path))
+        try
         {
-            File.Replace(tmp, path, null);
+            Directory.CreateDirectory(FolderPath);
+            File.WriteAllText(tmp, JsonSerializer.Serialize(value, WriteOptions));
+            if (File.Exists(path))
+            {
+                File.Replace(tmp, path, null);
+            }
+            else
+            {
+                File.Move(tmp, path);
+            }
         }
-        else
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            File.Move(tmp, path);
+            try
+            {
+                File.Delete(tmp);
+            }
+            catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
+            {
+                // Best effort; the next successful save overwrites it.
+            }
+
+            throw new IOException($"Couldn't save {fileName}: {e.Message} The change was not saved.", e);
         }
     }
 

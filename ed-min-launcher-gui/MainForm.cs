@@ -36,9 +36,9 @@ namespace ed_min_launcher_gui
 
         private async void Form1_Load(object sender, EventArgs e)
         {
-            AppConfig launcherConfig = this.store.Config;
-
             refreshUiData();
+            await detectGameDirAsync();
+            AppConfig launcherConfig = this.store.Config;
 
             string server_status = "SERVER STATUS: " + await FrontierApi.GetServerStatusAsync();
 
@@ -56,6 +56,37 @@ namespace ed_min_launcher_gui
 
                 await runLaunchAsync(lastProfile.Id, launcherConfig.AutoRunDelay);
             }
+        }
+
+        /// <summary>
+        /// Fills in an empty game folder from the Steam/Epic/Frontier install, off the UI thread
+        /// (it reads the registry and every Steam library).
+        /// </summary>
+        private async Task detectGameDirAsync()
+        {
+            if (this.store.Config.GameDir.Length > 0)
+            {
+                return;
+            }
+
+            (string Dir, bool HasLauncher)? found = await Task.Run(() =>
+                GameDirDetector.Detect() is string dir
+                    ? (dir, File.Exists(Path.Combine(dir, GameDirDetector.LauncherExe)))
+                    : ((string, bool)?)null);
+
+            // The user may have typed a folder while detection ran.
+            if (found is not { } f || this.IsDisposed || this.store.Config.GameDir.Length > 0)
+            {
+                return;
+            }
+
+            this.store.UpdateConfig(c => c with
+            {
+                GameDir = f.Dir,
+                MinEdLauncherExecutable = f.HasLauncher ? GameDirDetector.LauncherExe : c.MinEdLauncherExecutable,
+            });
+            refreshConfigControls();
+            log("Game folder detected: " + f.Dir);
         }
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
@@ -261,15 +292,21 @@ namespace ed_min_launcher_gui
             var launcher = new LauncherProcess(startPath, args);
             launcher.Output += appendConsole;
 
+            // Remember the last launched profile. Saved before the start, so a save error can't leave
+            // a running min-ed-launcher behind; failing to save it doesn't stop the launch.
+            try
+            {
+                this.store.UpdateConfig(c => c with { LastProfileId = profile.Id });
+            }
+            catch (IOException ex)
+            {
+                log(ex.Message);
+            }
+
             int exitCode;
             try
             {
-                Task<int> run = launcher.RunAsync(token);
-
-                // Remember the last launched profile.
-                this.store.UpdateConfig(c => c with { LastProfileId = profile.Id });
-
-                exitCode = await run;
+                exitCode = await launcher.RunAsync(token);
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
             {
@@ -293,6 +330,14 @@ namespace ed_min_launcher_gui
                 log(message);
                 showInfo(message, "Login required");
                 return RunOutcome.LoginRequired;
+            }
+
+            if (exitCode != 0)
+            {
+                // min-ed-launcher failed (bad game folder, settings, network...). Restarting would
+                // fail the same way, so stop here instead of looping.
+                log("min-ed-launcher reported an error, so it won't be restarted. See the output above.");
+                return RunOutcome.Failed;
             }
 
             return RunOutcome.Completed;
@@ -602,7 +647,7 @@ namespace ed_min_launcher_gui
                 refreshConfigControls();
                 showInfo("Installed min-ed-launcher " + release.Tag + ".", title);
             }
-            catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException or TaskCanceledException)
+            catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException or TaskCanceledException or TimeoutException)
             {
                 log("Install failed: " + ex.Message);
                 MessageBox.Show("Installing min-ed-launcher failed: " + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);

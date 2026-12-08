@@ -28,6 +28,9 @@ internal static class MinEdLauncherInstaller
 
     private static readonly HttpClient Client = CreateClient();
 
+    /// <summary>The zip download fails when no data arrives for this long.</summary>
+    private static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(30);
+
     private static HttpClient CreateClient()
     {
         // No overall timeout: the zip download can take a while. The release list uses its own token timeout.
@@ -128,21 +131,27 @@ internal static class MinEdLauncherInstaller
             string zipPath = Path.Combine(tempDir, "min-ed-launcher.zip");
             progress.Report("Downloading " + release.Tag + "...");
 
-            using (HttpResponseMessage response = await Client.GetAsync(release.ZipUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false))
+            // The client has no overall timeout (the zip can be slow); give up instead when no data
+            // arrives for DownloadIdleTimeout. The timer restarts after every chunk.
+            using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            idle.CancelAfter(DownloadIdleTimeout);
+            try
             {
+                using HttpResponseMessage response = await Client.GetAsync(release.ZipUrl, HttpCompletionOption.ResponseHeadersRead, idle.Token).ConfigureAwait(false);
                 response.EnsureSuccessStatusCode();
                 long? total = response.Content.Headers.ContentLength;
 
-                await using Stream source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+                await using Stream source = await response.Content.ReadAsStreamAsync(idle.Token).ConfigureAwait(false);
                 await using FileStream target = File.Create(zipPath);
 
                 var buffer = new byte[81920];
                 long done = 0;
                 long nextReport = 1024 * 1024;
                 int read;
-                while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+                while ((read = await source.ReadAsync(buffer, idle.Token).ConfigureAwait(false)) > 0)
                 {
-                    await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+                    idle.CancelAfter(DownloadIdleTimeout);
+                    await target.WriteAsync(buffer.AsMemory(0, read), idle.Token).ConfigureAwait(false);
                     done += read;
                     if (done >= nextReport)
                     {
@@ -152,6 +161,10 @@ internal static class MinEdLauncherInstaller
                         nextReport += 1024 * 1024;
                     }
                 }
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                throw new TimeoutException("The download stalled: no data for " + DownloadIdleTimeout.TotalSeconds + " seconds.");
             }
 
             progress.Report("Extracting " + ExeName + "...");

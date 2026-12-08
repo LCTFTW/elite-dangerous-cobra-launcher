@@ -30,6 +30,11 @@
             {
                 this.comboBox_cmdr.SelectedIndex = cmdrIndex;
             }
+            else if (this.existing != null)
+            {
+                // The profile's CMDR is gone: make the user pick one rather than silently using the first.
+                this.comboBox_cmdr.SelectedIndex = -1;
+            }
 
             this.textBox_name.Text = profile.Name;
 
@@ -40,6 +45,11 @@
             if (productIndex >= 0)
             {
                 this.comboBox_game.SelectedIndex = productIndex;
+            }
+            else if (this.existing != null)
+            {
+                // No product (or an unknown one): keep it empty so Save writes null back instead of "edo".
+                this.comboBox_game.SelectedIndex = -1;
             }
 
             this.checkBox_vr.Checked = profile.Vr;

@@ -23,7 +23,7 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 - [ ] A dry-run launch shows the args and streams output live. The button turns into Cancel and back.
 - [ ] Cancel during the countdown and while running: both stop cleanly.
 - [ ] Auto-launch on startup picks the last profile. Auto-close closes the app after the delay.
-- [ ] Profile with auto-restart: it relaunches after the delay, and Cancel ends the loop.
+- [ ] Profile with auto-restart: it relaunches after the delay, and Cancel ends the loop. When min-ed-launcher exits with an error, it is not restarted.
 - [ ] Closing the window while running asks for confirmation first.
 
 ## E. Not logged in

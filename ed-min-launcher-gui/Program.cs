@@ -19,21 +19,29 @@
 
             ApplicationConfiguration.Initialize();
 
-            var store = new AppStore(DataFolder(args));
+            string? folder = DataFolder(args);
+            if (folder == null)
+            {
+                return;
+            }
+
+            AppStore store;
+            try
+            {
+                store = new AppStore(folder);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Don't fall back to defaults: the next save would overwrite the user's profiles.
+                ShowStartupError("The settings in " + folder + " couldn't be read: " + e.Message
+                    + Environment.NewLine + Environment.NewLine + "Close any program that has them open and start again.");
+                return;
+            }
+
             if (store.LoadMessages.Count > 0)
             {
                 MessageBox.Show(string.Join(Environment.NewLine + Environment.NewLine, store.LoadMessages),
                     "ed-min-launcher-gui: settings repaired", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-
-            if (store.Config.GameDir.Length == 0 && GameDirDetector.Detect() is string gameDir)
-            {
-                bool hasLauncher = File.Exists(Path.Combine(gameDir, GameDirDetector.LauncherExe));
-                store.UpdateConfig(c => c with
-                {
-                    GameDir = gameDir,
-                    MinEdLauncherExecutable = hasLauncher ? GameDirDetector.LauncherExe : c.MinEdLauncherExecutable,
-                });
             }
 
             var mainForm = new MainForm(store);
@@ -49,13 +57,23 @@
         /// The folder for the GUI's own gui_*.json files: <c>--data-dir &lt;folder&gt;</c> if given, else the dev folder
         /// in Debug builds, else min-ed-launcher's folder. Other arguments (e.g. Steam's %command%) are ignored.
         /// </summary>
-        private static string DataFolder(string[] args)
+        /// <returns>null (after telling the user) when the <c>--data-dir</c> value isn't a valid path.</returns>
+        private static string? DataFolder(string[] args)
         {
             for (int i = 0; i < args.Length - 1; i++)
             {
                 if (args[i].Equals("--data-dir", StringComparison.OrdinalIgnoreCase) && args[i + 1].Trim().Length > 0)
                 {
-                    return Path.GetFullPath(args[i + 1].Trim());
+                    string value = args[i + 1].Trim();
+                    try
+                    {
+                        return Path.GetFullPath(value);
+                    }
+                    catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
+                    {
+                        ShowStartupError("--data-dir \"" + value + "\" isn't a valid folder: " + e.Message);
+                        return null;
+                    }
                 }
             }
 
@@ -69,6 +87,9 @@
         private static bool IsSameFolder(string a, string b) =>
             string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)),
                 Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)), StringComparison.OrdinalIgnoreCase);
+
+        private static void ShowStartupError(string message) =>
+            MessageBox.Show(message, "ed-min-launcher-gui: can't start", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
         private static void ShowError(Exception? ex)
         {
