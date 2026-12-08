@@ -43,6 +43,11 @@ internal sealed record Profile
     [JsonPropertyName("RestartDelay")] public int RestartDelay { get; init; } = 5;
     /// <summary>Launch with <c>/steam</c> instead of <c>/frontier</c> when the GUI was started by Steam.</summary>
     [JsonPropertyName("steamCompatible")] public bool SteamCompatible { get; init; }
+    /// <summary>
+    /// v0.4: logs in with the Steam account instead of a CMDR (<see cref="CmdrIndex"/> is null). Only works when the GUI
+    /// was started by Steam. Saved with <see cref="SteamCompatible"/> true too, so v0.3 uses Steam for it as well.
+    /// </summary>
+    [JsonPropertyName("steamAccount")] public bool SteamAccount { get; init; }
     /// <summary>Extra min-ed-launcher arguments, appended after the GUI's own (see <see cref="LaunchArgs.SplitExtra"/>).</summary>
     [JsonPropertyName("extraArgs")] public string ExtraArgs { get; init; } = "";
     /// <summary>Bindings set linked in for this profile's launches (see <see cref="OptionsSwap"/>); <c>""</c> = don't switch.</summary>

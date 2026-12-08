@@ -105,6 +105,9 @@ Binding sets are named copies of the game's `Options\Bindings` folder, kept in `
 ### Profile order (owner, 2026-12-08)
 ~~12. Move profiles up and down: two small buttons on the Profiles tab. The order is the order of `gui_profiles.json`, used by every profile list.~~
 
+### Steam account (owner, 2026-12-09)
+~~13. "Steam account" in the profile's CMDR dropdown: logs in with `/steam`, no CMDR needed; refused with a message when the GUI wasn't started by Steam. Profile field `steamAccount`.~~
+
 ### Risks to check first
 - Does the game follow the junction when it saves (it may write a temp file and rename it)? Smoke test: change a binding in game, quit, the set has the change and the original folder doesn't.
 - Antivirus or OneDrive "known folder" redirection of LocalAppData (rare): the junction target must be a local NTFS folder; `SwapIn` checks and refuses otherwise.

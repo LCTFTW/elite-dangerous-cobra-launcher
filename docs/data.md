@@ -28,11 +28,12 @@ v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.
 `{ "index": int?, "username": string, "alias": string }`. `alias` is the min-ed-launcher `/frontier` profile name, and `username` is only shown in the UI.
 
 ### `gui_profiles.json`: array, in the order the lists show
-`{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int?, "steamCompatible": bool, "extraArgs": string, "bindingsSet": string, "graphicsSet": string }`
+`{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int?, "steamCompatible": bool, "steamAccount": bool, "extraArgs": string, "bindingsSet": string, "graphicsSet": string }`
 - The array order is the display order (v0.4: Move up / Move down on the Profiles tab). v0.2 and v0.3 sorted by `id` on load and saved in that order, so their files load unchanged; those versions show a moved list in `id` order.
-- `CmdrIndex` refers to `Cmdr.index`.
+- `CmdrIndex` refers to `Cmdr.index`. null for a Steam account profile.
 - `product` is one of `edo` (Odyssey), `edh4` (Horizons), `edh` (Horizons legacy), or null.
 - `steamCompatible` (v0.3, default false): launch with `/steam` when the GUI was started by Steam (`docs/launcher.md`, "Steam login"). v0.2 ignores it.
+- `steamAccount` (v0.4, default false): the profile logs in with the Steam account, not a CMDR ("Steam account" in the CMDR dropdown). `CmdrIndex` is null and `steamCompatible` is saved true too, so v0.3 uses `/steam` for it when started by Steam (and says "no CMDR" otherwise). v0.2 shows it without a CMDR.
 - `extraArgs` (v0.3, default ""): extra min-ed-launcher arguments, appended after the GUI's own (`docs/launcher.md`, "Invocation"). v0.2 ignores it.
 - `bindingsSet` (v0.4, default ""): name of the bindings set linked in for this profile's launches; "" = don't switch. A name that no longer exists launches with the game's own bindings and a console line. Older versions ignore it.
 - `graphicsSet` (v0.4, default ""): the same for graphics sets.

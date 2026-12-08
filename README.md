@@ -63,7 +63,7 @@ In Steam, open Elite Dangerous → Properties → Launch Options and enter (with
 ```
 "E:\SteamLibrary\steamapps\common\Elite Dangerous\ed-min-launcher-gui.exe" %command%
 ```
-The GUI ignores the arguments Steam adds. To log in with your Steam account (and get the Steam overlay), tick "Use Steam login when started from Steam" in the profile. That profile then uses `/steam` when the GUI was started from Steam, and its CMDR's Frontier login otherwise (for example from a desktop shortcut). Known limitation: profiles that log in with a Frontier account (`/frontier`) don't get the Steam overlay.
+The GUI ignores the arguments Steam adds. To log in with your Steam account (and get the Steam overlay), tick "Use Steam login when started from Steam" in the profile. That profile then uses `/steam` when the GUI was started from Steam, and its CMDR's Frontier login otherwise (for example from a desktop shortcut). If you have no Frontier account set up at all, pick "Steam account" as the profile's CMDR instead: no CMDR needed, but the launcher must then be started from Steam. Known limitation: profiles that log in with a Frontier account (`/frontier`) don't get the Steam overlay.
 
 ## Where settings live
 The GUI keeps its own files, `gui_settings.json`, `gui_cmdrs.json` and `gui_profiles.json`, in `%LOCALAPPDATA%\min-ed-launcher`, next to min-ed-launcher's own settings. It never changes min-ed-launcher's files.

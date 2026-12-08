@@ -59,6 +59,7 @@ With `hideTokens` on (default), `TokenMasker` replaces those values with `[hidde
 - **Started by Steam** = the GUI's environment has `SteamAppId` or `SteamGameId` equal to `359320` (`SteamLaunch.IsStartedBySteam`, read once in `Program`). Steam sets these on whatever the launch options run; min-ed-launcher inherits them and needs them for `SteamAPI_Init`. The `%command%` arguments are not used.
 - A profile with `steamCompatible` launched while started by Steam: `/autorun /autoquit waitForExit /steam [/dryrun] [/vr] [/<product>]`. The CMDR isn't needed. In every other case the profile launches with `/frontier <alias>` as before, silently.
 - The console says at startup which case applies, and each "Starting ..." line ends with `(Steam login)` or `(Frontier login)`.
+- A **Steam account** profile (v0.4, `steamAccount`) always uses `/steam` and has no CMDR. Started any other way, the launch stops with a message to start the launcher from Steam; there is no Frontier fallback.
 - The login guard is unchanged: if a Steam-mode run hits a Frontier prompt, the usual "log in manually" message appears.
 
 ## Download

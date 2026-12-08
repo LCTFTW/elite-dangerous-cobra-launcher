@@ -52,6 +52,8 @@ Steam launch options: `"<path>\ed-min-launcher-gui.exe" %command%`.
 - [ ] Started from Steam: the console says "Started by Steam". A Steam-compatible profile's dry run shows `/steam` and `(Steam login)`, and min-ed-launcher logs in via Steam. A profile without the flag still shows `/frontier <alias>`.
 - [ ] Real launch from Steam with a Steam-compatible profile (Dry run off): `tasklist /m GameOverlayRenderer64.dll` lists `EliteDangerous64.exe`, and Shift+Tab opens the overlay.
 
+- [ ] (v0.4) With no CMDRs, Add profile: the CMDR dropdown shows "Steam account" selected, and Save works. The Steam checkbox is ticked and greyed out; switching to a CMDR gives back its old value. Started from a desktop shortcut, launching it shows the "start from Steam" message and starts nothing. Started from Steam, the dry run shows `/steam` and `(Steam login)`.
+
 ## I. Release exes (v0.4)
 Build with `build-release.ps1`, then copy each exe on its own into an empty folder (a PC without the .NET 10 Desktop Runtime is best for the standalone one).
 - [ ] `...-standalone.exe` starts, and the title shows `ED Launcher v<version>` (no `+` hash).

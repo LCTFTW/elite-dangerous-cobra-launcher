@@ -122,7 +122,7 @@ public sealed class AppStoreTests : IDisposable
 
         var profile = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
         Assert.Equal(
-            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible", "extraArgs", "bindingsSet", "graphicsSet"],
+            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible", "steamAccount", "extraArgs", "bindingsSet", "graphicsSet"],
             profile.Select(p => p.Key));
         Assert.Equal(0, (int)profile["CmdrIndex"]!);
         Assert.True((bool)profile["AutoRestart"]!);
@@ -143,6 +143,21 @@ public sealed class AppStoreTests : IDisposable
 
         var saved = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
         Assert.False((bool)saved["steamCompatible"]!);
+    }
+
+    [Fact]
+    public void SteamAccount_MissingIsFalse_SavesWithoutACmdr()
+    {
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "A", "CmdrIndex": 0 } ]""");
+        var store = new AppStore(dir.Path);
+        Assert.False(store.GetProfile(0)!.SteamAccount);
+
+        store.UpdateProfile(store.GetProfile(0)! with { CmdrIndex = null, SteamAccount = true, SteamCompatible = true });
+
+        var saved = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
+        Assert.True((bool)saved["steamAccount"]!);
+        Assert.Null(saved["CmdrIndex"]);
+        Assert.True(new AppStore(dir.Path).GetProfile(0)!.SteamAccount);
     }
 
     [Fact]

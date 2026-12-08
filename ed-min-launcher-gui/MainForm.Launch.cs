@@ -114,7 +114,12 @@
             List<string>? args = LaunchArgs.Build(config, profile, this.store.GetCmdr(profile.CmdrIndex), this.startedBySteam);
             if (args == null)
             {
-                showInfo("Profile '" + profile.Name + "' has no CMDR. Edit the profile and choose one.", "Launch");
+                string why = profile.SteamAccount
+                    ? "Profile '" + profile.Name + "' uses the Steam account, which only works when Steam starts this launcher. "
+                        + "Set it as the launch option of Elite Dangerous in Steam (see the README) and start the game from Steam."
+                    : "Profile '" + profile.Name + "' has no CMDR. Edit the profile and choose one.";
+                log(why);
+                showInfo(why, "Launch");
                 return RunOutcome.Failed;
             }
 
@@ -183,7 +188,10 @@
             if (launcher.WasLoginRequired)
             {
                 string alias = this.store.GetCmdr(profile.CmdrIndex)?.Alias ?? "?";
-                string message = "Profile '" + profile.Name + "' (alias " + alias + ") isn't logged in. "
+                string message = profile.SteamAccount
+                    ? "Profile '" + profile.Name + "' uses the Steam account, but min-ed-launcher asked for a Frontier login. "
+                        + "Check that the Steam account owns Elite Dangerous and that Steam started this launcher."
+                    : "Profile '" + profile.Name + "' (alias " + alias + ") isn't logged in. "
                     + "Run min-ed-launcher once manually with /frontier " + alias + " to log in, then launch again.";
                 log(message);
                 showInfo(message, "Login required");
