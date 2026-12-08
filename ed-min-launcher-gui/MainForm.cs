@@ -23,7 +23,6 @@ namespace ed_min_launcher_gui
 {
     public partial class MainForm : Form
     {
-        private FrontierApi frontier;
         private readonly AppStore store;
 
         CancellationTokenSource launchCts;
@@ -32,7 +31,6 @@ namespace ed_min_launcher_gui
 
         internal MainForm(AppStore store)
         {
-            this.frontier = new FrontierApi();
             // Set before InitializeComponent: designer-set values can fire the config handlers.
             this.store = store;
 
@@ -45,7 +43,7 @@ namespace ed_min_launcher_gui
 
             refreshUiData();
 
-            string server_status = "SERVER STATUS: " + await this.frontier.getGameServerStatusStr();
+            string server_status = "SERVER STATUS: " + await FrontierApi.GetServerStatusAsync();
 
             this.label_server_status.Text = server_status;
 
