@@ -1,0 +1,514 @@
+using System.Diagnostics;
+using System.IO.Enumeration;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace ed_min_launcher_gui;
+
+/// <summary>One kind of game options folder the GUI can switch per profile (bindings now, graphics later).</summary>
+/// <param name="FolderName">The game's folder under <c>Options</c>, e.g. <c>Bindings</c>.</param>
+/// <param name="OurName">Our folder name for its sets and backups, e.g. <c>bindings</c>.</param>
+/// <param name="ComparedPatterns">Files that count as a change when the game rewrote them.</param>
+/// <param name="SkippedOnSave">Files left out when the game's folder is saved as a new set.</param>
+internal sealed record OptionsKind(string FolderName, string OurName, string[] ComparedPatterns, string[] SkippedOnSave)
+{
+    /// <summary>The game writes <c>*.backup</c> files and <c>BindingLoadingErrors.log</c> on every start; those aren't changes.</summary>
+    public static readonly OptionsKind Bindings = new("Bindings", "bindings", ["*.binds", "*.start"], ["*.backup", "*.log"]);
+}
+
+/// <summary>What the game's options folder looks like right now. Always read from the disk.</summary>
+internal enum OptionsState
+{
+    /// <summary>A real folder and no saved original: a set can be linked in.</summary>
+    Normal,
+    /// <summary>A junction into our sets, with the game's own folder saved next to it.</summary>
+    Swapped,
+    /// <summary>No folder, but a saved original: a restore was interrupted between its two steps.</summary>
+    HalfRestored,
+    /// <summary>A junction into our sets, but the saved original is gone.</summary>
+    OriginalMissing,
+    /// <summary>A real folder and a saved original both exist. The user has to pick one.</summary>
+    Conflict,
+    /// <summary>A link elsewhere, a file, or something else the GUI didn't make.</summary>
+    Foreign,
+    /// <summary>Neither exists (the game never ran on this Windows account).</summary>
+    Missing,
+}
+
+/// <summary>
+/// Links a named set in place of the game's options folder for one launch and puts the game's own folder back
+/// afterwards. See "Keybinds design" in <c>docs/plan.md</c>. Every method reports to <c>log</c> and catches its own
+/// IO errors: nothing here may fail a launch. Thread-safe: changes run under one lock.
+/// </summary>
+internal sealed class OptionsSwap
+{
+    public const string OriginalSuffix = ".edgui-original";
+    public const string GameProcessName = "EliteDangerous64";
+    public const int KeptBackups = 10;
+
+    private const string StampFormat = "yyyyMMdd-HHmmss";
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    private readonly object gate = new();
+    private readonly string ourFolder;
+    private readonly Func<bool> isGameRunning;
+    private readonly Func<DateTime> now;
+
+    /// <summary>Raised by every swap; a restore that waited for the game only runs if no newer swap happened.</summary>
+    private int generation;
+
+    /// <param name="optionsFolder">The game's <c>Options</c> folder (<see cref="DefaultOptionsFolder"/>).</param>
+    /// <param name="ourFolder">The GUI's own folder for sets, backups and the state file (<see cref="DefaultOurFolder"/>).</param>
+    /// <param name="isGameRunning">Whether any Elite game runs (<see cref="IsEliteRunning"/>; tests fake it).</param>
+    /// <param name="now">Local time for backup names; tests fix it.</param>
+    public OptionsSwap(OptionsKind kind, string optionsFolder, string ourFolder, Func<bool> isGameRunning, Func<DateTime>? now = null)
+    {
+        Kind = kind;
+        this.ourFolder = ourFolder;
+        this.isGameRunning = isGameRunning;
+        this.now = now ?? (() => DateTime.Now);
+        GameFolder = Path.Combine(optionsFolder, kind.FolderName);
+        OriginalFolder = GameFolder + OriginalSuffix;
+        SetsFolder = Path.Combine(ourFolder, kind.OurName);
+        BackupsFolder = Path.Combine(ourFolder, "backups", kind.OurName);
+        StateFile = Path.Combine(ourFolder, "swap_state_" + kind.OurName + ".json");
+    }
+
+    public OptionsKind Kind { get; }
+    /// <summary>The game's folder, e.g. <c>Options\Bindings</c>. A junction while swapped.</summary>
+    public string GameFolder { get; }
+    /// <summary>Where the game's own folder waits while a set is linked in.</summary>
+    public string OriginalFolder { get; }
+    /// <summary>Our sets: one folder per set.</summary>
+    public string SetsFolder { get; }
+    /// <summary><c>backups\bindings\&lt;set&gt;\&lt;time&gt;</c>: earlier versions of sets the game changed.</summary>
+    public string BackupsFolder { get; }
+    /// <summary>Written while a set is linked in: which set, and where its snapshot is.</summary>
+    public string StateFile { get; }
+
+    public string SetFolder(string set) => Path.Combine(SetsFolder, set);
+
+    /// <summary>%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Options</summary>
+    public static string DefaultOptionsFolder() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Frontier Developments", "Elite Dangerous", "Options");
+
+    /// <summary>%LOCALAPPDATA%\ed-min-launcher-gui, or ...-gui-dev in Debug builds so dev sets never mix with real ones.</summary>
+    public static string DefaultOurFolder() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+#if DEBUG
+        "ed-min-launcher-gui-dev");
+#else
+        "ed-min-launcher-gui");
+#endif
+
+    public static bool IsEliteRunning()
+    {
+        Process[] processes = Process.GetProcessesByName(GameProcessName);
+        foreach (Process p in processes)
+        {
+            p.Dispose();
+        }
+
+        return processes.Length > 0;
+    }
+
+    public OptionsState GetState()
+    {
+        if (File.Exists(OriginalFolder))
+        {
+            return OptionsState.Foreign;
+        }
+
+        bool original = Directory.Exists(OriginalFolder);
+        string? target = Junction.TargetOf(GameFolder);
+        if (target != null)
+        {
+            if (!IsOurSet(target))
+            {
+                return OptionsState.Foreign;
+            }
+
+            return original ? OptionsState.Swapped : OptionsState.OriginalMissing;
+        }
+
+        if (Directory.Exists(GameFolder))
+        {
+            // A symlink or another kind of link we didn't make.
+            if (File.GetAttributes(GameFolder).HasFlag(FileAttributes.ReparsePoint))
+            {
+                return OptionsState.Foreign;
+            }
+
+            return original ? OptionsState.Conflict : OptionsState.Normal;
+        }
+
+        if (Path.Exists(GameFolder))
+        {
+            return OptionsState.Foreign;
+        }
+
+        return original ? OptionsState.HalfRestored : OptionsState.Missing;
+    }
+
+    /// <summary>The set the game's folder links to right now, or null.</summary>
+    public string? LinkedSet()
+    {
+        string? target = Junction.TargetOf(GameFolder);
+        return target != null && IsOurSet(target) ? Path.GetFileName(target) : null;
+    }
+
+    /// <summary>
+    /// Finishes a swap that wasn't undone (GUI closed or crashed while the game ran) when no game runs, and says
+    /// so. Explains states it won't touch. Call at startup and before a launch.
+    /// </summary>
+    public void Recover(Action<string> log)
+    {
+        lock (this.gate)
+        {
+            recover(log);
+        }
+    }
+
+    /// <summary>
+    /// Links <paramref name="set"/> in place of the game's folder. False (with the reason logged) if it didn't:
+    /// the launch then goes ahead with whatever the game's folder holds.
+    /// </summary>
+    public bool SwapIn(string set, Action<string> log)
+    {
+        lock (this.gate)
+        {
+            try
+            {
+                if (this.isGameRunning())
+                {
+                    log($"{Kind.FolderName}: Elite is already running, so set {set} isn't switched in. The running game's {Kind.FolderName.ToLowerInvariant()} stay.");
+                    return false;
+                }
+
+                recover(log);
+                OptionsState state = GetState();
+                if (state == OptionsState.Missing)
+                {
+                    log($"{Kind.FolderName}: {GameFolder} doesn't exist yet (start the game once without a set). Not switching to set {set}.");
+                    return false;
+                }
+
+                if (state != OptionsState.Normal)
+                {
+                    // recover() already said why.
+                    return false;
+                }
+
+                string setFolder = SetFolder(set);
+                if (!Directory.Exists(setFolder))
+                {
+                    log($"{Kind.FolderName}: set {set} doesn't exist (looked in {setFolder}). Launching with the game's own {Kind.FolderName.ToLowerInvariant()}.");
+                    return false;
+                }
+
+                backUpOriginalOnce(log);
+                return swapIn(set, setFolder, log);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                log($"{Kind.FolderName}: couldn't switch to set {set}: {e.Message}");
+                return false;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Waits until no Elite game runs, then puts the game's own folder back (keeping a backup if the game
+    /// changed the set). Does nothing if another swap started in the meantime; that one gets its own wait.
+    /// </summary>
+    public async Task RestoreWhenGameClosedAsync(TimeSpan poll, Action<string> log, CancellationToken token)
+    {
+        int startedFor;
+        lock (this.gate)
+        {
+            startedFor = this.generation;
+        }
+
+        bool toldWaiting = false;
+        while (true)
+        {
+            lock (this.gate)
+            {
+                if (startedFor != this.generation)
+                {
+                    return;
+                }
+
+                if (!this.isGameRunning())
+                {
+                    recover(log);
+                    return;
+                }
+            }
+
+            if (!toldWaiting)
+            {
+                log($"{Kind.FolderName}: waiting for Elite to close before putting the game's own {Kind.FolderName.ToLowerInvariant()} back.");
+                toldWaiting = true;
+            }
+
+            try
+            {
+                await Task.Delay(poll, token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
+    }
+
+    private void recover(Action<string> log)
+    {
+        try
+        {
+            switch (GetState())
+            {
+                case OptionsState.Normal:
+                    // A swap interrupted before the rename: nothing was linked, so its snapshot is just a copy.
+                    dropState(keepSnapshot: false);
+                    break;
+                case OptionsState.Swapped:
+                    if (!this.isGameRunning())
+                    {
+                        restore(log);
+                    }
+
+                    break;
+                case OptionsState.HalfRestored:
+                    Directory.Move(OriginalFolder, GameFolder);
+                    log($"{Kind.FolderName}: finished putting the game's own folder back after an interrupted restore.");
+                    compareWithSnapshot(ReadState()?.Set, log);
+                    break;
+                case OptionsState.OriginalMissing:
+                    if (!this.isGameRunning())
+                    {
+                        string set = LinkedSet()!;
+                        Junction.Remove(GameFolder);
+                        CopyFolder(SetFolder(set), GameFolder, skip: []);
+                        log($"{Kind.FolderName}: the game's own folder ({OriginalFolder}) was missing. Removed the link and put a copy of set {set} in {GameFolder} instead.");
+                        compareWithSnapshot(set, log);
+                    }
+
+                    break;
+                case OptionsState.Conflict:
+                    log($"{Kind.FolderName}: both {GameFolder} and {OriginalFolder} exist, so no set is switched in. Keep the one with the {Kind.FolderName.ToLowerInvariant()} you want as {Kind.FolderName} and move the other one away.");
+                    break;
+                case OptionsState.Foreign:
+                    log($"{Kind.FolderName}: {GameFolder} (or {OriginalFolder}) is a link or file this launcher didn't make, so no set is switched in.");
+                    break;
+                case OptionsState.Missing:
+                    break;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log($"{Kind.FolderName}: couldn't put the game's own folder back: {e.Message} It's in {OriginalFolder}; the launcher tries again at the next start and launch.");
+        }
+    }
+
+    /// <summary>State <see cref="OptionsState.Swapped"/>, no game running: unlink, rename back, compare.</summary>
+    private void restore(Action<string> log)
+    {
+        string set = LinkedSet()!;
+        Junction.Remove(GameFolder);
+        Directory.Move(OriginalFolder, GameFolder);
+        log($"{Kind.FolderName}: set {set} unlinked; the game's own {Kind.FolderName.ToLowerInvariant()} are back.");
+        compareWithSnapshot(set, log);
+    }
+
+    /// <summary>Keeps the swap's snapshot as a backup if the game changed the set, else deletes it. Ends the swap's state.</summary>
+    private void compareWithSnapshot(string? set, Action<string> log)
+    {
+        SwapStateFile? state = ReadState();
+        if (state != null && set != null && string.Equals(state.Set, set, StringComparison.OrdinalIgnoreCase)
+            && Directory.Exists(state.Snapshot) && IsUnder(state.Snapshot, BackupsFolder)
+            && !SameFiles(SetFolder(set), state.Snapshot, Kind.ComparedPatterns))
+        {
+            log($"{Kind.FolderName} set {set} was changed in game; the previous version is in {state.Snapshot}.");
+            dropState(keepSnapshot: true);
+            pruneBackups(set);
+            return;
+        }
+
+        dropState(keepSnapshot: false);
+    }
+
+    private bool swapIn(string set, string setFolder, Action<string> log)
+    {
+        string snapshot = UniqueFolder(Path.Combine(BackupsFolder, set, this.now().ToString(StampFormat)));
+        bool renamed = false;
+        try
+        {
+            CopyFolder(setFolder, snapshot, skip: []);
+            WriteState(new SwapStateFile { Kind = Kind.FolderName, Set = set, Snapshot = snapshot, StartedUtc = this.now().ToUniversalTime() });
+            Directory.Move(GameFolder, OriginalFolder);
+            renamed = true;
+            Junction.Create(GameFolder, setFolder);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log($"{Kind.FolderName}: couldn't switch to set {set}: {e.Message} Launching with the game's own {Kind.FolderName.ToLowerInvariant()}.");
+            undoSwap(renamed, snapshot, log);
+            return false;
+        }
+
+        this.generation++;
+        log($"{Kind.FolderName}: using set {set} for this launch.");
+        return true;
+    }
+
+    private void undoSwap(bool renamed, string snapshot, Action<string> log)
+    {
+        try
+        {
+            if (renamed && !Path.Exists(GameFolder))
+            {
+                Directory.Move(OriginalFolder, GameFolder);
+            }
+
+            File.Delete(StateFile);
+            if (Directory.Exists(snapshot))
+            {
+                Directory.Delete(snapshot, recursive: true);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log($"{Kind.FolderName}: couldn't undo the half-done switch: {e.Message} Check {GameFolder} and {OriginalFolder}.");
+        }
+    }
+
+    /// <summary>Before the very first swap, a full copy of the game's own folder (<c>backups\original-bindings-&lt;time&gt;</c>).</summary>
+    private void backUpOriginalOnce(Action<string> log)
+    {
+        string backups = Path.Combine(this.ourFolder, "backups");
+        string prefix = "original-" + Kind.OurName + "-";
+        if (Directory.Exists(backups) && Directory.EnumerateDirectories(backups, prefix + "*").Any())
+        {
+            return;
+        }
+
+        string target = UniqueFolder(Path.Combine(backups, prefix + this.now().ToString(StampFormat)));
+        try
+        {
+            CopyFolder(GameFolder, target, skip: []);
+        }
+        catch
+        {
+            // A half copy would count as the backup next time.
+            if (Directory.Exists(target))
+            {
+                Directory.Delete(target, recursive: true);
+            }
+
+            throw;
+        }
+
+        log($"{Kind.FolderName}: first switch, so the game's own folder was backed up once to {target}.");
+    }
+
+    private void pruneBackups(string set)
+    {
+        string folder = Path.Combine(BackupsFolder, set);
+        foreach (string old in Directory.GetDirectories(folder).Order(StringComparer.Ordinal).Reverse().Skip(KeptBackups))
+        {
+            Directory.Delete(old, recursive: true);
+        }
+    }
+
+    private void dropState(bool keepSnapshot)
+    {
+        SwapStateFile? state = ReadState();
+        if (!keepSnapshot && state != null && Directory.Exists(state.Snapshot) && IsUnder(state.Snapshot, BackupsFolder))
+        {
+            Directory.Delete(state.Snapshot, recursive: true);
+        }
+
+        File.Delete(StateFile);
+    }
+
+    private static bool IsUnder(string path, string folder) =>
+        Path.GetFullPath(path).StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar,
+            StringComparison.OrdinalIgnoreCase);
+
+    private bool IsOurSet(string target) =>
+        string.Equals(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(target))),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(SetsFolder)), StringComparison.OrdinalIgnoreCase);
+
+    internal SwapStateFile? ReadState()
+    {
+        try
+        {
+            return File.Exists(StateFile) ? JsonSerializer.Deserialize<SwapStateFile>(File.ReadAllText(StateFile)) : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private void WriteState(SwapStateFile state)
+    {
+        Directory.CreateDirectory(this.ourFolder);
+        File.WriteAllText(StateFile, JsonSerializer.Serialize(state, JsonOptions));
+    }
+
+    private static string UniqueFolder(string folder)
+    {
+        string candidate = folder;
+        for (int i = 2; Path.Exists(candidate); i++)
+        {
+            candidate = folder + "-" + i;
+        }
+
+        return candidate;
+    }
+
+    /// <summary>Copies a folder tree; <paramref name="skip"/> are file name patterns left out (e.g. <c>*.log</c>).</summary>
+    internal static void CopyFolder(string from, string to, string[] skip)
+    {
+        Directory.CreateDirectory(to);
+        foreach (string file in Directory.GetFiles(from))
+        {
+            string name = Path.GetFileName(file);
+            if (!skip.Any(p => FileSystemName.MatchesSimpleExpression(p, name)))
+            {
+                File.Copy(file, Path.Combine(to, name));
+            }
+        }
+
+        foreach (string dir in Directory.GetDirectories(from))
+        {
+            CopyFolder(dir, Path.Combine(to, Path.GetFileName(dir)), skip);
+        }
+    }
+
+    /// <summary>True if both trees hold the same files matching <paramref name="patterns"/>, byte for byte.</summary>
+    internal static bool SameFiles(string a, string b, string[] patterns)
+    {
+        Dictionary<string, string> left = MatchingFiles(a, patterns);
+        Dictionary<string, string> right = MatchingFiles(b, patterns);
+        return left.Count == right.Count
+            && left.All(kv => right.TryGetValue(kv.Key, out string? other) && File.ReadAllBytes(kv.Value).AsSpan().SequenceEqual(File.ReadAllBytes(other)));
+    }
+
+    private static Dictionary<string, string> MatchingFiles(string folder, string[] patterns) =>
+        Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+            .Where(f => patterns.Any(p => FileSystemName.MatchesSimpleExpression(p, Path.GetFileName(f))))
+            .ToDictionary(f => Path.GetRelativePath(folder, f), f => f, StringComparer.OrdinalIgnoreCase);
+}
+
+/// <summary><c>swap_state_bindings.json</c>, kept while a set is linked in.</summary>
+internal sealed record SwapStateFile
+{
+    [JsonPropertyName("kind")] public string Kind { get; init; } = "";
+    [JsonPropertyName("set")] public string Set { get; init; } = "";
+    [JsonPropertyName("snapshot")] public string Snapshot { get; init; } = "";
+    [JsonPropertyName("startedUtc")] public DateTime StartedUtc { get; init; }
+}

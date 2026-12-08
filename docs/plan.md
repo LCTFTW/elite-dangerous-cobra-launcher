@@ -58,8 +58,8 @@ Binding sets are named copies of the game's `Options\Bindings` folder, kept in `
 - Ours, under `%LOCALAPPDATA%\ed-min-launcher-gui\` (Debug builds: `...-gui-dev\`, so a dev set never mixes with real ones; the game folder is the real one either way):
   - `bindings\<set>\`: the sets.
   - `backups\bindings\<set>\<yyyyMMdd-HHmmss>\`: snapshots kept because the game changed the set; the 10 newest per set are kept.
-  - `backups\bindings\original-<yyyyMMdd-HHmmss>\`: a one-time full copy of the game's own `Bindings` before the very first swap.
-  - `swap_state.json`: `{ "kind": "Bindings", "set": "HOTAS", "snapshot": "<path>", "startedUtc": "..." }` while a swap is active; deleted after the restore.
+  - `backups\original-bindings-<yyyyMMdd-HHmmss>\`: a one-time full copy of the game's own `Bindings` before the very first swap. (Outside `backups\bindings\` so no set name can collide with it.)
+  - `swap_state_bindings.json`: `{ "kind": "Bindings", "set": "HOTAS", "snapshot": "<path>", "startedUtc": "..." }` while a swap is active; deleted after the restore. One file per kind, so graphics can be swapped at the same time. The snapshot goes straight into `backups\bindings\<set>\<time>\` and is deleted again if the set didn't change.
 
 ### States (read from the disk, never assumed)
 `OptionsSwap.GetState()` for one kind:
@@ -71,6 +71,7 @@ Binding sets are named copies of the game's `Options\Bindings` folder, kept in `
 | junction into our `bindings\` | absent | **OriginalMissing** | Remove the junction, copy the set into a new real `Bindings`, say so. |
 | real folder | present | **Conflict** | Touch nothing, no swaps; console says which two folders to sort out. |
 | junction elsewhere / anything else | | **Foreign** | Touch nothing, no swaps; console explains. |
+| absent | absent | **Missing** (game never ran) | No swaps; console says to start the game once. |
 
 ### Launch flow (`runOnceAsync`, profile has a set)
 1. If any `EliteDangerous64` process runs: don't swap, say so in the console, launch anyway (the running game's bindings stay: the first account's set, or the game's own). (Owner, 2026-12-08.)
@@ -92,7 +93,7 @@ Binding sets are named copies of the game's `Options\Bindings` folder, kept in `
 
 ### Steps (one commit each)
 ~~6. `Junction` + tests (junctions in temp folders).~~
-7. `OptionsSwap`: states, swap, restore, compare, backups, recovery + tests (temp options folder, fake `isGameRunning`).
+~~7. `OptionsSwap`: states, swap, restore, compare, backups, recovery + tests (temp options folder, fake `isGameRunning`).~~
 8. `OptionSets` + profile field `bindingsSet` + tests.
 9. UI: Bindings sub-tab, profile editor dropdown.
 10. MainForm: recovery at startup, swap/restore around each run, the wait-for-game restore; docs (`data.md`, `architecture.md`, `launcher.md`, `gotchas.md`), smoke-test section J (keybinds), human-todo.
