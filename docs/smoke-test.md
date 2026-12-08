@@ -2,6 +2,8 @@
 
 This replaces automated tests (decision, v0.2). Turn on **Dry run** unless an item says otherwise. Note results in the current devlog or tell Claude.
 
+Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-launcher-gui.exe`): it keeps its data in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` (title shows `[DEV: ...]`), so your real CMDRs and profiles aren't touched. Section A is the exception: it checks the real files, so use the Release build there, after backing up the three `gui_*.json` files. min-ed-launcher's logins are shared in both cases.
+
 ## A. Data safety
 - [ ] Record the hash of `%LOCALAPPDATA%\min-ed-launcher\settings.json` (`Get-FileHash`). Use the app for a while, close it, and check that the hash hasn't changed.
 - [ ] Existing `gui_settings.json` / `gui_cmdrs.json` / `gui_profiles.json` from v0.1 load with all values intact.
