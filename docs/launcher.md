@@ -13,7 +13,8 @@ A Steam-compatible profile launched while the GUI was started by Steam gets `/st
 - **stdin is redirected and left open, never written.** With closed stdin, min-ed-launcher's `ReadLine()` gets EOF (null) at once and carries on with a null username or code (crash, or a failed 2FA request) before the GUI can react. Open stdin makes it block at the prompt.
 - Login prompts are printed **without a trailing newline**, so a line-based `ReadLine` loop never sees them. Read in chunks and match against the current partial line.
 - `Press any key to quit...` is only printed when stdin is **not** redirected (`waitForQuit` checks `Console.IsInputRedirected`), so the GUI never sees it. With `/autoquit` it isn't shown on normal completion anyway; on errors it would be.
-- Cancel kills min-ed-launcher only, not a game it already started. The game may inherit min-ed-launcher's output pipe, so after exit the GUI waits at most 2 s for the end of output.
+- The game inherits min-ed-launcher's output pipe, so the output ends only when the game has closed. min-ed-launcher can exit right after `Launching …` even with `/autoquit` (seen with Odyssey from a Steam install). After a normal exit the GUI therefore waits for the end of output, printing `min-ed-launcher has exited. Waiting for the game to close...` if that takes over 2 s. Only then do auto-restart and auto-close start. v0.1 behaved like this (blocking `ReadLine`); v0.2 to v0.3-dev cut the wait to 2 s, so auto-close started while the game ran.
+- Cancel kills min-ed-launcher only, not a game it already started, and ends the wait above. After a kill (Cancel or login prompt) the GUI waits at most 2 s for the end of output.
 - Log lines look like `[HH:mm:ss INF] <message>`; prompts have no such prefix. Useful lines: `Logging in`, `Logged in via <platform> as <name>`, `Launching <product>`, `Shutdown <product>`, `Couldn't login: <reason>`.
 
 ## Login (v0.2 behaviour)
