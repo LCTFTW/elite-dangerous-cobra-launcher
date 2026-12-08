@@ -72,6 +72,13 @@
             this.listBox_config_cmdr = new System.Windows.Forms.ListBox();
             this.button_config_cmdr_add = new System.Windows.Forms.Button();
             this.button_config_cmdr_delete = new System.Windows.Forms.Button();
+            this.tabPage_config_bindings = new System.Windows.Forms.TabPage();
+            this.button_config_bindings_save = new System.Windows.Forms.Button();
+            this.button_config_bindings_rename = new System.Windows.Forms.Button();
+            this.button_config_bindings_open = new System.Windows.Forms.Button();
+            this.button_config_bindings_delete = new System.Windows.Forms.Button();
+            this.label_config_bindings_info = new System.Windows.Forms.Label();
+            this.listBox_config_bindings = new System.Windows.Forms.ListBox();
             lable_profile = new System.Windows.Forms.Label();
             groupBox_conf_general_gui = new System.Windows.Forms.GroupBox();
             label_color_mode = new System.Windows.Forms.Label();
@@ -92,6 +99,7 @@
             this.tabPage_config_general.SuspendLayout();
             this.tabPage_config_profiles.SuspendLayout();
             this.tabPage_config_cmdrs.SuspendLayout();
+            this.tabPage_config_bindings.SuspendLayout();
             this.SuspendLayout();
             // 
             // lable_profile
@@ -442,6 +450,7 @@
             this.tabControl_config.Controls.Add(this.tabPage_config_general);
             this.tabControl_config.Controls.Add(this.tabPage_config_profiles);
             this.tabControl_config.Controls.Add(this.tabPage_config_cmdrs);
+            this.tabControl_config.Controls.Add(this.tabPage_config_bindings);
             this.tabControl_config.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tabControl_config.Location = new System.Drawing.Point(3, 3);
             this.tabControl_config.Name = "tabControl_config";
@@ -576,6 +585,79 @@
             this.button_config_cmdr_delete.UseVisualStyleBackColor = true;
             this.button_config_cmdr_delete.Click += new System.EventHandler(this.button_config_cmdr_delete_Click);
             // 
+            // tabPage_config_bindings
+            // 
+            this.tabPage_config_bindings.Controls.Add(this.listBox_config_bindings);
+            this.tabPage_config_bindings.Controls.Add(this.label_config_bindings_info);
+            this.tabPage_config_bindings.Controls.Add(this.button_config_bindings_delete);
+            this.tabPage_config_bindings.Controls.Add(this.button_config_bindings_open);
+            this.tabPage_config_bindings.Controls.Add(this.button_config_bindings_rename);
+            this.tabPage_config_bindings.Controls.Add(this.button_config_bindings_save);
+            this.tabPage_config_bindings.Location = new System.Drawing.Point(4, 22);
+            this.tabPage_config_bindings.Name = "tabPage_config_bindings";
+            this.tabPage_config_bindings.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPage_config_bindings.Size = new System.Drawing.Size(797, 523);
+            this.tabPage_config_bindings.TabIndex = 3;
+            this.tabPage_config_bindings.Text = "Bindings";
+            this.tabPage_config_bindings.UseVisualStyleBackColor = true;
+            // 
+            // button_config_bindings_save
+            // 
+            this.button_config_bindings_save.Location = new System.Drawing.Point(6, 6);
+            this.button_config_bindings_save.Name = "button_config_bindings_save";
+            this.button_config_bindings_save.Size = new System.Drawing.Size(170, 23);
+            this.button_config_bindings_save.TabIndex = 0;
+            this.button_config_bindings_save.Text = "Save current bindings as...";
+            this.button_config_bindings_save.UseVisualStyleBackColor = true;
+            this.button_config_bindings_save.Click += new System.EventHandler(this.button_config_bindings_save_Click);
+            // 
+            // button_config_bindings_rename
+            // 
+            this.button_config_bindings_rename.Location = new System.Drawing.Point(182, 6);
+            this.button_config_bindings_rename.Name = "button_config_bindings_rename";
+            this.button_config_bindings_rename.Size = new System.Drawing.Size(100, 23);
+            this.button_config_bindings_rename.TabIndex = 1;
+            this.button_config_bindings_rename.Text = "Rename...";
+            this.button_config_bindings_rename.UseVisualStyleBackColor = true;
+            this.button_config_bindings_rename.Click += new System.EventHandler(this.button_config_bindings_rename_Click);
+            // 
+            // button_config_bindings_open
+            // 
+            this.button_config_bindings_open.Location = new System.Drawing.Point(288, 6);
+            this.button_config_bindings_open.Name = "button_config_bindings_open";
+            this.button_config_bindings_open.Size = new System.Drawing.Size(100, 23);
+            this.button_config_bindings_open.TabIndex = 2;
+            this.button_config_bindings_open.Text = "Open folder";
+            this.button_config_bindings_open.UseVisualStyleBackColor = true;
+            this.button_config_bindings_open.Click += new System.EventHandler(this.button_config_bindings_open_Click);
+            // 
+            // button_config_bindings_delete
+            // 
+            this.button_config_bindings_delete.Location = new System.Drawing.Point(670, 6);
+            this.button_config_bindings_delete.Name = "button_config_bindings_delete";
+            this.button_config_bindings_delete.Size = new System.Drawing.Size(121, 23);
+            this.button_config_bindings_delete.TabIndex = 3;
+            this.button_config_bindings_delete.Text = "Delete selected";
+            this.button_config_bindings_delete.UseVisualStyleBackColor = true;
+            this.button_config_bindings_delete.Click += new System.EventHandler(this.button_config_bindings_delete_Click);
+            // 
+            // label_config_bindings_info
+            // 
+            this.label_config_bindings_info.Location = new System.Drawing.Point(7, 36);
+            this.label_config_bindings_info.Name = "label_config_bindings_info";
+            this.label_config_bindings_info.Size = new System.Drawing.Size(784, 30);
+            this.label_config_bindings_info.TabIndex = 4;
+            this.label_config_bindings_info.Text = "A set is a saved copy of the game's bindings. A profile that uses a set gets it for its launches; "
+                + "changes you make in game are saved into the set. Set up the bindings in game, then save them here as a set.";
+            // 
+            // listBox_config_bindings
+            // 
+            this.listBox_config_bindings.FormattingEnabled = true;
+            this.listBox_config_bindings.Location = new System.Drawing.Point(7, 69);
+            this.listBox_config_bindings.Name = "listBox_config_bindings";
+            this.listBox_config_bindings.Size = new System.Drawing.Size(784, 446);
+            this.listBox_config_bindings.TabIndex = 5;
+            // 
             // MainForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -607,6 +689,7 @@
             this.tabPage_config_general.ResumeLayout(false);
             this.tabPage_config_profiles.ResumeLayout(false);
             this.tabPage_config_cmdrs.ResumeLayout(false);
+            this.tabPage_config_bindings.ResumeLayout(false);
             this.ResumeLayout(false);
 
         }
@@ -627,6 +710,13 @@
         private System.Windows.Forms.Button button_config_cmdr_delete;
         private System.Windows.Forms.Button button_config_cmdr_add;
         private System.Windows.Forms.ListBox listBox_config_cmdr;
+        private System.Windows.Forms.TabPage tabPage_config_bindings;
+        private System.Windows.Forms.Button button_config_bindings_save;
+        private System.Windows.Forms.Button button_config_bindings_rename;
+        private System.Windows.Forms.Button button_config_bindings_open;
+        private System.Windows.Forms.Button button_config_bindings_delete;
+        private System.Windows.Forms.Label label_config_bindings_info;
+        private System.Windows.Forms.ListBox listBox_config_bindings;
         private System.Windows.Forms.CheckBox checkBox_conf_general_gui_autolaunch;
         private System.Windows.Forms.CheckBox checkBox_conf_general_gui_autoclose;
         private System.Windows.Forms.ComboBox comboBox_conf_general_gui_color_mode;

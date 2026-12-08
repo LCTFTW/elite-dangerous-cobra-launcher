@@ -32,11 +32,16 @@ namespace ed_min_launcher_gui
         /// <summary>The console's log file, written while the logToFile setting is on.</summary>
         private readonly ConsoleLog consoleLog = new(ConsoleLog.DefaultFolders());
 
+        /// <summary>Links a profile's bindings set in place of the game's Bindings folder (see "Keybinds design" in docs/plan.md).</summary>
+        private readonly OptionsSwap bindingsSwap = new(OptionsKind.Bindings, OptionsSwap.DefaultOptionsFolder(), OptionsSwap.DefaultOurFolder(), OptionsSwap.IsEliteRunning);
+        private readonly OptionSets bindingsSets;
+
         internal MainForm(AppStore store, bool startedBySteam)
         {
             // Set before InitializeComponent: designer-set values can fire the config handlers.
             this.store = store;
             this.startedBySteam = startedBySteam;
+            this.bindingsSets = new OptionSets(this.bindingsSwap);
 
             InitializeComponent();
             this.Activated += MainForm_Activated;
@@ -46,7 +51,7 @@ namespace ed_min_launcher_gui
             {
                 // Visual-style tab pages paint a light background even in dark mode; use the themed control colour.
                 foreach (TabPage page in new[] { this.tabPage_console, this.tabPage_config, this.tabPage_config_general,
-                             this.tabPage_config_profiles, this.tabPage_config_cmdrs })
+                             this.tabPage_config_profiles, this.tabPage_config_cmdrs, this.tabPage_config_bindings })
                 {
                     page.UseVisualStyleBackColor = false;
                 }
@@ -164,6 +169,48 @@ namespace ed_min_launcher_gui
             bindList(this.listBox_profiles, profiles, (this.listBox_profiles.SelectedValue as int?) ?? this.store.Config.LastProfileId);
             bindList(this.listBox_config_profiles, profiles, this.listBox_config_profiles.SelectedValue as int?);
             refreshCmdrList();
+            refreshBindingsList(null);
+        }
+
+        /// <summary>The bindings sets, each with the profiles that use it. Keeps the selection, or selects <paramref name="select"/>.</summary>
+        private void refreshBindingsList(string? select)
+        {
+            string? linked = this.bindingsSwap.LinkedSet();
+            List<KeyValuePair<string, string>> items = getBindingsSets()
+                .Select(set =>
+                {
+                    IReadOnlyList<string> usedBy = this.store.ProfilesUsingBindingsSet(set);
+                    string text = set
+                        + (usedBy.Count > 0 ? "    (profiles: " + string.Join(", ", usedBy) + ")" : "    (no profile uses it)")
+                        + (string.Equals(set, linked, StringComparison.OrdinalIgnoreCase) ? "    [linked in for the running game]" : "");
+                    return new KeyValuePair<string, string>(set, text);
+                })
+                .ToList();
+
+            select ??= selectedBindingsSet();
+            ListBox list = this.listBox_config_bindings;
+            list.DataSource = null;
+            list.DisplayMember = "Value";
+            list.ValueMember = "Key";
+            list.DataSource = items;
+            int index = items.FindIndex(i => string.Equals(i.Key, select, StringComparison.OrdinalIgnoreCase));
+            list.SelectedIndex = index >= 0 ? index : items.Count > 0 ? 0 : -1;
+        }
+
+        private string? selectedBindingsSet() => this.listBox_config_bindings.SelectedValue as string;
+
+        /// <summary>The set names, or none if the folder can't be read (the error goes to the console).</summary>
+        private IReadOnlyList<string> getBindingsSets()
+        {
+            try
+            {
+                return this.bindingsSets.List();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                log("Couldn't read the bindings sets in " + this.bindingsSwap.SetsFolder + ": " + ex.Message);
+                return [];
+            }
         }
 
         /// <summary>
@@ -545,7 +592,7 @@ namespace ed_min_launcher_gui
 
         private void button_config_profiles_add_Click(object sender, EventArgs e)
         {
-            Form profileForm = new EditProfile(this.store, getCommanders());
+            Form profileForm = new EditProfile(this.store, getCommanders(), getBindingsSets());
 
             profileForm.ShowDialog();
 
@@ -561,7 +608,7 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            Form profileForm = new EditProfile(this.store, getCommanders(), profile);
+            Form profileForm = new EditProfile(this.store, getCommanders(), getBindingsSets(), profile);
 
             profileForm.ShowDialog();
 
@@ -579,6 +626,112 @@ namespace ed_min_launcher_gui
 
             this.store.DeleteProfile(id.Value);
             refreshLists();
+        }
+
+        private void button_config_bindings_save_Click(object? sender, EventArgs e)
+        {
+            const string title = "Save current bindings";
+            string? name = NamePrompt.Ask(this, title, "Name for the new set (for example HOTAS or Keyboard):", "", n => this.bindingsSets.CheckName(n));
+            if (name == null)
+            {
+                return;
+            }
+
+            try
+            {
+                name = this.bindingsSets.SaveCurrentAs(name);
+            }
+            catch (IOException ex)
+            {
+                MessageBox.Show(ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            refreshBindingsList(name);
+        }
+
+        private void button_config_bindings_rename_Click(object? sender, EventArgs e)
+        {
+            const string title = "Rename bindings set";
+            string? set = selectedBindingsSet();
+            if (set == null)
+            {
+                showInfo("Select a set first.", title);
+                return;
+            }
+
+            string? name = NamePrompt.Ask(this, title, "New name for " + set + ":", set, n => this.bindingsSets.CheckName(n, renaming: set));
+            if (name == null || name == set)
+            {
+                return;
+            }
+
+            try
+            {
+                name = this.bindingsSets.Rename(set, name);
+                this.store.RenameBindingsSet(set, name);
+            }
+            catch (IOException ex)
+            {
+                MessageBox.Show(ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+
+            refreshBindingsList(name);
+        }
+
+        private void button_config_bindings_delete_Click(object? sender, EventArgs e)
+        {
+            const string title = "Delete bindings set";
+            string? set = selectedBindingsSet();
+            if (set == null)
+            {
+                showInfo("Select a set first.", title);
+                return;
+            }
+
+            IReadOnlyList<string> usedBy = this.store.ProfilesUsingBindingsSet(set);
+            if (usedBy.Count > 0)
+            {
+                showInfo("Set " + set + " is used by profiles: " + string.Join(", ", usedBy) + ". Pick another set in those profiles first.", title);
+                return;
+            }
+
+            DialogResult answer = MessageBox.Show("Delete bindings set " + set + "? Its backups stay in " + this.bindingsSwap.BackupsFolder + ".",
+                title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (answer != DialogResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                this.bindingsSets.Delete(set);
+            }
+            catch (IOException ex)
+            {
+                MessageBox.Show(ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+
+            refreshBindingsList(null);
+        }
+
+        private void button_config_bindings_open_Click(object? sender, EventArgs e)
+        {
+            string? set = selectedBindingsSet();
+            string folder = set != null ? this.bindingsSwap.SetFolder(set) : this.bindingsSwap.SetsFolder;
+            try
+            {
+                Directory.CreateDirectory(folder);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                showInfo("Couldn't create " + folder + ": " + ex.Message, "Open folder");
+                return;
+            }
+
+            var psi = new ProcessStartInfo("explorer.exe");
+            psi.ArgumentList.Add(folder);
+            Process.Start(psi);
         }
 
         /// <summary>One entry in the version dropdown; <see cref="Release"/> is null when nothing can be installed.</summary>

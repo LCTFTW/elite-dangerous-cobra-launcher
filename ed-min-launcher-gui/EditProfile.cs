@@ -14,7 +14,8 @@
         // null when adding a new profile.
         private readonly Profile? existing;
 
-        internal EditProfile(AppStore store, IReadOnlyList<KeyValuePair<int?, string>> cmdrs, Profile? profile = null)
+        /// <param name="bindingsSets">The bindings sets that exist now (<see cref="OptionSets.List"/>).</param>
+        internal EditProfile(AppStore store, IReadOnlyList<KeyValuePair<int?, string>> cmdrs, IReadOnlyList<string> bindingsSets, Profile? profile = null)
         {
             this.store = store;
             this.existing = profile;
@@ -56,8 +57,25 @@
             this.checkBox_auto_restart.Checked = profile.AutoRestart;
             this.checkBox_steam.Checked = profile.SteamCompatible;
             this.textBox_extra_args.Text = profile.ExtraArgs;
+            fillBindings(bindingsSets, profile.BindingsSet);
             this.numericUpDown_restart_delay.Value = Math.Clamp(profile.RestartDelay,
                 (int)this.numericUpDown_restart_delay.Minimum, (int)this.numericUpDown_restart_delay.Maximum);
+        }
+
+        /// <summary>"Don't switch" plus the sets. A set the profile names that no longer exists stays selectable, marked missing.</summary>
+        private void fillBindings(IReadOnlyList<string> sets, string current)
+        {
+            List<KeyValuePair<string, string>> items = [new("", "Don't switch (use the game's own bindings)")];
+            items.AddRange(sets.Select(s => new KeyValuePair<string, string>(s, s)));
+            if (current.Length > 0 && !sets.Contains(current, StringComparer.OrdinalIgnoreCase))
+            {
+                items.Add(new(current, current + " (missing)"));
+            }
+
+            this.comboBox_bindings.DisplayMember = "Value";
+            this.comboBox_bindings.ValueMember = "Key";
+            this.comboBox_bindings.DataSource = items;
+            this.comboBox_bindings.SelectedIndex = Math.Max(0, items.FindIndex(i => string.Equals(i.Key, current, StringComparison.OrdinalIgnoreCase)));
         }
 
         private void button_save_Click(object? sender, EventArgs e)
@@ -85,6 +103,7 @@
                 RestartDelay = (int)this.numericUpDown_restart_delay.Value,
                 SteamCompatible = this.checkBox_steam.Checked,
                 ExtraArgs = this.textBox_extra_args.Text.Trim(),
+                BindingsSet = this.comboBox_bindings.SelectedValue as string ?? "",
             };
 
             if (this.existing == null)
