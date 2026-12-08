@@ -13,29 +13,25 @@ namespace ed_min_launcher_gui;
 /// </summary>
 internal sealed class LauncherProcess
 {
-    // Prompts as printed by min-ed-launcher (Console.fs). They have no trailing newline, so
-    // they are matched against the current partial line, not only against complete lines.
-    private static readonly string[] LoginPrompts =
-    [
-        "Enter Frontier credentials",
-        "Username (Email):",
-        "Password:",
-        "Enter verification code that was sent to",
-    ];
-
     private static readonly TimeSpan OutputDrainTimeout = TimeSpan.FromSeconds(2);
 
     private readonly string exePath;
     private readonly IReadOnlyList<string> arguments;
+    private readonly bool hideTokens;
     private int loginRequired;
 
-    public LauncherProcess(string exePath, IReadOnlyList<string> arguments)
+    /// <param name="hideTokens">Mask login tokens in <see cref="Output"/> (see <see cref="TokenMasker"/>).</param>
+    public LauncherProcess(string exePath, IReadOnlyList<string> arguments, bool hideTokens)
     {
+        this.hideTokens = hideTokens;
         this.exePath = exePath;
         this.arguments = arguments;
     }
 
-    /// <summary>A chunk of stdout or stderr text, as it arrives (not split into lines).</summary>
+    /// <summary>
+    /// A chunk of stdout or stderr text, as it arrives (not split into lines). With hideTokens, whole lines only,
+    /// masked; an unfinished line (such as a login prompt) follows when the stream ends.
+    /// </summary>
     public event Action<string>? Output;
 
     /// <summary>min-ed-launcher asked for a login. The process has already been killed.</summary>
@@ -86,7 +82,8 @@ internal sealed class LauncherProcess
     private async Task PumpAsync(Process process, StreamReader reader)
     {
         var buffer = new char[4096];
-        var partialLine = new StringBuilder();
+        var matcher = new LoginPromptMatcher();
+        TokenMasker? masker = this.hideTokens ? new TokenMasker() : null;
 
         try
         {
@@ -94,12 +91,17 @@ internal sealed class LauncherProcess
             while ((read = await reader.ReadAsync(buffer.AsMemory()).ConfigureAwait(false)) > 0)
             {
                 string chunk = new string(buffer, 0, read);
-                Output?.Invoke(chunk);
+                Emit(masker is null ? chunk : masker.Feed(chunk));
 
-                if (ContainsLoginPrompt(partialLine, chunk) && Interlocked.Exchange(ref this.loginRequired, 1) == 0)
+                if (matcher.Feed(chunk))
                 {
-                    Kill(process);
-                    LoginRequired?.Invoke();
+                    // Show the held-back prompt now (prompts carry no tokens).
+                    Emit(masker?.Flush() ?? "");
+                    if (Interlocked.Exchange(ref this.loginRequired, 1) == 0)
+                    {
+                        Kill(process);
+                        LoginRequired?.Invoke();
+                    }
                 }
             }
         }
@@ -107,33 +109,16 @@ internal sealed class LauncherProcess
         {
             // The pipe broke or was closed after the process was killed: the output ends here.
         }
+
+        Emit(masker?.Flush() ?? "");
     }
 
-    /// <summary>Appends the chunk to the current line and checks every line it completes, plus the new partial line.</summary>
-    private static bool ContainsLoginPrompt(StringBuilder partialLine, string chunk)
+    private void Emit(string text)
     {
-        bool found = false;
-
-        foreach (char c in chunk)
+        if (text.Length > 0)
         {
-            if (c == '\n')
-            {
-                found |= IsLoginPrompt(partialLine.ToString());
-                partialLine.Clear();
-            }
-            else if (c != '\r')
-            {
-                partialLine.Append(c);
-            }
+            Output?.Invoke(text);
         }
-
-        return found || IsLoginPrompt(partialLine.ToString());
-    }
-
-    private static bool IsLoginPrompt(string line)
-    {
-        string trimmed = line.TrimStart();
-        return LoginPrompts.Any(p => trimmed.StartsWith(p, StringComparison.Ordinal));
     }
 
     private static void Kill(Process process)

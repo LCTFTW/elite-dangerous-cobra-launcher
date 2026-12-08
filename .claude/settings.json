@@ -4,6 +4,7 @@
       "Bash(dotnet build:*)",
       "Bash(dotnet restore:*)",
       "Bash(dotnet format:*)",
+      "Bash(dotnet test:*)",
       "Bash(dotnet --list-sdks)",
       "Bash(dotnet --list-runtimes)",
       "Bash(git status:*)",

@@ -4,8 +4,11 @@ Upstream: https://github.com/rfvgyhn/min-ed-launcher (settings reference is in i
 
 ## Invocation
 `<gameDir>\<minEdLauncherExecutable>` with:
-`/autorun /autoquit /frontier <cmdr.alias>`, plus `/dryrun` (config), `/vr` (profile) and `/<product>` (`edo`|`edh4`|`edh`).
+`/autorun /autoquit waitForExit /frontier <cmdr.alias>`, plus `/dryrun` (config), `/vr` (profile) and `/<product>` (`edo`|`edh4`|`edh`), in that order (`LaunchArgs.Build`).
+A Steam-compatible profile launched while the GUI was started by Steam gets `/steam` instead of `/frontier <cmdr.alias>` (see "Steam login").
+A profile's **extra arguments** (`extraArgs`) come last, split on whitespace with double quotes grouping (`LaunchArgs.SplitExtra`). They are passed as-is: the GUI doesn't check them, and the last platform flag wins in min-ed-launcher, so an extra `/frontier <other>` overrides the CMDR. Useful for testing and for min-ed-launcher options the GUI has no control for.
 `/dryrun` makes min-ed-launcher go through the flow without starting the game. Use it when testing.
+`/autoquit waitForExit` (case-insensitive) keeps min-ed-launcher running until the game exits, so the GUI's auto-restart and auto-close wait for the game, and min-ed-launcher's own game-lifetime features (`/restart`, `processes`, `shutdownProcesses`) keep working. A bare `/autoquit` means "quit as soon as the game has started" since min-ed-launcher 0.11 (its changelog calls the value `waitForQuit`; the code accepts `waitForExit`). Older versions ignore the extra word.
 
 ## Process I/O
 - `LauncherProcess` runs it hidden (`CreateNoWindow`), arguments via `ArgumentList`, stdout and stderr redirected and read asynchronously in chunks, streamed into the Console tab.
@@ -31,7 +34,15 @@ min-ed-launcher stores a login per `/frontier` alias. When one is missing, it pr
 - A saved login with username + password but no token skips straight to the verification-code prompt.
 - No retry: a wrong code ends with `Couldn't login: <reason>`, and min-ed-launcher drops the token from its stored login.
 - Stored login: `.frontier-<alias lower-cased>.cred` in min-ed-launcher's config folder (`Settings.fs`, `frontierCredPath`). The GUI never reads it.
+- **Login status (v0.3):** `LoginStatus.HasStoredLogin` only calls `File.Exists` on that path, always in min-ed-launcher's real folder (`AppStore.DefaultFolder()`, also with `--data-dir` or in Debug builds). A CMDR without it shows ` (not logged in)` in the Config tab's CMDR list. The list is re-checked on `refreshLists()` and whenever the main window is activated, so a manual login in another window shows up on return. An alias with characters that aren't allowed in a file name counts as not logged in. Launching is unchanged: the prompt guard still handles a missing login.
 - The GUI matches the start of a line (after trimming leading spaces) against: `Enter Frontier credentials`, `Username (Email):`, `Password:`, `Enter verification code that was sent to`.
+
+## Tokens in the output (v0.3)
+min-ed-launcher prints the game's full command line in a dry run (`App.fs`: a tab-indented `Dry run` line, then `<exe> <args>`, also tab-indented, always on the console) and in the debug log (`Product.fs`: `Process: <exe> <args>`). The args carry login tokens (`Product.fs`, `createArgString`, checked 2026-12-08):
+- `"ServerToken <machine token> <session token> <server args>"`, values separated by spaces, unquoted; the whole group is quoted (quotes doubled in watchdog mode).
+- Watchdog mode: `/MachineToken <t> … /AuthToken <t>`.
+- Epic: `"ConfigureEpic <refresh token> <sId> <dId>"`.
+With `hideTokens` on (default), `TokenMasker` replaces those values with `[hidden]`, per stream, in whole lines (an unfinished line waits for its line end, `\n` or `\r`, a login prompt or the end of the stream; `\r` counts so a progress line rewritten in place still shows). A quote between the keyword and its value (`"/AuthToken" "<t>"`) is allowed too.
 
 ## Steam overlay (investigated 2026-12-08)
 - The overlay DLL (`GameOverlayRenderer64.dll`) is loaded by the **game itself**, when it starts the Steam API. With a Steam login, `tasklist /m GameOverlayRenderer64.dll` lists only `EliteDangerous64.exe`, not `cmd` or `MinEdLauncher`. So Steam doesn't load it from outside, and the GUI in the chain is not the problem.
@@ -39,7 +50,13 @@ min-ed-launcher stores a login per `/frontier` alias. When one is missing, it pr
 - min-ed-launcher rebuilds the game's arguments itself. Steam's `%command%` args (`EDLaunch.exe /Steam /novr`) are only parsed, never forwarded.
 - Starting `EliteDangerous64.exe` by hand with a dry-run `ServerToken` (with or without `/steam`) hangs on a black screen, even with a Steam token. Not a usable test.
 - ED-UP (`ed-unofficial-patch`) plugins can't help: they only load in VR, and the plugin interface is experimental.
-- Result: Frontier-login profiles have no Steam overlay. Steam login mode is planned (backlog, v0.3).
+- Result: Frontier-login profiles have no Steam overlay. Steam login mode (v0.3, below) covers the Steam account.
+
+## Steam login (v0.3)
+- **Started by Steam** = the GUI's environment has `SteamAppId` or `SteamGameId` equal to `359320` (`SteamLaunch.IsStartedBySteam`, read once in `Program`). Steam sets these on whatever the launch options run; min-ed-launcher inherits them and needs them for `SteamAPI_Init`. The `%command%` arguments are not used.
+- A profile with `steamCompatible` launched while started by Steam: `/autorun /autoquit waitForExit /steam [/dryrun] [/vr] [/<product>]`. The CMDR isn't needed. In every other case the profile launches with `/frontier <alias>` as before, silently.
+- The console says at startup which case applies, and each "Starting ..." line ends with `(Steam login)` or `(Frontier login)`.
+- The login guard is unchanged: if a Steam-mode run hits a Frontier prompt, the usual "log in manually" message appears.
 
 ## Download
 `MinEdLauncherInstaller` (v0.2). v0.1 downloaded a hard-coded `v0.12.2` zip synchronously.

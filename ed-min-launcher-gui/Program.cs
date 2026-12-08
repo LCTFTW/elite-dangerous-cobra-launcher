@@ -38,13 +38,17 @@
                 return;
             }
 
+            // WinForms takes the colour mode only before the first window, so a change applies on the next start.
+            Application.SetColorMode(ColorModes.Parse(store.Config.ColorMode));
+
             if (store.LoadMessages.Count > 0)
             {
                 MessageBox.Show(string.Join(Environment.NewLine + Environment.NewLine, store.LoadMessages),
                     "ed-min-launcher-gui: settings repaired", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
-            var mainForm = new MainForm(store);
+            bool startedBySteam = SteamLaunch.IsStartedBySteam(Environment.GetEnvironmentVariables());
+            var mainForm = new MainForm(store, startedBySteam);
             if (!IsSameFolder(store.FolderPath, AppStore.DefaultFolder()))
             {
                 mainForm.Text += " [DEV: " + store.FolderPath + "]";

@@ -1,6 +1,6 @@
 # Smoke test (manual, owner)
 
-This replaces automated tests (decision, v0.2). Turn on **Dry run** unless an item says otherwise. Note results in the current devlog or tell Claude.
+Covers what the unit tests can't: UI, processes and real installs. Turn on **Dry run** unless an item says otherwise. Note results in the current devlog or tell Claude.
 
 Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-launcher-gui.exe`): it keeps its data in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` (title shows `[DEV: ...]`), so your real CMDRs and profiles aren't touched. Section A is the exception: it checks the real files, so use the Release build there, after backing up the three `gui_*.json` files. min-ed-launcher's logins are shared in both cases.
 
@@ -18,16 +18,22 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 ## C. Config tab
 - [ ] Typing in the textboxes doesn't lag or jump the selection. Values persist after a restart.
 - [ ] The game dir browse button works. With an empty `gameDir`, auto-detect finds the install.
+- [ ] (v0.3) Colour mode: switch to Dark; the console says it applies on the next start. Restart: the GUI is dark, and PROFILE, SERVER STATUS and every other label are readable (also in the profile editor). Same for Light. System follows the Windows setting.
 
 ## D. Launch
 - [ ] A dry-run launch shows the args and streams output live. The button turns into Cancel and back.
+- [ ] (v0.3) With a logged-in CMDR, the dry run's game command line shows `ServerToken [hidden] [hidden]`. Untick "Hide login tokens in the console": the next dry run shows the real values. Tick it again.
+- [ ] (v0.3) Profile editor: type `/novr "a b"` in Extra arguments, save, reopen: the text is kept. A dry run's Starting line ends with `/novr a b` (after the product). Clear the field again.
 - [ ] Cancel during the countdown and while running: both stop cleanly.
+- [ ] (v0.3) Countdowns (auto-launch, restart, auto-close) are one line whose number counts down in place (`Closing in 30s` ... `0s`), not a row of numbers. Cancelled, the line keeps the last number and the cancel message follows on its own line.
 - [ ] Auto-launch on startup picks the last profile. Auto-close closes the app after the delay.
+- [ ] (v0.3) Real launch with auto-close on: after `Launching ...` min-ed-launcher keeps running (no `min-ed-launcher exited`), the button stays CANCEL while the game runs, and after you quit the game the log shows `Shutdown <product>` and only then the auto-close countdown.
 - [ ] Profile with auto-restart: it relaunches after the delay, and Cancel ends the loop. When min-ed-launcher exits with an error, it is not restarted.
 - [ ] Closing the window while running asks for confirmation first.
 
 ## E. Not logged in
 - [ ] Use a CMDR alias that has never logged in: the process stops, the "log in manually" message appears, and nothing hangs.
+- [ ] (v0.3) That alias shows `(not logged in)` in the CMDRs tab; aliases that are logged in don't. Log it in manually with min-ed-launcher in a terminal, switch back to the GUI: the marker is gone without a restart.
 
 ## F. Network
 - [ ] Start with the network off: server status shows UNKNOWN, no crash.
@@ -36,3 +42,10 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 - [ ] Opening the Configuration tab fills the version dropdown (first entry "Latest (vX)" or "Latest compatible (vX)", then all releases). "Installed: ..." shows the installed version.
 - [ ] Installing a selected version puts `MinEdLauncher.exe` into the game dir (replace prompt works), shows progress in the console, and the UI stays responsive. "Installed: ..." updates.
 - [ ] With the network off: the dropdown shows "(offline)" after Refresh, and Install says no release is available, without a crash.
+
+## H. Steam login (v0.3)
+Steam launch options: `"<path>\ed-min-launcher-gui.exe" %command%`.
+- [ ] The profile editor has "Use Steam login when started from Steam"; it saves and reloads.
+- [ ] Started from a desktop shortcut: the console says nothing about Steam, and a Steam-compatible profile's dry run shows `/frontier <alias>` and `(Frontier login)`.
+- [ ] Started from Steam: the console says "Started by Steam". A Steam-compatible profile's dry run shows `/steam` and `(Steam login)`, and min-ed-launcher logs in via Steam. A profile without the flag still shows `/frontier <alias>`.
+- [ ] Real launch from Steam with a Steam-compatible profile (Dry run off): `tasklist /m GameOverlayRenderer64.dll` lists `EliteDangerous64.exe`, and Shift+Tab opens the overlay.

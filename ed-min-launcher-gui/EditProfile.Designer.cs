@@ -42,6 +42,9 @@
             this.checkBox_auto_restart = new System.Windows.Forms.CheckBox();
             this.numericUpDown_restart_delay = new System.Windows.Forms.NumericUpDown();
             this.label2 = new System.Windows.Forms.Label();
+            this.checkBox_steam = new System.Windows.Forms.CheckBox();
+            this.label_extra_args = new System.Windows.Forms.Label();
+            this.textBox_extra_args = new System.Windows.Forms.TextBox();
             label_name = new System.Windows.Forms.Label();
             label_cmdr = new System.Windows.Forms.Label();
             groupBox_general = new System.Windows.Forms.GroupBox();
@@ -128,13 +131,16 @@
             // 
             // groupBox_lauch_options
             // 
+            groupBox_lauch_options.Controls.Add(this.textBox_extra_args);
+            groupBox_lauch_options.Controls.Add(this.label_extra_args);
+            groupBox_lauch_options.Controls.Add(this.checkBox_steam);
             groupBox_lauch_options.Controls.Add(this.label2);
             groupBox_lauch_options.Controls.Add(this.numericUpDown_restart_delay);
             groupBox_lauch_options.Controls.Add(this.checkBox_auto_restart);
             groupBox_lauch_options.Controls.Add(this.checkBox_vr);
             groupBox_lauch_options.Location = new System.Drawing.Point(12, 118);
             groupBox_lauch_options.Name = "groupBox_lauch_options";
-            groupBox_lauch_options.Size = new System.Drawing.Size(595, 100);
+            groupBox_lauch_options.Size = new System.Drawing.Size(595, 150);
             groupBox_lauch_options.TabIndex = 5;
             groupBox_lauch_options.TabStop = false;
             groupBox_lauch_options.Text = "Launch options";
@@ -151,7 +157,7 @@
             // 
             // button_save
             // 
-            this.button_save.Location = new System.Drawing.Point(532, 224);
+            this.button_save.Location = new System.Drawing.Point(532, 274);
             this.button_save.Name = "button_save";
             this.button_save.Size = new System.Drawing.Size(75, 23);
             this.button_save.TabIndex = 6;
@@ -185,11 +191,37 @@
             this.label2.TabIndex = 3;
             this.label2.Text = "Restart delay (seconds)";
             // 
-            // EditProfile
+            // checkBox_steam
             // 
+            this.checkBox_steam.AutoSize = true;
+            this.checkBox_steam.Location = new System.Drawing.Point(6, 96);
+            this.checkBox_steam.Name = "checkBox_steam";
+            this.checkBox_steam.Size = new System.Drawing.Size(232, 17);
+            this.checkBox_steam.TabIndex = 4;
+            this.checkBox_steam.Text = "Use Steam login when started from Steam";
+            this.checkBox_steam.UseVisualStyleBackColor = true;
+            //
+            // label_extra_args
+            //
+            this.label_extra_args.AutoSize = true;
+            this.label_extra_args.Location = new System.Drawing.Point(6, 122);
+            this.label_extra_args.Name = "label_extra_args";
+            this.label_extra_args.Size = new System.Drawing.Size(85, 13);
+            this.label_extra_args.TabIndex = 5;
+            this.label_extra_args.Text = "Extra arguments";
+            //
+            // textBox_extra_args
+            //
+            this.textBox_extra_args.Location = new System.Drawing.Point(97, 119);
+            this.textBox_extra_args.Name = "textBox_extra_args";
+            this.textBox_extra_args.Size = new System.Drawing.Size(492, 20);
+            this.textBox_extra_args.TabIndex = 6;
+            //
+            // EditProfile
+            //
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(619, 256);
+            this.ClientSize = new System.Drawing.Size(619, 306);
             this.Controls.Add(this.button_save);
             this.Controls.Add(groupBox_lauch_options);
             this.Controls.Add(groupBox_general);
@@ -220,5 +252,8 @@
         private System.Windows.Forms.Label label2;
         private System.Windows.Forms.NumericUpDown numericUpDown_restart_delay;
         private System.Windows.Forms.CheckBox checkBox_auto_restart;
+        private System.Windows.Forms.CheckBox checkBox_steam;
+        private System.Windows.Forms.Label label_extra_args;
+        private System.Windows.Forms.TextBox textBox_extra_args;
     }
 }

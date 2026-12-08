@@ -6,6 +6,9 @@ namespace ed_min_launcher_gui
     {
         private readonly AppStore store;
 
+        /// <summary>Whether Steam started the GUI (read once at startup). Steam-compatible profiles then use <c>/steam</c>.</summary>
+        private readonly bool startedBySteam;
+
         private enum LaunchState { Idle, CountingDown, Running, Restarting, Closing }
 
         private enum RunOutcome { Completed, Cancelled, LoginRequired, Failed }
@@ -26,17 +29,34 @@ namespace ed_min_launcher_gui
         private IReadOnlyList<MinEdRelease>? releases;
         private bool releasesLoading;
 
-        internal MainForm(AppStore store)
+        internal MainForm(AppStore store, bool startedBySteam)
         {
             // Set before InitializeComponent: designer-set values can fire the config handlers.
             this.store = store;
+            this.startedBySteam = startedBySteam;
 
             InitializeComponent();
+            this.Activated += MainForm_Activated;
+
+            if (Application.IsDarkModeEnabled)
+            {
+                // Visual-style tab pages paint a light background even in dark mode; use the themed control colour.
+                foreach (TabPage page in new[] { this.tabPage_console, this.tabPage_config, this.tabPage_config_general,
+                             this.tabPage_config_profiles, this.tabPage_config_cmdrs })
+                {
+                    page.UseVisualStyleBackColor = false;
+                }
+            }
         }
 
         private async void Form1_Load(object sender, EventArgs e)
         {
             refreshUiData();
+            if (this.startedBySteam)
+            {
+                log("Started by Steam: profiles marked for Steam login will use it.");
+            }
+
             await detectGameDirAsync();
             AppConfig launcherConfig = this.store.Config;
 
@@ -120,11 +140,13 @@ namespace ed_min_launcher_gui
             AppConfig launcherConfig = this.store.Config;
 
             this.checkBox_conf_general_launcher_dryrun.Checked = launcherConfig.DryRun;
+            this.checkBox_conf_general_gui_hide_tokens.Checked = launcherConfig.HideTokens;
             this.textBox_conf_general_launcher_exe.Text = launcherConfig.MinEdLauncherExecutable;
             this.textBox_conf_general_game_dir.Text = launcherConfig.GameDir;
             this.checkBox_conf_general_gui_autolaunch.Checked = launcherConfig.AutoRun;
             this.checkBox_conf_general_gui_autoclose.Checked = launcherConfig.AutoClose;
             this.numericUpDown_conf_general_gui_launch_delay.Value = launcherConfig.AutoRunDelay;
+            this.comboBox_conf_general_gui_color_mode.SelectedIndex = ColorModes.All.ToList().IndexOf(ColorModes.Normalize(launcherConfig.ColorMode));
             updateInstalledLabel();
         }
 
@@ -132,12 +154,11 @@ namespace ed_min_launcher_gui
         private void refreshLists()
         {
             List<KeyValuePair<int?, string>> profiles = getProfiles();
-            List<KeyValuePair<int?, string>> cmdrs = getCommanders();
 
             // The launch list falls back to the last launched profile.
             bindList(this.listBox_profiles, profiles, (this.listBox_profiles.SelectedValue as int?) ?? this.store.Config.LastProfileId);
             bindList(this.listBox_config_profiles, profiles, this.listBox_config_profiles.SelectedValue as int?);
-            bindList(this.listBox_config_cmdr, cmdrs, this.listBox_config_cmdr.SelectedValue as int?);
+            refreshCmdrList();
         }
 
         /// <summary>
@@ -162,8 +183,33 @@ namespace ed_min_launcher_gui
             list.SelectedIndex = index;
         }
 
+        /// <summary>
+        /// Rebinds the Config tab's CMDR list with each alias's login status, if any text changed.
+        /// Also runs when the window is activated, so a login done in another window shows up.
+        /// </summary>
+        private void refreshCmdrList()
+        {
+            // Logins are min-ed-launcher's, so always look in its real folder, even with a dev data folder.
+            string minEdLauncherFolder = AppStore.DefaultFolder();
+            List<KeyValuePair<int?, string>> cmdrs = this.store.Cmdrs
+                .Select(c => new KeyValuePair<int?, string>(
+                    c.Index, LoginStatus.Label(cmdrText(c), LoginStatus.HasStoredLogin(minEdLauncherFolder, c.Alias))))
+                .ToList();
+
+            if (this.listBox_config_cmdr.DataSource is List<KeyValuePair<int?, string>> current && current.SequenceEqual(cmdrs))
+            {
+                return;
+            }
+
+            bindList(this.listBox_config_cmdr, cmdrs, this.listBox_config_cmdr.SelectedValue as int?);
+        }
+
+        private void MainForm_Activated(object? sender, EventArgs e) => refreshCmdrList();
+
         private List<KeyValuePair<int?, string>> getCommanders() =>
-            this.store.Cmdrs.Select(c => new KeyValuePair<int?, string>(c.Index, "CMDR " + c.Username + " [" + c.Alias + "]")).ToList();
+            this.store.Cmdrs.Select(c => new KeyValuePair<int?, string>(c.Index, cmdrText(c))).ToList();
+
+        private static string cmdrText(Cmdr c) => "CMDR " + c.Username + " [" + c.Alias + "]";
 
         private List<KeyValuePair<int?, string>> getProfiles() =>
             this.store.Profiles.Select(p => new KeyValuePair<int?, string>(p.Id, p.Name)).ToList();
@@ -277,7 +323,7 @@ namespace ed_min_launcher_gui
         {
             AppConfig config = this.store.Config;
 
-            List<string>? args = this.buildArgs(config, profile);
+            List<string>? args = LaunchArgs.Build(config, profile, this.store.GetCmdr(profile.CmdrIndex), this.startedBySteam);
             if (args == null)
             {
                 showInfo("Profile '" + profile.Name + "' has no CMDR. Edit the profile and choose one.", "Launch");
@@ -287,9 +333,10 @@ namespace ed_min_launcher_gui
             setState(LaunchState.Running);
 
             string startPath = Path.Combine(config.GameDir, config.MinEdLauncherExecutable);
-            log("Starting (" + startPath + ") with: " + string.Join(" ", args));
+            string login = LaunchArgs.UsesSteamLogin(profile, this.startedBySteam) ? " (Steam login)" : " (Frontier login)";
+            log("Starting (" + startPath + ") with: " + string.Join(" ", args) + login);
 
-            var launcher = new LauncherProcess(startPath, args);
+            var launcher = new LauncherProcess(startPath, args, config.HideTokens);
             launcher.Output += appendConsole;
 
             // Remember the last launched profile. Saved before the start, so a save error can't leave
@@ -343,16 +390,17 @@ namespace ed_min_launcher_gui
             return RunOutcome.Completed;
         }
 
-        /// <summary>Counts down in the console. False if cancelled.</summary>
+        /// <summary>Counts down in the console on one line, updating the number in place. False if cancelled.</summary>
         private async Task<bool> countdownAsync(string label, int seconds, CancellationToken token)
         {
-            appendConsole(Environment.NewLine + label + " " + seconds + " seconds: ");
+            string shown = seconds + "s";
+            appendConsole(Environment.NewLine + label + " " + shown);
             try
             {
                 for (int remaining = seconds; remaining > 0; remaining--)
                 {
-                    appendConsole(remaining + " ");
                     await Task.Delay(1000, token);
+                    shown = replaceConsoleTail(shown, (remaining - 1) + "s");
                 }
 
                 appendConsole(Environment.NewLine);
@@ -363,35 +411,6 @@ namespace ed_min_launcher_gui
                 appendConsole(Environment.NewLine);
                 return false;
             }
-        }
-
-        /// <summary>The min-ed-launcher arguments, or null if the profile's CMDR is missing.</summary>
-        private List<string>? buildArgs(AppConfig config, Profile profile)
-        {
-            Cmdr? cmdr = this.store.GetCmdr(profile.CmdrIndex);
-            if (cmdr == null)
-            {
-                return null;
-            }
-
-            var args = new List<string> { "/autorun", "/autoquit", "/frontier", cmdr.Alias };
-
-            if (config.DryRun)
-            {
-                args.Add("/dryrun");
-            }
-
-            if (profile.Vr)
-            {
-                args.Add("/vr");
-            }
-
-            if (profile.Product != null)
-            {
-                args.Add("/" + profile.Product);
-            }
-
-            return args;
         }
 
         /// <summary>Appends launcher output. Called from background threads.</summary>
@@ -430,6 +449,35 @@ namespace ed_min_launcher_gui
 
             console.SelectionStart = console.TextLength;
             console.ScrollToCaret();
+        }
+
+        /// <summary>
+        /// Replaces <paramref name="previous"/> at the end of the console with <paramref name="text"/> (UI thread only).
+        /// If something else was appended since, appends <paramref name="text"/> instead. Returns <paramref name="text"/>.
+        /// </summary>
+        private string replaceConsoleTail(string previous, string text)
+        {
+            if (this.IsDisposed || this.Disposing)
+            {
+                return text;
+            }
+
+            RichTextBox console = this.richTextBox_console;
+            int start = console.TextLength - previous.Length;
+            if (start >= 0)
+            {
+                console.Select(start, previous.Length);
+                if (console.SelectedText == previous)
+                {
+                    console.SelectedText = text;
+                    console.SelectionStart = console.TextLength;
+                    console.ScrollToCaret();
+                    return text;
+                }
+            }
+
+            appendConsole(" " + text);
+            return text;
         }
 
         /// <summary>A line from the GUI itself in the console.</summary>
@@ -672,6 +720,11 @@ namespace ed_min_launcher_gui
             Process.Start("explorer.exe", this.store.Config.GameDir);
         }
 
+        private void checkBox_conf_general_gui_hide_tokens_CheckedChanged(object? sender, EventArgs e)
+        {
+            this.store.UpdateConfig(c => c with { HideTokens = this.checkBox_conf_general_gui_hide_tokens.Checked });
+        }
+
         private void checkBox_conf_general_launcher_dryrun_CheckedChanged(object sender, EventArgs e)
         {
             this.store.UpdateConfig(c => c with { DryRun = checkBox_conf_general_launcher_dryrun.Checked });
@@ -695,6 +748,34 @@ namespace ed_min_launcher_gui
         private void numericUpDown_conf_general_gui_launch_delay_ValueChanged(object sender, EventArgs e)
         {
             this.store.UpdateConfig(c => c with { AutoRunDelay = (int)numericUpDown_conf_general_gui_launch_delay.Value });
+        }
+
+        private void comboBox_conf_general_gui_color_mode_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            int index = this.comboBox_conf_general_gui_color_mode.SelectedIndex;
+            if (index < 0 || index >= ColorModes.All.Count)
+            {
+                return;
+            }
+
+            // Also reached when refreshConfigControls shows the stored value: only a real change is saved.
+            string mode = ColorModes.All[index];
+            if (mode == ColorModes.Normalize(this.store.Config.ColorMode))
+            {
+                return;
+            }
+
+            try
+            {
+                this.store.UpdateConfig(c => c with { ColorMode = mode });
+            }
+            catch (IOException ex)
+            {
+                log(ex.Message);
+                return;
+            }
+
+            log("Colour mode changes apply the next time you start the GUI.");
         }
 
         private void textBox_conf_general_game_dir_Leave(object sender, EventArgs e)

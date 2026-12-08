@@ -1,0 +1,298 @@
+using System.Text.Json.Nodes;
+
+namespace ed_min_launcher_gui.Tests;
+
+public sealed class AppStoreTests : IDisposable
+{
+    private readonly TempFolder dir = new();
+
+    public void Dispose() => dir.Dispose();
+
+    [Fact]
+    public void MissingFiles_GiveDefaults_AndCreateNothing()
+    {
+        var store = new AppStore(dir.Path);
+
+        Assert.Equal(new AppConfig(), store.Config);
+        Assert.Empty(store.Cmdrs);
+        Assert.Empty(store.Profiles);
+        Assert.Empty(store.LoadMessages);
+        Assert.Empty(dir.FileNames());
+    }
+
+    [Fact]
+    public void V01Settings_EmptyArray_GivesDefaults()
+    {
+        dir.Write(AppStore.SettingsFile, "[]");
+
+        var store = new AppStore(dir.Path);
+
+        Assert.Equal(new AppConfig(), store.Config);
+        Assert.Empty(store.LoadMessages);
+    }
+
+    [Fact]
+    public void Settings_MixedCasingMissingAndExtraFields_Load()
+    {
+        dir.Write(AppStore.SettingsFile, """
+            {
+              "DryRun": true,
+              "GAMEDIR": "C:\\Games\\ED",
+              "lastProfileId": null,
+              "somethingNew": 42
+            }
+            """);
+
+        var store = new AppStore(dir.Path);
+
+        Assert.True(store.Config.DryRun);
+        Assert.Equal(@"C:\Games\ED", store.Config.GameDir);
+        Assert.Null(store.Config.LastProfileId);
+        Assert.Equal(5, store.Config.AutoRunDelay);
+        Assert.Equal("", store.Config.MinEdLauncherExecutable);
+        Assert.Empty(store.LoadMessages);
+    }
+
+    [Fact]
+    public void V01Profiles_MixedCasingAndMissingFields_Load()
+    {
+        dir.Write(AppStore.CmdrsFile, """
+            [ { "index": 0, "username": "Jameson", "alias": "main" },
+              { "Index": 3, "Alias": "alt", "extra": "x" } ]
+            """);
+        dir.Write(AppStore.ProfilesFile, """
+            [ { "id": 2, "name": "Alt", "CmdrIndex": 3, "product": null, "vr": false, "AutoRestart": true, "RestartDelay": null },
+              { "id": 0, "name": "Main", "CmdrIndex": 0, "product": "edo" } ]
+            """);
+
+        var store = new AppStore(dir.Path);
+
+        Assert.Equal([0, 3], store.Cmdrs.Select(c => c.Index));
+        Assert.Equal("alt", store.GetCmdr(3)!.Alias);
+        Assert.Equal("", store.GetCmdr(3)!.Username);
+
+        Assert.Equal([0, 2], store.Profiles.Select(p => p.Id));
+        Profile alt = store.GetProfile(2)!;
+        Assert.Equal(3, alt.CmdrIndex);
+        Assert.Null(alt.Product);
+        Assert.True(alt.AutoRestart);
+        Assert.Equal(5, alt.RestartDelay);
+        Profile main = store.GetProfile(0)!;
+        Assert.Equal("edo", main.Product);
+        Assert.False(main.Vr);
+        Assert.False(main.AutoRestart);
+        Assert.False(main.SteamCompatible);
+        Assert.Empty(store.LoadMessages);
+    }
+
+    [Fact]
+    public void MissingOrDuplicateIds_AreRepaired()
+    {
+        dir.Write(AppStore.ProfilesFile, """
+            [ { "id": 1, "name": "A" }, { "id": 1, "name": "B" }, { "name": "C" } ]
+            """);
+
+        var store = new AppStore(dir.Path);
+
+        Assert.Equal(["A", "B", "C"], store.Profiles.Select(p => p.Name));
+        Assert.Equal([1, 2, 3], store.Profiles.Select(p => p.Id));
+        Assert.Single(store.LoadMessages);
+    }
+
+    [Fact]
+    public void UnreadableFile_IsBackedUp_AndDefaultsUsed()
+    {
+        dir.Write(AppStore.CmdrsFile, "{ not json");
+
+        var store = new AppStore(dir.Path);
+
+        Assert.Empty(store.Cmdrs);
+        Assert.Single(store.LoadMessages);
+        Assert.DoesNotContain(AppStore.CmdrsFile, dir.FileNames());
+        Assert.Contains(dir.FileNames(), f => f.StartsWith(AppStore.CmdrsFile + ".", StringComparison.Ordinal) && f.EndsWith(".bak", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Save_KeepsMixedCaseFieldNames()
+    {
+        var store = new AppStore(dir.Path);
+        Assert.True(store.TryAddCmdr("Jameson", "main"));
+        store.AddProfile(new Profile { Name = "Main", CmdrIndex = 0, Product = "edo", AutoRestart = true, RestartDelay = 7 });
+
+        var profile = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
+        Assert.Equal(
+            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible", "extraArgs"],
+            profile.Select(p => p.Key));
+        Assert.Equal(0, (int)profile["CmdrIndex"]!);
+        Assert.True((bool)profile["AutoRestart"]!);
+        Assert.Equal(7, (int)profile["RestartDelay"]!);
+
+        var cmdr = (JsonObject)JsonNode.Parse(dir.Read(AppStore.CmdrsFile))!.AsArray()[0]!;
+        Assert.Equal(["index", "username", "alias"], cmdr.Select(p => p.Key));
+    }
+
+    [Fact]
+    public void SteamCompatible_LoadsAndSaves()
+    {
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "A", "steamCompatible": true } ]""");
+        var store = new AppStore(dir.Path);
+        Assert.True(store.GetProfile(0)!.SteamCompatible);
+
+        store.UpdateProfile(store.GetProfile(0)! with { SteamCompatible = false });
+
+        var saved = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
+        Assert.False((bool)saved["steamCompatible"]!);
+    }
+
+    [Fact]
+    public void ExtraArgs_MissingLoadsEmpty_AndSaves()
+    {
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "A" } ]""");
+        var store = new AppStore(dir.Path);
+        Assert.Equal("", store.GetProfile(0)!.ExtraArgs);
+
+        store.UpdateProfile(store.GetProfile(0)! with { ExtraArgs = "/novr" });
+
+        var saved = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
+        Assert.Equal("/novr", (string)saved["extraArgs"]!);
+    }
+
+    [Fact]
+    public void ColorMode_DefaultsToSystem_LoadsAndSaves()
+    {
+        dir.Write(AppStore.SettingsFile, """{ "dryRun": false }""");
+        var store = new AppStore(dir.Path);
+        Assert.Equal("system", store.Config.ColorMode);
+
+        store.UpdateConfig(c => c with { ColorMode = "dark" });
+
+        var saved = (JsonObject)JsonNode.Parse(dir.Read(AppStore.SettingsFile))!;
+        Assert.Equal("dark", (string)saved["colorMode"]!);
+        Assert.Equal("dark", new AppStore(dir.Path).Config.ColorMode);
+    }
+
+    [Fact]
+    public void HideTokens_DefaultsToTrue_WhenMissing()
+    {
+        dir.Write(AppStore.SettingsFile, """{ "dryRun": true }""");
+        Assert.True(new AppStore(dir.Path).Config.HideTokens);
+
+        dir.Write(AppStore.SettingsFile, """{ "hideTokens": false }""");
+        Assert.False(new AppStore(dir.Path).Config.HideTokens);
+    }
+
+    [Fact]
+    public void Save_RoundTrips()
+    {
+        var store = new AppStore(dir.Path);
+        store.UpdateConfig(c => c with { DryRun = true, GameDir = @"D:\ED", LastProfileId = 4, AutoRunDelay = 9 });
+        store.TryAddCmdr("Jameson", "main");
+        store.AddProfile(new Profile { Name = "Main", CmdrIndex = 0, Vr = true });
+
+        var reloaded = new AppStore(dir.Path);
+
+        Assert.Equal(store.Config, reloaded.Config);
+        Assert.Equal(store.Cmdrs, reloaded.Cmdrs);
+        Assert.Equal(store.Profiles, reloaded.Profiles);
+    }
+
+    [Fact]
+    public void CmdrIndex_IsMaxPlusOne_AfterDelete()
+    {
+        var store = new AppStore(dir.Path);
+        store.TryAddCmdr("a", "a");
+        store.TryAddCmdr("b", "b");
+        store.TryAddCmdr("c", "c");
+        Assert.True(store.TryDeleteCmdr(1, out _));
+
+        store.TryAddCmdr("d", "d");
+
+        Assert.Equal([0, 2, 3], store.Cmdrs.Select(c => c.Index));
+    }
+
+    [Fact]
+    public void ProfileId_IsMaxPlusOne_AfterDelete()
+    {
+        var store = new AppStore(dir.Path);
+        store.AddProfile(new Profile { Name = "a" });
+        store.AddProfile(new Profile { Name = "b" });
+        store.AddProfile(new Profile { Name = "c" });
+        store.DeleteProfile(0);
+
+        Profile added = store.AddProfile(new Profile { Id = 99, Name = "d" });
+
+        Assert.Equal(3, added.Id);
+        Assert.Equal([1, 2, 3], store.Profiles.Select(p => p.Id));
+    }
+
+    [Fact]
+    public void DuplicateAlias_IsRefused_CaseInsensitive()
+    {
+        var store = new AppStore(dir.Path);
+        Assert.True(store.TryAddCmdr("a", "Main"));
+
+        Assert.False(store.TryAddCmdr("b", "main"));
+        Assert.Single(store.Cmdrs);
+    }
+
+    [Fact]
+    public void DeleteCmdr_UsedByProfiles_IsRefused_AndNamesThem()
+    {
+        var store = new AppStore(dir.Path);
+        store.TryAddCmdr("a", "a");
+        store.AddProfile(new Profile { Name = "One", CmdrIndex = 0 });
+        store.AddProfile(new Profile { Name = "Two", CmdrIndex = 0 });
+        store.AddProfile(new Profile { Name = "Other", CmdrIndex = 5 });
+
+        Assert.False(store.TryDeleteCmdr(0, out IReadOnlyList<string> usedBy));
+
+        Assert.Equal(["One", "Two"], usedBy);
+        Assert.Single(store.Cmdrs);
+    }
+
+    [Fact]
+    public void DeleteCmdr_Missing_ReturnsFalseWithEmptyUsedBy()
+    {
+        var store = new AppStore(dir.Path);
+
+        Assert.False(store.TryDeleteCmdr(7, out IReadOnlyList<string> usedBy));
+        Assert.Empty(usedBy);
+    }
+
+    [Fact]
+    public void Saves_LeaveOnlyGuiFiles_AndNoTmp()
+    {
+        var store = new AppStore(dir.Path);
+        store.UpdateConfig(c => c with { DryRun = true });
+        store.UpdateConfig(c => c with { AutoRun = true });
+        store.TryAddCmdr("a", "a");
+        store.TryAddCmdr("b", "b");
+        store.TryDeleteCmdr(1, out _);
+        Profile p = store.AddProfile(new Profile { Name = "x" });
+        store.UpdateProfile(p with { Name = "y" });
+        store.DeleteProfile(p.Id);
+
+        Assert.Equal([AppStore.CmdrsFile, AppStore.ProfilesFile, AppStore.SettingsFile], dir.FileNames());
+    }
+
+    [Fact]
+    public void Save_CreatesMissingFolder()
+    {
+        string folder = Path.Combine(dir.Path, "sub", "folder");
+        var store = new AppStore(folder);
+
+        store.UpdateConfig(c => c with { DryRun = true });
+
+        Assert.True(File.Exists(Path.Combine(folder, AppStore.SettingsFile)));
+    }
+
+    [Fact]
+    public void UpdateConfig_WithoutChange_DoesNotWrite()
+    {
+        var store = new AppStore(dir.Path);
+
+        store.UpdateConfig(c => c with { });
+
+        Assert.Empty(dir.FileNames());
+    }
+}

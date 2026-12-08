@@ -14,6 +14,10 @@ internal sealed record AppConfig
     [JsonPropertyName("autoClose")] public bool AutoClose { get; init; }
     [JsonPropertyName("lastProfileId")] public int? LastProfileId { get; init; }
     [JsonPropertyName("autoRunDelay")] public int AutoRunDelay { get; init; } = 5;
+    /// <summary><c>system</c>, <c>light</c> or <c>dark</c> (see <see cref="ColorModes"/>). Applied at startup.</summary>
+    [JsonPropertyName("colorMode")] public string ColorMode { get; init; } = ColorModes.System;
+    /// <summary>Mask min-ed-launcher's login tokens (ServerToken and similar) in the console.</summary>
+    [JsonPropertyName("hideTokens")] public bool HideTokens { get; init; } = true;
 }
 
 /// <summary>One entry of gui_cmdrs.json. <see cref="Alias"/> is the min-ed-launcher <c>/frontier</c> name.</summary>
@@ -35,4 +39,8 @@ internal sealed record Profile
     [JsonPropertyName("vr")] public bool Vr { get; init; }
     [JsonPropertyName("AutoRestart")] public bool AutoRestart { get; init; }
     [JsonPropertyName("RestartDelay")] public int RestartDelay { get; init; } = 5;
+    /// <summary>Launch with <c>/steam</c> instead of <c>/frontier</c> when the GUI was started by Steam.</summary>
+    [JsonPropertyName("steamCompatible")] public bool SteamCompatible { get; init; }
+    /// <summary>Extra min-ed-launcher arguments, appended after the GUI's own (see <see cref="LaunchArgs.SplitExtra"/>).</summary>
+    [JsonPropertyName("extraArgs")] public string ExtraArgs { get; init; } = "";
 }
