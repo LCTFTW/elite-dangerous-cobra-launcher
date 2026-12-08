@@ -16,8 +16,13 @@ Show whether each CMDR alias has a stored login (detect min-ed-launcher's creden
 ## WPF rewrite
 XAML + MVVM for cleaner styling and binding. Weigh against WinForms on .NET 10 with dark mode. Only worth it if the UI grows a lot.
 
-## Minimal tests
-If the data layer gets more complex: a small xUnit project for `AppStore` (loading v0.1 files, IDs, the in-use block).
+## Test automation
+Reverses the v0.2 "no automated tests" decision, so it needs a new one. Suggested order; each layer is useful alone:
+1. **Unit tests (xUnit)** for the logic without UI: `AppStore` (v0.1 files, IDs, the in-use block; the scratchpad `rt\` harness is a starting point), `GameDirDetector` (take the Steam root, ProgramData and Program Files paths as parameters so tests use temp folders), argument building, and the login-prompt matcher.
+2. **Fake min-ed-launcher**: a tiny console exe in the test project that prints scripted output (login prompt without newline, "Press any key to quit...", slow output, exit codes) and echoes its args. Lets `LauncherProcess` and the launch loop be tested with no game or account.
+3. **CI**: GitHub Actions on `windows-latest`: build with 0 warnings, `dotnet format --verify-no-changes`, unit tests, on every push.
+4. **UI automation (later, optional)**: FlaUI driving the real GUI with an isolated data folder and the fake launcher. Needs a way to point the app at another data folder and launcher (command-line switch), and a change to the "never run the app" rule for that isolated mode.
+Smoke tests then shrink to what needs a real install: a real launch, Steam/overlay, real login state.
 
 ## Steam login mode (planned for v0.3)
 Decisions: `docs/decisions/v0.3.md`. Why: with `/frontier`, the game never loads the Steam overlay (see `docs/launcher.md`, "Steam overlay").
