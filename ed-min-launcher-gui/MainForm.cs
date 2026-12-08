@@ -37,6 +37,16 @@ namespace ed_min_launcher_gui
 
             InitializeComponent();
             this.Activated += MainForm_Activated;
+
+            if (Application.IsDarkModeEnabled)
+            {
+                // Visual-style tab pages paint a light background even in dark mode; use the themed control colour.
+                foreach (TabPage page in new[] { this.tabPage_console, this.tabPage_config, this.tabPage_config_general,
+                             this.tabPage_config_profiles, this.tabPage_config_cmdrs })
+                {
+                    page.UseVisualStyleBackColor = false;
+                }
+            }
         }
 
         private async void Form1_Load(object sender, EventArgs e)
@@ -128,6 +138,7 @@ namespace ed_min_launcher_gui
             AppConfig launcherConfig = this.store.Config;
 
             this.checkBox_conf_general_launcher_dryrun.Checked = launcherConfig.DryRun;
+            this.checkBox_conf_general_gui_hide_tokens.Checked = launcherConfig.HideTokens;
             this.textBox_conf_general_launcher_exe.Text = launcherConfig.MinEdLauncherExecutable;
             this.textBox_conf_general_game_dir.Text = launcherConfig.GameDir;
             this.checkBox_conf_general_gui_autolaunch.Checked = launcherConfig.AutoRun;
@@ -323,7 +334,7 @@ namespace ed_min_launcher_gui
             string login = LaunchArgs.UsesSteamLogin(profile, this.startedBySteam) ? " (Steam login)" : " (Frontier login)";
             log("Starting (" + startPath + ") with: " + string.Join(" ", args) + login);
 
-            var launcher = new LauncherProcess(startPath, args);
+            var launcher = new LauncherProcess(startPath, args, config.HideTokens);
             launcher.Output += appendConsole;
 
             // Remember the last launched profile. Saved before the start, so a save error can't leave
@@ -675,6 +686,11 @@ namespace ed_min_launcher_gui
         private void button_open_gamedir_Click(object sender, EventArgs e)
         {
             Process.Start("explorer.exe", this.store.Config.GameDir);
+        }
+
+        private void checkBox_conf_general_gui_hide_tokens_CheckedChanged(object? sender, EventArgs e)
+        {
+            this.store.UpdateConfig(c => c with { HideTokens = this.checkBox_conf_general_gui_hide_tokens.Checked });
         }
 
         private void checkBox_conf_general_launcher_dryrun_CheckedChanged(object sender, EventArgs e)

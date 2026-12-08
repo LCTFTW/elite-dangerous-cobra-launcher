@@ -17,15 +17,21 @@ internal sealed class LauncherProcess
 
     private readonly string exePath;
     private readonly IReadOnlyList<string> arguments;
+    private readonly bool hideTokens;
     private int loginRequired;
 
-    public LauncherProcess(string exePath, IReadOnlyList<string> arguments)
+    /// <param name="hideTokens">Mask login tokens in <see cref="Output"/> (see <see cref="TokenMasker"/>).</param>
+    public LauncherProcess(string exePath, IReadOnlyList<string> arguments, bool hideTokens)
     {
+        this.hideTokens = hideTokens;
         this.exePath = exePath;
         this.arguments = arguments;
     }
 
-    /// <summary>A chunk of stdout or stderr text, as it arrives (not split into lines).</summary>
+    /// <summary>
+    /// A chunk of stdout or stderr text, as it arrives (not split into lines). With hideTokens, whole lines only,
+    /// masked; an unfinished line (such as a login prompt) follows when the stream ends.
+    /// </summary>
     public event Action<string>? Output;
 
     /// <summary>min-ed-launcher asked for a login. The process has already been killed.</summary>
@@ -77,6 +83,7 @@ internal sealed class LauncherProcess
     {
         var buffer = new char[4096];
         var matcher = new LoginPromptMatcher();
+        TokenMasker? masker = this.hideTokens ? new TokenMasker() : null;
 
         try
         {
@@ -84,18 +91,33 @@ internal sealed class LauncherProcess
             while ((read = await reader.ReadAsync(buffer.AsMemory()).ConfigureAwait(false)) > 0)
             {
                 string chunk = new string(buffer, 0, read);
-                Output?.Invoke(chunk);
+                Emit(masker is null ? chunk : masker.Feed(chunk));
 
-                if (matcher.Feed(chunk) && Interlocked.Exchange(ref this.loginRequired, 1) == 0)
+                if (matcher.Feed(chunk))
                 {
-                    Kill(process);
-                    LoginRequired?.Invoke();
+                    // Show the held-back prompt now (prompts carry no tokens).
+                    Emit(masker?.Flush() ?? "");
+                    if (Interlocked.Exchange(ref this.loginRequired, 1) == 0)
+                    {
+                        Kill(process);
+                        LoginRequired?.Invoke();
+                    }
                 }
             }
         }
         catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException)
         {
             // The pipe broke or was closed after the process was killed: the output ends here.
+        }
+
+        Emit(masker?.Flush() ?? "");
+    }
+
+    private void Emit(string text)
+    {
+        if (text.Length > 0)
+        {
+            Output?.Invoke(text);
         }
     }
 

@@ -38,6 +38,7 @@
             this.numericUpDown_conf_general_gui_launch_delay = new System.Windows.Forms.NumericUpDown();
             this.checkBox_conf_general_gui_autoclose = new System.Windows.Forms.CheckBox();
             this.comboBox_conf_general_gui_color_mode = new System.Windows.Forms.ComboBox();
+            this.checkBox_conf_general_gui_hide_tokens = new System.Windows.Forms.CheckBox();
             this.checkBox_conf_general_gui_autolaunch = new System.Windows.Forms.CheckBox();
             this.button_download_minlauncher = new System.Windows.Forms.Button();
             this.comboBox_minlauncher_version = new System.Windows.Forms.ComboBox();
@@ -104,6 +105,7 @@
             // 
             // groupBox_conf_general_gui
             // 
+            groupBox_conf_general_gui.Controls.Add(this.checkBox_conf_general_gui_hide_tokens);
             groupBox_conf_general_gui.Controls.Add(label_color_mode);
             groupBox_conf_general_gui.Controls.Add(this.comboBox_conf_general_gui_color_mode);
             groupBox_conf_general_gui.Controls.Add(label1);
@@ -148,6 +150,17 @@
             this.comboBox_conf_general_gui_color_mode.Size = new System.Drawing.Size(121, 21);
             this.comboBox_conf_general_gui_color_mode.TabIndex = 5;
             this.comboBox_conf_general_gui_color_mode.SelectedIndexChanged += new System.EventHandler(this.comboBox_conf_general_gui_color_mode_SelectedIndexChanged);
+            // 
+            // checkBox_conf_general_gui_hide_tokens
+            // 
+            this.checkBox_conf_general_gui_hide_tokens.AutoSize = true;
+            this.checkBox_conf_general_gui_hide_tokens.Location = new System.Drawing.Point(403, 46);
+            this.checkBox_conf_general_gui_hide_tokens.Name = "checkBox_conf_general_gui_hide_tokens";
+            this.checkBox_conf_general_gui_hide_tokens.Size = new System.Drawing.Size(190, 17);
+            this.checkBox_conf_general_gui_hide_tokens.TabIndex = 6;
+            this.checkBox_conf_general_gui_hide_tokens.Text = "Hide login tokens in the console";
+            this.checkBox_conf_general_gui_hide_tokens.UseVisualStyleBackColor = true;
+            this.checkBox_conf_general_gui_hide_tokens.CheckedChanged += new System.EventHandler(this.checkBox_conf_general_gui_hide_tokens_CheckedChanged);
             // 
             // numericUpDown_conf_general_gui_launch_delay
             // 
@@ -329,9 +342,9 @@
             // 
             // richTextBox_console
             // 
-            this.richTextBox_console.BackColor = System.Drawing.SystemColors.MenuText;
+            this.richTextBox_console.BackColor = System.Drawing.Color.Black;
             this.richTextBox_console.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.richTextBox_console.ForeColor = System.Drawing.SystemColors.Window;
+            this.richTextBox_console.ForeColor = System.Drawing.Color.White;
             this.richTextBox_console.Location = new System.Drawing.Point(3, 3);
             this.richTextBox_console.Name = "richTextBox_console";
             this.richTextBox_console.ReadOnly = true;
@@ -592,6 +605,7 @@
         private System.Windows.Forms.CheckBox checkBox_conf_general_gui_autolaunch;
         private System.Windows.Forms.CheckBox checkBox_conf_general_gui_autoclose;
         private System.Windows.Forms.ComboBox comboBox_conf_general_gui_color_mode;
+        private System.Windows.Forms.CheckBox checkBox_conf_general_gui_hide_tokens;
         private System.Windows.Forms.ListBox listBox_config_profiles;
         private System.Windows.Forms.Button button_config_profiles_add;
         private System.Windows.Forms.Button button_config_profiles_delete;

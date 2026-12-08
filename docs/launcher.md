@@ -35,6 +35,13 @@ min-ed-launcher stores a login per `/frontier` alias. When one is missing, it pr
 - **Login status (v0.3):** `LoginStatus.HasStoredLogin` only calls `File.Exists` on that path, always in min-ed-launcher's real folder (`AppStore.DefaultFolder()`, also with `--data-dir` or in Debug builds). A CMDR without it shows ` (not logged in)` in the Config tab's CMDR list. The list is re-checked on `refreshLists()` and whenever the main window is activated, so a manual login in another window shows up on return. An alias with characters that aren't allowed in a file name counts as not logged in. Launching is unchanged: the prompt guard still handles a missing login.
 - The GUI matches the start of a line (after trimming leading spaces) against: `Enter Frontier credentials`, `Username (Email):`, `Password:`, `Enter verification code that was sent to`.
 
+## Tokens in the output (v0.3)
+min-ed-launcher prints the game's full command line in a dry run (`App.fs`: a `	Dry run` line, then `	<exe> <args>`, always on the console) and in the debug log (`Product.fs`: `Process: <exe> <args>`). The args carry login tokens (`Product.fs`, `createArgString`, checked 2026-12-08):
+- `"ServerToken <machine token> <session token> <server args>"`, values separated by spaces, unquoted; the whole group is quoted (quotes doubled in watchdog mode).
+- Watchdog mode: `/MachineToken <t> … /AuthToken <t>`.
+- Epic: `"ConfigureEpic <refresh token> <sId> <dId>"`.
+With `hideTokens` on (default), `TokenMasker` replaces those values with `[hidden]`, per stream, in whole lines (an unfinished line waits for its newline, a login prompt or the end of the stream).
+
 ## Steam overlay (investigated 2026-12-08)
 - The overlay DLL (`GameOverlayRenderer64.dll`) is loaded by the **game itself**, when it starts the Steam API. With a Steam login, `tasklist /m GameOverlayRenderer64.dll` lists only `EliteDangerous64.exe`, not `cmd` or `MinEdLauncher`. So Steam doesn't load it from outside, and the GUI in the chain is not the problem.
 - min-ed-launcher passes `/steam` to the game only on the Steam platform (`Product.fs`, `createArgString`: `| Steam, true -> "/steam"`). `/frontier <profile>` sets the Frontier platform, so the game gets no `/steam` and no overlay. There's no option to force it. In `parseArgs` the last platform flag wins.

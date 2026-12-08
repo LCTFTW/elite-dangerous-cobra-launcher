@@ -16,6 +16,8 @@ internal sealed record AppConfig
     [JsonPropertyName("autoRunDelay")] public int AutoRunDelay { get; init; } = 5;
     /// <summary><c>system</c>, <c>light</c> or <c>dark</c> (see <see cref="ColorModes"/>). Applied at startup.</summary>
     [JsonPropertyName("colorMode")] public string ColorMode { get; init; } = ColorModes.System;
+    /// <summary>Mask min-ed-launcher's login tokens (ServerToken and similar) in the console.</summary>
+    [JsonPropertyName("hideTokens")] public bool HideTokens { get; init; } = true;
 }
 
 /// <summary>One entry of gui_cmdrs.json. <see cref="Alias"/> is the min-ed-launcher <c>/frontier</c> name.</summary>

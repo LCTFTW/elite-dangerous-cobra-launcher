@@ -1,0 +1,64 @@
+namespace ed_min_launcher_gui.Tests;
+
+public sealed class TokenMaskerTests
+{
+    private const string H = TokenMasker.Mask;
+
+    [Theory]
+    // Dry run, empty server args: "ServerToken <machine> <session> "
+    [InlineData(
+        "\tE:\\ED\\EliteDangerous64.exe \"ServerToken 0a1b2c3d e4F/g+5h= \" /language en /novr",
+        "\tE:\\ED\\EliteDangerous64.exe \"ServerToken " + H + " " + H + " \" /language en /novr")]
+    // Server args after the tokens stay visible.
+    [InlineData(
+        "\"ServerToken abc def /Test\" /steam /vr",
+        "\"ServerToken " + H + " " + H + " /Test\" /steam /vr")]
+    // Watchdog with doubled quotes.
+    [InlineData(
+        "/Executable \"x.exe\" /ExecutableArgs \"\"\"ServerToken abc def \"\" /novr\" /MachineToken abc /Version 4 /AuthToken def /MachineId 99",
+        "/Executable \"x.exe\" /ExecutableArgs \"\"\"ServerToken " + H + " " + H + " \"\" /novr\" /MachineToken " + H + " /Version 4 /AuthToken " + H + " /MachineId 99")]
+    // Epic refresh token.
+    [InlineData(
+        "/novr \"ConfigureEpic r3fr3sh sid did\"",
+        "/novr \"ConfigureEpic " + H + " sid did\"")]
+    // Debug log line.
+    [InlineData(
+        "[18:09:35 DBG] Process: x.exe \"ServerToken abc def \" /novr",
+        "[18:09:35 DBG] Process: x.exe \"ServerToken " + H + " " + H + " \" /novr")]
+    public void MaskText_HidesTokens(string input, string expected)
+    {
+        Assert.Equal(expected, TokenMasker.MaskText(input));
+    }
+
+    [Theory]
+    [InlineData("[18:09:35 INF] Logging in")]
+    [InlineData("[18:09:35 INF] Elite Dangerous: Minimal Launcher - v0.14.0+139e4ff7")]
+    [InlineData("Username (Email): ")]
+    [InlineData("")]
+    public void MaskText_LeavesOtherLinesAlone(string input)
+    {
+        Assert.Equal(input, TokenMasker.MaskText(input));
+    }
+
+    [Fact]
+    public void Feed_ReturnsCompleteLinesOnly_AndFlushReturnsTheRest()
+    {
+        var masker = new TokenMasker();
+
+        Assert.Equal("a\r\nb\r\n", masker.Feed("a\r\nb\r\nUsername (Em"));
+        Assert.Equal("", masker.Feed("ail): "));
+        Assert.Equal("Username (Email): ", masker.Flush());
+        Assert.Equal("", masker.Flush());
+    }
+
+    [Fact]
+    public void Feed_TokenSplitAcrossChunks_IsHidden()
+    {
+        var masker = new TokenMasker();
+
+        string output = masker.Feed("\tx.exe \"Server") + masker.Feed("Token 0a1b2c") + masker.Feed("3d e4f5 \" /novr\r\n");
+
+        Assert.Equal("\tx.exe \"ServerToken " + H + " " + H + " \" /novr\r\n", output);
+        Assert.DoesNotContain("0a1b", output);
+    }
+}

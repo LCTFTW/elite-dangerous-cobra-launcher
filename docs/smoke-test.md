@@ -22,6 +22,7 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 
 ## D. Launch
 - [ ] A dry-run launch shows the args and streams output live. The button turns into Cancel and back.
+- [ ] (v0.3) With a logged-in CMDR, the dry run's game command line shows `ServerToken [hidden] [hidden]`. Untick "Hide login tokens in the console": the next dry run shows the real values. Tick it again.
 - [ ] Cancel during the countdown and while running: both stop cleanly.
 - [ ] Auto-launch on startup picks the last profile. Auto-close closes the app after the delay.
 - [ ] Profile with auto-restart: it relaunches after the delay, and Cancel ends the loop. When min-ed-launcher exits with an error, it is not restarted.

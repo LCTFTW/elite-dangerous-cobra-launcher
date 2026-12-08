@@ -17,8 +17,9 @@ All files are owned by the GUI, and their field names are fixed (existing user f
 | `lastProfileId` | int? | null |
 | `autoRunDelay` | int (seconds) | 5 |
 | `colorMode` | string: `system`, `light` or `dark` (v0.3) | `"system"`; case-insensitive, unknown values mean system |
+| `hideTokens` | bool (v0.3): mask login tokens in the console | **true** (also when missing) |
 
-v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.1 can't read a v0.3 file; v0.2 ignores `colorMode`). v0.2 must tolerate extra and missing keys.
+v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.1 can't read a v0.3 file; v0.2 ignores `colorMode` and `hideTokens`). v0.2 must tolerate extra and missing keys.
 
 ### `gui_cmdrs.json`: array
 `{ "index": int?, "username": string, "alias": string }`. `alias` is the min-ed-launcher `/frontier` profile name, and `username` is only shown in the UI.

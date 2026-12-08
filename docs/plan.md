@@ -112,6 +112,10 @@ Decisions: `docs/decisions/v0.3.md`. Branch: `v0.3-steam-tests`.
 ~~7. **Dark mode** (`v0.3: colour mode setting (System/Light/Dark)`):~~
    - ~~The data field, `ColorModes.Parse` with tests, the Program call, the Config combo, and the label colours.~~
    - ~~Docs: `data.md`, plus a smoke item.~~
+~~8. **Hide login tokens** (`v0.3: hide login tokens in the console, plus dark mode fixes`), added on owner request (decisions, 2026-12-08):~~
+   - ~~`hideTokens` setting (default true), Config checkbox, `TokenMasker` used per stream by `LauncherProcess`. Tests.~~
+   - ~~Dark mode fixes: fixed console colours, themed tab page backgrounds in dark mode.~~
+   - ~~Docs: `data.md`, `launcher.md` ("Tokens in the output"), smoke items.~~
 
 ## Done when
 - `dotnet build ed-min-launcher-gui.sln -c Release` passes with 0 warnings, `dotnet format … --verify-no-changes` is clean, and `dotnet test ed-min-launcher-gui.sln` passes.

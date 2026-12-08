@@ -159,6 +159,16 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void HideTokens_DefaultsToTrue_WhenMissing()
+    {
+        dir.Write(AppStore.SettingsFile, """{ "dryRun": true }""");
+        Assert.True(new AppStore(dir.Path).Config.HideTokens);
+
+        dir.Write(AppStore.SettingsFile, """{ "hideTokens": false }""");
+        Assert.False(new AppStore(dir.Path).Config.HideTokens);
+    }
+
+    [Fact]
     public void Save_RoundTrips()
     {
         var store = new AppStore(dir.Path);
