@@ -44,15 +44,8 @@ ED-UP (ED Unofficial Patch, https://github.com/characterecho-sean/ed-unofficial-
 ## UI refresh (owner, 2026-12-08, low priority)
 The current UI is fine for now. Includes the tab headers, which stay light in dark mode because WinForms on .NET 10 doesn't theme them (owner-drawn tabs would fix it). See also "WPF rewrite".
 
-## Release packaging (owner, 2026-12-08: wants to start, to share with friends) [next: v0.4]
-A zip or a single exe that friends can just run.
-- **Two builds per release (owner, 2026-12-08):** a self-contained single exe (`--self-contained -p:PublishSingleFile=true`, about 100+ MB, no runtime needed) and a framework-dependent single exe (`--no-self-contained -p:PublishSingleFile=true`, small, needs the .NET 10 Desktop Runtime; the README links the download). Name them clearly, e.g. `ed-min-launcher-gui-<version>-standalone.exe` and `...-needs-dotnet10.exe`. A small script or csproj publish profiles build both. Trimming doesn't support WinForms.
-- Unsigned exes get a SmartScreen "unknown publisher" warning. Signing needs a certificate (cost, and the `*.pfx` rules). Document the "More info, Run anyway" step for now.
-- Version in the window title or an About box, a short "first run" section in the README (min-ed-launcher download, one manual login per alias), where the GUI's settings live.
-- Where to host it while the repo is private (a GitHub release on a private repo needs friends to have access).
-
-## Console log to a file (owner, 2026-12-08) [next: v0.4]
-A setting, off by default. Masked like the console when "Hide login tokens" is on. Decide where it goes (our data folder), rotation or size limit, one file per launch or appended.
+## Code signing (from v0.4 release packaging)
+Unsigned exes get a SmartScreen "unknown publisher" warning; the README explains "More info, Run anyway". Signing needs a certificate (cost, and the `*.pfx` rules).
 
 ## Companion apps per profile (owner, 2026-12-08: later)
 Start EDMC, VoiceAttack, EDHM-UI and so on per profile. min-ed-launcher's `processes` setting does it, but for all profiles at once.
