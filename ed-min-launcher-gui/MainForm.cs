@@ -57,6 +57,8 @@ namespace ed_min_launcher_gui
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
+            // A textbox edit is only saved on Leave, which closing the window doesn't always fire.
+            saveTextConfig();
             this.launchCts?.Cancel();
         }
 
@@ -484,9 +486,9 @@ namespace ed_min_launcher_gui
             this.store.UpdateConfig(c => c with { DryRun = checkBox_conf_general_launcher_dryrun.Checked });
         }
 
-        private void textBox_conf_general_launcher_exe_TextChanged(object sender, EventArgs e)
+        private void textBox_conf_general_launcher_exe_Leave(object sender, EventArgs e)
         {
-            this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = textBox_conf_general_launcher_exe.Text });
+            saveTextConfig();
         }
 
         private void checkBox_conf_general_gui_autolaunch_CheckedChanged(object sender, EventArgs e)
@@ -504,9 +506,49 @@ namespace ed_min_launcher_gui
             this.store.UpdateConfig(c => c with { AutoRunDelay = (int)numericUpDown_conf_general_gui_launch_delay.Value });
         }
 
-        private void textBox_conf_general_game_dir_TextChanged(object sender, EventArgs e)
+        private void textBox_conf_general_game_dir_Leave(object sender, EventArgs e)
         {
-            this.store.UpdateConfig(c => c with { GameDir = textBox_conf_general_game_dir.Text });
+            saveTextConfig();
+        }
+
+        /// <summary>Saves both config textboxes (on Leave, after Browse and on close; the store skips unchanged values).</summary>
+        private void saveTextConfig()
+        {
+            string exe = this.textBox_conf_general_launcher_exe.Text.Trim();
+            string gameDir = this.textBox_conf_general_game_dir.Text.Trim();
+            this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = exe, GameDir = gameDir });
+        }
+
+        private void button_browse_gamedir_Click(object sender, EventArgs e)
+        {
+            using var dialog = new FolderBrowserDialog
+            {
+                Description = "Select the Elite Dangerous folder (the one with EDLaunch.exe)",
+                UseDescriptionForTitle = true,
+                ShowNewFolderButton = false,
+            };
+
+            string current = this.textBox_conf_general_game_dir.Text.Trim();
+            if (current.Length > 0 && Directory.Exists(current))
+            {
+                dialog.InitialDirectory = current;
+            }
+
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            this.textBox_conf_general_game_dir.Text = dialog.SelectedPath;
+
+            // Fill in the launcher name if it's empty and the exe is there.
+            if (this.textBox_conf_general_launcher_exe.Text.Trim().Length == 0
+                && File.Exists(Path.Combine(dialog.SelectedPath, GameDirDetector.LauncherExe)))
+            {
+                this.textBox_conf_general_launcher_exe.Text = GameDirDetector.LauncherExe;
+            }
+
+            saveTextConfig();
         }
     }
 }

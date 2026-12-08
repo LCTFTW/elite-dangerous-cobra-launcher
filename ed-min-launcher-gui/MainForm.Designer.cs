@@ -39,6 +39,7 @@
             this.checkBox_conf_general_gui_autolaunch = new System.Windows.Forms.CheckBox();
             this.button_download_minlauncher = new System.Windows.Forms.Button();
             this.textBox_conf_general_game_dir = new System.Windows.Forms.TextBox();
+            this.button_browse_gamedir = new System.Windows.Forms.Button();
             this.label_gamedir = new System.Windows.Forms.Label();
             this.textBox_conf_general_launcher_exe = new System.Windows.Forms.TextBox();
             this.checkBox_conf_general_launcher_dryrun = new System.Windows.Forms.CheckBox();
@@ -156,6 +157,7 @@
             // 
             groupBox_conf_general_launcher.Controls.Add(this.button_download_minlauncher);
             groupBox_conf_general_launcher.Controls.Add(this.textBox_conf_general_game_dir);
+            groupBox_conf_general_launcher.Controls.Add(this.button_browse_gamedir);
             groupBox_conf_general_launcher.Controls.Add(label_exe);
             groupBox_conf_general_launcher.Controls.Add(this.label_gamedir);
             groupBox_conf_general_launcher.Controls.Add(this.textBox_conf_general_launcher_exe);
@@ -181,9 +183,19 @@
             // 
             this.textBox_conf_general_game_dir.Location = new System.Drawing.Point(9, 32);
             this.textBox_conf_general_game_dir.Name = "textBox_conf_general_game_dir";
-            this.textBox_conf_general_game_dir.Size = new System.Drawing.Size(773, 20);
+            this.textBox_conf_general_game_dir.Size = new System.Drawing.Size(692, 20);
             this.textBox_conf_general_game_dir.TabIndex = 4;
-            this.textBox_conf_general_game_dir.TextChanged += new System.EventHandler(this.textBox_conf_general_game_dir_TextChanged);
+            this.textBox_conf_general_game_dir.Leave += new System.EventHandler(this.textBox_conf_general_game_dir_Leave);
+            // 
+            // button_browse_gamedir
+            // 
+            this.button_browse_gamedir.Location = new System.Drawing.Point(707, 30);
+            this.button_browse_gamedir.Name = "button_browse_gamedir";
+            this.button_browse_gamedir.Size = new System.Drawing.Size(75, 23);
+            this.button_browse_gamedir.TabIndex = 7;
+            this.button_browse_gamedir.Text = "Browse...";
+            this.button_browse_gamedir.UseVisualStyleBackColor = true;
+            this.button_browse_gamedir.Click += new System.EventHandler(this.button_browse_gamedir_Click);
             // 
             // label_exe
             // 
@@ -209,7 +221,7 @@
             this.textBox_conf_general_launcher_exe.Name = "textBox_conf_general_launcher_exe";
             this.textBox_conf_general_launcher_exe.Size = new System.Drawing.Size(773, 20);
             this.textBox_conf_general_launcher_exe.TabIndex = 1;
-            this.textBox_conf_general_launcher_exe.TextChanged += new System.EventHandler(this.textBox_conf_general_launcher_exe_TextChanged);
+            this.textBox_conf_general_launcher_exe.Leave += new System.EventHandler(this.textBox_conf_general_launcher_exe_Leave);
             // 
             // checkBox_conf_general_launcher_dryrun
             // 
@@ -525,6 +537,7 @@
         private System.Windows.Forms.TextBox textBox_conf_general_launcher_exe;
         private System.Windows.Forms.NumericUpDown numericUpDown_conf_general_gui_launch_delay;
         private System.Windows.Forms.Button button_open_gamedir;
+        private System.Windows.Forms.Button button_browse_gamedir;
         private System.Windows.Forms.TextBox textBox_conf_general_game_dir;
         private System.Windows.Forms.Label label_gamedir;
         private System.Windows.Forms.Button button_download_minlauncher;
