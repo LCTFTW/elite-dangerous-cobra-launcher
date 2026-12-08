@@ -98,7 +98,8 @@
 
         private static void ShowError(Exception? ex)
         {
-            System.Diagnostics.Debug.WriteLine(ex);
+            // Trace, not Debug: Debug.WriteLine is compiled out of Release builds, which lost the stack trace.
+            System.Diagnostics.Trace.WriteLine(ex);
             MessageBox.Show(
                 ex?.Message ?? "Unknown error.",
                 "ed-min-launcher-gui: unexpected error",

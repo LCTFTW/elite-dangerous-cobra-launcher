@@ -154,7 +154,8 @@ namespace ed_min_launcher_gui
                 this.bindingsRestoreCts = null;
             }
 
-            if (!this.IsDisposed && !this.Disposing)
+            // Cancelled means the window is closing (its lists may already be unbound) or a newer wait took over.
+            if (!cts.IsCancellationRequested && !this.IsDisposed && !this.Disposing)
             {
                 refreshBindingsList(null);
             }
@@ -244,7 +245,9 @@ namespace ed_min_launcher_gui
             list.ValueMember = "Key";
             list.DataSource = items;
             int index = items.FindIndex(i => string.Equals(i.Key, select, StringComparison.OrdinalIgnoreCase));
-            list.SelectedIndex = index >= 0 ? index : items.Count > 0 ? 0 : -1;
+            // Items, not items: a list that isn't bound to the form any more (while closing) stays empty.
+            int count = list.Items.Count;
+            list.SelectedIndex = index >= 0 && index < count ? index : count > 0 ? 0 : -1;
         }
 
         private string? selectedBindingsSet() => this.listBox_config_bindings.SelectedValue as string;
@@ -282,7 +285,7 @@ namespace ed_min_launcher_gui
                 index = oldIndex >= 0 ? Math.Min(oldIndex, items.Count - 1) : 0;
             }
 
-            list.SelectedIndex = index;
+            list.SelectedIndex = Math.Min(index, list.Items.Count - 1);
         }
 
         /// <summary>
