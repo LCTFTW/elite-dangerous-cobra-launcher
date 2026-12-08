@@ -12,6 +12,7 @@ You set up your **CMDRs** (Frontier accounts) and **profiles** (a CMDR plus game
 - Installs min-ed-launcher from its GitHub releases: pick the latest or a specific version.
 - Shows the Elite Dangerous server status.
 - Bindings sets per profile: each profile can use its own saved controls (for example HOTAS for one CMDR, keyboard for another).
+- Graphics sets per profile: the same for graphics settings, including resolution, monitor and VR or flat.
 - Dry run mode for testing (min-ed-launcher logs in but doesn't start the game).
 
 ## Requirements
@@ -53,6 +54,9 @@ When you launch that profile, the GUI links the set in place of the game's `Opti
 **Load into game...** on the Bindings tab does it the other way round: it copies the selected set over the game's own bindings for good, also for profiles set to "Don't switch" and for launches without this GUI. The game's bindings from before are backed up to `%LOCALAPPDATA%\ed-min-launcher-gui\backups\game-bindings` first. Close Elite before you use it.
 
 If Elite is already running (a second account), nothing is switched: all running copies share the first one's bindings. If the GUI is closed while the game runs, the game's own bindings come back the next time you start the GUI.
+
+## Graphics sets
+Configuration → Graphics works the same way for the game's `Options\Graphics` folder: graphics quality, and also resolution, monitor and VR or flat (`DisplaySettings.xml`). Save a set from the settings you use in VR and one from flat, and pick one under **Graphics** in each profile. Bindings and graphics are switched separately, so a profile can use both, one or neither.
 
 ## Starting it from Steam
 In Steam, open Elite Dangerous → Properties → Launch Options and enter (with your path):

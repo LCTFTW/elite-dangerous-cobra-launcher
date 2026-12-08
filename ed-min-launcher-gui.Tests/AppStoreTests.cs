@@ -121,7 +121,7 @@ public sealed class AppStoreTests : IDisposable
 
         var profile = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
         Assert.Equal(
-            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible", "extraArgs", "bindingsSet"],
+            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible", "extraArgs", "bindingsSet", "graphicsSet"],
             profile.Select(p => p.Key));
         Assert.Equal(0, (int)profile["CmdrIndex"]!);
         Assert.True((bool)profile["AutoRestart"]!);
@@ -163,12 +163,28 @@ public sealed class AppStoreTests : IDisposable
         dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "A" }, { "id": 1, "name": "B", "bindingsSet": "hotas" }, { "id": 2, "name": "C", "bindingsSet": "HOTAS" } ]""");
         var store = new AppStore(dir.Path);
         Assert.Equal("", store.GetProfile(0)!.BindingsSet);
-        Assert.Equal(["B", "C"], store.ProfilesUsingBindingsSet("Hotas"));
+        Assert.Equal(["B", "C"], store.ProfilesUsingSet(OptionsKind.Bindings, "Hotas"));
 
-        store.RenameBindingsSet("HOTAS", "Stick");
+        store.RenameSet(OptionsKind.Bindings, "HOTAS", "Stick");
 
         var reloaded = new AppStore(dir.Path);
         Assert.Equal(["", "Stick", "Stick"], reloaded.Profiles.Select(p => p.BindingsSet));
+    }
+
+    [Fact]
+    public void GraphicsSet_IsSeparateFromBindingsSet()
+    {
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "A", "bindingsSet": "VR" }, { "id": 1, "name": "B", "graphicsSet": "VR" } ]""");
+        var store = new AppStore(dir.Path);
+        Assert.Equal("", store.GetProfile(0)!.GraphicsSet);
+        Assert.Equal(["A"], store.ProfilesUsingSet(OptionsKind.Bindings, "VR"));
+        Assert.Equal(["B"], store.ProfilesUsingSet(OptionsKind.Graphics, "VR"));
+
+        store.RenameSet(OptionsKind.Graphics, "VR", "Flat");
+
+        var reloaded = new AppStore(dir.Path);
+        Assert.Equal(["VR", ""], reloaded.Profiles.Select(p => p.BindingsSet));
+        Assert.Equal(["", "Flat"], reloaded.Profiles.Select(p => p.GraphicsSet));
     }
 
     [Fact]

@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 
 namespace ed_min_launcher_gui;
 
-/// <summary>One kind of game options folder the GUI can switch per profile (bindings now, graphics later).</summary>
+/// <summary>One kind of game options folder the GUI can switch per profile: bindings or graphics.</summary>
 /// <param name="FolderName">The game's folder under <c>Options</c>, e.g. <c>Bindings</c>.</param>
 /// <param name="OurName">Our folder name for its sets and backups, e.g. <c>bindings</c>.</param>
 /// <param name="ComparedPatterns">Files that count as a change when the game rewrote them.</param>
@@ -14,6 +14,12 @@ internal sealed record OptionsKind(string FolderName, string OurName, string[] C
 {
     /// <summary>The game writes <c>*.backup</c> files and <c>BindingLoadingErrors.log</c> on every start; those aren't changes.</summary>
     public static readonly OptionsKind Bindings = new("Bindings", "bindings", ["*.binds", "*.start"], ["*.backup", "*.log"]);
+
+    /// <summary>
+    /// <c>Settings.xml</c>, <c>DisplaySettings.xml</c> (resolution, monitor, VR or flat), <c>GraphicsConfigurationOverride.xml</c>
+    /// and similar. All of them are part of a set, so a VR profile and a flat one can each keep their own.
+    /// </summary>
+    public static readonly OptionsKind Graphics = new("Graphics", "graphics", ["*.xml", "*.fxcfg", "*.start"], ["*.backup", "*.log"]);
 }
 
 /// <summary>What the game's options folder looks like right now. Always read from the disk.</summary>
@@ -154,7 +160,7 @@ internal sealed class OptionsSwap
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                throw new IOException($"Loading set {set} failed halfway: {e.Message} The game's bindings from before are in {backup}.", e);
+                throw new IOException($"Loading set {set} failed halfway: {e.Message} The game's {Kind.FolderName.ToLowerInvariant()} from before are in {backup}.", e);
             }
 
             PruneFolder(GameBackupsFolder);

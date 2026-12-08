@@ -32,21 +32,25 @@ namespace ed_min_launcher_gui
         /// <summary>The console's log file, written while the logToFile setting is on.</summary>
         private readonly ConsoleLog consoleLog = new(ConsoleLog.DefaultFolders());
 
-        /// <summary>Links a profile's bindings set in place of the game's Bindings folder (see "Keybinds design" in docs/plan.md).</summary>
-        private readonly OptionsSwap bindingsSwap = new(OptionsKind.Bindings, OptionsSwap.DefaultOptionsFolder(), OptionsSwap.DefaultOurFolder(), OptionsSwap.IsEliteRunning);
-        private readonly OptionSets bindingsSets;
+        /// <summary>The Bindings and Graphics tabs: each links a profile's set in place of the game's folder around a run (see "Keybinds design" in docs/plan.md).</summary>
+        private readonly OptionSetsPage bindingsPage;
+        private readonly OptionSetsPage graphicsPage;
 
-        /// <summary>Cancels the pending "restore when Elite has closed" wait (a newer swap or closing the GUI).</summary>
-        private CancellationTokenSource? bindingsRestoreCts;
+        private IEnumerable<OptionSetsPage> optionPages => [this.bindingsPage, this.graphicsPage];
 
         internal MainForm(AppStore store, bool startedBySteam)
         {
             // Set before InitializeComponent: designer-set values can fire the config handlers.
             this.store = store;
             this.startedBySteam = startedBySteam;
-            this.bindingsSets = new OptionSets(this.bindingsSwap);
 
             InitializeComponent();
+            this.bindingsPage = newOptionsPage(this.tabPage_config_bindings, OptionsKind.Bindings, "bindings", "HOTAS or Keyboard",
+                "A set is a saved copy of the game's bindings. A profile that uses a set gets it for its launches; "
+                + "changes you make in game are saved into the set. Load into game copies a set over the game's own bindings for good (after a backup).");
+            this.graphicsPage = newOptionsPage(this.tabPage_config_graphics, OptionsKind.Graphics, "graphics settings", "VR or Flat",
+                "A set is a saved copy of the game's graphics settings, including resolution, monitor and VR or flat. A profile that uses a set gets it "
+                + "for its launches; changes you make in game are saved into the set. Load into game copies a set over the game's own settings for good (after a backup).");
             this.Activated += MainForm_Activated;
             this.FormClosed += (_, _) => this.consoleLog.Close();
 
@@ -54,12 +58,16 @@ namespace ed_min_launcher_gui
             {
                 // Visual-style tab pages paint a light background even in dark mode; use the themed control colour.
                 foreach (TabPage page in new[] { this.tabPage_console, this.tabPage_config, this.tabPage_config_general,
-                             this.tabPage_config_profiles, this.tabPage_config_cmdrs, this.tabPage_config_bindings })
+                             this.tabPage_config_profiles, this.tabPage_config_cmdrs, this.tabPage_config_bindings, this.tabPage_config_graphics })
                 {
                     page.UseVisualStyleBackColor = false;
                 }
             }
         }
+
+        private OptionSetsPage newOptionsPage(TabPage page, OptionsKind kind, string noun, string example, string info) =>
+            new(page, new OptionsSwap(kind, OptionsSwap.DefaultOptionsFolder(), OptionsSwap.DefaultOurFolder(), OptionsSwap.IsEliteRunning),
+                this.store, log, noun, example, info);
 
         private async void Form1_Load(object sender, EventArgs e)
         {
@@ -69,7 +77,11 @@ namespace ed_min_launcher_gui
                 log("Started by Steam: profiles marked for Steam login will use it.");
             }
 
-            await recoverBindingsAsync();
+            foreach (OptionSetsPage page in this.optionPages)
+            {
+                await page.RecoverAtStartupAsync();
+            }
+
             await detectGameDirAsync();
             AppConfig launcherConfig = this.store.Config;
 
@@ -122,45 +134,6 @@ namespace ed_min_launcher_gui
             log("Game folder detected: " + f.Dir);
         }
 
-        /// <summary>
-        /// Puts the game's own bindings back if an earlier run left a set linked in (GUI closed or crashed while the
-        /// game ran). If Elite is still running, waits for it in the background.
-        /// </summary>
-        private async Task recoverBindingsAsync()
-        {
-            OptionsState state = await Task.Run(() =>
-            {
-                this.bindingsSwap.Recover(log);
-                return this.bindingsSwap.GetState();
-            });
-
-            if (state is OptionsState.Swapped or OptionsState.OriginalMissing)
-            {
-                startBindingsRestore();
-            }
-
-            refreshBindingsList(null);
-        }
-
-        /// <summary>Restores the game's own bindings once no Elite runs. Replaces an older wait (its swap is gone).</summary>
-        private async void startBindingsRestore()
-        {
-            this.bindingsRestoreCts?.Cancel();
-            using var cts = new CancellationTokenSource();
-            this.bindingsRestoreCts = cts;
-            await this.bindingsSwap.RestoreWhenGameClosedAsync(TimeSpan.FromSeconds(5), log, cts.Token);
-            if (this.bindingsRestoreCts == cts)
-            {
-                this.bindingsRestoreCts = null;
-            }
-
-            // Cancelled means the window is closing (its lists may already be unbound) or a newer wait took over.
-            if (!cts.IsCancellationRequested && !this.IsDisposed && !this.Disposing)
-            {
-                refreshBindingsList(null);
-            }
-        }
-
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
             if (this.launchState == LaunchState.Running && !this.closingByAutoClose && e.CloseReason == CloseReason.UserClosing)
@@ -180,12 +153,9 @@ namespace ed_min_launcher_gui
             saveTextConfig();
             this.launchCts?.Cancel();
 
-            // Normally the wait has already restored the bindings. If not and Elite has closed, do it now;
-            // if Elite still runs, the next start of the GUI finishes it.
-            this.bindingsRestoreCts?.Cancel();
-            if (this.bindingsSwap.GetState() != OptionsState.Normal)
+            foreach (OptionSetsPage page in this.optionPages)
             {
-                this.bindingsSwap.Recover(log);
+                page.RecoverOnClose();
             }
         }
 
@@ -220,49 +190,9 @@ namespace ed_min_launcher_gui
             bindList(this.listBox_profiles, profiles, (this.listBox_profiles.SelectedValue as int?) ?? this.store.Config.LastProfileId);
             bindList(this.listBox_config_profiles, profiles, this.listBox_config_profiles.SelectedValue as int?);
             refreshCmdrList();
-            refreshBindingsList(null);
-        }
-
-        /// <summary>The bindings sets, each with the profiles that use it. Keeps the selection, or selects <paramref name="select"/>.</summary>
-        private void refreshBindingsList(string? select)
-        {
-            string? linked = this.bindingsSwap.LinkedSet();
-            List<KeyValuePair<string, string>> items = getBindingsSets()
-                .Select(set =>
-                {
-                    IReadOnlyList<string> usedBy = this.store.ProfilesUsingBindingsSet(set);
-                    string text = set
-                        + (usedBy.Count > 0 ? "    (profiles: " + string.Join(", ", usedBy) + ")" : "    (no profile uses it)")
-                        + (string.Equals(set, linked, StringComparison.OrdinalIgnoreCase) ? "    [linked in for the running game]" : "");
-                    return new KeyValuePair<string, string>(set, text);
-                })
-                .ToList();
-
-            select ??= selectedBindingsSet();
-            ListBox list = this.listBox_config_bindings;
-            list.DataSource = null;
-            list.DisplayMember = "Value";
-            list.ValueMember = "Key";
-            list.DataSource = items;
-            int index = items.FindIndex(i => string.Equals(i.Key, select, StringComparison.OrdinalIgnoreCase));
-            // Items, not items: a list that isn't bound to the form any more (while closing) stays empty.
-            int count = list.Items.Count;
-            list.SelectedIndex = index >= 0 && index < count ? index : count > 0 ? 0 : -1;
-        }
-
-        private string? selectedBindingsSet() => this.listBox_config_bindings.SelectedValue as string;
-
-        /// <summary>The set names, or none if the folder can't be read (the error goes to the console).</summary>
-        private IReadOnlyList<string> getBindingsSets()
-        {
-            try
+            foreach (OptionSetsPage page in this.optionPages)
             {
-                return this.bindingsSets.List();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                log("Couldn't read the bindings sets in " + this.bindingsSwap.SetsFolder + ": " + ex.Message);
-                return [];
+                page.RefreshList();
             }
         }
 
@@ -441,29 +371,24 @@ namespace ed_min_launcher_gui
 
             setState(LaunchState.Running);
 
-            // A set is linked in only for this run; any leftover swap is put back first.
-            bool swapped = await Task.Run(() => profile.BindingsSet.Length > 0
-                ? this.bindingsSwap.SwapIn(profile.BindingsSet, log)
-                : recoverOnly());
-            refreshBindingsList(null);
+            // Sets are linked in only for this run; any leftover swap is put back first.
+            List<OptionSetsPage> swapped = await Task.Run(() => this.optionPages.Where(page => page.SwapForRun(profile)).ToList());
+            foreach (OptionSetsPage page in this.optionPages)
+            {
+                page.RefreshList();
+            }
+
             try
             {
                 return await startAndWaitAsync(profile, args, token);
             }
             finally
             {
-                if (swapped)
+                foreach (OptionSetsPage page in swapped)
                 {
-                    startBindingsRestore();
+                    page.StartRestore();
                 }
             }
-        }
-
-        /// <summary>Profiles without a set: only put back a leftover swap. Never swaps, so always false.</summary>
-        private bool recoverOnly()
-        {
-            this.bindingsSwap.Recover(log);
-            return false;
         }
 
         private async Task<RunOutcome> startAndWaitAsync(Profile profile, List<string> args, CancellationToken token)
@@ -673,7 +598,7 @@ namespace ed_min_launcher_gui
 
         private void button_config_profiles_add_Click(object sender, EventArgs e)
         {
-            Form profileForm = new EditProfile(this.store, getCommanders(), getBindingsSets());
+            Form profileForm = new EditProfile(this.store, getCommanders(), this.bindingsPage.ListSets(), this.graphicsPage.ListSets());
 
             profileForm.ShowDialog();
 
@@ -689,7 +614,7 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            Form profileForm = new EditProfile(this.store, getCommanders(), getBindingsSets(), profile);
+            Form profileForm = new EditProfile(this.store, getCommanders(), this.bindingsPage.ListSets(), this.graphicsPage.ListSets(), profile);
 
             profileForm.ShowDialog();
 
@@ -707,172 +632,6 @@ namespace ed_min_launcher_gui
 
             this.store.DeleteProfile(id.Value);
             refreshLists();
-        }
-
-        private void button_config_bindings_save_Click(object? sender, EventArgs e)
-        {
-            const string title = "Save current bindings";
-            string? name = NamePrompt.Ask(this, title, "Name for the new set (for example HOTAS or Keyboard):", "", n => this.bindingsSets.CheckName(n));
-            if (name == null)
-            {
-                return;
-            }
-
-            try
-            {
-                name = this.bindingsSets.SaveCurrentAs(name);
-            }
-            catch (IOException ex)
-            {
-                MessageBox.Show(ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            refreshBindingsList(name);
-        }
-
-        private void button_config_bindings_rename_Click(object? sender, EventArgs e)
-        {
-            const string title = "Rename bindings set";
-            string? set = selectedBindingsSet();
-            if (set == null)
-            {
-                showInfo("Select a set first.", title);
-                return;
-            }
-
-            string? name = NamePrompt.Ask(this, title, "New name for " + set + ":", set, n => this.bindingsSets.CheckName(n, renaming: set));
-            if (name == null || name == set)
-            {
-                return;
-            }
-
-            try
-            {
-                name = this.bindingsSets.Rename(set, name);
-                this.store.RenameBindingsSet(set, name);
-            }
-            catch (IOException ex)
-            {
-                MessageBox.Show(ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-
-            refreshBindingsList(name);
-        }
-
-        private void button_config_bindings_delete_Click(object? sender, EventArgs e)
-        {
-            const string title = "Delete bindings set";
-            string? set = selectedBindingsSet();
-            if (set == null)
-            {
-                showInfo("Select a set first.", title);
-                return;
-            }
-
-            IReadOnlyList<string> usedBy = this.store.ProfilesUsingBindingsSet(set);
-            if (usedBy.Count > 0)
-            {
-                showInfo("Set " + set + " is used by profiles: " + string.Join(", ", usedBy) + ". Pick another set in those profiles first.", title);
-                return;
-            }
-
-            DialogResult answer = MessageBox.Show("Delete bindings set " + set + "? Its backups stay in " + this.bindingsSwap.BackupsFolder + ".",
-                title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-            if (answer != DialogResult.Yes)
-            {
-                return;
-            }
-
-            try
-            {
-                this.bindingsSets.Delete(set);
-            }
-            catch (IOException ex)
-            {
-                MessageBox.Show(ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-
-            refreshBindingsList(null);
-        }
-
-        private void button_config_bindings_load_Click(object? sender, EventArgs e)
-        {
-            const string title = "Load bindings into the game";
-            string? set = selectedBindingsSet();
-            if (set == null)
-            {
-                showInfo("Select a set first.", title);
-                return;
-            }
-
-            DialogResult answer = MessageBox.Show(
-                "Replace the game's own bindings with set " + set + "? This is for good, also for profiles set to \"Don't switch\" "
-                + "and for launches outside this launcher. The current bindings are backed up to " + this.bindingsSwap.GameBackupsFolder + " first.",
-                title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-            if (answer != DialogResult.Yes)
-            {
-                return;
-            }
-
-            string backup;
-            try
-            {
-                backup = this.bindingsSwap.LoadIntoGame(set);
-            }
-            catch (IOException ex)
-            {
-                MessageBox.Show(ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            string done = "Loaded bindings set " + set + " into the game. The game's previous bindings are in " + backup + ".";
-            log(done);
-            showInfo(done, title);
-        }
-
-        private void button_config_bindings_open_sets_Click(object? sender, EventArgs e)
-        {
-            // The folder with all sets, not the selected one (owner, 2026-12-08).
-            string folder = this.bindingsSwap.SetsFolder;
-            try
-            {
-                Directory.CreateDirectory(folder);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                showInfo("Couldn't create " + folder + ": " + ex.Message, "Open sets folder");
-                return;
-            }
-
-            openInExplorer(folder);
-        }
-
-        /// <summary>The game's own Options\Bindings. Never created here: that folder is the game's.</summary>
-        private void button_config_bindings_open_game_Click(object? sender, EventArgs e)
-        {
-            string folder = this.bindingsSwap.GameFolder;
-            if (!Directory.Exists(folder))
-            {
-                showInfo("The game's bindings folder doesn't exist yet: " + folder
-                    + Environment.NewLine + "Elite creates it the first time you change a binding.", "Open game folder");
-                return;
-            }
-
-            string? linked = this.bindingsSwap.LinkedSet();
-            if (linked != null)
-            {
-                log("Bindings set " + linked + " is linked in for the running game, so the game folder shows that set's files.");
-            }
-
-            openInExplorer(folder);
-        }
-
-        private static void openInExplorer(string folder)
-        {
-            var psi = new ProcessStartInfo("explorer.exe");
-            psi.ArgumentList.Add(folder);
-            Process.Start(psi);
         }
 
         /// <summary>One entry in the version dropdown; <see cref="Release"/> is null when nothing can be installed.</summary>

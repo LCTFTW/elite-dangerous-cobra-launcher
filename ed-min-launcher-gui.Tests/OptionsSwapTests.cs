@@ -45,6 +45,34 @@ public sealed class OptionsSwapTests : IDisposable
             : [];
 
     [Fact]
+    public async Task Graphics_SwapsBesideBindings_AndKeepsXmlChanges()
+    {
+        Setup();
+        var graphics = new OptionsSwap(OptionsKind.Graphics, this.options, this.ours, () => this.gameRunning, () => this.clock);
+        Write(graphics.GameFolder, "DisplaySettings.xml", "flat");
+        Write(graphics.SetFolder("VR"), "DisplaySettings.xml", "vr");
+
+        Assert.True(this.swap.SwapIn("HOTAS", Log));
+        Assert.True(graphics.SwapIn("VR", Log));
+        Assert.Equal("vr", Read(graphics.GameFolder, "DisplaySettings.xml"));
+        Assert.Equal("hotas", Read(this.swap.GameFolder, "Custom.4.2.binds"));
+
+        // The game changes a setting through the link.
+        Write(graphics.GameFolder, "DisplaySettings.xml", "vr, changed in game");
+        await graphics.RestoreWhenGameClosedAsync(TimeSpan.Zero, Log, CancellationToken.None);
+
+        Assert.Equal(OptionsState.Normal, graphics.GetState());
+        Assert.Equal("flat", Read(graphics.GameFolder, "DisplaySettings.xml"));
+        Assert.Equal("vr, changed in game", Read(graphics.SetFolder("VR"), "DisplaySettings.xml"));
+        Assert.Single(Directory.GetDirectories(Path.Combine(graphics.BackupsFolder, "VR")));
+        Assert.False(File.Exists(graphics.StateFile));
+
+        // The bindings swap is its own: still linked in.
+        Assert.Equal(OptionsState.Swapped, this.swap.GetState());
+        Assert.Equal("HOTAS", this.swap.LinkedSet());
+    }
+
+    [Fact]
     public void GetState_ReadsEachLayout()
     {
         Assert.Equal(OptionsState.Missing, this.swap.GetState());

@@ -28,21 +28,24 @@ v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.
 `{ "index": int?, "username": string, "alias": string }`. `alias` is the min-ed-launcher `/frontier` profile name, and `username` is only shown in the UI.
 
 ### `gui_profiles.json`: array, sorted by `id`
-`{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int?, "steamCompatible": bool, "extraArgs": string, "bindingsSet": string }`
+`{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int?, "steamCompatible": bool, "extraArgs": string, "bindingsSet": string, "graphicsSet": string }`
 - `CmdrIndex` refers to `Cmdr.index`.
 - `product` is one of `edo` (Odyssey), `edh4` (Horizons), `edh` (Horizons legacy), or null.
 - `steamCompatible` (v0.3, default false): launch with `/steam` when the GUI was started by Steam (`docs/launcher.md`, "Steam login"). v0.2 ignores it.
 - `extraArgs` (v0.3, default ""): extra min-ed-launcher arguments, appended after the GUI's own (`docs/launcher.md`, "Invocation"). v0.2 ignores it.
 - `bindingsSet` (v0.4, default ""): name of the bindings set linked in for this profile's launches; "" = don't switch. A name that no longer exists launches with the game's own bindings and a console line. Older versions ignore it.
+- `graphicsSet` (v0.4, default ""): the same for graphics sets.
 - **Mixed casing is real**: keep `CmdrIndex`, `AutoRestart`, `RestartDelay` as-is when writing.
 
-### Bindings sets (v0.4): not in this folder
+### Bindings and graphics sets (v0.4): not in this folder
 `%LOCALAPPDATA%\ed-min-launcher-gui\` (Debug builds: `ed-min-launcher-gui-dev\`):
 - `bindings\<set>\`: one folder per set, a copy of the game's `Options\Bindings` (without `*.backup` and `*.log`).
 - `backups\bindings\<set>\<yyyyMMdd-HHmmss>\`: the version before the game changed the set; the 10 newest per set are kept.
 - `backups\original-bindings-<yyyyMMdd-HHmmss>\`: one full copy of the game's own `Bindings`, made before the first swap.
 - `backups\game-bindings\<yyyyMMdd-HHmmss>\`: the game's own `Bindings` before **Load into game** copied a set over it; the 10 newest are kept.
 - `swap_state_bindings.json`: `{ "kind", "set", "snapshot", "startedUtc" }`, only while a set is linked in.
+
+Graphics sets work the same way with `graphics` in place of `bindings` (`graphics\<set>\`, `backups\graphics\...`, `backups\original-graphics-<time>\`, `backups\game-graphics\<time>\`, `swap_state_graphics.json`). A graphics set is a copy of `Options\Graphics`; a run counts as a change when a `*.xml`, `*.fxcfg` or `*.start` file differs.
 
 While a set is linked in, the game's `Options\Bindings` is a junction to the set and the game's own folder is `Options\Bindings.edgui-original`. See `docs/architecture.md`.
 

@@ -47,4 +47,13 @@ internal sealed record Profile
     [JsonPropertyName("extraArgs")] public string ExtraArgs { get; init; } = "";
     /// <summary>Bindings set linked in for this profile's launches (see <see cref="OptionsSwap"/>); <c>""</c> = don't switch.</summary>
     [JsonPropertyName("bindingsSet")] public string BindingsSet { get; init; } = "";
+    /// <summary>Graphics set linked in for this profile's launches, like <see cref="BindingsSet"/>; <c>""</c> = don't switch.</summary>
+    [JsonPropertyName("graphicsSet")] public string GraphicsSet { get; init; } = "";
+
+    /// <summary>The set of <paramref name="kind"/> this profile uses (<c>""</c> = don't switch).</summary>
+    public string OptionsSet(OptionsKind kind) => kind.OurName == OptionsKind.Graphics.OurName ? GraphicsSet : BindingsSet;
+
+    /// <summary>A copy that uses <paramref name="set"/> for <paramref name="kind"/>.</summary>
+    public Profile WithOptionsSet(OptionsKind kind, string set) =>
+        kind.OurName == OptionsKind.Graphics.OurName ? this with { GraphicsSet = set } : this with { BindingsSet = set };
 }

@@ -69,3 +69,12 @@ Before starting: copy `%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Opti
 - [ ] Close the GUI while the game runs with a set linked in, quit the game, start the GUI: the console says the set was unlinked, and `Options\Bindings` is the game's own again.
 - [ ] With Elite closed, change a binding in the Test folder's copy (or save a second set from different bindings), select it, **Load into game...**, answer Yes: the console names a backup in `backups\game-bindings\<time>`, and the game's `Options\Bindings` now has the set's `.binds` (the old ones are in the backup). With Elite running, Load is refused with a message.
 - [ ] Rename Test while no game runs: the profile follows the new name. Delete is refused while a profile uses the set.
+- [ ] Layout: Save current and Load into game are the first two buttons, Rename next to them, Delete on the right; Open sets folder and Open game folder on a second row.
+
+## K. Graphics sets (v0.4)
+Before starting: copy `Options\Graphics` somewhere safe by hand (same folder as J).
+- [ ] Configuration → Graphics looks like the Bindings tab. **Save current graphics settings as...** "Flat": the Flat folder has `Settings.xml`, `DisplaySettings.xml` and the game's other graphics files.
+- [ ] Edit a profile: the Graphics dropdown sits under Bindings, with "Don't switch" and Flat. Pick Flat for one profile and a bindings set too.
+- [ ] **Dry run** launch: the console shows both "Bindings: ... using set" and "Graphics: ... using set" lines and both are unlinked afterwards. `backups\original-graphics-<time>` exists once.
+- [ ] **Real launch**: change a graphics setting in game (e.g. a quality preset), quit. The console says set Flat was changed, the Flat set has the change, the game's own `Graphics` doesn't.
+- [ ] **Load into game...** on the Graphics tab with Elite closed: the game's `Options\Graphics` now has the set's files, the old ones are in `backups\game-graphics\<time>`.

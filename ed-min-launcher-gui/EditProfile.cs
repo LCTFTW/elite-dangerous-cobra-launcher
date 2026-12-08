@@ -15,7 +15,9 @@
         private readonly Profile? existing;
 
         /// <param name="bindingsSets">The bindings sets that exist now (<see cref="OptionSets.List"/>).</param>
-        internal EditProfile(AppStore store, IReadOnlyList<KeyValuePair<int?, string>> cmdrs, IReadOnlyList<string> bindingsSets, Profile? profile = null)
+        /// <param name="graphicsSets">The graphics sets that exist now.</param>
+        internal EditProfile(AppStore store, IReadOnlyList<KeyValuePair<int?, string>> cmdrs, IReadOnlyList<string> bindingsSets,
+            IReadOnlyList<string> graphicsSets, Profile? profile = null)
         {
             this.store = store;
             this.existing = profile;
@@ -57,25 +59,26 @@
             this.checkBox_auto_restart.Checked = profile.AutoRestart;
             this.checkBox_steam.Checked = profile.SteamCompatible;
             this.textBox_extra_args.Text = profile.ExtraArgs;
-            fillBindings(bindingsSets, profile.BindingsSet);
+            fillSets(this.comboBox_bindings, bindingsSets, profile.BindingsSet, "Don't switch (use the game's own bindings)");
+            fillSets(this.comboBox_graphics, graphicsSets, profile.GraphicsSet, "Don't switch (use the game's own graphics settings)");
             this.numericUpDown_restart_delay.Value = Math.Clamp(profile.RestartDelay,
                 (int)this.numericUpDown_restart_delay.Minimum, (int)this.numericUpDown_restart_delay.Maximum);
         }
 
         /// <summary>"Don't switch" plus the sets. A set the profile names that no longer exists stays selectable, marked missing.</summary>
-        private void fillBindings(IReadOnlyList<string> sets, string current)
+        private static void fillSets(ComboBox box, IReadOnlyList<string> sets, string current, string dontSwitch)
         {
-            List<KeyValuePair<string, string>> items = [new("", "Don't switch (use the game's own bindings)")];
+            List<KeyValuePair<string, string>> items = [new("", dontSwitch)];
             items.AddRange(sets.Select(s => new KeyValuePair<string, string>(s, s)));
             if (current.Length > 0 && !sets.Contains(current, StringComparer.OrdinalIgnoreCase))
             {
                 items.Add(new(current, current + " (missing)"));
             }
 
-            this.comboBox_bindings.DisplayMember = "Value";
-            this.comboBox_bindings.ValueMember = "Key";
-            this.comboBox_bindings.DataSource = items;
-            this.comboBox_bindings.SelectedIndex = Math.Max(0, items.FindIndex(i => string.Equals(i.Key, current, StringComparison.OrdinalIgnoreCase)));
+            box.DisplayMember = "Value";
+            box.ValueMember = "Key";
+            box.DataSource = items;
+            box.SelectedIndex = Math.Min(Math.Max(0, items.FindIndex(i => string.Equals(i.Key, current, StringComparison.OrdinalIgnoreCase))), box.Items.Count - 1);
         }
 
         private void button_save_Click(object? sender, EventArgs e)
@@ -104,6 +107,7 @@
                 SteamCompatible = this.checkBox_steam.Checked,
                 ExtraArgs = this.textBox_extra_args.Text.Trim(),
                 BindingsSet = this.comboBox_bindings.SelectedValue as string ?? "",
+                GraphicsSet = this.comboBox_graphics.SelectedValue as string ?? "",
             };
 
             if (this.existing == null)

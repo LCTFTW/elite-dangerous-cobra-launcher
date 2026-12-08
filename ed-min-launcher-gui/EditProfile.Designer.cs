@@ -47,6 +47,8 @@
             this.textBox_extra_args = new System.Windows.Forms.TextBox();
             this.label_bindings = new System.Windows.Forms.Label();
             this.comboBox_bindings = new System.Windows.Forms.ComboBox();
+            this.label_graphics = new System.Windows.Forms.Label();
+            this.comboBox_graphics = new System.Windows.Forms.ComboBox();
             label_name = new System.Windows.Forms.Label();
             label_cmdr = new System.Windows.Forms.Label();
             groupBox_general = new System.Windows.Forms.GroupBox();
@@ -133,6 +135,8 @@
             // 
             // groupBox_lauch_options
             // 
+            groupBox_lauch_options.Controls.Add(this.comboBox_graphics);
+            groupBox_lauch_options.Controls.Add(this.label_graphics);
             groupBox_lauch_options.Controls.Add(this.comboBox_bindings);
             groupBox_lauch_options.Controls.Add(this.label_bindings);
             groupBox_lauch_options.Controls.Add(this.textBox_extra_args);
@@ -144,7 +148,7 @@
             groupBox_lauch_options.Controls.Add(this.checkBox_vr);
             groupBox_lauch_options.Location = new System.Drawing.Point(12, 118);
             groupBox_lauch_options.Name = "groupBox_lauch_options";
-            groupBox_lauch_options.Size = new System.Drawing.Size(595, 177);
+            groupBox_lauch_options.Size = new System.Drawing.Size(595, 204);
             groupBox_lauch_options.TabIndex = 5;
             groupBox_lauch_options.TabStop = false;
             groupBox_lauch_options.Text = "Launch options";
@@ -161,7 +165,7 @@
             // 
             // button_save
             // 
-            this.button_save.Location = new System.Drawing.Point(532, 301);
+            this.button_save.Location = new System.Drawing.Point(532, 328);
             this.button_save.Name = "button_save";
             this.button_save.Size = new System.Drawing.Size(75, 23);
             this.button_save.TabIndex = 6;
@@ -238,12 +242,30 @@
             this.comboBox_bindings.Name = "comboBox_bindings";
             this.comboBox_bindings.Size = new System.Drawing.Size(492, 21);
             this.comboBox_bindings.TabIndex = 8;
+            // 
+            // label_graphics
+            // 
+            this.label_graphics.AutoSize = true;
+            this.label_graphics.Location = new System.Drawing.Point(6, 176);
+            this.label_graphics.Name = "label_graphics";
+            this.label_graphics.Size = new System.Drawing.Size(49, 13);
+            this.label_graphics.TabIndex = 9;
+            this.label_graphics.Text = "Graphics";
+            // 
+            // comboBox_graphics
+            // 
+            this.comboBox_graphics.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.comboBox_graphics.FormattingEnabled = true;
+            this.comboBox_graphics.Location = new System.Drawing.Point(97, 173);
+            this.comboBox_graphics.Name = "comboBox_graphics";
+            this.comboBox_graphics.Size = new System.Drawing.Size(492, 21);
+            this.comboBox_graphics.TabIndex = 10;
             //
             // EditProfile
             //
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(619, 333);
+            this.ClientSize = new System.Drawing.Size(619, 360);
             this.Controls.Add(this.button_save);
             this.Controls.Add(groupBox_lauch_options);
             this.Controls.Add(groupBox_general);
@@ -279,5 +301,7 @@
         private System.Windows.Forms.TextBox textBox_extra_args;
         private System.Windows.Forms.Label label_bindings;
         private System.Windows.Forms.ComboBox comboBox_bindings;
+        private System.Windows.Forms.Label label_graphics;
+        private System.Windows.Forms.ComboBox comboBox_graphics;
     }
 }
