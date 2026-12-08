@@ -4,7 +4,8 @@ Upstream: https://github.com/rfvgyhn/min-ed-launcher (settings reference is in i
 
 ## Invocation
 `<gameDir>\<minEdLauncherExecutable>` with:
-`/autorun /autoquit /frontier <cmdr.alias>`, plus `/dryrun` (config), `/vr` (profile) and `/<product>` (`edo`|`edh4`|`edh`).
+`/autorun /autoquit /frontier <cmdr.alias>`, plus `/dryrun` (config), `/vr` (profile) and `/<product>` (`edo`|`edh4`|`edh`), in that order (`LaunchArgs.Build`).
+A Steam-compatible profile launched while the GUI was started by Steam gets `/steam` instead of `/frontier <cmdr.alias>` (see "Steam login").
 `/dryrun` makes min-ed-launcher go through the flow without starting the game. Use it when testing.
 
 ## Process I/O
@@ -39,7 +40,13 @@ min-ed-launcher stores a login per `/frontier` alias. When one is missing, it pr
 - min-ed-launcher rebuilds the game's arguments itself. Steam's `%command%` args (`EDLaunch.exe /Steam /novr`) are only parsed, never forwarded.
 - Starting `EliteDangerous64.exe` by hand with a dry-run `ServerToken` (with or without `/steam`) hangs on a black screen, even with a Steam token. Not a usable test.
 - ED-UP (`ed-unofficial-patch`) plugins can't help: they only load in VR, and the plugin interface is experimental.
-- Result: Frontier-login profiles have no Steam overlay. Steam login mode is planned (backlog, v0.3).
+- Result: Frontier-login profiles have no Steam overlay. Steam login mode (v0.3, below) covers the Steam account.
+
+## Steam login (v0.3)
+- **Started by Steam** = the GUI's environment has `SteamAppId` or `SteamGameId` equal to `359320` (`SteamLaunch.IsStartedBySteam`, read once in `Program`). Steam sets these on whatever the launch options run; min-ed-launcher inherits them and needs them for `SteamAPI_Init`. The `%command%` arguments are not used.
+- A profile with `steamCompatible` launched while started by Steam: `/autorun /autoquit /steam [/dryrun] [/vr] [/<product>]`. The CMDR isn't needed. In every other case the profile launches with `/frontier <alias>` as before, silently.
+- The console says at startup which case applies, and each "Starting ..." line ends with `(Steam login)` or `(Frontier login)`.
+- The login guard is unchanged: if a Steam-mode run hits a Frontier prompt, the usual "log in manually" message appears.
 
 ## Download
 `MinEdLauncherInstaller` (v0.2). v0.1 downloaded a hard-coded `v0.12.2` zip synchronously.

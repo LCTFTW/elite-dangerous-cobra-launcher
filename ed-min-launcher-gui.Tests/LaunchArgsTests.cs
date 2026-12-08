@@ -19,7 +19,7 @@ public sealed class LaunchArgsTests
         var config = new AppConfig { DryRun = dryRun };
         var profile = new Profile { Name = "p", CmdrIndex = 0, Vr = vr, Product = product };
 
-        Assert.Equal(expected, LaunchArgs.Build(config, profile, Main));
+        Assert.Equal(expected, LaunchArgs.Build(config, profile, Main, startedBySteam: false));
     }
 
     [Fact]
@@ -27,7 +27,7 @@ public sealed class LaunchArgsTests
     {
         var cmdr = Main with { Alias = "my alt" };
 
-        List<string>? args = LaunchArgs.Build(new AppConfig(), new Profile { CmdrIndex = 0 }, cmdr);
+        List<string>? args = LaunchArgs.Build(new AppConfig(), new Profile { CmdrIndex = 0 }, cmdr, startedBySteam: false);
 
         Assert.Equal(["/autorun", "/autoquit", "/frontier", "my alt"], args);
     }
@@ -35,6 +35,50 @@ public sealed class LaunchArgsTests
     [Fact]
     public void Build_MissingCmdr_ReturnsNull()
     {
-        Assert.Null(LaunchArgs.Build(new AppConfig { DryRun = true }, new Profile { CmdrIndex = 3 }, null));
+        Assert.Null(LaunchArgs.Build(new AppConfig { DryRun = true }, new Profile { CmdrIndex = 3 }, null, startedBySteam: false));
+    }
+
+    [Theory]
+    [InlineData(false, false, null, new[] { "/autorun", "/autoquit", "/steam" })]
+    [InlineData(true, false, null, new[] { "/autorun", "/autoquit", "/steam", "/dryrun" })]
+    [InlineData(false, true, "edo", new[] { "/autorun", "/autoquit", "/steam", "/vr", "/edo" })]
+    [InlineData(true, true, "edh4", new[] { "/autorun", "/autoquit", "/steam", "/dryrun", "/vr", "/edh4" })]
+    public void Build_SteamCompatibleAndStartedBySteam_UsesSteam(bool dryRun, bool vr, string? product, string[] expected)
+    {
+        var config = new AppConfig { DryRun = dryRun };
+        var profile = new Profile { CmdrIndex = 0, Vr = vr, Product = product, SteamCompatible = true };
+
+        Assert.Equal(expected, LaunchArgs.Build(config, profile, Main, startedBySteam: true));
+        Assert.True(LaunchArgs.UsesSteamLogin(profile, startedBySteam: true));
+    }
+
+    [Fact]
+    public void Build_SteamLogin_DoesNotNeedCmdr()
+    {
+        var profile = new Profile { CmdrIndex = 9, SteamCompatible = true };
+
+        Assert.Equal(["/autorun", "/autoquit", "/steam"], LaunchArgs.Build(new AppConfig(), profile, null, startedBySteam: true));
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void Build_OtherwiseUsesFrontier(bool steamCompatible, bool startedBySteam)
+    {
+        var profile = new Profile { CmdrIndex = 0, Product = "edo", SteamCompatible = steamCompatible };
+
+        Assert.Equal(
+            ["/autorun", "/autoquit", "/frontier", "main", "/edo"],
+            LaunchArgs.Build(new AppConfig(), profile, Main, startedBySteam));
+        Assert.False(LaunchArgs.UsesSteamLogin(profile, startedBySteam));
+    }
+
+    [Fact]
+    public void Build_SteamCompatibleNotStartedBySteam_MissingCmdr_ReturnsNull()
+    {
+        var profile = new Profile { CmdrIndex = 9, SteamCompatible = true };
+
+        Assert.Null(LaunchArgs.Build(new AppConfig(), profile, null, startedBySteam: false));
     }
 }

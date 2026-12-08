@@ -44,7 +44,8 @@
                     "ed-min-launcher-gui: settings repaired", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
-            var mainForm = new MainForm(store);
+            bool startedBySteam = SteamLaunch.IsStartedBySteam(Environment.GetEnvironmentVariables());
+            var mainForm = new MainForm(store, startedBySteam);
             if (!IsSameFolder(store.FolderPath, AppStore.DefaultFolder()))
             {
                 mainForm.Text += " [DEV: " + store.FolderPath + "]";

@@ -1,6 +1,6 @@
 # Smoke test (manual, owner)
 
-This replaces automated tests (decision, v0.2). Turn on **Dry run** unless an item says otherwise. Note results in the current devlog or tell Claude.
+Covers what the unit tests can't: UI, processes and real installs. Turn on **Dry run** unless an item says otherwise. Note results in the current devlog or tell Claude.
 
 Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-launcher-gui.exe`): it keeps its data in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` (title shows `[DEV: ...]`), so your real CMDRs and profiles aren't touched. Section A is the exception: it checks the real files, so use the Release build there, after backing up the three `gui_*.json` files. min-ed-launcher's logins are shared in both cases.
 
@@ -36,3 +36,10 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 - [ ] Opening the Configuration tab fills the version dropdown (first entry "Latest (vX)" or "Latest compatible (vX)", then all releases). "Installed: ..." shows the installed version.
 - [ ] Installing a selected version puts `MinEdLauncher.exe` into the game dir (replace prompt works), shows progress in the console, and the UI stays responsive. "Installed: ..." updates.
 - [ ] With the network off: the dropdown shows "(offline)" after Refresh, and Install says no release is available, without a crash.
+
+## H. Steam login (v0.3)
+Steam launch options: `"<path>\ed-min-launcher-gui.exe" %command%`.
+- [ ] The profile editor has "Use Steam login when started from Steam"; it saves and reloads.
+- [ ] Started from a desktop shortcut: the console says "Not started by Steam", and a Steam-compatible profile's dry run shows `/frontier <alias>` and `(Frontier login)`.
+- [ ] Started from Steam: the console says "Started by Steam". A Steam-compatible profile's dry run shows `/steam` and `(Steam login)`, and min-ed-launcher logs in via Steam. A profile without the flag still shows `/frontier <alias>`.
+- [ ] Real launch from Steam with a Steam-compatible profile (Dry run off): `tasklist /m GameOverlayRenderer64.dll` lists `EliteDangerous64.exe`, and Shift+Tab opens the overlay.

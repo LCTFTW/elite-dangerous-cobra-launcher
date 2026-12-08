@@ -23,9 +23,10 @@ v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys. v0.2 m
 `{ "index": int?, "username": string, "alias": string }`. `alias` is the min-ed-launcher `/frontier` profile name, and `username` is only shown in the UI.
 
 ### `gui_profiles.json`: array, sorted by `id`
-`{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int? }`
+`{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int?, "steamCompatible": bool }`
 - `CmdrIndex` refers to `Cmdr.index`.
 - `product` is one of `edo` (Odyssey), `edh4` (Horizons), `edh` (Horizons legacy), or null.
+- `steamCompatible` (v0.3, default false): launch with `/steam` when the GUI was started by Steam (`docs/launcher.md`, "Steam login"). v0.2 ignores it.
 - **Mixed casing is real**: keep `CmdrIndex`, `AutoRestart`, `RestartDelay` as-is when writing.
 
 ### IDs

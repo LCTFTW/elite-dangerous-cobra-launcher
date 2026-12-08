@@ -98,13 +98,13 @@ Decisions: `docs/decisions/v0.3.md`. Branch: `v0.3-steam-tests`.
 ~~4. **Detector testable** (`v0.3: make GameDirDetector testable`):~~
    - ~~An internal overload of `Detect` that takes the Steam root candidates, ProgramData and Program Files. `Detect()` calls it with the real values.~~
    - ~~Tests. No behaviour change.~~
-5. **Steam login mode** (`v0.3: Steam login mode for Steam-compatible profiles`):
-   - The data field, the checkbox, `SteamLaunch`, the `LaunchArgs` Steam path, and the console lines.
-   - Tests.
-   - Docs:
-     - `data.md` and `launcher.md`: invocation, plus a "Steam login" section.
-     - `smoke-test.md`: new section H.
-     - `human-todo.md`: the owner's Steam checks.
+~~5. **Steam login mode** (`v0.3: Steam login mode for Steam-compatible profiles`):~~
+   - ~~The data field, the checkbox, `SteamLaunch`, the `LaunchArgs` Steam path, and the console lines.~~
+   - ~~Tests.~~
+   - ~~Docs:~~
+     - ~~`data.md` and `launcher.md`: invocation, plus a "Steam login" section.~~
+     - ~~`smoke-test.md`: new section H.~~
+     - ~~`human-todo.md`: the owner's Steam checks.~~
 6. **Login status** (`v0.3: show login status in the CMDR list`):
    - `LoginStatus`, the list text, and the refresh on activate.
    - Tests with a temp folder.

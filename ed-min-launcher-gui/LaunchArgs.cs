@@ -3,15 +3,30 @@ namespace ed_min_launcher_gui;
 /// <summary>Builds the min-ed-launcher argument list for a profile (see docs/launcher.md, "Invocation").</summary>
 internal static class LaunchArgs
 {
-    /// <summary>The arguments, or null if the profile's CMDR is missing.</summary>
-    public static List<string>? Build(AppConfig config, Profile profile, Cmdr? cmdr)
+    /// <summary>True when this launch logs in through Steam (<c>/steam</c>) rather than the CMDR's Frontier alias.</summary>
+    public static bool UsesSteamLogin(Profile profile, bool startedBySteam) => profile.SteamCompatible && startedBySteam;
+
+    /// <summary>
+    /// The arguments, or null if a Frontier login is needed and the profile's CMDR is missing.
+    /// A Steam login (see <see cref="UsesSteamLogin"/>) doesn't need the CMDR.
+    /// </summary>
+    public static List<string>? Build(AppConfig config, Profile profile, Cmdr? cmdr, bool startedBySteam)
     {
-        if (cmdr == null)
+        var args = new List<string> { "/autorun", "/autoquit" };
+
+        if (UsesSteamLogin(profile, startedBySteam))
+        {
+            args.Add("/steam");
+        }
+        else if (cmdr == null)
         {
             return null;
         }
-
-        var args = new List<string> { "/autorun", "/autoquit", "/frontier", cmdr.Alias };
+        else
+        {
+            args.Add("/frontier");
+            args.Add(cmdr.Alias);
+        }
 
         if (config.DryRun)
         {

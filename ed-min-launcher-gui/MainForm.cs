@@ -6,6 +6,9 @@ namespace ed_min_launcher_gui
     {
         private readonly AppStore store;
 
+        /// <summary>Whether Steam started the GUI (read once at startup). Steam-compatible profiles then use <c>/steam</c>.</summary>
+        private readonly bool startedBySteam;
+
         private enum LaunchState { Idle, CountingDown, Running, Restarting, Closing }
 
         private enum RunOutcome { Completed, Cancelled, LoginRequired, Failed }
@@ -26,10 +29,11 @@ namespace ed_min_launcher_gui
         private IReadOnlyList<MinEdRelease>? releases;
         private bool releasesLoading;
 
-        internal MainForm(AppStore store)
+        internal MainForm(AppStore store, bool startedBySteam)
         {
             // Set before InitializeComponent: designer-set values can fire the config handlers.
             this.store = store;
+            this.startedBySteam = startedBySteam;
 
             InitializeComponent();
         }
@@ -37,6 +41,9 @@ namespace ed_min_launcher_gui
         private async void Form1_Load(object sender, EventArgs e)
         {
             refreshUiData();
+            log(this.startedBySteam
+                ? "Started by Steam: profiles marked for Steam login will use it."
+                : "Not started by Steam: all profiles use their Frontier login.");
             await detectGameDirAsync();
             AppConfig launcherConfig = this.store.Config;
 
@@ -277,7 +284,7 @@ namespace ed_min_launcher_gui
         {
             AppConfig config = this.store.Config;
 
-            List<string>? args = LaunchArgs.Build(config, profile, this.store.GetCmdr(profile.CmdrIndex));
+            List<string>? args = LaunchArgs.Build(config, profile, this.store.GetCmdr(profile.CmdrIndex), this.startedBySteam);
             if (args == null)
             {
                 showInfo("Profile '" + profile.Name + "' has no CMDR. Edit the profile and choose one.", "Launch");
@@ -287,7 +294,8 @@ namespace ed_min_launcher_gui
             setState(LaunchState.Running);
 
             string startPath = Path.Combine(config.GameDir, config.MinEdLauncherExecutable);
-            log("Starting (" + startPath + ") with: " + string.Join(" ", args));
+            string login = LaunchArgs.UsesSteamLogin(profile, this.startedBySteam) ? " (Steam login)" : " (Frontier login)";
+            log("Starting (" + startPath + ") with: " + string.Join(" ", args) + login);
 
             var launcher = new LauncherProcess(startPath, args);
             launcher.Output += appendConsole;

@@ -35,4 +35,6 @@ internal sealed record Profile
     [JsonPropertyName("vr")] public bool Vr { get; init; }
     [JsonPropertyName("AutoRestart")] public bool AutoRestart { get; init; }
     [JsonPropertyName("RestartDelay")] public int RestartDelay { get; init; } = 5;
+    /// <summary>Launch with <c>/steam</c> instead of <c>/frontier</c> when the GUI was started by Steam.</summary>
+    [JsonPropertyName("steamCompatible")] public bool SteamCompatible { get; init; }
 }

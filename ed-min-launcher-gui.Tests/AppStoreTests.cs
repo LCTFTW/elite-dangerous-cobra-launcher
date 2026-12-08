@@ -81,6 +81,7 @@ public sealed class AppStoreTests : IDisposable
         Assert.Equal("edo", main.Product);
         Assert.False(main.Vr);
         Assert.False(main.AutoRestart);
+        Assert.False(main.SteamCompatible);
         Assert.Empty(store.LoadMessages);
     }
 
@@ -120,7 +121,7 @@ public sealed class AppStoreTests : IDisposable
 
         var profile = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
         Assert.Equal(
-            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay"],
+            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible"],
             profile.Select(p => p.Key));
         Assert.Equal(0, (int)profile["CmdrIndex"]!);
         Assert.True((bool)profile["AutoRestart"]!);
@@ -128,6 +129,19 @@ public sealed class AppStoreTests : IDisposable
 
         var cmdr = (JsonObject)JsonNode.Parse(dir.Read(AppStore.CmdrsFile))!.AsArray()[0]!;
         Assert.Equal(["index", "username", "alias"], cmdr.Select(p => p.Key));
+    }
+
+    [Fact]
+    public void SteamCompatible_LoadsAndSaves()
+    {
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "A", "steamCompatible": true } ]""");
+        var store = new AppStore(dir.Path);
+        Assert.True(store.GetProfile(0)!.SteamCompatible);
+
+        store.UpdateProfile(store.GetProfile(0)! with { SteamCompatible = false });
+
+        var saved = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
+        Assert.False((bool)saved["steamCompatible"]!);
     }
 
     [Fact]
