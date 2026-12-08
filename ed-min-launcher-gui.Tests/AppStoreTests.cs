@@ -182,6 +182,18 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void LogToFile_DefaultsToFalse_AndRoundTrips()
+    {
+        dir.Write(AppStore.SettingsFile, """{ "dryRun": true }""");
+        var store = new AppStore(dir.Path);
+        Assert.False(store.Config.LogToFile);
+
+        store.UpdateConfig(c => c with { LogToFile = true });
+        Assert.True(new AppStore(dir.Path).Config.LogToFile);
+        Assert.Contains("\"logToFile\": true", dir.Read(AppStore.SettingsFile));
+    }
+
+    [Fact]
     public void Save_RoundTrips()
     {
         var store = new AppStore(dir.Path);

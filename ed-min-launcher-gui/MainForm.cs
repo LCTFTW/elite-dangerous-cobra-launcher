@@ -29,6 +29,9 @@ namespace ed_min_launcher_gui
         private IReadOnlyList<MinEdRelease>? releases;
         private bool releasesLoading;
 
+        /// <summary>The console's log file, written while the logToFile setting is on.</summary>
+        private readonly ConsoleLog consoleLog = new(ConsoleLog.DefaultFolders());
+
         internal MainForm(AppStore store, bool startedBySteam)
         {
             // Set before InitializeComponent: designer-set values can fire the config handlers.
@@ -37,6 +40,7 @@ namespace ed_min_launcher_gui
 
             InitializeComponent();
             this.Activated += MainForm_Activated;
+            this.FormClosed += (_, _) => this.consoleLog.Close();
 
             if (Application.IsDarkModeEnabled)
             {
@@ -141,6 +145,7 @@ namespace ed_min_launcher_gui
 
             this.checkBox_conf_general_launcher_dryrun.Checked = launcherConfig.DryRun;
             this.checkBox_conf_general_gui_hide_tokens.Checked = launcherConfig.HideTokens;
+            this.checkBox_conf_general_gui_log_to_file.Checked = launcherConfig.LogToFile;
             this.textBox_conf_general_launcher_exe.Text = launcherConfig.MinEdLauncherExecutable;
             this.textBox_conf_general_game_dir.Text = launcherConfig.GameDir;
             this.checkBox_conf_general_gui_autolaunch.Checked = launcherConfig.AutoRun;
@@ -256,6 +261,10 @@ namespace ed_min_launcher_gui
             using var cts = new CancellationTokenSource();
             this.launchCts = cts;
             CancellationToken token = cts.Token;
+
+            // A header in the log file only, so launches are easy to find in it.
+            writeLogFile(Environment.NewLine + "==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+                + " Launch: " + (this.store.GetProfile(profileId)?.Name ?? "?") + " ====" + Environment.NewLine);
 
             try
             {
@@ -437,6 +446,7 @@ namespace ed_min_launcher_gui
 
             RichTextBox console = this.richTextBox_console;
             console.AppendText(text);
+            writeLogFile(text);
 
             if (console.TextLength > ConsoleMaxChars)
             {
@@ -478,6 +488,24 @@ namespace ed_min_launcher_gui
 
             appendConsole(" " + text);
             return text;
+        }
+
+        /// <summary>
+        /// Appends <paramref name="text"/> to the log file when the setting is on (UI thread only). The log's own
+        /// notices (fallback folder, stopped) go to the console, and so into the log too if it still works.
+        /// </summary>
+        private void writeLogFile(string text)
+        {
+            if (!this.store.Config.LogToFile)
+            {
+                return;
+            }
+
+            string? notice = this.consoleLog.Write(text);
+            if (notice != null)
+            {
+                log(notice);
+            }
         }
 
         /// <summary>A line from the GUI itself in the console.</summary>
@@ -723,6 +751,30 @@ namespace ed_min_launcher_gui
         private void checkBox_conf_general_gui_hide_tokens_CheckedChanged(object? sender, EventArgs e)
         {
             this.store.UpdateConfig(c => c with { HideTokens = this.checkBox_conf_general_gui_hide_tokens.Checked });
+        }
+
+        private void checkBox_conf_general_gui_log_to_file_CheckedChanged(object? sender, EventArgs e)
+        {
+            bool on = this.checkBox_conf_general_gui_log_to_file.Checked;
+            this.store.UpdateConfig(c => c with { LogToFile = on });
+            if (!on)
+            {
+                this.consoleLog.Close();
+            }
+        }
+
+        private void button_conf_general_gui_open_logs_Click(object? sender, EventArgs e)
+        {
+            string? folder = this.consoleLog.FolderToShow();
+            if (folder == null)
+            {
+                showInfo("No log folder could be created next to the exe or in your local app data.", "Open log folder");
+                return;
+            }
+
+            var psi = new ProcessStartInfo("explorer.exe");
+            psi.ArgumentList.Add(folder);
+            Process.Start(psi);
         }
 
         private void checkBox_conf_general_launcher_dryrun_CheckedChanged(object sender, EventArgs e)

@@ -18,8 +18,11 @@ All files are owned by the GUI, and their field names are fixed (existing user f
 | `autoRunDelay` | int (seconds) | 5 |
 | `colorMode` | string: `system`, `light` or `dark` (v0.3) | `"system"`; case-insensitive, unknown values mean system |
 | `hideTokens` | bool (v0.3): mask login tokens in the console | **true** (also when missing) |
+| `logToFile` | bool (v0.4): append the console to `launcher_gui_logs\console.log` next to the exe | false |
 
 v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.1 can't read a v0.3 file; v0.2 ignores `colorMode` and `hideTokens`). v0.2 must tolerate extra and missing keys.
+
+**Console log (v0.4):** not in this folder. `launcher_gui_logs\console.log` sits next to the exe (fallback `%LOCALAPPDATA%\ed-min-launcher-gui\launcher_gui_logs` when that can't be written), rolled over to `console.old.log` at 5 MB. It holds exactly what the console showed, so it only has login tokens masked if `hideTokens` was on.
 
 ### `gui_cmdrs.json`: array
 `{ "index": int?, "username": string, "alias": string }`. `alias` is the min-ed-launcher `/frontier` profile name, and `username` is only shown in the UI.

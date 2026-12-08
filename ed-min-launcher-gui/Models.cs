@@ -18,6 +18,8 @@ internal sealed record AppConfig
     [JsonPropertyName("colorMode")] public string ColorMode { get; init; } = ColorModes.System;
     /// <summary>Mask min-ed-launcher's login tokens (ServerToken and similar) in the console.</summary>
     [JsonPropertyName("hideTokens")] public bool HideTokens { get; init; } = true;
+    /// <summary>Append everything the console shows to a log file (see <see cref="ConsoleLog"/>).</summary>
+    [JsonPropertyName("logToFile")] public bool LogToFile { get; init; }
 }
 
 /// <summary>One entry of gui_cmdrs.json. <see cref="Alias"/> is the min-ed-launcher <c>/frontier</c> name.</summary>

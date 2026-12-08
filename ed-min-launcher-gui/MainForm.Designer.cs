@@ -39,6 +39,8 @@
             this.checkBox_conf_general_gui_autoclose = new System.Windows.Forms.CheckBox();
             this.comboBox_conf_general_gui_color_mode = new System.Windows.Forms.ComboBox();
             this.checkBox_conf_general_gui_hide_tokens = new System.Windows.Forms.CheckBox();
+            this.checkBox_conf_general_gui_log_to_file = new System.Windows.Forms.CheckBox();
+            this.button_conf_general_gui_open_logs = new System.Windows.Forms.Button();
             this.checkBox_conf_general_gui_autolaunch = new System.Windows.Forms.CheckBox();
             this.button_download_minlauncher = new System.Windows.Forms.Button();
             this.comboBox_minlauncher_version = new System.Windows.Forms.ComboBox();
@@ -106,6 +108,8 @@
             // groupBox_conf_general_gui
             // 
             groupBox_conf_general_gui.Controls.Add(this.checkBox_conf_general_gui_hide_tokens);
+            groupBox_conf_general_gui.Controls.Add(this.checkBox_conf_general_gui_log_to_file);
+            groupBox_conf_general_gui.Controls.Add(this.button_conf_general_gui_open_logs);
             groupBox_conf_general_gui.Controls.Add(label_color_mode);
             groupBox_conf_general_gui.Controls.Add(this.comboBox_conf_general_gui_color_mode);
             groupBox_conf_general_gui.Controls.Add(label1);
@@ -161,6 +165,27 @@
             this.checkBox_conf_general_gui_hide_tokens.Text = "Hide login tokens in the console";
             this.checkBox_conf_general_gui_hide_tokens.UseVisualStyleBackColor = true;
             this.checkBox_conf_general_gui_hide_tokens.CheckedChanged += new System.EventHandler(this.checkBox_conf_general_gui_hide_tokens_CheckedChanged);
+            // 
+            // checkBox_conf_general_gui_log_to_file
+            // 
+            this.checkBox_conf_general_gui_log_to_file.AutoSize = true;
+            this.checkBox_conf_general_gui_log_to_file.Location = new System.Drawing.Point(403, 69);
+            this.checkBox_conf_general_gui_log_to_file.Name = "checkBox_conf_general_gui_log_to_file";
+            this.checkBox_conf_general_gui_log_to_file.Size = new System.Drawing.Size(170, 17);
+            this.checkBox_conf_general_gui_log_to_file.TabIndex = 7;
+            this.checkBox_conf_general_gui_log_to_file.Text = "Write the console to a log file";
+            this.checkBox_conf_general_gui_log_to_file.UseVisualStyleBackColor = true;
+            this.checkBox_conf_general_gui_log_to_file.CheckedChanged += new System.EventHandler(this.checkBox_conf_general_gui_log_to_file_CheckedChanged);
+            // 
+            // button_conf_general_gui_open_logs
+            // 
+            this.button_conf_general_gui_open_logs.Location = new System.Drawing.Point(610, 65);
+            this.button_conf_general_gui_open_logs.Name = "button_conf_general_gui_open_logs";
+            this.button_conf_general_gui_open_logs.Size = new System.Drawing.Size(110, 23);
+            this.button_conf_general_gui_open_logs.TabIndex = 8;
+            this.button_conf_general_gui_open_logs.Text = "Open log folder";
+            this.button_conf_general_gui_open_logs.UseVisualStyleBackColor = true;
+            this.button_conf_general_gui_open_logs.Click += new System.EventHandler(this.button_conf_general_gui_open_logs_Click);
             // 
             // numericUpDown_conf_general_gui_launch_delay
             // 
@@ -606,6 +631,8 @@
         private System.Windows.Forms.CheckBox checkBox_conf_general_gui_autoclose;
         private System.Windows.Forms.ComboBox comboBox_conf_general_gui_color_mode;
         private System.Windows.Forms.CheckBox checkBox_conf_general_gui_hide_tokens;
+        private System.Windows.Forms.CheckBox checkBox_conf_general_gui_log_to_file;
+        private System.Windows.Forms.Button button_conf_general_gui_open_logs;
         private System.Windows.Forms.ListBox listBox_config_profiles;
         private System.Windows.Forms.Button button_config_profiles_add;
         private System.Windows.Forms.Button button_config_profiles_delete;
