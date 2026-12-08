@@ -25,9 +25,21 @@ namespace ed_min_launcher_gui
     {
         private readonly AppStore store;
 
-        CancellationTokenSource launchCts;
+        private enum LaunchState { Idle, CountingDown, Running, Restarting, Closing }
 
-        bool autoAbort = false;
+        private enum RunOutcome { Completed, Cancelled, LoginRequired, Failed }
+
+        /// <summary>The console keeps at most this many characters; older text is trimmed from the top.</summary>
+        private const int ConsoleMaxChars = 200_000;
+        private const int ConsoleTrimToChars = 150_000;
+
+        private LaunchState launchState = LaunchState.Idle;
+
+        /// <summary>One per launch (countdown, runs, restarts, auto-close); Cancel and closing the form cancel it.</summary>
+        private CancellationTokenSource launchCts;
+
+        /// <summary>Set when auto-close closes the form, so closing doesn't ask for confirmation.</summary>
+        private bool closingByAutoClose;
 
         internal MainForm(AppStore store)
         {
@@ -49,12 +61,33 @@ namespace ed_min_launcher_gui
 
             if (launcherConfig.AutoRun)
             {
-                _ = execute_launch(launcherConfig.AutoRunDelay, launcherConfig.AutoRunDelay);
+                // refreshLists already selected the last launched profile if it still exists.
+                Profile lastProfile = this.store.GetProfile(launcherConfig.LastProfileId);
+                if (lastProfile == null)
+                {
+                    log("Auto-launch skipped: no last launched profile.");
+                    return;
+                }
+
+                await runLaunchAsync(lastProfile.Id, launcherConfig.AutoRunDelay);
             }
         }
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
+            if (this.launchState == LaunchState.Running && !this.closingByAutoClose && e.CloseReason == CloseReason.UserClosing)
+            {
+                DialogResult answer = MessageBox.Show(
+                    "min-ed-launcher is still running. Closing stops it (a game that has already started keeps running). Close anyway?",
+                    "Close ed-min-launcher-gui", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+
+                if (answer != DialogResult.Yes)
+                {
+                    e.Cancel = true;
+                    return;
+                }
+            }
+
             // A textbox edit is only saved on Leave, which closing the window doesn't always fire.
             saveTextConfig();
             this.launchCts?.Cancel();
@@ -138,11 +171,9 @@ namespace ed_min_launcher_gui
 
         private async void button_launch_Click(object sender, EventArgs e)
         {
-            if (button_launch.Text == "CANCEL")
+            if (this.launchState != LaunchState.Idle)
             {
                 this.launchCts?.Cancel();
-                this.autoAbort = true;
-                this.button_launch.Text = "LAUNCH";
                 return;
             }
 
@@ -153,8 +184,7 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            int restartDelay = selectedProfile.AutoRestart ? selectedProfile.RestartDelay : 0;
-            await execute_launch(0, this.store.Config.AutoRunDelay, restartDelay);
+            await runLaunchAsync(selectedProfile.Id, 0);
         }
 
         private static void showInfo(string message, string title)
@@ -162,120 +192,163 @@ namespace ed_min_launcher_gui
             MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
-        private async Task execute_launch(int waitStart = 0, int waitClose = 5, int autoRestartDelay = 0)
+        private void setState(LaunchState state)
         {
-            AppConfig launchConfig = this.store.Config;
-
-            Profile selectedProfile = this.store.GetProfile(this.listBox_profiles.SelectedValue as int?);
-            if (selectedProfile == null)
+            this.launchState = state;
+            if (!this.IsDisposed)
             {
-                showInfo("Select a profile first.", "Launch");
-                return;
+                this.button_launch.Text = state == LaunchState.Idle ? "LAUNCH" : "CANCEL";
             }
+        }
 
-            List<string> args = this.buildArgs(launchConfig, selectedProfile);
-            if (args == null)
+        /// <summary>
+        /// One launch: optional start countdown, then run; while the profile has auto-restart, count down its
+        /// delay and run again; then auto-close if configured. Cancel at any point ends the whole launch.
+        /// A login prompt, a missing CMDR or a start failure also end it (no restart, no auto-close).
+        /// </summary>
+        private async Task runLaunchAsync(int profileId, int startDelay)
+        {
+            using var cts = new CancellationTokenSource();
+            this.launchCts = cts;
+            CancellationToken token = cts.Token;
+
+            try
             {
-                showInfo("Profile '" + selectedProfile.Name + "' has no CMDR. Edit the profile and choose one.", "Launch");
-                return;
-            }
-
-            if (waitStart > 0)
-            {
-                this.button_launch.Text = "CANCEL";
-                this.richTextBox_console.Text += "\nAutolauching profile " + selectedProfile.Name + " in " + waitStart + " seconds...\n";
-
-                for (int i = 0; i < waitStart; i++)
+                if (startDelay > 0)
                 {
-                    if (this.autoAbort)
+                    setState(LaunchState.CountingDown);
+                    string name = this.store.GetProfile(profileId)?.Name ?? "?";
+                    if (!await countdownAsync("Launching profile " + name + " in", startDelay, token))
                     {
-                        this.richTextBox_console.Text += "\nAuto launch aborted.";
-                        this.button_launch.Text = "LAUNCH";
+                        log("Launch cancelled.");
+                        return;
+                    }
+                }
 
+                while (true)
+                {
+                    // Re-read every run, so edits made while running apply to the next restart.
+                    Profile profile = this.store.GetProfile(profileId);
+                    if (profile == null)
+                    {
+                        log("The profile no longer exists.");
                         return;
                     }
 
-                    this.richTextBox_console.Text += "" + (waitStart - i) + ".";
-                    await Task.Delay(1000);
+                    if (await runOnceAsync(profile, token) != RunOutcome.Completed)
+                    {
+                        return;
+                    }
+
+                    if (!profile.AutoRestart)
+                    {
+                        break;
+                    }
+
+                    setState(LaunchState.Restarting);
+                    if (!await countdownAsync("Restarting in", profile.RestartDelay, token))
+                    {
+                        log("Restart cancelled.");
+                        return;
+                    }
+                }
+
+                AppConfig config = this.store.Config;
+                if (config.AutoClose)
+                {
+                    setState(LaunchState.Closing);
+                    if (!await countdownAsync("Closing in", config.AutoRunDelay, token))
+                    {
+                        log("Auto-close cancelled.");
+                        return;
+                    }
+
+                    this.closingByAutoClose = true;
+                    this.Close();
                 }
             }
+            finally
+            {
+                this.launchCts = null;
+                setState(LaunchState.Idle);
+            }
+        }
 
-            this.autoAbort = false;
+        private async Task<RunOutcome> runOnceAsync(Profile profile, CancellationToken token)
+        {
+            AppConfig config = this.store.Config;
 
+            List<string> args = this.buildArgs(config, profile);
+            if (args == null)
+            {
+                showInfo("Profile '" + profile.Name + "' has no CMDR. Edit the profile and choose one.", "Launch");
+                return RunOutcome.Failed;
+            }
 
-            string startPath = Path.Combine(launchConfig.GameDir, launchConfig.MinEdLauncherExecutable);
-            this.richTextBox_console.Text += "\nStarting (" + startPath + ") with: " + string.Join(" ", args) + "\n";
+            setState(LaunchState.Running);
+
+            string startPath = Path.Combine(config.GameDir, config.MinEdLauncherExecutable);
+            log("Starting (" + startPath + ") with: " + string.Join(" ", args));
 
             var launcher = new LauncherProcess(startPath, args);
             launcher.Output += appendConsole;
 
             int exitCode;
-            using (var cts = new CancellationTokenSource())
+            try
             {
-                this.launchCts = cts;
-                this.button_launch.Text = "CANCEL";
+                Task<int> run = launcher.RunAsync(token);
 
-                try
-                {
-                    Task<int> run = launcher.RunAsync(cts.Token);
+                // Remember the last launched profile.
+                this.store.UpdateConfig(c => c with { LastProfileId = profile.Id });
 
-                    // Remember the last launched profile.
-                    this.store.UpdateConfig(c => c with { LastProfileId = selectedProfile.Id });
-
-                    exitCode = await run;
-                }
-                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-                {
-                    this.richTextBox_console.Text += "\nCouldn't start min-ed-launcher: " + ex.Message + "\n";
-                    this.button_launch.Text = "LAUNCH";
-                    return;
-                }
-                finally
-                {
-                    this.launchCts = null;
-                }
+                exitCode = await run;
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                log("Couldn't start min-ed-launcher: " + ex.Message);
+                return RunOutcome.Failed;
             }
 
-            this.richTextBox_console.Text += "\nmin-ed-launcher exited: " + exitCode + "\n";
-            this.button_launch.Text = "LAUNCH";
+            log("min-ed-launcher exited: " + exitCode);
+
+            if (token.IsCancellationRequested)
+            {
+                log("Cancelled.");
+                return RunOutcome.Cancelled;
+            }
 
             if (launcher.WasLoginRequired)
             {
-                // Never restart or auto-close after a login prompt: the user has to log in first.
-                this.autoAbort = true;
-
-                string alias = this.store.GetCmdr(selectedProfile.CmdrIndex)?.Alias ?? "?";
-                string message = "Profile '" + selectedProfile.Name + "' (alias " + alias + ") isn't logged in. "
+                string alias = this.store.GetCmdr(profile.CmdrIndex)?.Alias ?? "?";
+                string message = "Profile '" + profile.Name + "' (alias " + alias + ") isn't logged in. "
                     + "Run min-ed-launcher once manually with /frontier " + alias + " to log in, then launch again.";
-                this.richTextBox_console.Text += message + "\n";
-                MessageBox.Show(message, "Login required", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
+                log(message);
+                showInfo(message, "Login required");
+                return RunOutcome.LoginRequired;
             }
 
-            while (autoRestartDelay > 0 && !this.autoAbort)
-            {
-                await execute_launch(autoRestartDelay, 0, 0);
-            }
+            return RunOutcome.Completed;
+        }
 
-            if (launchConfig.AutoClose)
+        /// <summary>Counts down in the console. False if cancelled.</summary>
+        private async Task<bool> countdownAsync(string label, int seconds, CancellationToken token)
+        {
+            appendConsole(Environment.NewLine + label + " " + seconds + " seconds: ");
+            try
             {
-                this.button_launch.Text = "CANCEL";
-                this.richTextBox_console.Text += "\nClosing in " + waitClose + " seconds...\n";
-
-                for (int i = 0; i < waitClose; i++)
+                for (int remaining = seconds; remaining > 0; remaining--)
                 {
-                    if (autoAbort)
-                    {
-                        this.richTextBox_console.Text += "\nAuto close aborted.";
-                        this.button_launch.Text = "LAUNCH";
-                        return;
-                    }
-
-                    this.richTextBox_console.Text += "" + (waitClose - i) + "...";
-                    await Task.Delay(1000);
+                    appendConsole(remaining + " ");
+                    await Task.Delay(1000, token);
                 }
 
-                this.Close();
+                appendConsole(Environment.NewLine);
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                appendConsole(Environment.NewLine);
+                return false;
             }
         }
 
@@ -330,8 +403,26 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            this.richTextBox_console.AppendText(text);
-            this.richTextBox_console.ScrollToCaret();
+            RichTextBox console = this.richTextBox_console;
+            console.AppendText(text);
+
+            if (console.TextLength > ConsoleMaxChars)
+            {
+                // Trim from the top, at a line start, keeping the newest ConsoleTrimToChars characters.
+                string all = console.Text;
+                int cut = all.Length - ConsoleTrimToChars;
+                int lineStart = all.IndexOf('\n', cut);
+                console.Text = all.Substring(lineStart >= 0 ? lineStart + 1 : cut);
+            }
+
+            console.SelectionStart = console.TextLength;
+            console.ScrollToCaret();
+        }
+
+        /// <summary>A line from the GUI itself in the console.</summary>
+        private void log(string line)
+        {
+            appendConsole(Environment.NewLine + line + Environment.NewLine);
         }
 
         private void button_config_cmdr_delete_Click(object sender, EventArgs e)
