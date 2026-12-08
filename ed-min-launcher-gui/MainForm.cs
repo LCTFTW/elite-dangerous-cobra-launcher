@@ -277,7 +277,7 @@ namespace ed_min_launcher_gui
         {
             AppConfig config = this.store.Config;
 
-            List<string>? args = this.buildArgs(config, profile);
+            List<string>? args = LaunchArgs.Build(config, profile, this.store.GetCmdr(profile.CmdrIndex));
             if (args == null)
             {
                 showInfo("Profile '" + profile.Name + "' has no CMDR. Edit the profile and choose one.", "Launch");
@@ -363,35 +363,6 @@ namespace ed_min_launcher_gui
                 appendConsole(Environment.NewLine);
                 return false;
             }
-        }
-
-        /// <summary>The min-ed-launcher arguments, or null if the profile's CMDR is missing.</summary>
-        private List<string>? buildArgs(AppConfig config, Profile profile)
-        {
-            Cmdr? cmdr = this.store.GetCmdr(profile.CmdrIndex);
-            if (cmdr == null)
-            {
-                return null;
-            }
-
-            var args = new List<string> { "/autorun", "/autoquit", "/frontier", cmdr.Alias };
-
-            if (config.DryRun)
-            {
-                args.Add("/dryrun");
-            }
-
-            if (profile.Vr)
-            {
-                args.Add("/vr");
-            }
-
-            if (profile.Product != null)
-            {
-                args.Add("/" + profile.Product);
-            }
-
-            return args;
         }
 
         /// <summary>Appends launcher output. Called from background threads.</summary>

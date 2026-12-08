@@ -13,16 +13,6 @@ namespace ed_min_launcher_gui;
 /// </summary>
 internal sealed class LauncherProcess
 {
-    // Prompts as printed by min-ed-launcher (Console.fs). They have no trailing newline, so
-    // they are matched against the current partial line, not only against complete lines.
-    private static readonly string[] LoginPrompts =
-    [
-        "Enter Frontier credentials",
-        "Username (Email):",
-        "Password:",
-        "Enter verification code that was sent to",
-    ];
-
     private static readonly TimeSpan OutputDrainTimeout = TimeSpan.FromSeconds(2);
 
     private readonly string exePath;
@@ -86,7 +76,7 @@ internal sealed class LauncherProcess
     private async Task PumpAsync(Process process, StreamReader reader)
     {
         var buffer = new char[4096];
-        var partialLine = new StringBuilder();
+        var matcher = new LoginPromptMatcher();
 
         try
         {
@@ -96,7 +86,7 @@ internal sealed class LauncherProcess
                 string chunk = new string(buffer, 0, read);
                 Output?.Invoke(chunk);
 
-                if (ContainsLoginPrompt(partialLine, chunk) && Interlocked.Exchange(ref this.loginRequired, 1) == 0)
+                if (matcher.Feed(chunk) && Interlocked.Exchange(ref this.loginRequired, 1) == 0)
                 {
                     Kill(process);
                     LoginRequired?.Invoke();
@@ -107,33 +97,6 @@ internal sealed class LauncherProcess
         {
             // The pipe broke or was closed after the process was killed: the output ends here.
         }
-    }
-
-    /// <summary>Appends the chunk to the current line and checks every line it completes, plus the new partial line.</summary>
-    private static bool ContainsLoginPrompt(StringBuilder partialLine, string chunk)
-    {
-        bool found = false;
-
-        foreach (char c in chunk)
-        {
-            if (c == '\n')
-            {
-                found |= IsLoginPrompt(partialLine.ToString());
-                partialLine.Clear();
-            }
-            else if (c != '\r')
-            {
-                partialLine.Append(c);
-            }
-        }
-
-        return found || IsLoginPrompt(partialLine.ToString());
-    }
-
-    private static bool IsLoginPrompt(string line)
-    {
-        string trimmed = line.TrimStart();
-        return LoginPrompts.Any(p => trimmed.StartsWith(p, StringComparison.Ordinal));
     }
 
     private static void Kill(Process process)

@@ -91,10 +91,10 @@ Decisions: `docs/decisions/v0.3.md`. Branch: `v0.3-steam-tests`.
 ~~2. **Test project** (`v0.3: add unit test project with AppStore tests`):~~
    - ~~The project, `InternalsVisibleTo`, and the `AppStore` tests.~~
    - ~~Update `docs/architecture.md` (test project). `CLAUDE.md`, the version skill and the `dotnet test` permission were already updated in the dev-setup commit.~~
-3. **Extract args and matcher** (`v0.3: extract LaunchArgs and LoginPromptMatcher with tests`):
-   - Move `MainForm.buildArgs` to `LaunchArgs.Build` (without the Steam path yet).
-   - Move the prompt matching out of `LauncherProcess` into `LoginPromptMatcher`.
-   - Tests for both. No behaviour change.
+~~3. **Extract args and matcher** (`v0.3: extract LaunchArgs and LoginPromptMatcher with tests`):~~
+   - ~~Move `MainForm.buildArgs` to `LaunchArgs.Build` (without the Steam path yet).~~
+   - ~~Move the prompt matching out of `LauncherProcess` into `LoginPromptMatcher`.~~
+   - ~~Tests for both. No behaviour change.~~
 4. **Detector testable** (`v0.3: make GameDirDetector testable`):
    - An internal overload of `Detect` that takes the Steam root candidates, ProgramData and Program Files. `Detect()` calls it with the real values.
    - Tests. No behaviour change.
