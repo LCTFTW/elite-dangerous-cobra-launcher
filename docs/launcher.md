@@ -8,22 +8,30 @@ Upstream: https://github.com/rfvgyhn/min-ed-launcher (settings reference is in i
 `/dryrun` makes min-ed-launcher go through the flow without starting the game. Use it when testing.
 
 ## Process I/O
-- The GUI runs it hidden (`CreateNoWindow`) with output redirected and streams it into the Console tab.
+- `LauncherProcess` runs it hidden (`CreateNoWindow`), arguments via `ArgumentList`, stdout and stderr redirected and read asynchronously in chunks, streamed into the Console tab.
+- **stdin is redirected and left open, never written.** With closed stdin, min-ed-launcher's `ReadLine()` gets EOF (null) at once and carries on with a null username or code (crash, or a failed 2FA request) before the GUI can react. Open stdin makes it block at the prompt.
 - Login prompts are printed **without a trailing newline**, so a line-based `ReadLine` loop never sees them. Read in chunks and match against the current partial line.
-- At the end, min-ed-launcher prints `Press any key to quit...` and waits. v0.1 kills it at that point.
+- `Press any key to quit...` is only printed when stdin is **not** redirected (`waitForQuit` checks `Console.IsInputRedirected`), so the GUI never sees it. With `/autoquit` it isn't shown on normal completion anyway; on errors it would be.
+- Cancel kills min-ed-launcher only, not a game it already started. The game may inherit min-ed-launcher's output pipe, so after exit the GUI waits at most 2 s for the end of output.
+- Log lines look like `[HH:mm:ss INF] <message>`; prompts have no such prefix. Useful lines: `Logging in`, `Logged in via <platform> as <name>`, `Launching <product>`, `Shutdown <product>`, `Couldn't login: <reason>`.
 
 ## Login (v0.2 behaviour)
-min-ed-launcher stores a login per `/frontier` alias. When one is missing, it prompts for credentials on stdin. **The GUI does not answer.** It closes stdin, detects the prompt, stops the process and tells the user to run min-ed-launcher manually once with `/frontier <alias>`. In-GUI login is backlog work (`docs/backlog.md`).
+min-ed-launcher stores a login per `/frontier` alias. When one is missing, it prompts on the console. **The GUI does not answer.** It detects the prompt, kills the process and tells the user to run min-ed-launcher manually once with `/frontier <alias>`. In-GUI login is backlog work (`docs/backlog.md`).
 
-### Prompt strings: VERIFY against upstream source before v0.2 step 7
-| Prompt | Text seen in v0.1 | Verified |
-|---|---|---|
-| Credentials header | `Enter Frontier credentials` | no |
-| Username | `Username (Email): ` | no |
-| Password | ? | no |
-| Verification / 2FA code | ? | no |
-| End | `Press any key to quit...` | no |
-| Stored-login file name and location | ? | no |
+### Prompt strings (verified against upstream `Console.fs`, master, 2026-12-08)
+| Prompt | Exact text | Printed with | Read with |
+|---|---|---|---|
+| Credentials header | `Enter Frontier credentials` | `printfn` (newline) | — |
+| Username | `Username (Email): ` | `printf` (no newline) | `Console.ReadLine()` |
+| Password | `Password: ` | `printf` | masked `Console.ReadKey(true)` loop (throws with redirected stdin) |
+| Verification code | `Enter verification code that was sent to <email>: ` | `printf` | `Console.ReadLine()` |
+| Product choice (no product given and several owned) | `Product: ` | `printf` | `Console.ReadKey(true)` (throws with redirected stdin → error, exit 1) |
+| End | `Press any key to quit...` | `printfn` | `Console.ReadKey()`, skipped when stdin is redirected |
+
+- A saved login with username + password but no token skips straight to the verification-code prompt.
+- No retry: a wrong code ends with `Couldn't login: <reason>`, and min-ed-launcher drops the token from its stored login.
+- Stored login: `.frontier-<alias lower-cased>.cred` in min-ed-launcher's config folder (`Settings.fs`, `frontierCredPath`). The GUI never reads it.
+- The GUI matches the start of a line (after trimming leading spaces) against: `Enter Frontier credentials`, `Username (Email):`, `Password:`, `Enter verification code that was sent to`.
 
 ## Steam overlay (investigated 2026-12-08)
 - The overlay DLL (`GameOverlayRenderer64.dll`) is loaded by the **game itself**, when it starts the Steam API. With a Steam login, `tasklist /m GameOverlayRenderer64.dll` lists only `EliteDangerous64.exe`, not `cmd` or `MinEdLauncher`. So Steam doesn't load it from outside, and the GUI in the chain is not the problem.

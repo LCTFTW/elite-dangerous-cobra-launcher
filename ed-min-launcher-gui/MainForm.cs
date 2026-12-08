@@ -26,7 +26,7 @@ namespace ed_min_launcher_gui
         private FrontierApi frontier;
         private readonly AppStore store;
 
-        Process activeLauncher;
+        CancellationTokenSource launchCts;
 
         bool autoAbort = false;
 
@@ -57,10 +57,7 @@ namespace ed_min_launcher_gui
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            if (this.activeLauncher != null && !this.activeLauncher.HasExited)
-            {
-                this.activeLauncher.Kill();
-            }
+            this.launchCts?.Cancel();
         }
 
         private void refreshUiData()
@@ -172,12 +169,7 @@ namespace ed_min_launcher_gui
             }
             else if (button_launch.Text == "CANCEL")
             {
-
-                if (this.activeLauncher != null && !this.activeLauncher.HasExited)
-                {
-                    this.activeLauncher.Kill();
-                }
-
+                this.launchCts?.Cancel();
                 this.autoAbort = true;
                 this.button_launch.Text = "LAUNCH";
 
@@ -202,7 +194,7 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            string args = this.buildArgs(launchConfig, selectedProfile);
+            List<string> args = this.buildArgs(launchConfig, selectedProfile);
 
             if (waitStart > 0)
             {
@@ -228,25 +220,53 @@ namespace ed_min_launcher_gui
 
 
             string startPath = Path.Combine(launchConfig.GameDir, launchConfig.MinEdLauncherExecutable);
-            this.richTextBox_console.Text += "\nStarting (" + startPath + ") with: " + args + "\n";
+            this.richTextBox_console.Text += "\nStarting (" + startPath + ") with: " + string.Join(" ", args) + "\n";
 
-            Process minLauncher = new Process();
-            minLauncher.StartInfo.FileName = startPath;
-            //minLauncher.StartInfo.Arguments = "/autorun /autoquit /edo /frontier " + cmdr.alias +" /dryrun";
-            minLauncher.StartInfo.Arguments = args;
-            minLauncher.StartInfo.UseShellExecute = false;
-            minLauncher.StartInfo.CreateNoWindow = true;
-            minLauncher.StartInfo.RedirectStandardOutput = true;
-            minLauncher.StartInfo.RedirectStandardInput = true;
+            var launcher = new LauncherProcess(startPath, args);
+            launcher.Output += appendConsole;
 
-            this.activeLauncher = minLauncher;
+            int exitCode;
+            using (var cts = new CancellationTokenSource())
+            {
+                this.launchCts = cts;
+                this.button_launch.Text = "CANCEL";
 
-            minLauncher.Start();
+                try
+                {
+                    Task<int> run = launcher.RunAsync(cts.Token);
 
-            // Remember the last launched profile.
-            this.store.UpdateConfig(c => c with { LastProfileId = selectedProfile.Id });
+                    // Remember the last launched profile.
+                    this.store.UpdateConfig(c => c with { LastProfileId = selectedProfile.Id });
 
-            await Task.Run(() => updateConsoleWhileRunning());
+                    exitCode = await run;
+                }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+                {
+                    this.richTextBox_console.Text += "\nCouldn't start min-ed-launcher: " + ex.Message + "\n";
+                    this.button_launch.Text = "LAUNCH";
+                    return;
+                }
+                finally
+                {
+                    this.launchCts = null;
+                }
+            }
+
+            this.richTextBox_console.Text += "\nmin-ed-launcher exited: " + exitCode + "\n";
+            this.button_launch.Text = "LAUNCH";
+
+            if (launcher.WasLoginRequired)
+            {
+                // Never restart or auto-close after a login prompt: the user has to log in first.
+                this.autoAbort = true;
+
+                string alias = this.store.GetCmdr(selectedProfile.CmdrIndex)?.Alias ?? "?";
+                string message = "Profile '" + selectedProfile.Name + "' (alias " + alias + ") isn't logged in. "
+                    + "Run min-ed-launcher once manually with /frontier " + alias + " to log in, then launch again.";
+                this.richTextBox_console.Text += message + "\n";
+                MessageBox.Show(message, "Login required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
 
             while (autoRestartDelay > 0 && !this.autoAbort)
             {
@@ -275,110 +295,54 @@ namespace ed_min_launcher_gui
             }
         }
 
-        private string buildArgs(AppConfig config, Profile profile)
+        private List<string> buildArgs(AppConfig config, Profile profile)
         {
             Cmdr cmdr = this.store.GetCmdr(profile.CmdrIndex);
 
-            string args = "/autorun /autoquit /frontier " + cmdr.Alias;
+            var args = new List<string> { "/autorun", "/autoquit", "/frontier", cmdr.Alias };
 
             if (config.DryRun)
             {
-                args += " /dryrun";
+                args.Add("/dryrun");
             }
 
             if (profile.Vr)
             {
-                args += " /vr";
+                args.Add("/vr");
             }
 
             if (profile.Product != null)
             {
-                args += " /" + profile.Product;
+                args.Add("/" + profile.Product);
             }
 
             return args;
         }
 
-        private void updateConsoleWhileRunning()
+        /// <summary>Appends launcher output. Called from background threads.</summary>
+        private void appendConsole(string text)
         {
-            if (this.activeLauncher == null) return;
-
-            this.Invoke(new MethodInvoker(delegate ()
+            if (this.IsDisposed || this.Disposing)
             {
-                this.button_launch.Text = "CANCEL";
-            }));
+                return;
+            }
 
-            var streamWriter = this.activeLauncher.StandardInput;
-            string[] creds = { };
-
-            while (!this.activeLauncher.HasExited)
+            if (this.InvokeRequired)
             {
-                string line = "";
                 try
                 {
-                    line = this.activeLauncher.StandardOutput.ReadLine();
-                    //line = this.activeLauncher.StandardOutput.ReadToEnd();
+                    this.BeginInvoke(new Action<string>(appendConsole), text);
                 }
-                catch (Exception ex)
+                catch (InvalidOperationException)
                 {
-                    line = "";
-                }
-
-
-                if (line == "Press any key to quit...")
-                {
-                    this.activeLauncher.Kill();
-                    break;
+                    // The form is closing.
                 }
 
-                this.Invoke(new MethodInvoker(delegate ()
-                {
-                    this.richTextBox_console.Text += line + "\n";
-
-                    this.richTextBox_console.SelectionStart = this.richTextBox_console.Text.Length;
-                    this.richTextBox_console.ScrollToCaret();
-                }));
-
-                if (line == "Enter Frontier credentials")
-                {
-                    creds = this.askCredentials();
-
-                    streamWriter.Write("a\r");
-                }
-
-                if (line == "Username (Email): " && creds.Length > 0)
-                {
-                    //streamWriter.WriteLine(creds[0]);
-                    streamWriter.Write("a");
-                }
+                return;
             }
 
-            this.Invoke(new MethodInvoker(delegate ()
-            {
-                this.richTextBox_console.Text += "min-ed-launcher exited: " + this.activeLauncher.ExitCode.ToString();
-                this.button_launch.Text = "LAUNCH";
-            }));
-        }
-
-        private string[] askCredentials()
-        {
-            using (var form = new Form_credentials())
-            {
-                var result = form.ShowDialog();
-
-
-                if (result == DialogResult.OK)
-                {
-                    return new string[] { form.username, form.password };
-                }
-
-                return new string[] { };
-            }
-        }
-
-        public void setCredentials(string username, string password)
-        {
-            MessageBox.Show(username + ":" + password);
+            this.richTextBox_console.AppendText(text);
+            this.richTextBox_console.ScrollToCaret();
         }
 
         private void button_config_cmdr_delete_Click(object sender, EventArgs e)
