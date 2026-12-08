@@ -36,6 +36,9 @@ namespace ed_min_launcher_gui
         private readonly OptionsSwap bindingsSwap = new(OptionsKind.Bindings, OptionsSwap.DefaultOptionsFolder(), OptionsSwap.DefaultOurFolder(), OptionsSwap.IsEliteRunning);
         private readonly OptionSets bindingsSets;
 
+        /// <summary>Cancels the pending "restore when Elite has closed" wait (a newer swap or closing the GUI).</summary>
+        private CancellationTokenSource? bindingsRestoreCts;
+
         internal MainForm(AppStore store, bool startedBySteam)
         {
             // Set before InitializeComponent: designer-set values can fire the config handlers.
@@ -66,6 +69,7 @@ namespace ed_min_launcher_gui
                 log("Started by Steam: profiles marked for Steam login will use it.");
             }
 
+            await recoverBindingsAsync();
             await detectGameDirAsync();
             AppConfig launcherConfig = this.store.Config;
 
@@ -118,6 +122,44 @@ namespace ed_min_launcher_gui
             log("Game folder detected: " + f.Dir);
         }
 
+        /// <summary>
+        /// Puts the game's own bindings back if an earlier run left a set linked in (GUI closed or crashed while the
+        /// game ran). If Elite is still running, waits for it in the background.
+        /// </summary>
+        private async Task recoverBindingsAsync()
+        {
+            OptionsState state = await Task.Run(() =>
+            {
+                this.bindingsSwap.Recover(log);
+                return this.bindingsSwap.GetState();
+            });
+
+            if (state is OptionsState.Swapped or OptionsState.OriginalMissing)
+            {
+                startBindingsRestore();
+            }
+
+            refreshBindingsList(null);
+        }
+
+        /// <summary>Restores the game's own bindings once no Elite runs. Replaces an older wait (its swap is gone).</summary>
+        private async void startBindingsRestore()
+        {
+            this.bindingsRestoreCts?.Cancel();
+            using var cts = new CancellationTokenSource();
+            this.bindingsRestoreCts = cts;
+            await this.bindingsSwap.RestoreWhenGameClosedAsync(TimeSpan.FromSeconds(5), log, cts.Token);
+            if (this.bindingsRestoreCts == cts)
+            {
+                this.bindingsRestoreCts = null;
+            }
+
+            if (!this.IsDisposed && !this.Disposing)
+            {
+                refreshBindingsList(null);
+            }
+        }
+
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
             if (this.launchState == LaunchState.Running && !this.closingByAutoClose && e.CloseReason == CloseReason.UserClosing)
@@ -136,6 +178,14 @@ namespace ed_min_launcher_gui
             // A textbox edit is only saved on Leave, which closing the window doesn't always fire.
             saveTextConfig();
             this.launchCts?.Cancel();
+
+            // Normally the wait has already restored the bindings. If not and Elite has closed, do it now;
+            // if Elite still runs, the next start of the GUI finishes it.
+            this.bindingsRestoreCts?.Cancel();
+            if (this.bindingsSwap.GetState() != OptionsState.Normal)
+            {
+                this.bindingsSwap.Recover(log);
+            }
         }
 
         private void refreshUiData()
@@ -388,6 +438,34 @@ namespace ed_min_launcher_gui
 
             setState(LaunchState.Running);
 
+            // A set is linked in only for this run; any leftover swap is put back first.
+            bool swapped = await Task.Run(() => profile.BindingsSet.Length > 0
+                ? this.bindingsSwap.SwapIn(profile.BindingsSet, log)
+                : recoverOnly());
+            refreshBindingsList(null);
+            try
+            {
+                return await startAndWaitAsync(profile, args, token);
+            }
+            finally
+            {
+                if (swapped)
+                {
+                    startBindingsRestore();
+                }
+            }
+        }
+
+        /// <summary>Profiles without a set: only put back a leftover swap. Never swaps, so always false.</summary>
+        private bool recoverOnly()
+        {
+            this.bindingsSwap.Recover(log);
+            return false;
+        }
+
+        private async Task<RunOutcome> startAndWaitAsync(Profile profile, List<string> args, CancellationToken token)
+        {
+            AppConfig config = this.store.Config;
             string startPath = Path.Combine(config.GameDir, config.MinEdLauncherExecutable);
             string login = LaunchArgs.UsesSteamLogin(profile, this.startedBySteam) ? " (Steam login)" : " (Frontier login)";
             log("Starting (" + startPath + ") with: " + string.Join(" ", args) + login);

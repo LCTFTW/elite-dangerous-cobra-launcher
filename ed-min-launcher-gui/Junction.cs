@@ -84,10 +84,18 @@ internal static class Junction
             return null;
         }
 
-        using SafeFileHandle handle = Open(full, GenericRead);
         byte[] buffer = new byte[MaxBufferSize];
-        if (!DeviceIoControl(handle, FsctlGetReparsePoint, null, 0, buffer, buffer.Length, out _, IntPtr.Zero))
+        try
         {
+            using SafeFileHandle handle = Open(full, GenericRead);
+            if (!DeviceIoControl(handle, FsctlGetReparsePoint, null, 0, buffer, buffer.Length, out _, IntPtr.Zero))
+            {
+                return null;
+            }
+        }
+        catch (IOException)
+        {
+            // Can't be read, so not one we can vouch for: callers treat it as someone else's link.
             return null;
         }
 

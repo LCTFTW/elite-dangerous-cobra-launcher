@@ -3,6 +3,7 @@
 Things only the owner can do. Claude adds items, and the owner ticks them off.
 
 ## Open
+- [ ] v0.4 smoke test J (bindings sets). Back up `Options\Bindings` by hand first. The real-launch item answers the open question whether the game saves through the link.
 - [ ] v0.4 smoke tests: C (log file item) and I (release exes, after running `build-release.ps1`). The needs-dotnet10 exe without the runtime is optional (needs a PC or VM without it).
 - [ ] For each CMDR alias: run min-ed-launcher once manually with `/frontier <alias>` and log in. From v0.2 on, the GUI won't do this.
 

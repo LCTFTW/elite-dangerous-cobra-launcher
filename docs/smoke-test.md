@@ -56,3 +56,15 @@ Build with `build-release.ps1`, then copy each exe on its own into an empty fold
 - [ ] `...-standalone.exe` starts, and the title shows `ED Launcher v<version>` (no `+` hash).
 - [ ] `...-needs-dotnet10.exe` starts where the runtime is installed. Without it, Windows shows the "install .NET" message instead of crashing.
 - [ ] Both show your real profiles and CMDRs (the real settings folder, no `[DEV: ...]` in the title).
+
+## J. Bindings sets (v0.4)
+Before starting: copy `%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Options\Bindings` somewhere safe by hand. A Debug build keeps its sets in `%LOCALAPPDATA%\ed-min-launcher-gui-dev`, a release exe in `...\ed-min-launcher-gui`; the game's folder is the real one either way.
+- [ ] Configuration → Bindings → **Save current bindings as...** "Test": the set appears in the list ("no profile uses it"), and Open folder shows the `.binds` files without `*.backup` or `.log` files.
+- [ ] Bad names are refused with a message: empty, `a/b`, `CON`, the name of an existing set in other case.
+- [ ] Edit a profile: the Bindings dropdown has "Don't switch" and Test. Pick Test, save; the Bindings tab now lists the profile next to Test.
+- [ ] **Dry run** launch of that profile: the console shows "first switch ... backed up once", "using set Test", then after min-ed-launcher exits "set Test unlinked". Afterwards `Options\Bindings` is a normal folder again, there is no `Bindings.edgui-original`, and `backups\original-bindings-<time>` exists once.
+- [ ] **Real launch** (Dry run off) of that profile: while the game runs, `Options\Bindings` is a link (Explorer shows a shortcut arrow; `dir` shows `<JUNCTION>`) and the Bindings tab marks Test "linked in". In game, change one binding and save, then quit. The console says "set Test was changed in game; the previous version is in ...", the Test set has the change, and the game's own `Bindings` doesn't.
+- [ ] Start the game again with a profile set to "Don't switch": it has its own (unchanged) bindings.
+- [ ] Launch a profile with a set while Elite is already running (second account): the console says Elite is already running and nothing is switched; the launch goes ahead.
+- [ ] Close the GUI while the game runs with a set linked in, quit the game, start the GUI: the console says the set was unlinked, and `Options\Bindings` is the game's own again.
+- [ ] Rename Test while no game runs: the profile follows the new name. Delete is refused while a profile uses the set.

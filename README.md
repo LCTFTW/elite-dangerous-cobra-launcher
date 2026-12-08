@@ -11,6 +11,7 @@ You set up your **CMDRs** (Frontier accounts) and **profiles** (a CMDR plus game
 - Finds the game folder automatically (Steam libraries, Epic, Frontier launcher), or browse for it.
 - Installs min-ed-launcher from its GitHub releases: pick the latest or a specific version.
 - Shows the Elite Dangerous server status.
+- Bindings sets per profile: each profile can use its own saved controls (for example HOTAS for one CMDR, keyboard for another).
 - Dry run mode for testing (min-ed-launcher logs in but doesn't start the game).
 
 ## Requirements
@@ -40,6 +41,16 @@ Then follow the first-time setup below. The one step the GUI can't do for you is
    Enter your email, password and the verification code Frontier emails you. min-ed-launcher remembers the login for that alias. If you skip this, launching that CMDR stops with an "isn't logged in" message.
 5. **Profiles.** On Configuration → Profiles, add a profile: name, CMDR, game version and options.
 6. **Launch.** Select the profile in the list above the tabs and press **LAUNCH**. Output appears on the Console tab.
+
+## Bindings sets
+Elite keeps one set of controls per Windows account. The GUI can switch them per profile:
+1. Set up the controls in game the way you want them, and quit the game.
+2. Configuration → Bindings → **Save current bindings as...** and give the set a name (for example HOTAS).
+3. In the profile editor, pick that set under **Bindings**. "Don't switch" leaves the game's own bindings alone.
+
+When you launch that profile, the GUI links the set in place of the game's `Options\Bindings` folder, and puts the game's own folder back once Elite has closed. Changes you make in game are saved into the set; the version before them is kept in `%LOCALAPPDATA%\ed-min-launcher-gui\backups`. Before the first switch the GUI also copies the game's own bindings there once.
+
+If Elite is already running (a second account), nothing is switched: all running copies share the first one's bindings. If the GUI is closed while the game runs, the game's own bindings come back the next time you start the GUI.
 
 ## Starting it from Steam
 In Steam, open Elite Dangerous → Properties → Launch Options and enter (with your path):
