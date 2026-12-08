@@ -36,7 +36,7 @@ min-ed-launcher stores a login per `/frontier` alias. When one is missing, it pr
 - The GUI matches the start of a line (after trimming leading spaces) against: `Enter Frontier credentials`, `Username (Email):`, `Password:`, `Enter verification code that was sent to`.
 
 ## Tokens in the output (v0.3)
-min-ed-launcher prints the game's full command line in a dry run (`App.fs`: a `	Dry run` line, then `	<exe> <args>`, always on the console) and in the debug log (`Product.fs`: `Process: <exe> <args>`). The args carry login tokens (`Product.fs`, `createArgString`, checked 2026-12-08):
+min-ed-launcher prints the game's full command line in a dry run (`App.fs`: a tab-indented `Dry run` line, then `<exe> <args>`, also tab-indented, always on the console) and in the debug log (`Product.fs`: `Process: <exe> <args>`). The args carry login tokens (`Product.fs`, `createArgString`, checked 2026-12-08):
 - `"ServerToken <machine token> <session token> <server args>"`, values separated by spaces, unquoted; the whole group is quoted (quotes doubled in watchdog mode).
 - Watchdog mode: `/MachineToken <t> … /AuthToken <t>`.
 - Epic: `"ConfigureEpic <refresh token> <sId> <dId>"`.
