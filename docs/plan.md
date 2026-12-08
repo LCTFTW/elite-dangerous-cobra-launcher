@@ -37,7 +37,7 @@ Owner, 2026-12-08: "Implement 1 and 2. Then plan how the code will work for the 
 ## Steps
 ~~1. Set version 0.4.0, plan, decisions, devlog.~~
 ~~2. Release script, version in the title (`AppVersion` + tests), README download/first-run section, `.gitignore` `dist/`.~~
-3. `ConsoleLog` class + tests (temp folders only): append, rotation, fallback folder, disable after an IO error.
+~~3. `ConsoleLog` class + tests (temp folders only): append, rotation, fallback folder, disable after an IO error.~~
 4. Setting, checkbox, button and MainForm wiring; docs (`data.md`, `architecture.md`, `smoke-test.md`, `human-todo.md`).
 5. Keybinds design written below, for the owner to approve.
 
