@@ -17,4 +17,8 @@
     <Copyright>Copyright © 2024</Copyright>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="ed-min-launcher-gui.Tests" />
+  </ItemGroup>
+
 </Project>

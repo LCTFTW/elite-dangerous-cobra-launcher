@@ -22,4 +22,8 @@ Program ──creates──> AppStore (gui_*.json, in memory, atomic save)
          └─ MinEdLauncherInstaller (GitHub release list, CompatibleVersion, install)
 ```
 
+## Tests
+
+`ed-min-launcher-gui.Tests/` (xUnit v3, `net10.0-windows`, in the solution) tests the non-UI classes through `InternalsVisibleTo`. Each test gets its own `TempFolder` (a fresh folder under `%TEMP%\ed-min-launcher-gui-tests`, deleted afterwards) and passes it, or other paths and environment values, into the code under test. Nothing reads the real min-ed-launcher folder, the registry or Steam. It uses `xunit.v3.mtp-off` with `xunit.runner.visualstudio` (VSTest), so `dotnet test ed-min-launcher-gui.sln` and `--filter` work under the .NET 11 SDK without a `global.json`.
+
 MainForm owns the `LaunchState` and one `CancellationTokenSource` per launch. `LauncherProcess` raises `Output` on background threads, and MainForm marshals it with `BeginInvoke`; the installer reports through `Progress<string>` (UI thread).

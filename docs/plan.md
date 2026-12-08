@@ -88,9 +88,9 @@ Decisions: `docs/decisions/v0.3.md`. Branch: `v0.3-steam-tests`.
 
 ## Steps
 ~~1. **Set version** (`v0.3: set version`): `<Version>0.3.0</Version>`, the plan heading, and open `docs/devlog/v0.3.md`.~~
-2. **Test project** (`v0.3: add unit test project with AppStore tests`):
-   - The project, `InternalsVisibleTo`, and the `AppStore` tests.
-   - Update `docs/architecture.md` (test project). `CLAUDE.md`, the version skill and the `dotnet test` permission were already updated in the dev-setup commit.
+~~2. **Test project** (`v0.3: add unit test project with AppStore tests`):~~
+   - ~~The project, `InternalsVisibleTo`, and the `AppStore` tests.~~
+   - ~~Update `docs/architecture.md` (test project). `CLAUDE.md`, the version skill and the `dotnet test` permission were already updated in the dev-setup commit.~~
 3. **Extract args and matcher** (`v0.3: extract LaunchArgs and LoginPromptMatcher with tests`):
    - Move `MainForm.buildArgs` to `LaunchArgs.Build` (without the Steam path yet).
    - Move the prompt matching out of `LauncherProcess` into `LoginPromptMatcher`.
