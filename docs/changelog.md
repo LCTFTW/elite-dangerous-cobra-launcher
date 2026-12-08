@@ -2,6 +2,16 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.4: release packaging, console log, bindings and graphics sets (2026-12-09)
+Branch `v0.4-release-log`. Decisions: `docs/decisions/v0.4.md`. Devlog: `docs/devlog/v0.4.md`.
+- Release script `build-release.ps1`: runs the tests, then builds a standalone and a needs-.NET 10 single-file exe plus a zip of each in `dist\<version>\`. The window title shows the version. The README has a "Download and first run" section.
+- Console log to a file (`logToFile`, off by default): `launcher_gui_logs\console.log` next to the exe (fallback `%LOCALAPPDATA%\ed-min-launcher-gui\launcher_gui_logs`), rolled over at 5 MB, tokens masked like the console, one line per countdown.
+- Bindings and graphics sets: named copies of the game's `Options\Bindings` and `Options\Graphics` folders in `%LOCALAPPDATA%\ed-min-launcher-gui`. A profile can pick one of each (`bindingsSet`, `graphicsSet`). On launch the game's folder is swapped for a directory junction to the set, and put back when the game closes; if the game changed the set, the previous version is kept as a backup (10 per set). Leftover swaps are recovered at startup and before each launch; nothing is swapped while Elite runs. Bindings and Graphics tabs: save the current folder as a set, load a set into the game for good, rename, delete, open the folders.
+- Profile order: ▲/▼ on the Profiles tab. The order is the order of `gui_profiles.json`.
+- "Steam account" as a profile's account (`steamAccount`): logs in with `/steam`, no CMDR needed; refused with a message when the GUI wasn't started by Steam.
+- `MainForm.cs` split into partial files by area. Code review (high): 7 findings, all fixed.
+- 206 unit tests. The two v0.3 known bugs (countdown fallback, launch log argument boundaries) are still open.
+
 ## v0.3: Steam login, tests, dark mode (2026-12-08)
 Branch `v0.3-steam-tests`. Decisions: `docs/decisions/v0.3.md`. Devlog: `docs/devlog/v0.3.md`.
 - Unit tests: xUnit v3 project `ed-min-launcher-gui.Tests` (130 tests), temp folders and injected paths only. `LaunchArgs` and `LoginPromptMatcher` extracted, `GameDirDetector` testable.

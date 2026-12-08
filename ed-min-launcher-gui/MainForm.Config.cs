@@ -1,0 +1,355 @@
+﻿using System.Diagnostics;
+
+namespace ed_min_launcher_gui
+{
+    /// <summary>The General tab: settings, game folder detection and the min-ed-launcher version and install. Part of <see cref="MainForm"/>.</summary>
+    public partial class MainForm
+    {
+        /// <summary>
+        /// Fills in an empty game folder from the Steam/Epic/Frontier install, off the UI thread
+        /// (it reads the registry and every Steam library).
+        /// </summary>
+        private async Task detectGameDirAsync()
+        {
+            if (this.store.Config.GameDir.Length > 0)
+            {
+                return;
+            }
+
+            (string Dir, bool HasLauncher)? found = await Task.Run(() =>
+                GameDirDetector.Detect() is string dir
+                    ? (dir, File.Exists(Path.Combine(dir, GameDirDetector.LauncherExe)))
+                    : ((string, bool)?)null);
+
+            // The user may have typed a folder while detection ran.
+            if (found is not { } f || this.IsDisposed || this.store.Config.GameDir.Length > 0)
+            {
+                return;
+            }
+
+            this.store.UpdateConfig(c => c with
+            {
+                GameDir = f.Dir,
+                MinEdLauncherExecutable = f.HasLauncher ? GameDirDetector.LauncherExe : c.MinEdLauncherExecutable,
+            });
+            refreshConfigControls();
+            log("Game folder detected: " + f.Dir);
+        }
+
+        private void refreshConfigControls()
+        {
+            AppConfig launcherConfig = this.store.Config;
+
+            this.checkBox_conf_general_launcher_dryrun.Checked = launcherConfig.DryRun;
+            this.checkBox_conf_general_gui_hide_tokens.Checked = launcherConfig.HideTokens;
+            this.checkBox_conf_general_gui_log_to_file.Checked = launcherConfig.LogToFile;
+            this.textBox_conf_general_launcher_exe.Text = launcherConfig.MinEdLauncherExecutable;
+            this.textBox_conf_general_game_dir.Text = launcherConfig.GameDir;
+            this.checkBox_conf_general_gui_autolaunch.Checked = launcherConfig.AutoRun;
+            this.checkBox_conf_general_gui_autoclose.Checked = launcherConfig.AutoClose;
+            this.numericUpDown_conf_general_gui_launch_delay.Value = launcherConfig.AutoRunDelay;
+            this.comboBox_conf_general_gui_color_mode.SelectedIndex = ColorModes.All.ToList().IndexOf(ColorModes.Normalize(launcherConfig.ColorMode));
+            updateInstalledLabel();
+        }
+
+        /// <summary>One entry in the version dropdown; <see cref="Release"/> is null when nothing can be installed.</summary>
+        private sealed record VersionChoice(string Text, MinEdRelease? Release)
+        {
+            public override string ToString() => Text;
+        }
+
+        private void tabControl1_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            // The release list is fetched once per app run, the first time the Configuration tab is opened.
+            if (this.tabControl1.SelectedTab == this.tabPage_config && this.releases == null && !this.releasesLoading)
+            {
+                _ = loadReleasesAsync();
+            }
+        }
+
+        private async void button_refresh_versions_Click(object sender, EventArgs e)
+        {
+            await loadReleasesAsync();
+        }
+
+        private async Task loadReleasesAsync()
+        {
+            if (this.releasesLoading)
+            {
+                return;
+            }
+
+            this.releasesLoading = true;
+            this.button_refresh_versions.Enabled = false;
+            this.comboBox_minlauncher_version.Items.Clear();
+            this.comboBox_minlauncher_version.Items.Add(new VersionChoice("Loading...", null));
+            this.comboBox_minlauncher_version.SelectedIndex = 0;
+
+            bool offline = false;
+            try
+            {
+                this.releases = await MinEdLauncherInstaller.GetReleasesAsync(CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
+            {
+                this.releases = Array.Empty<MinEdRelease>();
+                offline = true;
+                log("Couldn't load the min-ed-launcher release list: " + ex.Message);
+            }
+            finally
+            {
+                this.releasesLoading = false;
+                if (!this.IsDisposed)
+                {
+                    this.button_refresh_versions.Enabled = true;
+                }
+            }
+
+            if (!this.IsDisposed)
+            {
+                fillVersionList(offline);
+            }
+        }
+
+        private void fillVersionList(bool offline)
+        {
+            IReadOnlyList<MinEdRelease> list = this.releases ?? Array.Empty<MinEdRelease>();
+            MinEdRelease? defaultRelease = MinEdLauncherInstaller.DefaultRelease(list);
+
+            string defaultText = MinEdLauncherInstaller.CompatibleVersion == null ? "Latest" : "Latest compatible";
+            defaultText += defaultRelease != null ? " (" + defaultRelease.Tag + ")" : offline ? " (offline)" : " (none found)";
+
+            ComboBox box = this.comboBox_minlauncher_version;
+            box.BeginUpdate();
+            box.Items.Clear();
+            box.Items.Add(new VersionChoice(defaultText, defaultRelease));
+            foreach (MinEdRelease release in list)
+            {
+                box.Items.Add(new VersionChoice(release.Tag + (MinEdLauncherInstaller.IsCompatible(release) ? "" : " (untested)"), release));
+            }
+
+            box.SelectedIndex = 0;
+            box.EndUpdate();
+        }
+
+        private void updateInstalledLabel()
+        {
+            AppConfig config = this.store.Config;
+            string exe = config.MinEdLauncherExecutable.Length > 0 ? config.MinEdLauncherExecutable : MinEdLauncherInstaller.ExeName;
+            string? version = config.GameDir.Length > 0 ? MinEdLauncherInstaller.InstalledVersion(Path.Combine(config.GameDir, exe)) : null;
+            this.label_minlauncher_installed.Text = "Installed: " + (version ?? "none");
+        }
+
+        private async void button_download_minlauncher_Click(object sender, EventArgs e)
+        {
+            const string title = "Install min-ed-launcher";
+
+            if (this.launchState != LaunchState.Idle)
+            {
+                showInfo("Stop the current launch first.", title);
+                return;
+            }
+
+            saveTextConfig();
+            string gameDir = this.store.Config.GameDir;
+            if (gameDir.Length == 0 || !Directory.Exists(gameDir))
+            {
+                showInfo("Set the Elite Dangerous folder first.", title);
+                return;
+            }
+
+            if (this.releases == null)
+            {
+                await loadReleasesAsync();
+            }
+
+            MinEdRelease? release = (this.comboBox_minlauncher_version.SelectedItem as VersionChoice)?.Release;
+            if (release == null)
+            {
+                showInfo("No min-ed-launcher release is available. Check your connection and press Refresh.", title);
+                return;
+            }
+
+            string? installed = MinEdLauncherInstaller.InstalledVersion(Path.Combine(gameDir, MinEdLauncherInstaller.ExeName));
+            if (installed != null)
+            {
+                DialogResult answer = MessageBox.Show(
+                    MinEdLauncherInstaller.ExeName + " " + installed + " is already installed. Replace it with " + release.Tag + "?",
+                    title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                if (answer != DialogResult.Yes)
+                {
+                    return;
+                }
+            }
+
+            this.button_download_minlauncher.Enabled = false;
+            this.button_launch.Enabled = false;
+            this.tabControl1.SelectedTab = this.tabPage_console;
+
+            try
+            {
+                // Progress<T> reports on the UI thread (captured here).
+                await MinEdLauncherInstaller.InstallAsync(release, gameDir, new Progress<string>(log), CancellationToken.None);
+                this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = MinEdLauncherInstaller.ExeName });
+                refreshConfigControls();
+                showInfo("Installed min-ed-launcher " + release.Tag + ".", title);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException or TaskCanceledException or TimeoutException)
+            {
+                log("Install failed: " + ex.Message);
+                MessageBox.Show("Installing min-ed-launcher failed: " + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                if (!this.IsDisposed)
+                {
+                    this.button_download_minlauncher.Enabled = true;
+                    this.button_launch.Enabled = true;
+                }
+            }
+        }
+
+        private void button_open_config_Click(object sender, EventArgs e)
+        {
+            openInExplorer(this.store.FolderPath);
+        }
+
+        private void button_open_gamedir_Click(object sender, EventArgs e)
+        {
+            openInExplorer(this.store.Config.GameDir);
+        }
+
+        private void checkBox_conf_general_gui_hide_tokens_CheckedChanged(object? sender, EventArgs e)
+        {
+            this.store.UpdateConfig(c => c with { HideTokens = this.checkBox_conf_general_gui_hide_tokens.Checked });
+        }
+
+        private void checkBox_conf_general_gui_log_to_file_CheckedChanged(object? sender, EventArgs e)
+        {
+            bool on = this.checkBox_conf_general_gui_log_to_file.Checked;
+            this.store.UpdateConfig(c => c with { LogToFile = on });
+            if (!on)
+            {
+                this.consoleLog.Close();
+            }
+        }
+
+        private void button_conf_general_gui_open_logs_Click(object? sender, EventArgs e)
+        {
+            string? folder = this.consoleLog.FolderToShow();
+            if (folder == null)
+            {
+                showInfo("No log folder could be created next to the exe or in your local app data.", "Open log folder");
+                return;
+            }
+
+            openInExplorer(folder);
+        }
+
+        private static void openInExplorer(string folder)
+        {
+            var psi = new ProcessStartInfo("explorer.exe");
+            psi.ArgumentList.Add(folder);
+            Process.Start(psi);
+        }
+
+        private void checkBox_conf_general_launcher_dryrun_CheckedChanged(object sender, EventArgs e)
+        {
+            this.store.UpdateConfig(c => c with { DryRun = checkBox_conf_general_launcher_dryrun.Checked });
+        }
+
+        private void textBox_conf_general_launcher_exe_Leave(object sender, EventArgs e)
+        {
+            saveTextConfig();
+        }
+
+        private void checkBox_conf_general_gui_autolaunch_CheckedChanged(object sender, EventArgs e)
+        {
+            this.store.UpdateConfig(c => c with { AutoRun = checkBox_conf_general_gui_autolaunch.Checked });
+        }
+
+        private void checkBox_conf_general_gui_autoclose_CheckedChanged(object sender, EventArgs e)
+        {
+            this.store.UpdateConfig(c => c with { AutoClose = checkBox_conf_general_gui_autoclose.Checked });
+        }
+
+        private void numericUpDown_conf_general_gui_launch_delay_ValueChanged(object sender, EventArgs e)
+        {
+            this.store.UpdateConfig(c => c with { AutoRunDelay = (int)numericUpDown_conf_general_gui_launch_delay.Value });
+        }
+
+        private void comboBox_conf_general_gui_color_mode_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            int index = this.comboBox_conf_general_gui_color_mode.SelectedIndex;
+            if (index < 0 || index >= ColorModes.All.Count)
+            {
+                return;
+            }
+
+            // Also reached when refreshConfigControls shows the stored value: only a real change is saved.
+            string mode = ColorModes.All[index];
+            if (mode == ColorModes.Normalize(this.store.Config.ColorMode))
+            {
+                return;
+            }
+
+            try
+            {
+                this.store.UpdateConfig(c => c with { ColorMode = mode });
+            }
+            catch (IOException ex)
+            {
+                log(ex.Message);
+                return;
+            }
+
+            log("Colour mode changes apply the next time you start the GUI.");
+        }
+
+        private void textBox_conf_general_game_dir_Leave(object sender, EventArgs e)
+        {
+            saveTextConfig();
+        }
+
+        /// <summary>Saves both config textboxes (on Leave, after Browse and on close; the store skips unchanged values).</summary>
+        private void saveTextConfig()
+        {
+            string exe = this.textBox_conf_general_launcher_exe.Text.Trim();
+            string gameDir = this.textBox_conf_general_game_dir.Text.Trim();
+            this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = exe, GameDir = gameDir });
+            updateInstalledLabel();
+        }
+
+        private void button_browse_gamedir_Click(object sender, EventArgs e)
+        {
+            using var dialog = new FolderBrowserDialog
+            {
+                Description = "Select the Elite Dangerous folder (the one with EDLaunch.exe)",
+                UseDescriptionForTitle = true,
+                ShowNewFolderButton = false,
+            };
+
+            string current = this.textBox_conf_general_game_dir.Text.Trim();
+            if (current.Length > 0 && Directory.Exists(current))
+            {
+                dialog.InitialDirectory = current;
+            }
+
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            this.textBox_conf_general_game_dir.Text = dialog.SelectedPath;
+
+            // Fill in the launcher name if it's empty and the exe is there.
+            if (this.textBox_conf_general_launcher_exe.Text.Trim().Length == 0
+                && File.Exists(Path.Combine(dialog.SelectedPath, GameDirDetector.LauncherExe)))
+            {
+                this.textBox_conf_general_launcher_exe.Text = GameDirDetector.LauncherExe;
+            }
+
+            saveTextConfig();
+        }
+    }
+}

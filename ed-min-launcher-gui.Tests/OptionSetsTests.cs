@@ -1,0 +1,153 @@
+namespace ed_min_launcher_gui.Tests;
+
+public sealed class OptionSetsTests : IDisposable
+{
+    private readonly TempFolder temp = new();
+    private readonly OptionsSwap swap;
+    private readonly OptionSets sets;
+
+    public OptionSetsTests()
+    {
+        this.swap = new OptionsSwap(OptionsKind.Bindings, this.temp.Dir("Options"), this.temp.Dir("ours"), () => false);
+        this.sets = new OptionSets(this.swap);
+    }
+
+    public void Dispose() => this.temp.Dispose();
+
+    private static void Write(string folder, string name, string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(folder, name))!);
+        File.WriteAllText(Path.Combine(folder, name), text);
+    }
+
+    private void GameBindings()
+    {
+        Write(this.swap.GameFolder, "Custom.4.2.binds", "game's own");
+        Write(this.swap.GameFolder, "Custom.4.2.binds.backup", "backup");
+        Write(this.swap.GameFolder, "BindingLoadingErrors.log", "log");
+        Write(this.swap.GameFolder, @"Sub\Extra.binds", "extra");
+    }
+
+    [Fact]
+    public void List_EmptyWithoutSets_SortedIgnoringCase()
+    {
+        Assert.Empty(this.sets.List());
+
+        this.temp.Dir(@"ours\bindings\keyboard");
+        this.temp.Dir(@"ours\bindings\HOTAS");
+        this.temp.Dir(@"ours\bindings\Gamepad");
+
+        Assert.Equal(["Gamepad", "HOTAS", "keyboard"], this.sets.List());
+    }
+
+    [Fact]
+    public void SaveCurrentAs_CopiesTheGamesFolder_WithoutBackupsAndLogs()
+    {
+        GameBindings();
+
+        Assert.Equal("HOTAS", this.sets.SaveCurrentAs("  HOTAS "));
+
+        string set = this.swap.SetFolder("HOTAS");
+        Assert.Equal("game's own", File.ReadAllText(Path.Combine(set, "Custom.4.2.binds")));
+        Assert.Equal("extra", File.ReadAllText(Path.Combine(set, "Sub", "Extra.binds")));
+        Assert.False(File.Exists(Path.Combine(set, "Custom.4.2.binds.backup")));
+        Assert.False(File.Exists(Path.Combine(set, "BindingLoadingErrors.log")));
+    }
+
+    [Fact]
+    public void SaveCurrentAs_WhileSwapped_CopiesTheGamesOwnFolder()
+    {
+        GameBindings();
+        this.sets.SaveCurrentAs("HOTAS");
+        File.WriteAllText(Path.Combine(this.swap.SetFolder("HOTAS"), "Custom.4.2.binds"), "hotas");
+        Assert.True(this.swap.SwapIn("HOTAS", _ => { }));
+
+        this.sets.SaveCurrentAs("Copy");
+
+        Assert.Equal("game's own", File.ReadAllText(Path.Combine(this.swap.SetFolder("Copy"), "Custom.4.2.binds")));
+    }
+
+    [Fact]
+    public void SaveCurrentAs_NoGameFolder_Throws()
+    {
+        IOException e = Assert.Throws<IOException>(() => this.sets.SaveCurrentAs("HOTAS"));
+        Assert.Contains("Start the game once", e.Message);
+        Assert.Empty(this.sets.List());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("a/b")]
+    [InlineData("a:b")]
+    [InlineData("ends.")]
+    [InlineData("..")]
+    [InlineData("CON")]
+    [InlineData("com1.txt")]
+    [InlineData("hotas")]
+    public void CheckName_Refuses(string name)
+    {
+        this.temp.Dir(@"ours\bindings\HOTAS");
+
+        Assert.NotNull(this.sets.CheckName(name));
+    }
+
+    [Theory]
+    [InlineData("HOTAS 2")]
+    [InlineData("Keyboard & mouse")]
+    [InlineData("v1.2")]
+    [InlineData("Console")]
+    public void CheckName_Accepts(string name) => Assert.Null(this.sets.CheckName(name));
+
+    [Fact]
+    public void CheckName_LongName_Refused() => Assert.NotNull(this.sets.CheckName(new string('a', OptionSets.MaxNameLength + 1)));
+
+    [Fact]
+    public void Rename_MovesTheSetAndItsBackups_CaseOnlyWorksToo()
+    {
+        Write(this.swap.SetFolder("HOTAS"), "a.binds", "A");
+        Write(Path.Combine(this.swap.BackupsFolder, "HOTAS", "20261208-201530"), "a.binds", "old");
+
+        Assert.Equal("Stick", this.sets.Rename("HOTAS", "Stick"));
+        Assert.Equal(["Stick"], this.sets.List());
+        Assert.True(Directory.Exists(Path.Combine(this.swap.BackupsFolder, "Stick", "20261208-201530")));
+
+        this.sets.Rename("Stick", "STICK");
+        Assert.Equal(["STICK"], this.sets.List());
+        Assert.Equal(["STICK"], Directory.GetDirectories(this.swap.BackupsFolder).Select(d => Path.GetFileName(d)));
+    }
+
+    [Fact]
+    public void Rename_ToAnExistingName_Throws()
+    {
+        this.temp.Dir(@"ours\bindings\HOTAS");
+        this.temp.Dir(@"ours\bindings\Keyboard");
+
+        Assert.Throws<IOException>(() => this.sets.Rename("HOTAS", "keyboard"));
+        Assert.Equal(["HOTAS", "Keyboard"], this.sets.List());
+    }
+
+    [Fact]
+    public void RenameAndDelete_RefusedWhileLinkedIn()
+    {
+        GameBindings();
+        this.sets.SaveCurrentAs("HOTAS");
+        this.swap.SwapIn("HOTAS", _ => { });
+
+        Assert.Contains("in use", Assert.Throws<IOException>(() => this.sets.Rename("HOTAS", "Stick")).Message);
+        Assert.Contains("in use", Assert.Throws<IOException>(() => this.sets.Delete("hotas")).Message);
+        Assert.Equal(["HOTAS"], this.sets.List());
+    }
+
+    [Fact]
+    public void Delete_RemovesTheSet_BackupsStay()
+    {
+        Write(this.swap.SetFolder("HOTAS"), "a.binds", "A");
+        string backup = this.temp.Dir(Path.Combine("ours", "backups", "bindings", "HOTAS", "20261208-201530"));
+
+        this.sets.Delete("HOTAS");
+
+        Assert.Empty(this.sets.List());
+        Assert.True(Directory.Exists(backup));
+    }
+}

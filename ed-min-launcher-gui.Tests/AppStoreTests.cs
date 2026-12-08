@@ -71,7 +71,8 @@ public sealed class AppStoreTests : IDisposable
         Assert.Equal("alt", store.GetCmdr(3)!.Alias);
         Assert.Equal("", store.GetCmdr(3)!.Username);
 
-        Assert.Equal([0, 2], store.Profiles.Select(p => p.Id));
+        // File order, not id order (v0.4: the user can move profiles).
+        Assert.Equal([2, 0], store.Profiles.Select(p => p.Id));
         Profile alt = store.GetProfile(2)!;
         Assert.Equal(3, alt.CmdrIndex);
         Assert.Null(alt.Product);
@@ -121,7 +122,7 @@ public sealed class AppStoreTests : IDisposable
 
         var profile = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
         Assert.Equal(
-            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible", "extraArgs"],
+            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible", "steamAccount", "extraArgs", "bindingsSet", "graphicsSet"],
             profile.Select(p => p.Key));
         Assert.Equal(0, (int)profile["CmdrIndex"]!);
         Assert.True((bool)profile["AutoRestart"]!);
@@ -145,6 +146,21 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void SteamAccount_MissingIsFalse_SavesWithoutACmdr()
+    {
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "A", "CmdrIndex": 0 } ]""");
+        var store = new AppStore(dir.Path);
+        Assert.False(store.GetProfile(0)!.SteamAccount);
+
+        store.UpdateProfile(store.GetProfile(0)! with { CmdrIndex = null, SteamAccount = true, SteamCompatible = true });
+
+        var saved = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
+        Assert.True((bool)saved["steamAccount"]!);
+        Assert.Null(saved["CmdrIndex"]);
+        Assert.True(new AppStore(dir.Path).GetProfile(0)!.SteamAccount);
+    }
+
+    [Fact]
     public void ExtraArgs_MissingLoadsEmpty_AndSaves()
     {
         dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "A" } ]""");
@@ -155,6 +171,59 @@ public sealed class AppStoreTests : IDisposable
 
         var saved = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
         Assert.Equal("/novr", (string)saved["extraArgs"]!);
+    }
+
+    [Fact]
+    public void BindingsSet_MissingLoadsEmpty_RenameUpdatesEveryUser()
+    {
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "A" }, { "id": 1, "name": "B", "bindingsSet": "hotas" }, { "id": 2, "name": "C", "bindingsSet": "HOTAS" } ]""");
+        var store = new AppStore(dir.Path);
+        Assert.Equal("", store.GetProfile(0)!.BindingsSet);
+        Assert.Equal(["B", "C"], store.ProfilesUsingSet(OptionsKind.Bindings, "Hotas"));
+
+        store.RenameSet(OptionsKind.Bindings, "HOTAS", "Stick");
+
+        var reloaded = new AppStore(dir.Path);
+        Assert.Equal(["", "Stick", "Stick"], reloaded.Profiles.Select(p => p.BindingsSet));
+    }
+
+    [Fact]
+    public void Profiles_KeepFileOrder_AndMoveUpAndDown()
+    {
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 2, "name": "C" }, { "id": 0, "name": "A" }, { "id": 1, "name": "B" } ]""");
+        var store = new AppStore(dir.Path);
+        Assert.Equal(["C", "A", "B"], store.Profiles.Select(p => p.Name));
+
+        Assert.True(store.MoveProfile(1, down: false));
+        Assert.Equal(["C", "B", "A"], store.Profiles.Select(p => p.Name));
+        Assert.True(store.MoveProfile(2, down: true));
+        Assert.Equal(["B", "C", "A"], new AppStore(dir.Path).Profiles.Select(p => p.Name));
+
+        // Already first or last, or unknown: nothing changes.
+        Assert.False(store.MoveProfile(1, down: false));
+        Assert.False(store.MoveProfile(0, down: true));
+        Assert.False(store.MoveProfile(7, down: true));
+        Assert.Equal(["B", "C", "A"], new AppStore(dir.Path).Profiles.Select(p => p.Name));
+
+        // A new profile goes to the end, whatever its id.
+        store.AddProfile(new Profile { Name = "D" });
+        Assert.Equal(["B", "C", "A", "D"], new AppStore(dir.Path).Profiles.Select(p => p.Name));
+    }
+
+    [Fact]
+    public void GraphicsSet_IsSeparateFromBindingsSet()
+    {
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "A", "bindingsSet": "VR" }, { "id": 1, "name": "B", "graphicsSet": "VR" } ]""");
+        var store = new AppStore(dir.Path);
+        Assert.Equal("", store.GetProfile(0)!.GraphicsSet);
+        Assert.Equal(["A"], store.ProfilesUsingSet(OptionsKind.Bindings, "VR"));
+        Assert.Equal(["B"], store.ProfilesUsingSet(OptionsKind.Graphics, "VR"));
+
+        store.RenameSet(OptionsKind.Graphics, "VR", "Flat");
+
+        var reloaded = new AppStore(dir.Path);
+        Assert.Equal(["VR", ""], reloaded.Profiles.Select(p => p.BindingsSet));
+        Assert.Equal(["", "Flat"], reloaded.Profiles.Select(p => p.GraphicsSet));
     }
 
     [Fact]
@@ -179,6 +248,18 @@ public sealed class AppStoreTests : IDisposable
 
         dir.Write(AppStore.SettingsFile, """{ "hideTokens": false }""");
         Assert.False(new AppStore(dir.Path).Config.HideTokens);
+    }
+
+    [Fact]
+    public void LogToFile_DefaultsToFalse_AndRoundTrips()
+    {
+        dir.Write(AppStore.SettingsFile, """{ "dryRun": true }""");
+        var store = new AppStore(dir.Path);
+        Assert.False(store.Config.LogToFile);
+
+        store.UpdateConfig(c => c with { LogToFile = true });
+        Assert.True(new AppStore(dir.Path).Config.LogToFile);
+        Assert.Contains("\"logToFile\": true", dir.Read(AppStore.SettingsFile));
     }
 
     [Fact]

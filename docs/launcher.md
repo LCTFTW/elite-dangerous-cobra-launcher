@@ -10,6 +10,9 @@ A profile's **extra arguments** (`extraArgs`) come last, split on whitespace wit
 `/dryrun` makes min-ed-launcher go through the flow without starting the game. Use it when testing.
 `/autoquit waitForExit` (case-insensitive) keeps min-ed-launcher running until the game exits, so the GUI's auto-restart and auto-close wait for the game, and min-ed-launcher's own game-lifetime features (`/restart`, `processes`, `shutdownProcesses`) keep working. A bare `/autoquit` means "quit as soon as the game has started" since min-ed-launcher 0.11 (its changelog calls the value `waitForQuit`; the code accepts `waitForExit`). Older versions ignore the extra word.
 
+## Bindings and graphics sets around a run (v0.4)
+If the profile has a `bindingsSet`, the GUI links that set in as the game's `Options\Bindings` before starting min-ed-launcher (not while any `EliteDangerous64` runs) and puts the game's own folder back once no Elite runs after the run (see `docs/architecture.md`). min-ed-launcher itself knows nothing about it. A `graphicsSet` works the same way with `Options\Graphics`; each kind is switched and restored on its own. Dry run swaps and restores too, which is a cheap way to test the swap.
+
 ## Process I/O
 - `LauncherProcess` runs it hidden (`CreateNoWindow`), arguments via `ArgumentList`, stdout and stderr redirected and read asynchronously in chunks, streamed into the Console tab.
 - **stdin is redirected and left open, never written.** With closed stdin, min-ed-launcher's `ReadLine()` gets EOF (null) at once and carries on with a null username or code (crash, or a failed 2FA request) before the GUI can react. Open stdin makes it block at the prompt.
@@ -56,6 +59,7 @@ With `hideTokens` on (default), `TokenMasker` replaces those values with `[hidde
 - **Started by Steam** = the GUI's environment has `SteamAppId` or `SteamGameId` equal to `359320` (`SteamLaunch.IsStartedBySteam`, read once in `Program`). Steam sets these on whatever the launch options run; min-ed-launcher inherits them and needs them for `SteamAPI_Init`. The `%command%` arguments are not used.
 - A profile with `steamCompatible` launched while started by Steam: `/autorun /autoquit waitForExit /steam [/dryrun] [/vr] [/<product>]`. The CMDR isn't needed. In every other case the profile launches with `/frontier <alias>` as before, silently.
 - The console says at startup which case applies, and each "Starting ..." line ends with `(Steam login)` or `(Frontier login)`.
+- A **Steam account** profile (v0.4, `steamAccount`) always uses `/steam` and has no CMDR. Started any other way, the launch stops with a message to start the launcher from Steam; there is no Frontier fallback.
 - The login guard is unchanged: if a Steam-mode run hits a Frontier prompt, the usual "log in manually" message appears.
 
 ## Download

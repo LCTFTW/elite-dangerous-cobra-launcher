@@ -39,8 +39,8 @@ internal sealed class AppStore
         FolderPath = folderPath;
         Config = Load(SettingsFile, ToConfig, () => new AppConfig());
         cmdrs = Load(CmdrsFile, n => ToList<Cmdr>(n, CmdrsFile, "index", c => c.Index, (c, i) => c with { Index = i }), () => []);
+        // The array order is the order the lists show (v0.4: the user can move profiles), not the id order.
         profiles = Load(ProfilesFile, n => ToList<Profile>(n, ProfilesFile, "id", p => p.Id, (p, i) => p with { Id = i }), () => []);
-        profiles = [.. profiles.OrderBy(p => p.Id)];
     }
 
     /// <summary>%LOCALAPPDATA%\min-ed-launcher. Shared with min-ed-launcher: only gui_*.json are ours.</summary>
@@ -119,6 +119,41 @@ internal sealed class AppStore
         SaveProfiles([.. profiles.Select(p => p.Id == profile.Id ? profile : p)]);
     }
 
+    /// <summary>Names of the profiles that use <paramref name="kind"/> set <paramref name="set"/> (case-insensitive).</summary>
+    public IReadOnlyList<string> ProfilesUsingSet(OptionsKind kind, string set) =>
+        [.. profiles.Where(p => string.Equals(p.OptionsSet(kind), set, StringComparison.OrdinalIgnoreCase)).Select(p => p.Name)];
+
+    /// <summary>Points every profile that uses <paramref name="kind"/> set <paramref name="oldName"/> at <paramref name="newName"/>.</summary>
+    public void RenameSet(OptionsKind kind, string oldName, string newName)
+    {
+        if (ProfilesUsingSet(kind, oldName).Count == 0)
+        {
+            return;
+        }
+
+        SaveProfiles([.. profiles.Select(p =>
+            string.Equals(p.OptionsSet(kind), oldName, StringComparison.OrdinalIgnoreCase) ? p.WithOptionsSet(kind, newName) : p)]);
+    }
+
+    /// <summary>
+    /// Moves profile <paramref name="id"/> one place up, or down if <paramref name="down"/>, in the order every list shows.
+    /// </summary>
+    /// <returns>false (and nothing saved) if the profile doesn't exist or is already first or last.</returns>
+    public bool MoveProfile(int id, bool down)
+    {
+        int index = profiles.FindIndex(p => p.Id == id);
+        int target = down ? index + 1 : index - 1;
+        if (index < 0 || target < 0 || target >= profiles.Count)
+        {
+            return false;
+        }
+
+        List<Profile> next = [.. profiles];
+        (next[index], next[target]) = (next[target], next[index]);
+        SaveProfiles(next);
+        return true;
+    }
+
     public void DeleteProfile(int id)
     {
         if (GetProfile(id) is null)
@@ -139,7 +174,6 @@ internal sealed class AppStore
 
     private void SaveProfiles(List<Profile> next)
     {
-        next = [.. next.OrderBy(p => p.Id)];
         Save(ProfilesFile, next);
         profiles = next;
     }

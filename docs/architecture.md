@@ -1,6 +1,18 @@
 # Architecture
 
-All code is in `ed-min-launcher-gui/`, namespace `ed_min_launcher_gui`. There are three forms: `MainForm` (profile list + LAUNCH button and server status on top; tabs Console and Configuration with General / Profiles / CMDR's), `EditProfile` (add/edit profile dialog) and `AddCmdr`. Non-UI classes: `AppStore` + `Models.cs`, `GameDirDetector`, `LauncherProcess` + `LoginPromptMatcher`, `LaunchArgs`, `SteamLaunch`, `LoginStatus`, `ColorModes`, `FrontierApi`, `MinEdLauncherInstaller`. `Program` picks the data folder (dev folder in Debug builds, `--data-dir`), applies the colour mode and checks once whether Steam started the GUI (passed to `MainForm`).
+All code is in `ed-min-launcher-gui/`, namespace `ed_min_launcher_gui`. There are four forms: `MainForm` (profile list + LAUNCH button and server status on top; tabs Console and Configuration with General / Profiles / CMDR's / Bindings / Graphics), `EditProfile` (add/edit profile dialog), `AddCmdr` and `NamePrompt` (v0.4, a name dialog built in code). Non-UI classes: `AppStore` + `Models.cs`, `GameDirDetector`, `LauncherProcess` + `LoginPromptMatcher`, `LaunchArgs`, `SteamLaunch`, `LoginStatus`, `ColorModes`, `FrontierApi`, `MinEdLauncherInstaller`, `ConsoleLog` (v0.4: the console's log file), `AppVersion` (title bar version), `Junction` + `OptionsSwap` + `OptionSets` (v0.4: per-profile bindings sets, see below). `Program` picks the data folder (dev folder in Debug builds, `--data-dir`), applies the colour mode and checks once whether Steam started the GUI (passed to `MainForm`).
+
+**`MainForm` is split by area** (v0.4) into partial files, nested under `MainForm.cs` in Solution Explorer. Read only the part a change touches:
+
+| File | What's in it |
+|---|---|
+| `MainForm.cs` | Fields, constructor, Load (recovery, game folder, server status, auto-launch), Closing, `showInfo` |
+| `MainForm.Launch.cs` | LAUNCH button, `runLaunchAsync` (countdown, runs, restarts, auto-close), `runOnceAsync` (sets swapped around a run), `startAndWaitAsync` (the min-ed-launcher process) |
+| `MainForm.Console.cs` | `appendConsole`, `replaceConsoleTail`, `log`, the log file |
+| `MainForm.Profiles.cs` | CMDRs and Profiles tabs, `refreshLists`/`bindList`, profile order |
+| `MainForm.Config.cs` | General tab: settings handlers, game folder detection and Browse, min-ed-launcher versions and install |
+| `MainForm.Designer.cs` | Designer code: every control except the Bindings and Graphics tabs' contents |
+| `OptionSetsPage.cs` | The Bindings and Graphics tabs' contents (built in code) and the swap around a run |
 
 ## Current state (v0.2)
 
@@ -8,6 +20,8 @@ All code is in `ed-min-launcher-gui/`, namespace `ed_min_launcher_gui`. There ar
 - **UI refresh:** `refreshUiData()` = `refreshConfigControls()` + `refreshLists()`, only at load. Dialogs and deletes call `refreshLists()` (typed lists, selection kept by id). Config controls write the config without refreshing anything: checkboxes and the delay on change, the two textboxes on `Leave`, after Browse and on form closing.
 - **Launch:** `runLaunchAsync(profileId, startDelay)` owns one `CancellationTokenSource` and a `LaunchState` (Idle, CountingDown, Running, Restarting, Closing; the button text follows it). Loop: optional start countdown → `runOnceAsync` (`LaunchArgs.Build()` → `LauncherProcess.RunAsync(token)`, output chunks to `appendConsole` via `BeginInvoke`, kill when `LoginPromptMatcher` spots a login prompt) → while the profile (re-read each run) has auto-restart, count down `RestartDelay` and run again → auto-close countdown. Cancel, a login prompt, a missing CMDR, a start failure or a non-zero exit code end the launch (no auto-restart after an error, so a broken setup can't loop). Closing the form while Running asks first. The console is capped at 200k chars (trimmed to 150k at a line start).
 - **Other:** `FrontierApi.GetServerStatusAsync()` (static `HttpClient`, 5 s timeout, any failure → "UNKNOWN"). `MinEdLauncherInstaller` (GitHub release list, `CompatibleVersion`, async download + install) behind the Config tab's version dropdown, Refresh and Install buttons. No file has the legacy `#nullable disable` header any more.
+
+- **Bindings and graphics sets (v0.4):** `MainForm` has one `OptionSetsPage` per kind (Bindings, Graphics). Each fills its Configuration sub-tab in code (list and buttons) and owns one `OptionsSwap` and one `OptionSets`; the two kinds never touch each other. At startup each calls `Recover` (puts back a set left linked in by a crash or by closing the GUI while the game ran; waits in the background if Elite still runs). `runOnceAsync` calls `SwapForRun` on each page, which calls `SwapIn` with the profile's set of that kind (or only `Recover` for a profile without one), on a worker thread before starting min-ed-launcher, and after every run that swapped it starts `RestoreWhenGameClosedAsync` (polls every 5 s for `EliteDangerous64`, then unlinks and compares). A newer swap or closing the form cancels the wait; closing also restores at once if Elite has gone. `OptionsSwap` reads the state from the disk every time and serialises its changes with a lock; its swap counter makes an old wait skip a newer swap. Nothing in it throws into the launch: problems become console lines.
 
 ## Structure
 
@@ -19,7 +33,8 @@ Program ──creates──> AppStore (gui_*.json, in memory, atomic save)
          ├─ LauncherProcess (async I/O, login-prompt guard, cancel)
          ├─ FrontierApi (server status)
          ├─ GameDirDetector (Steam / Epic / Frontier)
-         └─ MinEdLauncherInstaller (GitHub release list, CompatibleVersion, install)
+         ├─ MinEdLauncherInstaller (GitHub release list, CompatibleVersion, install)
+         └─ OptionSetsPage ×2 → OptionsSwap + OptionSets (bindings and graphics sets, junctions into Options\Bindings and Options\Graphics)
 ```
 
 ## Tests

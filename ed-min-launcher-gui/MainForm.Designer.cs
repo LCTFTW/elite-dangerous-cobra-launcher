@@ -39,6 +39,8 @@
             this.checkBox_conf_general_gui_autoclose = new System.Windows.Forms.CheckBox();
             this.comboBox_conf_general_gui_color_mode = new System.Windows.Forms.ComboBox();
             this.checkBox_conf_general_gui_hide_tokens = new System.Windows.Forms.CheckBox();
+            this.checkBox_conf_general_gui_log_to_file = new System.Windows.Forms.CheckBox();
+            this.button_conf_general_gui_open_logs = new System.Windows.Forms.Button();
             this.checkBox_conf_general_gui_autolaunch = new System.Windows.Forms.CheckBox();
             this.button_download_minlauncher = new System.Windows.Forms.Button();
             this.comboBox_minlauncher_version = new System.Windows.Forms.ComboBox();
@@ -63,6 +65,8 @@
             this.button_open_config = new System.Windows.Forms.Button();
             this.tabPage_config_profiles = new System.Windows.Forms.TabPage();
             this.button_config_profiles_edit = new System.Windows.Forms.Button();
+            this.button_config_profiles_up = new System.Windows.Forms.Button();
+            this.button_config_profiles_down = new System.Windows.Forms.Button();
             this.listBox_config_profiles = new System.Windows.Forms.ListBox();
             this.button_config_profiles_add = new System.Windows.Forms.Button();
             this.button_config_profiles_delete = new System.Windows.Forms.Button();
@@ -70,6 +74,8 @@
             this.listBox_config_cmdr = new System.Windows.Forms.ListBox();
             this.button_config_cmdr_add = new System.Windows.Forms.Button();
             this.button_config_cmdr_delete = new System.Windows.Forms.Button();
+            this.tabPage_config_bindings = new System.Windows.Forms.TabPage();
+            this.tabPage_config_graphics = new System.Windows.Forms.TabPage();
             lable_profile = new System.Windows.Forms.Label();
             groupBox_conf_general_gui = new System.Windows.Forms.GroupBox();
             label_color_mode = new System.Windows.Forms.Label();
@@ -90,6 +96,8 @@
             this.tabPage_config_general.SuspendLayout();
             this.tabPage_config_profiles.SuspendLayout();
             this.tabPage_config_cmdrs.SuspendLayout();
+            this.tabPage_config_bindings.SuspendLayout();
+            this.tabPage_config_graphics.SuspendLayout();
             this.SuspendLayout();
             // 
             // lable_profile
@@ -106,6 +114,8 @@
             // groupBox_conf_general_gui
             // 
             groupBox_conf_general_gui.Controls.Add(this.checkBox_conf_general_gui_hide_tokens);
+            groupBox_conf_general_gui.Controls.Add(this.checkBox_conf_general_gui_log_to_file);
+            groupBox_conf_general_gui.Controls.Add(this.button_conf_general_gui_open_logs);
             groupBox_conf_general_gui.Controls.Add(label_color_mode);
             groupBox_conf_general_gui.Controls.Add(this.comboBox_conf_general_gui_color_mode);
             groupBox_conf_general_gui.Controls.Add(label1);
@@ -161,6 +171,27 @@
             this.checkBox_conf_general_gui_hide_tokens.Text = "Hide login tokens in the console";
             this.checkBox_conf_general_gui_hide_tokens.UseVisualStyleBackColor = true;
             this.checkBox_conf_general_gui_hide_tokens.CheckedChanged += new System.EventHandler(this.checkBox_conf_general_gui_hide_tokens_CheckedChanged);
+            // 
+            // checkBox_conf_general_gui_log_to_file
+            // 
+            this.checkBox_conf_general_gui_log_to_file.AutoSize = true;
+            this.checkBox_conf_general_gui_log_to_file.Location = new System.Drawing.Point(403, 69);
+            this.checkBox_conf_general_gui_log_to_file.Name = "checkBox_conf_general_gui_log_to_file";
+            this.checkBox_conf_general_gui_log_to_file.Size = new System.Drawing.Size(170, 17);
+            this.checkBox_conf_general_gui_log_to_file.TabIndex = 7;
+            this.checkBox_conf_general_gui_log_to_file.Text = "Write the console to a log file";
+            this.checkBox_conf_general_gui_log_to_file.UseVisualStyleBackColor = true;
+            this.checkBox_conf_general_gui_log_to_file.CheckedChanged += new System.EventHandler(this.checkBox_conf_general_gui_log_to_file_CheckedChanged);
+            // 
+            // button_conf_general_gui_open_logs
+            // 
+            this.button_conf_general_gui_open_logs.Location = new System.Drawing.Point(610, 65);
+            this.button_conf_general_gui_open_logs.Name = "button_conf_general_gui_open_logs";
+            this.button_conf_general_gui_open_logs.Size = new System.Drawing.Size(110, 23);
+            this.button_conf_general_gui_open_logs.TabIndex = 8;
+            this.button_conf_general_gui_open_logs.Text = "Open log folder";
+            this.button_conf_general_gui_open_logs.UseVisualStyleBackColor = true;
+            this.button_conf_general_gui_open_logs.Click += new System.EventHandler(this.button_conf_general_gui_open_logs_Click);
             // 
             // numericUpDown_conf_general_gui_launch_delay
             // 
@@ -417,6 +448,8 @@
             this.tabControl_config.Controls.Add(this.tabPage_config_general);
             this.tabControl_config.Controls.Add(this.tabPage_config_profiles);
             this.tabControl_config.Controls.Add(this.tabPage_config_cmdrs);
+            this.tabControl_config.Controls.Add(this.tabPage_config_bindings);
+            this.tabControl_config.Controls.Add(this.tabPage_config_graphics);
             this.tabControl_config.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tabControl_config.Location = new System.Drawing.Point(3, 3);
             this.tabControl_config.Name = "tabControl_config";
@@ -460,6 +493,8 @@
             // 
             // tabPage_config_profiles
             // 
+            this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_down);
+            this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_up);
             this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_edit);
             this.tabPage_config_profiles.Controls.Add(this.listBox_config_profiles);
             this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_add);
@@ -481,6 +516,28 @@
             this.button_config_profiles_edit.Text = "Edit";
             this.button_config_profiles_edit.UseVisualStyleBackColor = true;
             this.button_config_profiles_edit.Click += new System.EventHandler(this.button_config_profiles_edit_Click);
+            // 
+            // button_config_profiles_up
+            // 
+            this.button_config_profiles_up.AccessibleName = "Move profile up";
+            this.button_config_profiles_up.Location = new System.Drawing.Point(214, 5);
+            this.button_config_profiles_up.Name = "button_config_profiles_up";
+            this.button_config_profiles_up.Size = new System.Drawing.Size(27, 23);
+            this.button_config_profiles_up.TabIndex = 7;
+            this.button_config_profiles_up.Text = "▲";
+            this.button_config_profiles_up.UseVisualStyleBackColor = true;
+            this.button_config_profiles_up.Click += new System.EventHandler(this.button_config_profiles_up_Click);
+            // 
+            // button_config_profiles_down
+            // 
+            this.button_config_profiles_down.AccessibleName = "Move profile down";
+            this.button_config_profiles_down.Location = new System.Drawing.Point(243, 5);
+            this.button_config_profiles_down.Name = "button_config_profiles_down";
+            this.button_config_profiles_down.Size = new System.Drawing.Size(27, 23);
+            this.button_config_profiles_down.TabIndex = 8;
+            this.button_config_profiles_down.Text = "▼";
+            this.button_config_profiles_down.UseVisualStyleBackColor = true;
+            this.button_config_profiles_down.Click += new System.EventHandler(this.button_config_profiles_down_Click);
             // 
             // listBox_config_profiles
             // 
@@ -551,6 +608,26 @@
             this.button_config_cmdr_delete.UseVisualStyleBackColor = true;
             this.button_config_cmdr_delete.Click += new System.EventHandler(this.button_config_cmdr_delete_Click);
             // 
+            // tabPage_config_bindings
+            // 
+            this.tabPage_config_bindings.Location = new System.Drawing.Point(4, 22);
+            this.tabPage_config_bindings.Name = "tabPage_config_bindings";
+            this.tabPage_config_bindings.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPage_config_bindings.Size = new System.Drawing.Size(797, 523);
+            this.tabPage_config_bindings.TabIndex = 3;
+            this.tabPage_config_bindings.Text = "Bindings";
+            this.tabPage_config_bindings.UseVisualStyleBackColor = true;
+            // 
+            // tabPage_config_graphics
+            // 
+            this.tabPage_config_graphics.Location = new System.Drawing.Point(4, 22);
+            this.tabPage_config_graphics.Name = "tabPage_config_graphics";
+            this.tabPage_config_graphics.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPage_config_graphics.Size = new System.Drawing.Size(797, 523);
+            this.tabPage_config_graphics.TabIndex = 4;
+            this.tabPage_config_graphics.Text = "Graphics";
+            this.tabPage_config_graphics.UseVisualStyleBackColor = true;
+            // 
             // MainForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -582,6 +659,8 @@
             this.tabPage_config_general.ResumeLayout(false);
             this.tabPage_config_profiles.ResumeLayout(false);
             this.tabPage_config_cmdrs.ResumeLayout(false);
+            this.tabPage_config_bindings.ResumeLayout(false);
+            this.tabPage_config_graphics.ResumeLayout(false);
             this.ResumeLayout(false);
 
         }
@@ -602,14 +681,20 @@
         private System.Windows.Forms.Button button_config_cmdr_delete;
         private System.Windows.Forms.Button button_config_cmdr_add;
         private System.Windows.Forms.ListBox listBox_config_cmdr;
+        private System.Windows.Forms.TabPage tabPage_config_bindings;
+        private System.Windows.Forms.TabPage tabPage_config_graphics;
         private System.Windows.Forms.CheckBox checkBox_conf_general_gui_autolaunch;
         private System.Windows.Forms.CheckBox checkBox_conf_general_gui_autoclose;
         private System.Windows.Forms.ComboBox comboBox_conf_general_gui_color_mode;
         private System.Windows.Forms.CheckBox checkBox_conf_general_gui_hide_tokens;
+        private System.Windows.Forms.CheckBox checkBox_conf_general_gui_log_to_file;
+        private System.Windows.Forms.Button button_conf_general_gui_open_logs;
         private System.Windows.Forms.ListBox listBox_config_profiles;
         private System.Windows.Forms.Button button_config_profiles_add;
         private System.Windows.Forms.Button button_config_profiles_delete;
         private System.Windows.Forms.Button button_config_profiles_edit;
+        private System.Windows.Forms.Button button_config_profiles_up;
+        private System.Windows.Forms.Button button_config_profiles_down;
         private System.Windows.Forms.Button button_open_config;
         private System.Windows.Forms.CheckBox checkBox_conf_general_launcher_dryrun;
         private System.Windows.Forms.TextBox textBox_conf_general_launcher_exe;

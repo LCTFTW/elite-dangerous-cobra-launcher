@@ -18,6 +18,8 @@ internal sealed record AppConfig
     [JsonPropertyName("colorMode")] public string ColorMode { get; init; } = ColorModes.System;
     /// <summary>Mask min-ed-launcher's login tokens (ServerToken and similar) in the console.</summary>
     [JsonPropertyName("hideTokens")] public bool HideTokens { get; init; } = true;
+    /// <summary>Append everything the console shows to a log file (see <see cref="ConsoleLog"/>).</summary>
+    [JsonPropertyName("logToFile")] public bool LogToFile { get; init; }
 }
 
 /// <summary>One entry of gui_cmdrs.json. <see cref="Alias"/> is the min-ed-launcher <c>/frontier</c> name.</summary>
@@ -41,6 +43,22 @@ internal sealed record Profile
     [JsonPropertyName("RestartDelay")] public int RestartDelay { get; init; } = 5;
     /// <summary>Launch with <c>/steam</c> instead of <c>/frontier</c> when the GUI was started by Steam.</summary>
     [JsonPropertyName("steamCompatible")] public bool SteamCompatible { get; init; }
+    /// <summary>
+    /// v0.4: logs in with the Steam account instead of a CMDR (<see cref="CmdrIndex"/> is null). Only works when the GUI
+    /// was started by Steam. Saved with <see cref="SteamCompatible"/> true too, so v0.3 uses Steam for it as well.
+    /// </summary>
+    [JsonPropertyName("steamAccount")] public bool SteamAccount { get; init; }
     /// <summary>Extra min-ed-launcher arguments, appended after the GUI's own (see <see cref="LaunchArgs.SplitExtra"/>).</summary>
     [JsonPropertyName("extraArgs")] public string ExtraArgs { get; init; } = "";
+    /// <summary>Bindings set linked in for this profile's launches (see <see cref="OptionsSwap"/>); <c>""</c> = don't switch.</summary>
+    [JsonPropertyName("bindingsSet")] public string BindingsSet { get; init; } = "";
+    /// <summary>Graphics set linked in for this profile's launches, like <see cref="BindingsSet"/>; <c>""</c> = don't switch.</summary>
+    [JsonPropertyName("graphicsSet")] public string GraphicsSet { get; init; } = "";
+
+    /// <summary>The set of <paramref name="kind"/> this profile uses (<c>""</c> = don't switch).</summary>
+    public string OptionsSet(OptionsKind kind) => kind.OurName == OptionsKind.Graphics.OurName ? GraphicsSet : BindingsSet;
+
+    /// <summary>A copy that uses <paramref name="set"/> for <paramref name="kind"/>.</summary>
+    public Profile WithOptionsSet(OptionsKind kind, string set) =>
+        kind.OurName == OptionsKind.Graphics.OurName ? this with { GraphicsSet = set } : this with { BindingsSet = set };
 }

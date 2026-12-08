@@ -83,6 +83,20 @@ public sealed class LaunchArgsTests
     }
 
     [Fact]
+    public void Build_SteamAccount_UsesSteamOnlyWhenStartedBySteam()
+    {
+        var profile = new Profile { SteamAccount = true, Product = "edo" };
+
+        Assert.Equal(["/autorun", "/autoquit", "waitForExit", "/steam", "/edo"], LaunchArgs.Build(new AppConfig(), profile, null, startedBySteam: true));
+        Assert.True(LaunchArgs.UsesSteamLogin(profile, startedBySteam: true));
+
+        // Not started by Steam: no Frontier fallback, even if a CMDR is passed.
+        Assert.Null(LaunchArgs.Build(new AppConfig(), profile, null, startedBySteam: false));
+        Assert.Null(LaunchArgs.Build(new AppConfig(), profile, Main, startedBySteam: false));
+        Assert.False(LaunchArgs.UsesSteamLogin(profile, startedBySteam: false));
+    }
+
+    [Fact]
     public void Build_AppendsExtraArgsLast()
     {
         var profile = new Profile { CmdrIndex = 0, Product = "edo", ExtraArgs = "/restart 10  /skipinstallprompt" };

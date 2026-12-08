@@ -18,19 +18,38 @@ All files are owned by the GUI, and their field names are fixed (existing user f
 | `autoRunDelay` | int (seconds) | 5 |
 | `colorMode` | string: `system`, `light` or `dark` (v0.3) | `"system"`; case-insensitive, unknown values mean system |
 | `hideTokens` | bool (v0.3): mask login tokens in the console | **true** (also when missing) |
+| `logToFile` | bool (v0.4): append the console to `launcher_gui_logs\console.log` next to the exe | false |
 
 v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.1 can't read a v0.3 file; v0.2 ignores `colorMode` and `hideTokens`). v0.2 must tolerate extra and missing keys.
+
+**Console log (v0.4):** not in this folder. `launcher_gui_logs\console.log` sits next to the exe (fallback `%LOCALAPPDATA%\ed-min-launcher-gui\launcher_gui_logs` when that can't be written), rolled over to `console.old.log` at 5 MB. It holds exactly what the console showed, so it only has login tokens masked if `hideTokens` was on.
 
 ### `gui_cmdrs.json`: array
 `{ "index": int?, "username": string, "alias": string }`. `alias` is the min-ed-launcher `/frontier` profile name, and `username` is only shown in the UI.
 
-### `gui_profiles.json`: array, sorted by `id`
-`{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int?, "steamCompatible": bool, "extraArgs": string }`
-- `CmdrIndex` refers to `Cmdr.index`.
+### `gui_profiles.json`: array, in the order the lists show
+`{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int?, "steamCompatible": bool, "steamAccount": bool, "extraArgs": string, "bindingsSet": string, "graphicsSet": string }`
+- The array order is the display order (v0.4: Move up / Move down on the Profiles tab). v0.2 and v0.3 sorted by `id` on load and saved in that order, so their files load unchanged; those versions show a moved list in `id` order.
+- `CmdrIndex` refers to `Cmdr.index`. null for a Steam account profile.
 - `product` is one of `edo` (Odyssey), `edh4` (Horizons), `edh` (Horizons legacy), or null.
 - `steamCompatible` (v0.3, default false): launch with `/steam` when the GUI was started by Steam (`docs/launcher.md`, "Steam login"). v0.2 ignores it.
+- `steamAccount` (v0.4, default false): the profile logs in with the Steam account, not a CMDR ("Steam account" in the CMDR dropdown). `CmdrIndex` is null and `steamCompatible` is saved true too, so v0.3 uses `/steam` for it when started by Steam (and says "no CMDR" otherwise). v0.2 shows it without a CMDR.
 - `extraArgs` (v0.3, default ""): extra min-ed-launcher arguments, appended after the GUI's own (`docs/launcher.md`, "Invocation"). v0.2 ignores it.
+- `bindingsSet` (v0.4, default ""): name of the bindings set linked in for this profile's launches; "" = don't switch. A name that no longer exists launches with the game's own bindings and a console line. Older versions ignore it.
+- `graphicsSet` (v0.4, default ""): the same for graphics sets.
 - **Mixed casing is real**: keep `CmdrIndex`, `AutoRestart`, `RestartDelay` as-is when writing.
+
+### Bindings and graphics sets (v0.4): not in this folder
+`%LOCALAPPDATA%\ed-min-launcher-gui\` (Debug builds: `ed-min-launcher-gui-dev\`):
+- `bindings\<set>\`: one folder per set, a copy of the game's `Options\Bindings` (without `*.backup` and `*.log`).
+- `backups\bindings\<set>\<yyyyMMdd-HHmmss>\`: the version before the game changed the set; the 10 newest per set are kept.
+- `backups\original-bindings-<yyyyMMdd-HHmmss>\`: one full copy of the game's own `Bindings`, made before the first swap.
+- `backups\game-bindings\<yyyyMMdd-HHmmss>\`: the game's own `Bindings` before **Load into game** copied a set over it; the 10 newest are kept.
+- `swap_state_bindings.json`: `{ "kind", "set", "snapshot", "startedUtc" }`, only while a set is linked in.
+
+Graphics sets work the same way with `graphics` in place of `bindings` (`graphics\<set>\`, `backups\graphics\...`, `backups\original-graphics-<time>\`, `backups\game-graphics\<time>\`, `swap_state_graphics.json`). A graphics set is a copy of `Options\Graphics`; a run counts as a change when a `*.xml`, `*.fxcfg` or `*.start` file differs.
+
+While a set is linked in, the game's `Options\Bindings` is a junction to the set and the game's own folder is `Options\Bindings.edgui-original`. See `docs/architecture.md`.
 
 ### IDs
 v0.1 assigns `Count` as the new id/index, which collides after a delete. v0.2 uses `max+1`.

@@ -36,3 +36,6 @@ project.assets.json
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Release output (build-release.ps1)
+dist/

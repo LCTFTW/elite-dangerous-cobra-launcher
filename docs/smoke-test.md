@@ -14,10 +14,12 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 - [ ] Deleting a CMDR that a profile uses is blocked, and the message names the profile.
 - [ ] Add, edit and delete a profile (including the Delete button).
 - [ ] With nothing selected, Launch / Edit / Delete show a message and don't crash.
+- [ ] (v0.4) Configuration → Profiles: ▲ and ▼ next to Edit move the selected profile, the selection follows it, and the launch list above shows the same order. First ▲ and last ▼ do nothing. The order is still there after restarting the GUI.
 
 ## C. Config tab
 - [ ] Typing in the textboxes doesn't lag or jump the selection. Values persist after a restart.
 - [ ] The game dir browse button works. With an empty `gameDir`, auto-detect finds the install.
+- [ ] (v0.4) "Write the console to a log file" is off by default. Turn it on, do a dry run: `launcher_gui_logs\console.log` next to the exe has a `==== <date time> Launch: <profile> ====` line and the same output as the console, with `ServerToken [hidden] [hidden]`. "Open log folder" opens that folder. With a countdown (e.g. auto-close), the log has one line for it (`Closing in 30s`, or `..., cancelled at 12s`), not only the first number. Turn it off, dry run again: nothing is added.
 - [ ] (v0.3) Colour mode: switch to Dark; the console says it applies on the next start. Restart: the GUI is dark, and PROFILE, SERVER STATUS and every other label are readable (also in the profile editor). Same for Light. System follows the Windows setting.
 
 ## D. Launch
@@ -49,3 +51,33 @@ Steam launch options: `"<path>\ed-min-launcher-gui.exe" %command%`.
 - [ ] Started from a desktop shortcut: the console says nothing about Steam, and a Steam-compatible profile's dry run shows `/frontier <alias>` and `(Frontier login)`.
 - [ ] Started from Steam: the console says "Started by Steam". A Steam-compatible profile's dry run shows `/steam` and `(Steam login)`, and min-ed-launcher logs in via Steam. A profile without the flag still shows `/frontier <alias>`.
 - [ ] Real launch from Steam with a Steam-compatible profile (Dry run off): `tasklist /m GameOverlayRenderer64.dll` lists `EliteDangerous64.exe`, and Shift+Tab opens the overlay.
+
+- [ ] (v0.4) With no CMDRs, Add profile: the CMDR dropdown shows "Steam account" selected, and Save works. The Steam checkbox is ticked and greyed out; switching to a CMDR gives back its old value. Started from a desktop shortcut, launching it shows the "start from Steam" message and starts nothing. Started from Steam, the dry run shows `/steam` and `(Steam login)`.
+
+## I. Release exes (v0.4)
+Build with `build-release.ps1`, then copy each exe on its own into an empty folder (a PC without the .NET 10 Desktop Runtime is best for the standalone one).
+- [ ] `...-standalone.exe` starts, and the title shows `ED Launcher v<version>` (no `+` hash).
+- [ ] `...-needs-dotnet10.exe` starts where the runtime is installed. Without it, Windows shows the "install .NET" message instead of crashing.
+- [ ] Both show your real profiles and CMDRs (the real settings folder, no `[DEV: ...]` in the title).
+
+## J. Bindings sets (v0.4)
+Before starting: copy `%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Options\Bindings` somewhere safe by hand. A Debug build keeps its sets in `%LOCALAPPDATA%\ed-min-launcher-gui-dev`, a release exe in `...\ed-min-launcher-gui`; the game's folder is the real one either way.
+- [ ] Configuration → Bindings → **Save current bindings as...** "Test": the set appears in the list ("no profile uses it"), **Open sets folder** opens the folder with all sets, **Open game folder** opens the game's `Options\Bindings`; the Test folder in the sets folder has the `.binds` files without `*.backup` or `.log` files.
+- [ ] Bad names are refused with a message: empty, `a/b`, `CON`, the name of an existing set in other case.
+- [ ] Edit a profile: the Bindings dropdown has "Don't switch" and Test. Pick Test, save; the Bindings tab now lists the profile next to Test.
+- [ ] **Dry run** launch of that profile: the console shows "first switch ... backed up once", "using set Test", then after min-ed-launcher exits "set Test unlinked". Afterwards `Options\Bindings` is a normal folder again, there is no `Bindings.edgui-original`, and `backups\original-bindings-<time>` exists once.
+- [ ] **Real launch** (Dry run off) of that profile: while the game runs, `Options\Bindings` is a link (Explorer shows a shortcut arrow; `dir` shows `<JUNCTION>`) and the Bindings tab marks Test "linked in". In game, change one binding and save, then quit. The console says "set Test was changed in game; the previous version is in ...", the Test set has the change, and the game's own `Bindings` doesn't.
+- [ ] Start the game again with a profile set to "Don't switch": it has its own (unchanged) bindings.
+- [ ] Launch a profile with a set while Elite is already running (second account): the console says Elite is already running and nothing is switched; the launch goes ahead.
+- [ ] Close the GUI while the game runs with a set linked in, quit the game, start the GUI: the console says the set was unlinked, and `Options\Bindings` is the game's own again.
+- [ ] With Elite closed, change a binding in the Test folder's copy (or save a second set from different bindings), select it, **Load into game...**, answer Yes: the console names a backup in `backups\game-bindings\<time>`, and the game's `Options\Bindings` now has the set's `.binds` (the old ones are in the backup). With Elite running, Load is refused with a message.
+- [ ] Rename Test while no game runs: the profile follows the new name. Delete is refused while a profile uses the set.
+- [ ] Layout: Save current and Load into game are the first two buttons, Rename next to them, Delete on the right; Open sets folder and Open game folder on a second row.
+
+## K. Graphics sets (v0.4)
+Before starting: copy `Options\Graphics` somewhere safe by hand (same folder as J).
+- [ ] Configuration → Graphics looks like the Bindings tab. **Save current graphics settings as...** "Flat": the Flat folder has `Settings.xml`, `DisplaySettings.xml` and the game's other graphics files.
+- [ ] Edit a profile: the Graphics dropdown sits under Bindings, with "Don't switch" and Flat. Pick Flat for one profile and a bindings set too.
+- [ ] **Dry run** launch: the console shows both "Bindings: ... using set" and "Graphics: ... using set" lines and both are unlinked afterwards. `backups\original-graphics-<time>` exists once.
+- [ ] **Real launch**: change a graphics setting in game (e.g. a quality preset), quit. The console says set Flat was changed, the Flat set has the change, the game's own `Graphics` doesn't.
+- [ ] **Load into game...** on the Graphics tab with Elite closed: the game's `Options\Graphics` now has the set's files, the old ones are in `backups\game-graphics\<time>`.

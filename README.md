@@ -11,12 +11,25 @@ You set up your **CMDRs** (Frontier accounts) and **profiles** (a CMDR plus game
 - Finds the game folder automatically (Steam libraries, Epic, Frontier launcher), or browse for it.
 - Installs min-ed-launcher from its GitHub releases: pick the latest or a specific version.
 - Shows the Elite Dangerous server status.
+- Bindings sets per profile: each profile can use its own saved controls (for example HOTAS for one CMDR, keyboard for another).
+- Graphics sets per profile: the same for graphics settings, including resolution, monitor and VR or flat.
 - Dry run mode for testing (min-ed-launcher logs in but doesn't start the game).
 
 ## Requirements
 - Windows 10 or 11 (x64).
-- The [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0), unless you use a self-contained build (see Building).
+- The [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0), only for the small `needs-dotnet10` exe.
 - Elite Dangerous from Steam, Epic or Frontier.
+
+## Download and first run
+Each release comes as two exes (also zipped with this README). Pick one:
+- **`ed-min-launcher-gui-<version>-standalone.exe`** (about 110 MB): runs as is. Take this one if unsure.
+- **`ed-min-launcher-gui-<version>-needs-dotnet10.exe`** (under 1 MB): needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64, "Desktop Runtime"). Without it, Windows offers to download it on the first start.
+
+Put the exe in a folder of its own, or in the game folder if you want to start it from Steam (see below). It's a single file: no installer, and deleting it removes the program (your settings stay, see "Where settings live").
+
+**Windows SmartScreen:** the exe isn't signed, so the first start may show "Windows protected your PC". Click **More info**, then **Run anyway**. Only do this for an exe you got from someone you trust.
+
+Then follow the first-time setup below. The one step the GUI can't do for you is logging in: once per Frontier account, run min-ed-launcher by hand (step 4).
 
 ## First-time setup
 1. **Game folder.** Open Configuration → General. The Elite Dangerous folder is usually filled in already; otherwise use **Browse...** and pick the folder that contains `EDLaunch.exe`.
@@ -27,15 +40,30 @@ You set up your **CMDRs** (Frontier accounts) and **profiles** (a CMDR plus game
    MinEdLauncher.exe /frontier <alias> /dryrun
    ```
    Enter your email, password and the verification code Frontier emails you. min-ed-launcher remembers the login for that alias. If you skip this, launching that CMDR stops with an "isn't logged in" message.
-5. **Profiles.** On Configuration → Profiles, add a profile: name, CMDR, game version and options.
+5. **Profiles.** On Configuration → Profiles, add a profile: name, CMDR, game version and options. ▲ and ▼ next to Edit change the order of the list.
 6. **Launch.** Select the profile in the list above the tabs and press **LAUNCH**. Output appears on the Console tab.
+
+## Bindings sets
+Elite keeps one set of controls per Windows account. The GUI can switch them per profile:
+1. Set up the controls in game the way you want them, and quit the game.
+2. Configuration → Bindings → **Save current bindings as...** and give the set a name (for example HOTAS).
+3. In the profile editor, pick that set under **Bindings**. "Don't switch" leaves the game's own bindings alone.
+
+When you launch that profile, the GUI links the set in place of the game's `Options\Bindings` folder, and puts the game's own folder back once Elite has closed. Changes you make in game are saved into the set; the version before them is kept in `%LOCALAPPDATA%\ed-min-launcher-gui\backups`. Before the first switch the GUI also copies the game's own bindings there once.
+
+**Load into game...** on the Bindings tab does it the other way round: it copies the selected set over the game's own bindings for good, also for profiles set to "Don't switch" and for launches without this GUI. The game's bindings from before are backed up to `%LOCALAPPDATA%\ed-min-launcher-gui\backups\game-bindings` first. Close Elite before you use it.
+
+If Elite is already running (a second account), nothing is switched: all running copies share the first one's bindings. If the GUI is closed while the game runs, the game's own bindings come back the next time you start the GUI.
+
+## Graphics sets
+Configuration → Graphics works the same way for the game's `Options\Graphics` folder: graphics quality, and also resolution, monitor and VR or flat (`DisplaySettings.xml`). Save a set from the settings you use in VR and one from flat, and pick one under **Graphics** in each profile. Bindings and graphics are switched separately, so a profile can use both, one or neither.
 
 ## Starting it from Steam
 In Steam, open Elite Dangerous → Properties → Launch Options and enter (with your path):
 ```
 "E:\SteamLibrary\steamapps\common\Elite Dangerous\ed-min-launcher-gui.exe" %command%
 ```
-The GUI ignores the arguments Steam adds. To log in with your Steam account (and get the Steam overlay), tick "Use Steam login when started from Steam" in the profile. That profile then uses `/steam` when the GUI was started from Steam, and its CMDR's Frontier login otherwise (for example from a desktop shortcut). Known limitation: profiles that log in with a Frontier account (`/frontier`) don't get the Steam overlay.
+The GUI ignores the arguments Steam adds. To log in with your Steam account (and get the Steam overlay), tick "Use Steam login when started from Steam" in the profile. That profile then uses `/steam` when the GUI was started from Steam, and its CMDR's Frontier login otherwise (for example from a desktop shortcut). If you have no Frontier account set up at all, pick "Steam account" as the profile's CMDR instead: no CMDR needed, but the launcher must then be started from Steam. Known limitation: profiles that log in with a Frontier account (`/frontier`) don't get the Steam overlay.
 
 ## Where settings live
 The GUI keeps its own files, `gui_settings.json`, `gui_cmdrs.json` and `gui_profiles.json`, in `%LOCALAPPDATA%\min-ed-launcher`, next to min-ed-launcher's own settings. It never changes min-ed-launcher's files.
@@ -51,11 +79,14 @@ Needs the .NET 10 SDK or newer.
 ```
 dotnet build ed-min-launcher-gui.sln -c Release
 ```
-Self-contained single-file exe (no .NET runtime needed on the target machine):
+Release exes (runs the tests, then builds both exes and a zip of each into `dist\<version>\`):
+```
+powershell -ExecutionPolicy Bypass -File build-release.ps1
+```
+Or just the self-contained single-file exe (no .NET runtime needed on the target machine), which ends up in `ed-min-launcher-gui\bin\Release\net10.0-windows\win-x64\publish\`:
 ```
 dotnet publish ed-min-launcher-gui -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
-The exe ends up in `ed-min-launcher-gui\bin\Release\net10.0-windows\win-x64\publish\`.
 
 Developer notes (architecture, decisions, manual test checklist) are in `docs/`, starting with `CLAUDE.md`.
 
