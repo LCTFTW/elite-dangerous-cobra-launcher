@@ -22,7 +22,7 @@ The owner wants a workaround (2026-12-08, again after v0.3 testing). Options loo
 - Ask min-ed-launcher for an option to pass `/steam` with `/frontier` (unknown whether the game accepts that combination).
 - A small native proxy DLL (e.g. behind ED-UP's `advanced.real_dll`, or an ASI loader) that loads `steamclient64.dll` + `GameOverlayRenderer64.dll` before device creation. Unproven; needs a C++ component, a decision, and reinstalling after a Steam file verify.
 
-## Per-profile keybinds (owner, 2026-12-08)
+## Per-profile keybinds (owner, 2026-12-08) [next: v0.4]
 Each profile can use its own control bindings (e.g. HOTAS on the main account, keyboard and mouse on an alt).
 - **Owner's idea:** the GUI keeps binding sets in its own folder ("Save current bindings as..." copies the game's `Options\Bindings\` folder in). On Launch, it renames the game's folder, links the profile's set in its place, and puts the original back when the game has closed (min-ed-launcher now waits for the game, so "launch finished" = "game closed").
 - **Recovery is the hard part:** a crash, a power cut or a killed GUI leaves the game's folder renamed. The GUI must notice and restore it at startup, and never swap while the game runs. Prefer a directory junction (no admin rights needed) over a symlink. Changes made in-game go into the profile's set through the link, which is probably what we want.
@@ -31,7 +31,7 @@ Each profile can use its own control bindings (e.g. HOTAS on the main account, k
 - **"Open EDRefCard" button:** quick win. Open the EDRefCard site and the bindings folder (or the profile's `.binds` file) so it can be uploaded.
 - **Keybind editor:** a much bigger separate item, later. The `.binds` XML is documented by the community, but joystick and controller input (DirectInput/XInput device and axis names, capturing button presses) is most of the work.
 
-## Per-profile graphics settings (owner, 2026-12-08)
+## Per-profile graphics settings (owner, 2026-12-08) [next: v0.4]
 Same mechanism as the keybinds (`Options\Graphics\`), but a separate item. Do it after keybinds and reuse whatever approach worked.
 ## ED-UP support (owner, 2026-12-08)
 If ED-UP is installed, manage its settings from the GUI (per profile, if that makes sense). Probably leave installing it to ED-UP's own installer, unless it's as simple as the min-ed-launcher download. Read ED-UP's docs before designing (where its config lives, what format it uses, whether it is per-game or per-user). Related: the overlay idea above uses its `advanced.real_dll`.
@@ -39,14 +39,14 @@ If ED-UP is installed, manage its settings from the GUI (per profile, if that ma
 ## UI refresh (owner, 2026-12-08, low priority)
 The current UI is fine for now. Includes the tab headers, which stay light in dark mode because WinForms on .NET 10 doesn't theme them (owner-drawn tabs would fix it). See also "WPF rewrite".
 
-## Release packaging (owner, 2026-12-08: wants to start, to share with friends)
+## Release packaging (owner, 2026-12-08: wants to start, to share with friends) [next: v0.4]
 A zip or a single exe that friends can just run.
 - **Two builds per release (owner, 2026-12-08):** a self-contained single exe (`--self-contained -p:PublishSingleFile=true`, about 100+ MB, no runtime needed) and a framework-dependent single exe (`--no-self-contained -p:PublishSingleFile=true`, small, needs the .NET 10 Desktop Runtime; the README links the download). Name them clearly, e.g. `ed-min-launcher-gui-<version>-standalone.exe` and `...-needs-dotnet10.exe`. A small script or csproj publish profiles build both. Trimming doesn't support WinForms.
 - Unsigned exes get a SmartScreen "unknown publisher" warning. Signing needs a certificate (cost, and the `*.pfx` rules). Document the "More info, Run anyway" step for now.
 - Version in the window title or an About box, a short "first run" section in the README (min-ed-launcher download, one manual login per alias), where the GUI's settings live.
 - Where to host it while the repo is private (a GitHub release on a private repo needs friends to have access).
 
-## Console log to a file (owner, 2026-12-08)
+## Console log to a file (owner, 2026-12-08) [next: v0.4]
 A setting, off by default. Masked like the console when "Hide login tokens" is on. Decide where it goes (our data folder), rotation or size limit, one file per launch or appended.
 
 ## Companion apps per profile (owner, 2026-12-08: later)
