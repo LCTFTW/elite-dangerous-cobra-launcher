@@ -26,7 +26,7 @@ The owner wants a workaround (2026-12-08, again after v0.3 testing). Options loo
 Each profile can use its own control bindings (e.g. HOTAS on the main account, keyboard and mouse on an alt).
 - **Owner's idea:** the GUI keeps binding sets in its own folder ("Save current bindings as..." copies the game's `Options\Bindings\` folder in). On Launch, it renames the game's folder, links the profile's set in its place, and puts the original back when the game has closed (min-ed-launcher now waits for the game, so "launch finished" = "game closed").
 - **Recovery is the hard part:** a crash, a power cut or a killed GUI leaves the game's folder renamed. The GUI must notice and restore it at startup, and never swap while the game runs. Prefer a directory junction (no admin rights needed) over a symlink. Changes made in-game go into the profile's set through the link, which is probably what we want.
-- **Simpler alternative to weigh at design:** presets already live side by side in `Options\Bindings\` (`*.binds`), and `StartPreset*.start` names the active one. Writing that file before launch might do the job without moving folders. Verify the file names and format against a real install first.
+- **Owner decision (2026-12-08): swap the whole folder.** The game's preset handling (`StartPreset*.start`, `*.binds` side by side) is unreliable in practice, so don't switch presets through those files.
 - Writing the game's files needs a decision either way (backups, never while the game runs).
 - **"Open EDRefCard" button:** quick win. Open the EDRefCard site and the bindings folder (or the profile's `.binds` file) so it can be uploaded.
 - **Keybind editor:** a much bigger separate item, later. The `.binds` XML is documented by the community, but joystick and controller input (DirectInput/XInput device and axis names, capturing button presses) is most of the work.
@@ -41,7 +41,7 @@ The current UI is fine for now. Includes the tab headers, which stay light in da
 
 ## Release packaging (owner, 2026-12-08: wants to start, to share with friends)
 A zip or a single exe that friends can just run.
-- `dotnet publish ... --self-contained -p:PublishSingleFile=true` (see `CLAUDE.md`) gives one exe of about 100+ MB with no runtime needed. The framework-dependent option is about 350 KB but needs the .NET 10 Desktop Runtime. Trimming doesn't support WinForms.
+- **Two builds per release (owner, 2026-12-08):** a self-contained single exe (`--self-contained -p:PublishSingleFile=true`, about 100+ MB, no runtime needed) and a framework-dependent single exe (`--no-self-contained -p:PublishSingleFile=true`, small, needs the .NET 10 Desktop Runtime; the README links the download). Name them clearly, e.g. `ed-min-launcher-gui-<version>-standalone.exe` and `...-needs-dotnet10.exe`. A small script or csproj publish profiles build both. Trimming doesn't support WinForms.
 - Unsigned exes get a SmartScreen "unknown publisher" warning. Signing needs a certificate (cost, and the `*.pfx` rules). Document the "More info, Run anyway" step for now.
 - Version in the window title or an About box, a short "first run" section in the README (min-ed-launcher download, one manual login per alias), where the GUI's settings live.
 - Where to host it while the repo is private (a GitHub release on a private repo needs friends to have access).
