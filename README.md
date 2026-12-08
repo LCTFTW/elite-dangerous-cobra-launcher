@@ -1,0 +1,63 @@
+# ed-min-launcher-gui
+
+A small Windows GUI for [min-ed-launcher](https://github.com/rfvgyhn/min-ed-launcher), the minimal command-line launcher for Elite Dangerous.
+
+You set up your **CMDRs** (Frontier accounts) and **profiles** (a CMDR plus game version and options) once, then start any of them with one click. The GUI runs `MinEdLauncher.exe` for you and shows its output.
+
+## Features
+- CMDRs and profiles: game version (Odyssey, Horizons, Horizons legacy), VR, auto-restart with a delay.
+- One-click launch with live min-ed-launcher output in the Console tab, and Cancel at any point.
+- Auto-launch the last used profile on startup, and auto-close after the game exits.
+- Finds the game folder automatically (Steam libraries, Epic, Frontier launcher), or browse for it.
+- Installs min-ed-launcher from its GitHub releases: pick the latest or a specific version.
+- Shows the Elite Dangerous server status.
+- Dry run mode for testing (min-ed-launcher logs in but doesn't start the game).
+
+## Requirements
+- Windows 10 or 11 (x64).
+- The [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0), unless you use a self-contained build (see Building).
+- Elite Dangerous from Steam, Epic or Frontier.
+
+## First-time setup
+1. **Game folder.** Open Configuration → General. The Elite Dangerous folder is usually filled in already; otherwise use **Browse...** and pick the folder that contains `EDLaunch.exe`.
+2. **min-ed-launcher.** Pick a version in the dropdown (the first entry is the recommended one) and press **Install selected version**. It goes into the game folder. You can also install it yourself and type its file name.
+3. **CMDRs.** On Configuration → CMDR's, add one per Frontier account. The *alias* is min-ed-launcher's name for that account's stored login; the username is only shown in the list.
+4. **Log in once per CMDR, outside the GUI.** The GUI never asks for or stores passwords. Open a command prompt in the game folder and run:
+   ```
+   MinEdLauncher.exe /frontier <alias> /dryrun
+   ```
+   Enter your email, password and the verification code Frontier emails you. min-ed-launcher remembers the login for that alias. If you skip this, launching that CMDR stops with an "isn't logged in" message.
+5. **Profiles.** On Configuration → Profiles, add a profile: name, CMDR, game version and options.
+6. **Launch.** Select the profile in the list above the tabs and press **LAUNCH**. Output appears on the Console tab.
+
+## Starting it from Steam
+In Steam, open Elite Dangerous → Properties → Launch Options and enter (with your path):
+```
+"E:\SteamLibrary\steamapps\common\Elite Dangerous\ed-min-launcher-gui.exe" %command%
+```
+The GUI ignores the arguments Steam adds. Known limitation: with a Frontier-account login (`/frontier`, which is what every GUI profile uses), the game doesn't load the Steam overlay. A Steam-login mode is planned.
+
+## Where settings live
+The GUI keeps its own files, `gui_settings.json`, `gui_cmdrs.json` and `gui_profiles.json`, in `%LOCALAPPDATA%\min-ed-launcher`, next to min-ed-launcher's own settings. It never changes min-ed-launcher's files.
+
+- **Debug builds** use `%LOCALAPPDATA%\ed-min-launcher-gui-dev` instead, so testing doesn't touch your real setup. The title bar then shows `[DEV: ...]`.
+- Any build accepts `--data-dir <folder>` to use another folder.
+- Logins are always shared, because min-ed-launcher keeps them in its own folder.
+
+If a settings file can't be read, the GUI renames it to a timestamped `.bak` and tells you at startup.
+
+## Building
+Needs the .NET 10 SDK or newer.
+```
+dotnet build ed-min-launcher-gui.sln -c Release
+```
+Self-contained single-file exe (no .NET runtime needed on the target machine):
+```
+dotnet publish ed-min-launcher-gui -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+```
+The exe ends up in `ed-min-launcher-gui\bin\Release\net10.0-windows\win-x64\publish\`.
+
+Developer notes (architecture, decisions, manual test checklist) are in `docs/`, starting with `CLAUDE.md`.
+
+## Credits
+min-ed-launcher is made by [rfvgyhn](https://github.com/rfvgyhn). This GUI is an unofficial front end and is not affiliated with Frontier Developments.
