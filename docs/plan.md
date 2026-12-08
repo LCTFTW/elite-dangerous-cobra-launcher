@@ -39,7 +39,7 @@ Owner, 2026-12-08: "Implement 1 and 2. Then plan how the code will work for the 
 ~~2. Release script, version in the title (`AppVersion` + tests), README download/first-run section, `.gitignore` `dist/`.~~
 ~~3. `ConsoleLog` class + tests (temp folders only): append, rotation, fallback folder, disable after an IO error.~~
 ~~4. Setting, checkbox, button and MainForm wiring; docs (`data.md`, `architecture.md`, `smoke-test.md`, `human-todo.md`).~~
-5. Keybinds design written below, for the owner to approve.
+~~5. Keybinds design written below, for the owner to approve.~~
 
 ## Done when
 - `build-release.ps1` produces the two exes and zips; the owner starts each once (human-todo).
@@ -48,4 +48,58 @@ Owner, 2026-12-08: "Implement 1 and 2. Then plan how the code will work for the 
 - Smoke test: the new C (log) and I (release exes) items pass.
 
 ## Keybinds design (proposal, needs owner approval)
-Written in step 5 (keybinds design).
+Owner's answers of 2026-12-08 are in `docs/decisions/v0.4.md`. Graphics reuses all of it with `Graphics` in place of `Bindings` (see the end).
+
+### Idea in one paragraph
+Binding sets are named copies of the game's `Options\Bindings` folder, kept in `%LOCALAPPDATA%\ed-min-launcher-gui\bindings\<set>\`. A profile picks a set (or "don't switch"). On launch, if no Elite game is running, the GUI snapshots the set, renames the game's folder to `Bindings.edgui-original` and puts a directory junction named `Bindings` in its place, pointing at the set. The game reads and saves the set through the junction. When no Elite game is running any more, the GUI compares the set with the snapshot (keeps the snapshot as a backup if the binds changed), removes the junction and renames the original back. The GUI checks for a swap that wasn't undone at startup and before every launch.
+
+### Paths
+- Game options: `%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Options\` (`Bindings`, later `Graphics`). Passed in, so tests use temp folders.
+- Ours, under `%LOCALAPPDATA%\ed-min-launcher-gui\` (Debug builds: `...-gui-dev\`, so a dev set never mixes with real ones; the game folder is the real one either way):
+  - `bindings\<set>\`: the sets.
+  - `backups\bindings\<set>\<yyyyMMdd-HHmmss>\`: snapshots kept because the game changed the set; the 10 newest per set are kept.
+  - `backups\bindings\original-<yyyyMMdd-HHmmss>\`: a one-time full copy of the game's own `Bindings` before the very first swap.
+  - `swap_state.json`: `{ "kind": "Bindings", "set": "HOTAS", "snapshot": "<path>", "startedUtc": "..." }` while a swap is active; deleted after the restore.
+
+### States (read from the disk, never assumed)
+`OptionsSwap.GetState()` for one kind:
+| `Bindings` | `Bindings.edgui-original` | State | What the GUI does |
+|---|---|---|---|
+| real folder | absent | **Normal** | Can swap. |
+| junction into our `bindings\` | present | **Swapped** | Restore when no game runs (also after a crash). |
+| absent | present | **HalfRestored** (crash between the two restore steps) | Rename the original back. |
+| junction into our `bindings\` | absent | **OriginalMissing** | Remove the junction, copy the set into a new real `Bindings`, say so. |
+| real folder | present | **Conflict** | Touch nothing, no swaps; console says which two folders to sort out. |
+| junction elsewhere / anything else | | **Foreign** | Touch nothing, no swaps; console explains. |
+
+### Launch flow (`runOnceAsync`, profile has a set)
+1. If any `EliteDangerous64` process runs: don't swap, say so in the console, launch anyway (the running game's bindings stay: the first account's set, or the game's own). (Owner, 2026-12-08.)
+2. Recover a leftover swap (table above). Conflict or Foreign: launch without swapping, with a console warning.
+3. Swap: copy the set to a snapshot folder, write `swap_state.json`, rename `Bindings` → `Bindings.edgui-original`, create the junction. Any failure undoes the steps done so far, warns, and launches without swapping. Never fails the launch itself.
+4. Run min-ed-launcher as now.
+5. Restore, after every run (completed, cancelled, login required, error), in the background, not tied to the launch's cancel token: poll every 5 s until no `EliteDangerous64` runs (console says once that it waits), then:
+   - compare `*.binds` and `*.start` in the set with the snapshot (the game writes `*.backup` files and `BindingLoadingErrors.log` on every start, so those don't count). Changed: move the snapshot to `backups\bindings\<set>\<time>\` and say "Bindings set HOTAS was changed in game; the previous version is in ...". Unchanged: delete the snapshot.
+   - remove the junction (only after checking it is our junction; never a recursive delete), rename the original back, delete `swap_state.json`.
+   If the GUI is closed while it waits, the next start finishes it (step 2, with the snapshot compare from `swap_state.json`).
+6. Auto-restart swaps again for the next run. A launch while a restore is waiting sees the game running, so step 1 applies.
+
+### Code
+- `Junction` (P/Invoke `DeviceIoControl` with `FSCTL_SET_REPARSE_POINT`, mount-point tag; no admin rights needed, unlike symlinks): `Create(link, target)`, `IsJunction(path)`, `TargetOf(path)` (`DirectoryInfo.LinkTarget`), `Remove(link)` (checks it's a junction, then non-recursive `Directory.Delete`). No `mklink` (that's a started process, which tests can't do).
+- `OptionsSwap(kind, optionsFolder, ourFolder, isGameRunning)`: `GetState`, `Recover`, `SwapIn(set)`, `Restore()`, the compare and the backups. `isGameRunning` is a `Func<bool>` (real: `Process.GetProcessesByName("EliteDangerous64")`), so tests fake it. Every result comes back as console lines; nothing throws into the launch.
+- `OptionSets(kind, ourFolder)`: list, "save the game's current folder as a new set" (copies `Bindings`, or the original if swapped, without `*.backup` and `*.log`), rename (updates profiles), delete (refused while a profile uses it or it's linked), name check (valid folder name, unique ignoring case).
+- Profile field `bindingsSet` (string, `""` = don't switch; `docs/data.md`).
+- UI: a **Bindings** sub-tab under Configuration (set list; Save current bindings as..., Rename, Delete, Open folder). The profile editor gets a "Bindings" dropdown ("Don't switch" + the sets).
+
+### Steps (one commit each, after approval)
+6. `Junction` + tests (junctions in temp folders).
+7. `OptionsSwap`: states, swap, restore, compare, backups, recovery + tests (temp options folder, fake `isGameRunning`).
+8. `OptionSets` + profile field `bindingsSet` + tests.
+9. UI: Bindings sub-tab, profile editor dropdown.
+10. MainForm: recovery at startup, swap/restore around each run, the wait-for-game restore; docs (`data.md`, `architecture.md`, `launcher.md`, `gotchas.md`), smoke-test section J (keybinds), human-todo.
+
+### Graphics afterwards (once keybinds passes the smoke test)
+11. `OptionsSwap`/`OptionSets` with kind `Graphics`, profile field `graphicsSet`, a Graphics sub-tab and dropdown. Compared files: `*.xml`, `*.fxcfg`, `*.start`. `DisplaySettings.xml` (resolution, monitor, VR/flat) is part of the set, which is probably the point (a VR profile and a flat one).
+
+### Risks to check first
+- Does the game follow the junction when it saves (it may write a temp file and rename it)? Smoke test: change a binding in game, quit, the set has the change and the original folder doesn't.
+- Antivirus or OneDrive "known folder" redirection of LocalAppData (rare): the junction target must be a local NTFS folder; `SwapIn` checks and refuses otherwise.
