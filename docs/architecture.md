@@ -1,6 +1,18 @@
 # Architecture
 
-All code is in `ed-min-launcher-gui/`, namespace `ed_min_launcher_gui`. There are four forms: `MainForm` (profile list + LAUNCH button and server status on top; tabs Console and Configuration with General / Profiles / CMDR's / Bindings), `EditProfile` (add/edit profile dialog), `AddCmdr` and `NamePrompt` (v0.4, a name dialog built in code). Non-UI classes: `AppStore` + `Models.cs`, `GameDirDetector`, `LauncherProcess` + `LoginPromptMatcher`, `LaunchArgs`, `SteamLaunch`, `LoginStatus`, `ColorModes`, `FrontierApi`, `MinEdLauncherInstaller`, `ConsoleLog` (v0.4: the console's log file), `AppVersion` (title bar version), `Junction` + `OptionsSwap` + `OptionSets` (v0.4: per-profile bindings sets, see below). `Program` picks the data folder (dev folder in Debug builds, `--data-dir`), applies the colour mode and checks once whether Steam started the GUI (passed to `MainForm`).
+All code is in `ed-min-launcher-gui/`, namespace `ed_min_launcher_gui`. There are four forms: `MainForm` (profile list + LAUNCH button and server status on top; tabs Console and Configuration with General / Profiles / CMDR's / Bindings / Graphics), `EditProfile` (add/edit profile dialog), `AddCmdr` and `NamePrompt` (v0.4, a name dialog built in code). Non-UI classes: `AppStore` + `Models.cs`, `GameDirDetector`, `LauncherProcess` + `LoginPromptMatcher`, `LaunchArgs`, `SteamLaunch`, `LoginStatus`, `ColorModes`, `FrontierApi`, `MinEdLauncherInstaller`, `ConsoleLog` (v0.4: the console's log file), `AppVersion` (title bar version), `Junction` + `OptionsSwap` + `OptionSets` (v0.4: per-profile bindings sets, see below). `Program` picks the data folder (dev folder in Debug builds, `--data-dir`), applies the colour mode and checks once whether Steam started the GUI (passed to `MainForm`).
+
+**`MainForm` is split by area** (v0.4) into partial files, nested under `MainForm.cs` in Solution Explorer. Read only the part a change touches:
+
+| File | What's in it |
+|---|---|
+| `MainForm.cs` | Fields, constructor, Load (recovery, game folder, server status, auto-launch), Closing, `showInfo` |
+| `MainForm.Launch.cs` | LAUNCH button, `runLaunchAsync` (countdown, runs, restarts, auto-close), `runOnceAsync` (sets swapped around a run), `startAndWaitAsync` (the min-ed-launcher process) |
+| `MainForm.Console.cs` | `appendConsole`, `replaceConsoleTail`, `log`, the log file |
+| `MainForm.Profiles.cs` | CMDRs and Profiles tabs, `refreshLists`/`bindList`, profile order |
+| `MainForm.Config.cs` | General tab: settings handlers, game folder detection and Browse, min-ed-launcher versions and install |
+| `MainForm.Designer.cs` | Designer code: every control except the Bindings and Graphics tabs' contents |
+| `OptionSetsPage.cs` | The Bindings and Graphics tabs' contents (built in code) and the swap around a run |
 
 ## Current state (v0.2)
 

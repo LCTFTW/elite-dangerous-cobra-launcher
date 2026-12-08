@@ -1,0 +1,227 @@
+﻿namespace ed_min_launcher_gui
+{
+    /// <summary>Launching a profile: countdown, runs, restarts and auto-close. Part of <see cref="MainForm"/>.</summary>
+    public partial class MainForm
+    {
+        private async void button_launch_Click(object sender, EventArgs e)
+        {
+            if (this.launchState != LaunchState.Idle)
+            {
+                this.launchCts?.Cancel();
+                return;
+            }
+
+            Profile? selectedProfile = this.store.GetProfile(this.listBox_profiles.SelectedValue as int?);
+            if (selectedProfile == null)
+            {
+                showInfo("Select a profile first.", "Launch");
+                return;
+            }
+
+            await runLaunchAsync(selectedProfile.Id, 0);
+        }
+
+        private void setState(LaunchState state)
+        {
+            this.launchState = state;
+            if (!this.IsDisposed)
+            {
+                this.button_launch.Text = state == LaunchState.Idle ? "LAUNCH" : "CANCEL";
+            }
+        }
+
+        /// <summary>
+        /// One launch: optional start countdown, then run; while the profile has auto-restart, count down its
+        /// delay and run again; then auto-close if configured. Cancel at any point ends the whole launch.
+        /// A login prompt, a missing CMDR or a start failure also end it (no restart, no auto-close).
+        /// </summary>
+        private async Task runLaunchAsync(int profileId, int startDelay)
+        {
+            using var cts = new CancellationTokenSource();
+            this.launchCts = cts;
+            CancellationToken token = cts.Token;
+
+            // A header in the log file only, so launches are easy to find in it.
+            writeLogFile(Environment.NewLine + "==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+                + " Launch: " + (this.store.GetProfile(profileId)?.Name ?? "?") + " ====" + Environment.NewLine);
+
+            try
+            {
+                if (startDelay > 0)
+                {
+                    setState(LaunchState.CountingDown);
+                    string name = this.store.GetProfile(profileId)?.Name ?? "?";
+                    if (!await countdownAsync("Launching profile " + name + " in", startDelay, token))
+                    {
+                        log("Launch cancelled.");
+                        return;
+                    }
+                }
+
+                while (true)
+                {
+                    // Re-read every run, so edits made while running apply to the next restart.
+                    Profile? profile = this.store.GetProfile(profileId);
+                    if (profile == null)
+                    {
+                        log("The profile no longer exists.");
+                        return;
+                    }
+
+                    if (await runOnceAsync(profile, token) != RunOutcome.Completed)
+                    {
+                        return;
+                    }
+
+                    if (!profile.AutoRestart)
+                    {
+                        break;
+                    }
+
+                    setState(LaunchState.Restarting);
+                    if (!await countdownAsync("Restarting in", profile.RestartDelay, token))
+                    {
+                        log("Restart cancelled.");
+                        return;
+                    }
+                }
+
+                AppConfig config = this.store.Config;
+                if (config.AutoClose)
+                {
+                    setState(LaunchState.Closing);
+                    if (!await countdownAsync("Closing in", config.AutoRunDelay, token))
+                    {
+                        log("Auto-close cancelled.");
+                        return;
+                    }
+
+                    this.closingByAutoClose = true;
+                    this.Close();
+                }
+            }
+            finally
+            {
+                this.launchCts = null;
+                setState(LaunchState.Idle);
+            }
+        }
+
+        private async Task<RunOutcome> runOnceAsync(Profile profile, CancellationToken token)
+        {
+            AppConfig config = this.store.Config;
+
+            List<string>? args = LaunchArgs.Build(config, profile, this.store.GetCmdr(profile.CmdrIndex), this.startedBySteam);
+            if (args == null)
+            {
+                showInfo("Profile '" + profile.Name + "' has no CMDR. Edit the profile and choose one.", "Launch");
+                return RunOutcome.Failed;
+            }
+
+            setState(LaunchState.Running);
+
+            // Sets are linked in only for this run; any leftover swap is put back first.
+            List<OptionSetsPage> swapped = await Task.Run(() => this.optionPages.Where(page => page.SwapForRun(profile)).ToList());
+            foreach (OptionSetsPage page in this.optionPages)
+            {
+                page.RefreshList();
+            }
+
+            try
+            {
+                return await startAndWaitAsync(profile, args, token);
+            }
+            finally
+            {
+                foreach (OptionSetsPage page in swapped)
+                {
+                    page.StartRestore();
+                }
+            }
+        }
+
+        private async Task<RunOutcome> startAndWaitAsync(Profile profile, List<string> args, CancellationToken token)
+        {
+            AppConfig config = this.store.Config;
+            string startPath = Path.Combine(config.GameDir, config.MinEdLauncherExecutable);
+            string login = LaunchArgs.UsesSteamLogin(profile, this.startedBySteam) ? " (Steam login)" : " (Frontier login)";
+            log("Starting (" + startPath + ") with: " + string.Join(" ", args) + login);
+
+            var launcher = new LauncherProcess(startPath, args, config.HideTokens);
+            launcher.Output += appendConsole;
+
+            // Remember the last launched profile. Saved before the start, so a save error can't leave
+            // a running min-ed-launcher behind; failing to save it doesn't stop the launch.
+            try
+            {
+                this.store.UpdateConfig(c => c with { LastProfileId = profile.Id });
+            }
+            catch (IOException ex)
+            {
+                log(ex.Message);
+            }
+
+            int exitCode;
+            try
+            {
+                exitCode = await launcher.RunAsync(token);
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                log("Couldn't start min-ed-launcher: " + ex.Message);
+                return RunOutcome.Failed;
+            }
+
+            log("min-ed-launcher exited: " + exitCode);
+
+            if (token.IsCancellationRequested)
+            {
+                log("Cancelled.");
+                return RunOutcome.Cancelled;
+            }
+
+            if (launcher.WasLoginRequired)
+            {
+                string alias = this.store.GetCmdr(profile.CmdrIndex)?.Alias ?? "?";
+                string message = "Profile '" + profile.Name + "' (alias " + alias + ") isn't logged in. "
+                    + "Run min-ed-launcher once manually with /frontier " + alias + " to log in, then launch again.";
+                log(message);
+                showInfo(message, "Login required");
+                return RunOutcome.LoginRequired;
+            }
+
+            if (exitCode != 0)
+            {
+                // min-ed-launcher failed (bad game folder, settings, network...). Restarting would
+                // fail the same way, so stop here instead of looping.
+                log("min-ed-launcher reported an error, so it won't be restarted. See the output above.");
+                return RunOutcome.Failed;
+            }
+
+            return RunOutcome.Completed;
+        }
+
+        /// <summary>Counts down in the console on one line, updating the number in place. False if cancelled.</summary>
+        private async Task<bool> countdownAsync(string label, int seconds, CancellationToken token)
+        {
+            string shown = seconds + "s";
+            appendConsole(Environment.NewLine + label + " " + shown);
+            try
+            {
+                for (int remaining = seconds; remaining > 0; remaining--)
+                {
+                    await Task.Delay(1000, token);
+                    shown = replaceConsoleTail(shown, (remaining - 1) + "s");
+                }
+
+                appendConsole(Environment.NewLine);
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                appendConsole(Environment.NewLine);
+                return false;
+            }
+        }
+    }
+}

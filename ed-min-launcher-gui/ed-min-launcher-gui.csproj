@@ -17,6 +17,13 @@
     <Copyright>Copyright © 2024</Copyright>
   </PropertyGroup>
 
+  <!-- MainForm is split by area into partial files; show them under MainForm.cs in Solution Explorer. -->
+  <ItemGroup>
+    <Compile Update="MainForm.Launch.cs;MainForm.Console.cs;MainForm.Profiles.cs;MainForm.Config.cs">
+      <DependentUpon>MainForm.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="ed-min-launcher-gui.Tests" />
   </ItemGroup>

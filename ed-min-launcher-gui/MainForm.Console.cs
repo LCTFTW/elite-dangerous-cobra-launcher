@@ -1,0 +1,98 @@
+﻿namespace ed_min_launcher_gui
+{
+    /// <summary>The Console tab and its log file. Part of <see cref="MainForm"/>.</summary>
+    public partial class MainForm
+    {
+        /// <summary>Appends launcher output. Called from background threads.</summary>
+        private void appendConsole(string text)
+        {
+            if (this.IsDisposed || this.Disposing)
+            {
+                return;
+            }
+
+            if (this.InvokeRequired)
+            {
+                try
+                {
+                    this.BeginInvoke(new Action<string>(appendConsole), text);
+                }
+                catch (InvalidOperationException)
+                {
+                    // The form is closing.
+                }
+
+                return;
+            }
+
+            RichTextBox console = this.richTextBox_console;
+            console.AppendText(text);
+            writeLogFile(text);
+
+            if (console.TextLength > ConsoleMaxChars)
+            {
+                // Trim from the top, at a line start, keeping the newest ConsoleTrimToChars characters.
+                string all = console.Text;
+                int cut = all.Length - ConsoleTrimToChars;
+                int lineStart = all.IndexOf('\n', cut);
+                console.Text = all.Substring(lineStart >= 0 ? lineStart + 1 : cut);
+            }
+
+            console.SelectionStart = console.TextLength;
+            console.ScrollToCaret();
+        }
+
+        /// <summary>
+        /// Replaces <paramref name="previous"/> at the end of the console with <paramref name="text"/> (UI thread only).
+        /// If something else was appended since, appends <paramref name="text"/> instead. Returns <paramref name="text"/>.
+        /// </summary>
+        private string replaceConsoleTail(string previous, string text)
+        {
+            if (this.IsDisposed || this.Disposing)
+            {
+                return text;
+            }
+
+            RichTextBox console = this.richTextBox_console;
+            int start = console.TextLength - previous.Length;
+            if (start >= 0)
+            {
+                console.Select(start, previous.Length);
+                if (console.SelectedText == previous)
+                {
+                    console.SelectedText = text;
+                    console.SelectionStart = console.TextLength;
+                    console.ScrollToCaret();
+                    return text;
+                }
+            }
+
+            appendConsole(" " + text);
+            return text;
+        }
+
+        /// <summary>
+        /// Appends <paramref name="text"/> to the log file when the setting is on (UI thread only). The log's own
+        /// notices (fallback folder, stopped) go to the console, and so into the log too if it still works.
+        /// </summary>
+        private void writeLogFile(string text)
+        {
+            if (!this.store.Config.LogToFile)
+            {
+                return;
+            }
+
+            string? notice = this.consoleLog.Write(text);
+            if (notice != null)
+            {
+                log(notice);
+            }
+        }
+
+        /// <summary>A line from the GUI itself in the console.</summary>
+        private void log(string line)
+        {
+            appendConsole(Environment.NewLine + line + Environment.NewLine);
+        }
+    }
+}
