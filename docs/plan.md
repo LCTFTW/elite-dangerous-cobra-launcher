@@ -91,7 +91,7 @@ Branch `v0.7-hardening`. Decisions: `docs/decisions/v0.7.md`. Devlog: `docs/devl
 ~~1. Set version 0.7.0 and this plan's heading.~~
 ~~2. Junction reads: share modes, no access rights, bounds checks, target read once in `OptionsSwap` (`JunctionTests`: second open handle, malformed data; `OptionsSwapTests`).~~
 ~~3. Swap locking and best-effort cleanup (`OptionsSwapTests`, `OptionSetsTests`: the original error survives a failed cleanup; a change waits while the lock is held).~~
-4. Swap lifecycle into `OptionsSwapRunner` (B1), with tests.
+~~4. Swap lifecycle into `OptionsSwapRunner` (B1), with tests.~~
 5. `AppStore`: clear `LastProfileId` on delete, unique temp name (`AppStoreTests`).
 6. UI save helper and `IOException` handling in the dialogs (smoke items).
 7. Async lifecycle fixes (smoke items: close during startup and during Install).

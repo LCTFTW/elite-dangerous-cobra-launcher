@@ -3,10 +3,9 @@ using System.Diagnostics;
 namespace ed_min_launcher_gui;
 
 /// <summary>
-/// One Configuration sub-tab for a kind of options sets (Bindings, Graphics): the set list and its buttons, and the
-/// swap around each run, including the wait that puts the game's own folder back once Elite has closed.
-/// Built in code so both tabs share it. UI thread only, except <see cref="SwapForRun"/>; set file work runs on a
-/// worker thread through <c>busy</c>.
+/// One Configuration sub-tab for a kind of options sets (Bindings, Graphics): the set list and its buttons. The swap
+/// around each run lives in <see cref="OptionsSwapRunner"/>; the list refreshes when its restore finishes.
+/// Built in code so both tabs share it. UI thread only; set file work runs on a worker thread through <c>busy</c>.
 /// </summary>
 internal sealed class OptionSetsPage
 {
@@ -22,22 +21,21 @@ internal sealed class OptionSetsPage
     /// <summary>Example set names for the save prompt, e.g. "HOTAS or Keyboard".</summary>
     private readonly string exampleNames;
 
-    /// <summary>Cancels the pending "restore when Elite has closed" wait (a newer swap or closing the GUI).</summary>
-    private CancellationTokenSource? restoreCts;
-
     /// <param name="page">The empty tab page to fill.</param>
+    /// <param name="runner">The swap for this kind; the list refreshes after its restores.</param>
     /// <param name="noun">Lower case and plural, for buttons and messages: "bindings", "graphics settings".</param>
     /// <param name="example">Example set names for the save prompt, e.g. "HOTAS or Keyboard".</param>
     /// <param name="info">The explanation shown above the list.</param>
-    public OptionSetsPage(TabPage page, OptionsSwap swap, AppStore store, Action<string> log, string noun, string example, string info)
+    public OptionSetsPage(TabPage page, OptionsSwapRunner runner, AppStore store, Action<string> log, string noun, string example, string info)
     {
         this.page = page;
         this.store = store;
         this.log = log;
         this.noun = noun;
         this.exampleNames = example;
-        Swap = swap;
-        this.sets = new OptionSets(swap);
+        Swap = runner.Swap;
+        this.sets = new OptionSets(Swap);
+        runner.Restored += () => RefreshList();
 
         // Row 1: what you do with sets, Save and Load first (owner, 2026-12-08). Row 2: the two folders.
         // Placed straight on the page: a FlowLayoutPanel starts at 200x100 and doesn't shrink, so it hid row 2 and the label.
@@ -123,74 +121,6 @@ internal sealed class OptionSetsPage
         // Use the control's own Items.Count, not our list: a list that isn't bound to the form any more (while closing) stays empty.
         int count = this.list.Items.Count;
         this.list.SelectedIndex = index >= 0 && index < count ? index : count > 0 ? 0 : -1;
-    }
-
-    /// <summary>
-    /// Puts the game's own folder back if an earlier run left a set linked in (GUI closed or crashed while the
-    /// game ran). If Elite is still running, waits for it in the background.
-    /// </summary>
-    public async Task RecoverAtStartupAsync()
-    {
-        OptionsState state = await Task.Run(() =>
-        {
-            Swap.Recover(this.log);
-            return Swap.GetState();
-        });
-
-        if (state is OptionsState.Swapped or OptionsState.OriginalMissing)
-        {
-            StartRestore();
-        }
-
-        RefreshList();
-    }
-
-    /// <summary>
-    /// Before a run, on a worker thread: links the profile's set in, or for a profile without one only puts back
-    /// a leftover swap. Returns whether a set was linked in (then call <see cref="StartRestore"/> after the run).
-    /// </summary>
-    public bool SwapForRun(Profile profile)
-    {
-        string set = profile.OptionsSet(Kind);
-        if (set.Length > 0)
-        {
-            return Swap.SwapIn(set, this.log);
-        }
-
-        Swap.Recover(this.log);
-        return false;
-    }
-
-    /// <summary>Restores the game's own folder once no Elite runs. Replaces an older wait (its swap is gone).</summary>
-    public async void StartRestore()
-    {
-        this.restoreCts?.Cancel();
-        using var cts = new CancellationTokenSource();
-        this.restoreCts = cts;
-        await Swap.RestoreWhenGameClosedAsync(TimeSpan.FromSeconds(5), this.log, cts.Token);
-        if (this.restoreCts == cts)
-        {
-            this.restoreCts = null;
-        }
-
-        // Cancelled means the window is closing (its lists may already be unbound) or a newer wait took over.
-        if (!cts.IsCancellationRequested)
-        {
-            RefreshList();
-        }
-    }
-
-    /// <summary>
-    /// When the GUI closes. Normally the wait has already restored the game's folder. If not and Elite has closed,
-    /// do it now; if Elite still runs, the next start of the GUI finishes it.
-    /// </summary>
-    public void RecoverOnClose()
-    {
-        this.restoreCts?.Cancel();
-        if (Swap.GetState() != OptionsState.Normal)
-        {
-            Swap.Recover(this.log);
-        }
     }
 
     private string? selectedSet() => this.list.SelectedValue as string;

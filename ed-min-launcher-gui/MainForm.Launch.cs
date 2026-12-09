@@ -161,7 +161,7 @@
             }
 
             // Sets are linked in only for this run; any leftover swap is put back first.
-            List<OptionSetsPage> swapped = await Task.Run(() => this.optionPages.Where(page => page.SwapForRun(profile)).ToList());
+            List<OptionsSwapRunner> swapped = await Task.Run(() => this.swapRunners.Where(runner => runner.SwapForRun(profile)).ToList());
             foreach (OptionSetsPage page in this.optionPages)
             {
                 page.RefreshList();
@@ -184,9 +184,9 @@
             }
             finally
             {
-                foreach (OptionSetsPage page in swapped)
+                foreach (OptionsSwapRunner runner in swapped)
                 {
-                    page.StartRestore();
+                    _ = runner.StartRestore();
                 }
             }
         }

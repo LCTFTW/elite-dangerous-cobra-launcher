@@ -39,7 +39,13 @@
         /// <summary>The console's log file, written while the logToFile setting is on.</summary>
         private readonly ConsoleLog consoleLog = new(ConsoleLog.DefaultFolders());
 
-        /// <summary>The Bindings and Graphics tabs: each links a profile's set in place of the game's folder around a run (see "Keybinds design" in docs/plan.md).</summary>
+        /// <summary>The Bindings and Graphics swaps: each links a profile's set in place of the game's folder around a run.</summary>
+        private readonly OptionsSwapRunner bindingsSwap;
+        private readonly OptionsSwapRunner graphicsSwap;
+
+        private IEnumerable<OptionsSwapRunner> swapRunners => [this.bindingsSwap, this.graphicsSwap];
+
+        /// <summary>The Bindings and Graphics tabs: the set lists.</summary>
         private readonly OptionSetsPage bindingsPage;
         private readonly OptionSetsPage graphicsPage;
 
@@ -56,10 +62,12 @@
             this.startedBySteam = startedBySteam;
 
             InitializeComponent();
-            this.bindingsPage = newOptionsPage(this.tabPage_config_bindings, OptionsKind.Bindings, "bindings", "HOTAS or Keyboard",
+            this.bindingsSwap = newSwapRunner(OptionsKind.Bindings);
+            this.graphicsSwap = newSwapRunner(OptionsKind.Graphics);
+            this.bindingsPage = newOptionsPage(this.tabPage_config_bindings, this.bindingsSwap, "bindings", "HOTAS or Keyboard",
                 "A set is a saved copy of the game's bindings. A profile that uses a set gets it for its launches; "
                 + "changes you make in game are saved into the set. Load into game copies a set over the game's own bindings for good (after a backup).");
-            this.graphicsPage = newOptionsPage(this.tabPage_config_graphics, OptionsKind.Graphics, "graphics settings", "VR or Flat",
+            this.graphicsPage = newOptionsPage(this.tabPage_config_graphics, this.graphicsSwap, "graphics settings", "VR or Flat",
                 "A set is a saved copy of the game's graphics settings, including resolution, monitor and VR or flat. A profile that uses a set gets it "
                 + "for its launches; changes you make in game are saved into the set. Load into game copies a set over the game's own settings for good (after a backup).");
 
@@ -90,9 +98,11 @@
             }
         }
 
-        private OptionSetsPage newOptionsPage(TabPage page, OptionsKind kind, string noun, string example, string info) =>
-            new(page, new OptionsSwap(kind, OptionsSwap.DefaultOptionsFolder(), OptionsSwap.DefaultOurFolder(), OptionsSwap.IsEliteRunning) { Warn = log },
-                this.store, log, noun, example, info);
+        private OptionsSwapRunner newSwapRunner(OptionsKind kind) =>
+            new(new OptionsSwap(kind, OptionsSwap.DefaultOptionsFolder(), OptionsSwap.DefaultOurFolder(), OptionsSwap.IsEliteRunning) { Warn = log }, log);
+
+        private OptionSetsPage newOptionsPage(TabPage page, OptionsSwapRunner runner, string noun, string example, string info) =>
+            new(page, runner, this.store, log, noun, example, info);
 
         private async void Form1_Load(object sender, EventArgs e)
         {
@@ -102,9 +112,14 @@
                 log("Started by Steam: profiles marked for Steam login will use it.");
             }
 
+            foreach (OptionsSwapRunner runner in this.swapRunners)
+            {
+                await runner.RecoverAtStartupAsync();
+            }
+
             foreach (OptionSetsPage page in this.optionPages)
             {
-                await page.RecoverAtStartupAsync();
+                page.RefreshList();
             }
 
             await detectGameDirAsync();
@@ -170,10 +185,9 @@
             this.launchCts?.Cancel();
             this.companionsPage.StopManualRuns();
 
-
-            foreach (OptionSetsPage page in this.optionPages)
+            foreach (OptionsSwapRunner runner in this.swapRunners)
             {
-                page.RecoverOnClose();
+                runner.RecoverOnClose();
             }
         }
 
