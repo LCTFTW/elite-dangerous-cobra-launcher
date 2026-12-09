@@ -15,8 +15,9 @@
                 System.Diagnostics.Trace.WriteLine("ed-min-launcher-gui exiting, code " + Environment.ExitCode);
             TaskScheduler.UnobservedTaskException += (_, e) =>
             {
+                // Raised on the finalizer thread, long after the task failed: no dialog from there, only the trace.
                 e.SetObserved();
-                ShowError(e.Exception);
+                System.Diagnostics.Trace.WriteLine("Unobserved task exception: " + e.Exception);
             };
 
             ApplicationConfiguration.Initialize();

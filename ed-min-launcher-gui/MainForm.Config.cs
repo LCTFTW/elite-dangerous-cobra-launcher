@@ -74,7 +74,7 @@ namespace ed_min_launcher_gui
         private void tabControl1_SelectedIndexChanged(object sender, EventArgs e)
         {
             // The release list is fetched once per app run, the first time the Configuration tab is opened.
-            if (this.tabControl1.SelectedTab == this.tabPage_config && this.releases == null && !this.releasesLoading)
+            if (this.tabControl1.SelectedTab == this.tabPage_config && this.releases == null)
             {
                 _ = loadReleasesAsync();
             }
@@ -97,14 +97,23 @@ namespace ed_min_launcher_gui
             await loadReleasesAsync();
         }
 
-        private async Task loadReleasesAsync()
+        /// <summary>
+        /// Fetches the release list and fills the dropdown. While a fetch is in flight, returns that one, so Install can
+        /// wait for it instead of finding "Loading...".
+        /// </summary>
+        private Task loadReleasesAsync()
         {
-            if (this.releasesLoading)
+            if (this.releasesLoading is { IsCompleted: false } loading)
             {
-                return;
+                return loading;
             }
 
-            this.releasesLoading = true;
+            this.releasesLoading = fetchReleasesAsync();
+            return this.releasesLoading;
+        }
+
+        private async Task fetchReleasesAsync()
+        {
             this.button_refresh_versions.Enabled = false;
             this.comboBox_minlauncher_version.Items.Clear();
             this.comboBox_minlauncher_version.Items.Add(new VersionChoice("Loading...", null));
@@ -123,7 +132,6 @@ namespace ed_min_launcher_gui
             }
             finally
             {
-                this.releasesLoading = false;
                 if (!this.IsDisposed)
                 {
                     this.button_refresh_versions.Enabled = true;
@@ -187,9 +195,14 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            if (this.releases == null)
+            // Wait for a list that is still loading (first open, or Refresh), so the dropdown isn't "Loading...".
+            if (this.releases == null || this.releasesLoading is { IsCompleted: false })
             {
                 await loadReleasesAsync();
+                if (windowClosing)
+                {
+                    return;
+                }
             }
 
             MinEdRelease? release = (this.comboBox_minlauncher_version.SelectedItem as VersionChoice)?.Release;
@@ -215,22 +228,37 @@ namespace ed_min_launcher_gui
             this.button_launch.Enabled = false;
             this.tabControl1.SelectedTab = this.tabPage_console;
 
+            using var cts = new CancellationTokenSource();
+            this.installCts = cts;
             try
             {
                 // Progress<T> reports on the UI thread (captured here).
-                await MinEdLauncherInstaller.InstallAsync(release, gameDir, new Progress<string>(log), CancellationToken.None);
-                this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = MinEdLauncherInstaller.ExeName });
+                await MinEdLauncherInstaller.InstallAsync(release, gameDir, new Progress<string>(log), cts.Token);
+                if (windowClosing)
+                {
+                    return;
+                }
+
+                trySaveSetting(() => this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = MinEdLauncherInstaller.ExeName }));
                 refreshConfigControls();
                 showInfo("Installed min-ed-launcher " + release.Tag + ".", title);
             }
+            catch (OperationCanceledException) when (cts.IsCancellationRequested)
+            {
+                // The window is closing; the installer has cleaned up its temp folder.
+            }
             catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException or TaskCanceledException or TimeoutException)
             {
-                log("Install failed: " + ex.Message);
-                MessageBox.Show("Installing min-ed-launcher failed: " + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (!windowClosing)
+                {
+                    log("Install failed: " + ex.Message);
+                    MessageBox.Show(this, "Installing min-ed-launcher failed: " + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             }
             finally
             {
-                if (!this.IsDisposed)
+                this.installCts = null;
+                if (!windowClosing)
                 {
                     this.button_download_minlauncher.Enabled = true;
                     this.button_launch.Enabled = true;

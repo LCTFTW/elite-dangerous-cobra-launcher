@@ -310,7 +310,28 @@ internal sealed class CompanionAppsPage
     private CompanionApp? selectedApp() =>
         this.list.SelectedItems.Count > 0 && this.list.SelectedItems[0].Tag is int id ? this.store.GetCompanion(id) : null;
 
-    private Form owner() => this.page.FindForm()!;
+    /// <summary>The window, or the page itself once it has left the window (while closing), so a message box never gets null.</summary>
+    private IWin32Window owner() => (IWin32Window?)this.page.FindForm() ?? this.page;
+
+    /// <summary>
+    /// Runs a button's work with the button disabled, so it can't be clicked twice while the work awaits. Afterwards
+    /// <paramref name="restore"/> sets the button's state again (unless the window is closing).
+    /// </summary>
+    private async Task whileDisabled(Button button, Func<Task> work, Action restore)
+    {
+        button.Enabled = false;
+        try
+        {
+            await work();
+        }
+        finally
+        {
+            if (!this.closing)
+            {
+                restore();
+            }
+        }
+    }
 
     private void enabled_CheckedChanged(object? sender, EventArgs e)
     {
@@ -415,6 +436,14 @@ internal sealed class CompanionAppsPage
     /// <summary>Starts the app now, outside a launch and untracked. A pre-launch app runs with its output in the console.</summary>
     private async void start_Click(object? sender, EventArgs e)
     {
+        if (sender is Button button)
+        {
+            await whileDisabled(button, startSelectedAsync, () => button.Enabled = true);
+        }
+    }
+
+    private async Task startSelectedAsync()
+    {
         const string title = "Start companion app";
         CompanionApp? app = selectedApp();
         if (app == null)
@@ -429,7 +458,13 @@ internal sealed class CompanionAppsPage
             return;
         }
 
-        if (await Task.Run(() => CompanionProcesses.IsRunning(app.Path, CompanionProcesses.Snapshot())))
+        bool running = await Task.Run(() => CompanionProcesses.IsRunning(app.Path, CompanionProcesses.Snapshot()));
+        if (this.closing)
+        {
+            return;
+        }
+
+        if (running)
         {
             info(app.Name + " is already running.", title);
             return;
@@ -446,6 +481,10 @@ internal sealed class CompanionAppsPage
         if (app.IsPreLaunch)
         {
             int? code = await CompanionProcesses.RunPreLaunchAsync(app, args, this.store.Config.HideTokens, appendRaw, this.manualRuns.Token);
+            if (this.closing)
+            {
+                return;
+            }
 
             if (code != null)
             {
@@ -477,7 +516,9 @@ internal sealed class CompanionAppsPage
         }
     }
 
-    private async void kill_Click(object? sender, EventArgs e)
+    private async void kill_Click(object? sender, EventArgs e) => await whileDisabled(this.kill, killSelectedAsync, updateKill);
+
+    private async Task killSelectedAsync()
     {
         const string title = "Kill companion app";
         CompanionApp? app = selectedApp();
@@ -497,6 +538,11 @@ internal sealed class CompanionAppsPage
         }
 
         CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(app.Path, app.Name, appendRaw));
+        if (this.closing)
+        {
+            return;
+        }
+
         this.log(result.Found == 0 ? app.Name + " wasn't running."
             : result.Left > 0 ? app.Name + ": " + result.Left + " of " + result.Found + " process(es) still running (see above)."
             : "Closed " + app.Name + " (" + result.Found + " process(es)).");

@@ -46,6 +46,9 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 - [ ] Opening the Configuration tab fills the version dropdown (first entry "Latest (vX)" or "Latest compatible (vX)", then all releases). "Installed: ..." shows the installed version.
 - [ ] Installing a selected version puts `MinEdLauncher.exe` into the game dir (replace prompt works), shows progress in the console, and the UI stays responsive. "Installed: ..." updates.
 - [ ] With the network off: the dropdown shows "(offline)" after Refresh, and Install says no release is available, without a crash.
+- [ ] (v0.7) Open Configuration and press Install at once, while the dropdown still says "Loading...": it waits for the list and installs (or asks to replace), no "No release is available". Same right after Refresh.
+- [ ] (v0.7) Close the window during an Install (pick an old, big release): it closes without an error box, and `MinEdLauncher.exe` in the game folder is either the old one or complete (it still runs).
+- [ ] (v0.7) With auto-launch on, close the window right after starting it, before the server status shows: no launch starts and no error box.
 
 ## H. Steam login (v0.3)
 Steam launch options: `"<path>\ed-min-launcher-gui.exe" %command%`.
@@ -108,6 +111,7 @@ Debug build, dry run on unless an item says otherwise. Use two harmless test pro
 - [ ] An exe that needs admin (if you have one): a UAC prompt appears, and the console says it was started through Windows.
 - [ ] ED-UP (if installed): the tab shows "ED-UP found" and Add ED-UP; the dialog is pre-filled (pre-launch, default on, `--update --install --dir "{productDir}"`). A launch runs it first: note what the console shows, whether a message box appears and waits, and its exit code.
 - [ ] Zoom at about 150%: the tab and the companion dialog are zoomed; nothing clipped. Dark mode: readable.
+- [ ] (v0.7) Start and Kill grey out while they work: double-clicking Start starts the app once; Kill can't be pressed again while it waits for the app to close. Close the window while a pre-launch app started with Start runs: no error box.
 
 ## L. Window zoom (v0.5)
 Debug build is fine. Close the GUI between items that restart it.

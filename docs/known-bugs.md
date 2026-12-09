@@ -8,9 +8,6 @@ Remove entries when they're fixed. The plan step that fixes each one is in brack
 ## Unexplained exit (found in v0.6 testing)
 The GUI closed once without an error during the v0.6 smoke test. There's no trace yet (the `MainForm closing` trace line was never collected). If it happens again, note what was on screen and check the VS Output window or a debugger.
 
-## Async work continues after the window closes (external review, 2026-12-09) [v0.7 step 7]
-`Form1_Load` can start auto-run after `FormClosing`. Install isn't cancelled on close and touches the form after `await`. Clicking Install while the release list loads says "No release is available". Companion Start/Kill can be clicked twice. `UnobservedTaskException` shows a dialog from the finalizer thread. `appendConsole` misses `ObjectDisposedException`.
-
 ## Small leaks and cleanups (external review, 2026-12-09) [v0.7 step 8]
 Undisposed `AddCmdr`/`EditProfile` dialogs, `manualRuns` and Explorer `Process` objects. An empty game folder opens Explorer at its default. `Controls["groupBox_lauch_options"]` lookup. `MainForm.Companions.cs` missing from the csproj `DependentUpon`. `OptionsKind` is a record with arrays (no live bug: nothing compares kinds as records).
 

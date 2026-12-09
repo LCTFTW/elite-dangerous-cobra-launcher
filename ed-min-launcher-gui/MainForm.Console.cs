@@ -30,9 +30,9 @@ namespace ed_min_launcher_gui
                 {
                     this.BeginInvoke(() => appendConsole(text, toLogFile));
                 }
-                catch (InvalidOperationException)
+                catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException)
                 {
-                    // The form is closing.
+                    // The form is closing (its handle can go between the IsDisposed check and BeginInvoke).
                 }
 
                 return;

@@ -34,7 +34,12 @@
 
         /// <summary>min-ed-launcher releases, fetched once per app run (null = not fetched yet).</summary>
         private IReadOnlyList<MinEdRelease>? releases;
-        private bool releasesLoading;
+
+        /// <summary>The release list fetch, while one runs (or the last one).</summary>
+        private Task? releasesLoading;
+
+        /// <summary>The running install; closing the window cancels it.</summary>
+        private CancellationTokenSource? installCts;
 
         /// <summary>The console's log file, written while the logToFile setting is on.</summary>
         private readonly ConsoleLog consoleLog = new(ConsoleLog.DefaultFolders());
@@ -115,6 +120,10 @@
             foreach (OptionsSwapRunner runner in this.swapRunners)
             {
                 await runner.RecoverAtStartupAsync();
+                if (windowClosing)
+                {
+                    return;
+                }
             }
 
             foreach (OptionSetsPage page in this.optionPages)
@@ -123,12 +132,20 @@
             }
 
             await detectGameDirAsync();
-            AppConfig launcherConfig = this.store.Config;
+            if (windowClosing)
+            {
+                return;
+            }
 
             string server_status = "SERVER STATUS: " + await FrontierApi.GetServerStatusAsync();
+            if (windowClosing)
+            {
+                return;
+            }
 
             this.label_server_status.Text = server_status;
 
+            AppConfig launcherConfig = this.store.Config;
             if (launcherConfig.AutoRun)
             {
                 // refreshLists already selected the last launched profile if it still exists.
@@ -148,6 +165,9 @@
                 await runLaunchAsync(lastProfile.Id, launcherConfig.AutoRunDelay);
             }
         }
+
+        /// <summary>True once the window is closing (past the confirmation) or closed: work after an <c>await</c> stops then.</summary>
+        private bool windowClosing => this.formClosingConfirmed || this.IsDisposed || this.Disposing;
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
@@ -183,6 +203,7 @@
             this.formClosingConfirmed = true;
             this.companionCloseCts?.Cancel();
             this.launchCts?.Cancel();
+            this.installCts?.Cancel();
             this.companionsPage.StopManualRuns();
 
             foreach (OptionsSwapRunner runner in this.swapRunners)
