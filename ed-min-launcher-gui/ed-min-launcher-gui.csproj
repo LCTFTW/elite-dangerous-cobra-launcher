@@ -19,7 +19,7 @@
 
   <!-- MainForm is split by area into partial files; show them under MainForm.cs in Solution Explorer. -->
   <ItemGroup>
-    <Compile Update="MainForm.Launch.cs;MainForm.Console.cs;MainForm.Profiles.cs;MainForm.Config.cs">
+    <Compile Update="MainForm.Launch.cs;MainForm.Console.cs;MainForm.Profiles.cs;MainForm.Config.cs;MainForm.Zoom.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
   </ItemGroup>

@@ -1,0 +1,200 @@
+using System.Runtime.InteropServices;
+
+namespace ed_min_launcher_gui
+{
+    // Window zoom (v0.5): the window keeps its aspect ratio when resized, and everything in it scales with it.
+    // Geometry in WindowZoom, layout in FormZoom. See docs/decisions/v0.5.md.
+    public partial class MainForm
+    {
+        private const int WM_SIZING = 0x0214;
+        private const int WM_SETREDRAW = 0x000B;
+
+        /// <summary>The layout snapshot; null until the window has loaded.</summary>
+        private FormZoom? formZoom;
+
+        /// <summary>The client size at zoom 1, at <see cref="zoomBaseDpi"/>.</summary>
+        private Size zoomBaseClient;
+        private int zoomBaseDpi;
+
+        /// <summary>Set while the zoom code resizes the window itself, so the resize doesn't start another zoom.</summary>
+        private bool zoomResizing;
+
+        /// <summary>The current zoom. 1.0 is the designed layout at the current Windows scale.</summary>
+        internal double Zoom { get; private set; } = 1.0;
+
+        /// <summary>Monitor DPI relative to the snapshot's: the snapshot was taken at <see cref="zoomBaseDpi"/>.</summary>
+        private double dpiScale => DeviceDpi / (double)this.zoomBaseDpi;
+
+        /// <summary>The client size at zoom 1 at the current DPI.</summary>
+        private Size baseClientNow => WindowZoom.Scale(this.zoomBaseClient, dpiScale);
+
+        /// <summary>Frame and title bar.</summary>
+        private Size nonClientSize => Size - ClientSize;
+
+        private double fitZoom() => WindowZoom.FitZoom(baseClientNow, nonClientSize, Screen.FromHandle(Handle).WorkingArea);
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+
+            // Taken once the form has its handle and WinForms has scaled it for the monitor's DPI.
+            this.zoomBaseClient = ClientSize;
+            this.zoomBaseDpi = DeviceDpi;
+            this.formZoom = new FormZoom(this);
+            Disposed += (_, _) => this.formZoom.Dispose();
+            startZoom();
+        }
+
+        /// <summary>The zoom at startup: today's layout, shrunk if it doesn't fit the screen.</summary>
+        private void startZoom()
+        {
+            setZoom(WindowZoom.Clamp(1.0, fitZoom()));
+            Rectangle area = Screen.FromHandle(Handle).WorkingArea;
+            Location = WindowZoom.Restore(Left, Top, Size, [area]) ?? area.Location;
+        }
+
+        /// <summary>Resizes the window to <paramref name="zoom"/> and lays it out.</summary>
+        private void setZoom(double zoom)
+        {
+            this.zoomResizing = true;
+            try
+            {
+                ClientSize = WindowZoom.ClientSizeAt(baseClientNow, zoom);
+            }
+            finally
+            {
+                this.zoomResizing = false;
+            }
+
+            applyZoom(zoom, force: false);
+        }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            if (this.formZoom == null || this.zoomResizing || WindowState == FormWindowState.Minimized)
+            {
+                return;
+            }
+
+            if (WindowState == FormWindowState.Maximized)
+            {
+                // The maximize button is off, but Windows can still maximize (e.g. dragging the title bar to the top).
+                BeginInvoke(() => WindowState = FormWindowState.Normal);
+                return;
+            }
+
+            zoomToClientSize(force: false);
+        }
+
+        /// <summary>
+        /// Zooms to the current client size. A size at the wrong ratio (Aero Snap, Win+arrow keys) or outside the
+        /// limits is corrected first.
+        /// </summary>
+        private void zoomToClientSize(bool force)
+        {
+            if (this.formZoom == null || WindowState != FormWindowState.Normal)
+            {
+                return;
+            }
+
+            Size baseClient = baseClientNow;
+            double zoom = WindowZoom.Clamp(WindowZoom.ZoomFor(ClientSize, baseClient), fitZoom());
+            if (!WindowZoom.Matches(ClientSize, baseClient, zoom))
+            {
+                setZoom(zoom);
+                return;
+            }
+
+            applyZoom(zoom, force);
+        }
+
+        /// <summary>Lays everything out at <paramref name="zoom"/>, with the splitter's painting held until done.</summary>
+        private void applyZoom(double zoom, bool force)
+        {
+            if (this.formZoom == null)
+            {
+                return;
+            }
+
+            Zoom = zoom;
+            double scale = zoom * dpiScale;
+            if (!force && this.formZoom.Scale == scale)
+            {
+                return;
+            }
+
+            // Hold painting on the content (not the top-level window: that can make it click-through) while
+            // a hundred controls move, then paint once.
+            bool hold = this.splitContainer1.IsHandleCreated;
+            if (hold)
+            {
+                SendMessage(this.splitContainer1.Handle, WM_SETREDRAW, 0, 0);
+            }
+
+            try
+            {
+                this.formZoom.Apply(scale);
+            }
+            finally
+            {
+                if (hold)
+                {
+                    SendMessage(this.splitContainer1.Handle, WM_SETREDRAW, 1, 0);
+                    this.splitContainer1.Invalidate(invalidateChildren: true);
+                }
+            }
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == WM_SIZING && this.formZoom != null && Enum.IsDefined((WindowZoom.Edge)(int)m.WParam))
+            {
+                // Keep the ratio while the user drags an edge or corner.
+                var rect = Marshal.PtrToStructure<RECT>(m.LParam);
+                Rectangle adjusted = WindowZoom.AdjustSizing((WindowZoom.Edge)(int)m.WParam,
+                    Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom), baseClientNow, nonClientSize, fitZoom());
+                Marshal.StructureToPtr(new RECT(adjusted.Left, adjusted.Top, adjusted.Right, adjusted.Bottom), m.LParam, fDeleteOld: false);
+                m.Result = 1;
+                return;
+            }
+
+            base.WndProc(ref m);
+        }
+
+        protected override void OnDpiChanged(DpiChangedEventArgs e)
+        {
+            if (this.formZoom == null)
+            {
+                base.OnDpiChanged(e);
+                return;
+            }
+
+            // Moved to a monitor with another scale. WinForms would rescale the current (zoomed) layout; we
+            // lay it out from the snapshot instead, at the new DPI (DeviceDpi is already the new one here).
+            e.Cancel = true;
+            base.OnDpiChanged(e);
+
+            this.zoomResizing = true;
+            try
+            {
+                Bounds = e.SuggestedRectangle;
+            }
+            finally
+            {
+                this.zoomResizing = false;
+            }
+
+            zoomToClientSize(force: true);
+
+            // Again once the controls have handled the change themselves (they get it after the window).
+            BeginInvoke(() => zoomToClientSize(force: true));
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private readonly record struct RECT(int Left, int Top, int Right, int Bottom);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+    }
+}
