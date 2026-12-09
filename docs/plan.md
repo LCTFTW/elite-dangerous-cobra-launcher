@@ -2,7 +2,7 @@
 
 Branch `v0.6-companion-apps`. Decisions: `docs/decisions/v0.6.md`. Devlog: `docs/devlog/v0.6.md`.
 
-**Status: building. Next: step 3 (`CompanionArgs` and `EdupDetector`).**
+**Status: building. Next: step 4 (`CompanionProcesses`).**
 
 ## Scope
 - A **Companion apps** tab (top level: Console | Companion apps | Configuration) with a global "Start companion apps with launches" switch and a list of apps: icon, name, mode, status. Buttons: Add, Edit, Remove, Move up, Move down, Start, Start for this launch, Kill.
@@ -22,7 +22,7 @@ Branch `v0.6-companion-apps`. Decisions: `docs/decisions/v0.6.md`. Devlog: `docs
 ## For the builder
 - **You can't run the app or any companion app.** Starting, killing, elevation, icons and status are smoke items. Put matching, token filling, detection and data handling in classes without UI, with unit tests that only use temp folders and injected values. Tests must not enumerate or start real processes: inject the process list.
 - **Verify first:**
-  - Product folder names. Expected: `edo` and `edh4` → `<gameDir>\Products\elite-dangerous-odyssey-64`, `edh` → `<gameDir>\Products\elite-dangerous-64`. Check min-ed-launcher's source (`Product.fs`/`Types.fs`, product directories) and record the answer in the decisions file. If they come from the manifest rather than fixed names, stop and ask.
+  - ~~Product folder names.~~ Checked 2026-12-09: they come from Frontier's product list, not fixed names. Owner chose detection on disk plus a per-profile override (decisions file, "Product folder: detect, with an override").
   - ED-UP's hook: read its source (`github.com/characterecho-sean/ed-unofficial-patch`, the launcher's argument handling) for `--update --install --dir`: does it exit by itself without starting the game, its exit codes, whether it can prompt for input, and how it elevates for a game under Program Files (a separate elevated helper, or does the exe itself require admin?). Its wiki only documents the command. Record the findings in `docs/launcher.md`.
   - Whether `ProcessStartInfo.ArgumentList` is honoured with `UseShellExecute = true` on .NET 10 (needed for the elevation fallback). If not, build the string with the same quoting rules and say so in the decisions file.
 - **Steam environment:** when Steam started the GUI, the environment has `SteamAppId`/`SteamGameId` = 359320 (`SteamLaunch`). Companion apps must not inherit them (a Steam-aware app would think it's Elite). Remove both from `ProcessStartInfo.Environment`. The shell-execute fallback can't do that; log a line when it's used.
@@ -64,7 +64,15 @@ New file `gui_companions.json`: array in display order (missing file = empty lis
 Removing an app also removes its id from every profile (profiles saved first, then companions), so a later `max+1` can't inherit old ticks.
 
 ### Tokens and product folder (`CompanionArgs`, new, unit tested)
-`Build(app, gameDir, product)` splits `args` with `LaunchArgs.SplitExtra`, then replaces `{gameDir}` and `{productDir}` inside each argument (so a path with spaces stays one argument). Tokens are case-sensitive; unknown `{...}` text is left as it is. Returns the argument list, or a reason to skip the app when `gameDir` is empty and a token needs it. Every profile has a product (the profile dialog requires one), so a missing product needs no handling beyond what the nullable type forces. The product folder mapping is a separate pure function (see "Verify first").
+`Build(app, gameDir, productDir)` splits `args` with `LaunchArgs.SplitExtra`, then replaces `{gameDir}` and `{productDir}` inside each argument (so a path with spaces stays one argument). Tokens are case-sensitive; unknown `{...}` text is left as it is. Returns the argument list, or a reason to skip the app when a token it uses has no value (`gameDir` empty, or no product folder found).
+
+**Product folder (`ProductFolder`, new, unit tested).** min-ed-launcher takes the folder from Frontier's product list (the `directory` field or the SKU, depending on platform and which exists on disk) and follows a `<name>.rdr` redirect file (first listed path that exists). The GUI can't read that list, so:
+- `Detect(gameDir, product)`: under `<gameDir>\Products`, try the known names for the product in order; for each, a `<name>.rdr` whose first existing listed folder wins, else the folder `<name>` if it exists. First hit wins; none → null.
+  - `edo`, `edh4`: `elite-dangerous-odyssey-64` (Steam/Epic, seen on the owner's Steam install), `FORC-FDEV-DO-1000` (Odyssey SKU), `FORC-FDEV-DO-38-IN-40` (Horizons 4.0 SKU). The 4.0 client is shared, so both products use the same list.
+  - `edh`: `elite-dangerous-64` (expected Steam/Epic name, unverified), `FORC-FDEV-D-1010` (seen on the owner's Steam install).
+- `Resolve(override, gameDir, product)`: the profile's override when it's set (used even if missing: the user chose it; a missing folder gives a console line and the app is skipped), else `Detect`.
+
+New profile field `productDir` (string, default `""` = detect): the override.
 
 ### ED-UP detection (`EdupDetector`, new, unit tested)
 `Find(localAppData)`: `<localAppData>\EDUP\launcher\ed-up-launcher.exe`, else `<localAppData>\EDVR\launcher\ed-up-launcher.exe`, else null. Read-only, `File.Exists` only. The real call passes `Environment.GetFolderPath(LocalApplicationData)`.
@@ -83,7 +91,7 @@ Removing an app also removes its id from every profile (profiles saved first, th
 - Edit dialog `EditCompanionApp` (new form, zoomed like the other dialogs): Name; Exe path + Browse (`*.exe` filter); Arguments, with a hint line `{gameDir} = game folder, {productDir} = the profile's product folder`; Mode radio buttons Pre-launch / Parallel; Kill when the game quits (disabled for pre-launch); Default on. Save requires a name and an existing `.exe`.
 
 ### Profile dialog (`EditProfile`)
-A new group "Companion apps": checkbox **Start companion apps** and a `CheckedListBox` of all apps in list order. A new profile starts with the checkbox ticked if any app is default on, with those apps ticked. Ticking the checkbox on a profile with no ticked apps ticks the default-on apps. Unticking keeps the ticks (saved, unused). The list is disabled while the checkbox is off. When the global switch is off, a note says "Companion apps are switched off on the Companion apps tab".
+A new group "Companion apps": checkbox **Start companion apps** and a `CheckedListBox` of all apps in list order. A new profile starts with the checkbox ticked if any app is default on, with those apps ticked. Ticking the checkbox on a profile with no ticked apps ticks the default-on apps. Unticking keeps the ticks (saved, unused). The list is disabled while the checkbox is off. Below the list: **Product folder** text box + Browse (folder picker), with a grey hint showing the detected folder (or "not found") when it's empty. When the global switch is off, a note says "Companion apps are switched off on the Companion apps tab".
 
 ### Launch (`MainForm.Launch.cs`)
 - A launch with `companionAppsEnabled` and the profile's `companionApps` uses the profile's existing, ticked apps, in list order.
@@ -99,7 +107,7 @@ A new group "Companion apps": checkbox **Start companion apps** and a `CheckedLi
 ## Steps
 ~~1. Set version: csproj `<Version>0.6.0</Version>`, plan heading. Open `docs/devlog/v0.6.md`.~~
 ~~2. Data: `CompanionApp` record, `gui_companions.json` in `AppStore` (load, add/update/remove/move, removal cleans profiles), `companionAppsEnabled` (first app switches it on), profile fields. Tests for missing file/fields, round trip, unknown mode, removal cleanup, the first-app switch. `docs/data.md`.~~
-3. `CompanionArgs` (tokens, product folder) and `EdupDetector`, with tests. Record the product folder answer.
+~~3. `CompanionArgs` (tokens), `ProductFolder` (detect, `.rdr`, override; profile field `productDir`) and `EdupDetector`, with tests. `docs/data.md`.~~
 4. `CompanionProcesses`: matcher (tested), start, pre-launch run with output, close/kill. ED-UP hook findings in `docs/launcher.md`.
 5. Companion apps tab: list, icons, status refresh, global switch, Add/Edit/Remove/Move, `EditCompanionApp` dialog, ED-UP line and button, Start and Kill. (Start for this launch comes in step 7.)
 6. Profile dialog: companion group with pre-ticks.

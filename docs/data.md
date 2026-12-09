@@ -31,7 +31,7 @@ v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.
 `{ "index": int?, "username": string, "alias": string }`. `alias` is the min-ed-launcher `/frontier` profile name, and `username` is only shown in the UI.
 
 ### `gui_profiles.json`: array, in the order the lists show
-`{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int?, "steamCompatible": bool, "steamAccount": bool, "extraArgs": string, "bindingsSet": string, "graphicsSet": string, "companionApps": bool, "companionAppIds": int[] }`
+`{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int?, "steamCompatible": bool, "steamAccount": bool, "extraArgs": string, "bindingsSet": string, "graphicsSet": string, "companionApps": bool, "companionAppIds": int[], "productDir": string }`
 - The array order is the display order (v0.4: Move up / Move down on the Profiles tab). v0.2 and v0.3 sorted by `id` on load and saved in that order, so their files load unchanged; those versions show a moved list in `id` order.
 - `CmdrIndex` refers to `Cmdr.index`. null for a Steam account profile.
 - `product` is one of `edo` (Odyssey), `edh4` (Horizons), `edh` (Horizons legacy), or null.
@@ -42,6 +42,7 @@ v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.
 - `graphicsSet` (v0.4, default ""): the same for graphics sets.
 - `companionApps` (v0.6, default false): start this profile's ticked companion apps (only while `companionAppsEnabled` is on).
 - `companionAppIds` (v0.6, default `[]`): the ticked `gui_companions.json` ids. Ids that don't exist are ignored. Removing an app removes its id from every profile (profiles are saved first). In code it's an `IdList` so `Profile` keeps value equality.
+- `productDir` (v0.6, default ""): the product folder for the `{productDir}` token; "" = detect it under `<gameDir>\Products` (`ProductFolder`, `docs/launcher.md`). Used as set even if the folder is missing.
 - **Mixed casing is real**: keep `CmdrIndex`, `AutoRestart`, `RestartDelay` as-is when writing.
 
 ### `gui_companions.json` (v0.6): array, in the order the tab shows and the apps start

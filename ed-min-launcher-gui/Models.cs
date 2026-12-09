@@ -94,6 +94,8 @@ internal sealed record Profile
     [JsonPropertyName("companionApps")] public bool CompanionApps { get; init; }
     /// <summary>v0.6: the ticked <see cref="CompanionApp.Id"/>s. Ids that don't exist are ignored.</summary>
     [JsonPropertyName("companionAppIds")] public IdList CompanionAppIds { get; init; } = [];
+    /// <summary>v0.6: the product folder for <c>{productDir}</c>; <c>""</c> = detect (see <see cref="ProductFolder"/>).</summary>
+    [JsonPropertyName("productDir")] public string ProductDir { get; init; } = "";
 
     /// <summary>The set of <paramref name="kind"/> this profile uses (<c>""</c> = don't switch).</summary>
     public string OptionsSet(OptionsKind kind) => kind.OurName == OptionsKind.Graphics.OurName ? GraphicsSet : BindingsSet;

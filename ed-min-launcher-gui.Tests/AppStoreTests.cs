@@ -122,7 +122,7 @@ public sealed class AppStoreTests : IDisposable
 
         var profile = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
         Assert.Equal(
-            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible", "steamAccount", "extraArgs", "bindingsSet", "graphicsSet", "companionApps", "companionAppIds"],
+            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible", "steamAccount", "extraArgs", "bindingsSet", "graphicsSet", "companionApps", "companionAppIds", "productDir"],
             profile.Select(p => p.Key));
         Assert.Equal(0, (int)profile["CmdrIndex"]!);
         Assert.True((bool)profile["AutoRestart"]!);
