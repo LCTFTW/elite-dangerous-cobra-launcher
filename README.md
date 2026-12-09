@@ -23,11 +23,11 @@ You set up your **CMDRs** (Frontier accounts) and **profiles** (a CMDR plus game
 - Elite Dangerous from Steam, Epic or Frontier.
 
 ## Download and first run
-Each release comes as two exes (also zipped with this README). Pick one:
-- **`ed-min-launcher-gui-<version>-standalone.exe`** (about 110 MB): runs as is. Take this one if unsure.
-- **`ed-min-launcher-gui-<version>-needs-dotnet10.exe`** (under 1 MB): needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64, "Desktop Runtime"). Without it, Windows offers to download it on the first start.
+Each release comes as two zips, each with `ed-min-launcher-gui.exe` and this README. Pick one:
+- **`ed-min-launcher-gui-<version>-standalone.zip`** (exe about 110 MB): runs as is. Take this one if unsure.
+- **`ed-min-launcher-gui-<version>-needs-dotnet10.zip`** (exe under 1 MB): needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64, "Desktop Runtime"). Without it, Windows offers to download it on the first start.
 
-Put the exe in a folder of its own, or in the game folder if you want to start it from Steam (see below). It's a single file: no installer, and deleting it removes the program (your settings stay, see "Where settings live").
+Put the exe in a folder of its own, or in the game folder if you want to start it from Steam (see below). It's a single file: no installer, to update replace it with the new `ed-min-launcher-gui.exe`, and deleting it removes the program (your settings stay, see "Where settings live").
 
 **Windows SmartScreen:** the exe isn't signed, so the first start may show "Windows protected your PC". Click **More info**, then **Run anyway**. Only do this for an exe you got from someone you trust.
 
