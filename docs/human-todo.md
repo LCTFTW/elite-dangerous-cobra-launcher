@@ -3,6 +3,9 @@
 Things only the owner can do. Claude adds items, and the owner ticks them off.
 
 ## Open
+- [ ] Provide a launcher icon (for v0.8: replaces the Elite Dangerous emblem, also becomes the exe icon).
+- [ ] Set up the game-name GitHub account for public releases (for v0.8: its noreply email is needed for the history rewrite).
+- [ ] Tell Claude which min-ed-launcher version you run (for v0.8: `CompatibleVersion`).
 - [ ] For each CMDR alias: run min-ed-launcher once manually with `/frontier <alias>` and log in. From v0.2 on, the GUI won't do this.
 
 ## Done
