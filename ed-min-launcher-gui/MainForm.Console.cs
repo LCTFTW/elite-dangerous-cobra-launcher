@@ -1,8 +1,18 @@
-﻿namespace ed_min_launcher_gui
+﻿using System.Runtime.InteropServices;
+
+namespace ed_min_launcher_gui
 {
     /// <summary>The Console tab and its log file. Part of <see cref="MainForm"/>.</summary>
     public partial class MainForm
     {
+        private const int SB_VERT = 1;
+        private const uint SIF_ALL = 0x17;
+
+        /// <summary>
+        /// Set when the console scrolled to the end while hidden (another tab shown), which may not have worked: the next
+        /// time it's shown it scrolls again. Otherwise showing it leaves the view, and any selection, alone.
+        /// </summary>
+        private bool consoleScrollPending;
         /// <summary>Appends launcher output. Called from background threads.</summary>
         private void appendConsole(string text) => appendConsole(text, toLogFile: true);
 
@@ -44,9 +54,77 @@
                 console.Text = all.Substring(lineStart >= 0 ? lineStart + 1 : cut);
             }
 
+            scrollConsoleToEnd();
+        }
+
+        /// <summary>
+        /// Puts the caret at the end and scrolls so the last line sits at the bottom. ScrollToCaret alone is unreliable
+        /// here: on a hidden tab, or after the font changed (zoom), it can leave the newest lines below the visible area.
+        /// </summary>
+        private void scrollConsoleToEnd()
+        {
+            RichTextBox console = this.richTextBox_console;
             console.SelectionStart = console.TextLength;
             console.ScrollToCaret();
+            if (console.IsHandleCreated)
+            {
+                SendMessage(console.Handle, WM_VSCROLL, SB_BOTTOM, 0);
+            }
+
+            this.consoleScrollPending = !console.Visible;
         }
+
+        /// <summary>
+        /// Whether the console shows its last line (within one line), so a relayout should keep it there. While hidden:
+        /// whether a scroll to the end is pending.
+        /// </summary>
+        private bool consoleAtEnd()
+        {
+            RichTextBox console = this.richTextBox_console;
+            if (!console.Visible)
+            {
+                return this.consoleScrollPending;
+            }
+
+            if (!console.IsHandleCreated)
+            {
+                return true;
+            }
+
+            var info = new SCROLLINFO { cbSize = (uint)Marshal.SizeOf<SCROLLINFO>(), fMask = SIF_ALL };
+            if (!GetScrollInfo(console.Handle, SB_VERT, ref info) || info.nPage == 0 || info.nMax - info.nMin < info.nPage)
+            {
+                return true;   // No scroll bar: everything is visible.
+            }
+
+            return info.nMax - (info.nPos + (int)info.nPage) < console.Font.Height;
+        }
+
+        /// <summary>When the console is shown again: catches up on a scroll to the end that happened while it was hidden.</summary>
+        private void showConsole()
+        {
+            if (this.consoleScrollPending)
+            {
+                scrollConsoleToEnd();
+            }
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SCROLLINFO
+        {
+            public uint cbSize;
+            public uint fMask;
+            public int nMin;
+            public int nMax;
+            public uint nPage;
+            public int nPos;
+            public int nTrackPos;
+        }
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetScrollInfo(IntPtr hwnd, int bar, ref SCROLLINFO info);
+
 
         /// <summary>
         /// Replaces <paramref name="previous"/> at the end of the console with <paramref name="text"/> (UI thread only).
@@ -68,8 +146,7 @@
                 if (console.SelectedText == previous)
                 {
                     console.SelectedText = text;
-                    console.SelectionStart = console.TextLength;
-                    console.ScrollToCaret();
+                    scrollConsoleToEnd();
                     return text;
                 }
             }

@@ -13,6 +13,7 @@ You set up your **CMDRs** (Frontier accounts) and **profiles** (a CMDR plus game
 - Shows the Elite Dangerous server status.
 - Bindings sets per profile: each profile can use its own saved controls (for example HOTAS for one CMDR, keyboard for another).
 - Graphics sets per profile: the same for graphics settings, including resolution, monitor and VR or flat.
+- Companion apps: start EDMC, VoiceAttack, an ED-UP update and similar with a launch, per profile, and close them again when the game quits.
 - Dry run mode for testing (min-ed-launcher logs in but doesn't start the game).
 - Resizable window: drag an edge or corner and everything zooms with it, keeping its shape (75% up to the size of the screen). Size and position are remembered.
 
@@ -59,6 +60,21 @@ If Elite is already running (a second account), nothing is switched: all running
 ## Graphics sets
 Configuration → Graphics works the same way for the game's `Options\Graphics` folder: graphics quality, and also resolution, monitor and VR or flat (`DisplaySettings.xml`). Save a set from the settings you use in VR and one from flat, and pick one under **Graphics** in each profile. Bindings and graphics are switched separately, so a profile can use both, one or neither.
 
+## Companion apps
+The **Companion apps** tab lists programs (`.exe` only) to start with a launch. **Add...** picks the program; give it arguments if it needs them. Two modes:
+- **Pre-launch:** runs before each start of the game (also each auto-restart), and the launch waits until it exits. Its output appears in the console. For updaters such as ED-UP. If it fails, the launch carries on.
+- **Parallel:** starts alongside the game and keeps running. **Close it when the game quits** (on by default) closes it once Elite has exited.
+
+In arguments, `{gameDir}` is the game folder and `{productDir}` the profile's product folder (the one with `EliteDangerous64.exe`), for example `--dir "{productDir}"`. The product folder is found under `<game folder>\Products`; if that doesn't work for your install, set it in the profile.
+
+In the profile editor, tick **Start companion apps** and the apps for that profile. Apps marked **Default on** are ticked for you. The **Start companion apps with launches** switch on the tab turns all of it off at once (it switches on when you add your first app).
+
+A program that is already running is left alone: it isn't started twice, and it's never closed by the launch. Closing the GUI while the game runs leaves the companion apps running. **Start** and **Kill** on the tab work at any time; **Kill** closes every running copy of that program. **Start for this launch** (during a launch) starts an app as if the profile had it ticked.
+
+**ED-UP:** if ED-UP's launcher is installed, the tab offers **Add ED-UP**: a pre-launch app that runs ED-UP's update (`--update --install --dir "{productDir}"`) before the game, without starting anything else. ED-UP can't update a game installed under Program Files this way (it needs administrator rights there); the console shows its exit code.
+
+Don't also list a program in min-ed-launcher's own `processes` setting, or it starts twice.
+
 ## Starting it from Steam
 In Steam, open Elite Dangerous → Properties → Launch Options and enter (with your path):
 ```
@@ -67,7 +83,7 @@ In Steam, open Elite Dangerous → Properties → Launch Options and enter (with
 The GUI ignores the arguments Steam adds. To log in with your Steam account (and get the Steam overlay), tick "Use Steam login when started from Steam" in the profile. That profile then uses `/steam` when the GUI was started from Steam, and its CMDR's Frontier login otherwise (for example from a desktop shortcut). If you have no Frontier account set up at all, pick "Steam account" as the profile's CMDR instead: no CMDR needed, but the launcher must then be started from Steam. Known limitation: profiles that log in with a Frontier account (`/frontier`) don't get the Steam overlay.
 
 ## Where settings live
-The GUI keeps its own files, `gui_settings.json`, `gui_cmdrs.json` and `gui_profiles.json`, in `%LOCALAPPDATA%\min-ed-launcher`, next to min-ed-launcher's own settings. It never changes min-ed-launcher's files.
+The GUI keeps its own files, `gui_settings.json`, `gui_cmdrs.json`, `gui_profiles.json` and `gui_companions.json`, in `%LOCALAPPDATA%\min-ed-launcher`, next to min-ed-launcher's own settings. It never changes min-ed-launcher's files.
 
 - **Debug builds** use `%LOCALAPPDATA%\ed-min-launcher-gui-dev` instead, so testing doesn't touch your real setup. The title bar then shows `[DEV: ...]`.
 - Any build accepts `--data-dir <folder>` to use another folder.

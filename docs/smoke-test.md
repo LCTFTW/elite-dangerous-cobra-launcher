@@ -82,12 +82,38 @@ Before starting: copy `Options\Graphics` somewhere safe by hand (same folder as 
 - [ ] **Real launch**: change a graphics setting in game (e.g. a quality preset), quit. The console says set Flat was changed, the Flat set has the change, the game's own `Graphics` doesn't.
 - [ ] **Load into game...** on the Graphics tab with Elite closed: the game's `Options\Graphics` now has the set's files, the old ones are in `backups\game-graphics\<time>`.
 
+## M. Companion apps (v0.6)
+Debug build, dry run on unless an item says otherwise. Use two harmless test programs (for example `notepad.exe` copied to a folder of its own, and a small console program or `cmd.exe` copy for pre-launch).
+- [ ] New data folder: the Companion apps tab sits between Console and Configuration; the switch is off. Add a parallel app: it shows with its icon and name (from the exe), and the switch turns on. Switch it off, add a second app: it stays off. Switch it on again.
+- [ ] Add, Edit (and double-click), Move up/down, Remove (asks, names the profiles using it): the list and `gui_companions.json` follow. A removed app is no longer ticked in any profile.
+- [ ] Status column: Running / Not running within about 2 s of starting or closing the program by hand; Missing exe after renaming it.
+- [ ] Start a pre-launch app that waits (`cmd.exe` copy with `/k`) from the tab, then close the GUI: the `cmd` process is gone (Task Manager).
+- [ ] Start: starts it; again while running: says it's already running.
+ Kill: asks, then closes every copy (also one you started yourself). Kill is greyed out unless the selected app's status says Running.
+- [ ] Kill a copy started as administrator (right-click, Run as administrator), from a GUI that isn't: the console says it couldn't close the process (access denied) and that it's still running, not "Closed"; no error dialog, the GUI keeps working.
+
+- [ ] Profile editor: a new profile has the default-on apps ticked and the switch on. On an existing profile, ticking the switch with nothing ticked ticks the default-on apps. With the global switch off, the note shows. The product folder box shows the detected folder as grey text for each game; Browse fills it.
+- [ ] Launch (dry run) with a pre-launch and a parallel app ticked: the console shows the pre-launch run with `[name]` lines and its exit code, then the parallel start, then min-ed-launcher. After the dry run the parallel app with "close when the game quits" closes; one without it stays.
+- [ ] Auto-close on with a delay of 0, dry run with a close-on-quit parallel app (one that asks before closing, like Notepad with unsaved text, makes it take about 5 s): the app is closed before the GUI closes. Without auto-close, clicking X during that close doesn't ask "min-ed-launcher is still running".
+
+- [ ] Cancel a dry run after its close-on-quit app started (Notepad with unsaved text, so its close takes about 5 s), then press Launch at once: the console says it waits for the close, then the new launch starts the app again and closes it at its own end. It's never "already running, left alone".
+- [ ] The parallel app already running before the launch: "already running, left alone", and it's not closed afterwards.
+- [ ] Cancel during a pre-launch app that waits (for example `cmd.exe` with `/k`): it's ended and the launch stops.
+- [ ] Cancel during a pre-launch app that needs admin (accept the UAC prompt; skip if you have none) while it still runs: the console says it couldn't close the process and couldn't stop the app, and the launch ends within about 5 s.
+- [ ] Real launch (dry run off) with a close-on-quit app: it stays while the game runs (status "Running (started by launch)"), and closes within about 5 s after quitting the game. Closing the GUI while the game runs: the confirmation mentions companion apps, and the app keeps running.
+- [ ] Start for this launch: enabled only during a launch; the app started that way closes with the game if it has "close when the game quits". A pre-launch app (switched from parallel with the tick on) started that way stays running after the launch.
+- [ ] A `{productDir}` app: the console shows the real product folder in its arguments. With a product folder override that doesn't exist, the app is skipped with a console line.
+- [ ] An exe that needs admin (if you have one): a UAC prompt appears, and the console says it was started through Windows.
+- [ ] ED-UP (if installed): the tab shows "ED-UP found" and Add ED-UP; the dialog is pre-filled (pre-launch, default on, `--update --install --dir "{productDir}"`). A launch runs it first: note what the console shows, whether a message box appears and waits, and its exit code.
+- [ ] Zoom at about 150%: the tab and the companion dialog are zoomed; nothing clipped. Dark mode: readable.
+
 ## L. Window zoom (v0.5)
 Debug build is fine. Close the GUI between items that restart it.
 - [ ] Drag each edge and each corner: the window keeps its shape, the contents zoom while you drag, and any flicker doesn't bother you.
 - [ ] Shrink as far as it goes: it stops at 75%, text still readable. Grow: it stops when the window fills the screen (taskbar not covered).
 - [ ] Shrink, grow and go back to the start size several times: the layout doesn't drift (gaps and alignment as before).
-- [ ] Every tab (Console; Configuration: General, Profiles, CMDR's, Bindings, Graphics) at about 75% and about 150%: nothing clipped or overlapping that isn't also at 100%. Once in light and once in dark mode. The console text zooms too.
+- [ ] Every tab (Console; Configuration: General, Profiles, CMDR's, Bindings, Graphics) at about 75% and about 150%: nothing clipped or overlapping that isn't also at 100%. Once in light and once in dark mode. The console text zooms too. With the console full enough to scroll: zoom in and out, and switch to another tab and back while output arrives. The newest line stays visible at the bottom each time. With no output arriving: select some console text, switch to another tab and back (the selection stays); scroll up and zoom (the view isn't jumped to the end).
+
 - [ ] The maximize button is disabled; double-clicking the title bar does nothing.
 - [ ] Close and start again: same size and position.
 - [ ] Close, set `windowLeft` to 99999 in `gui_settings.json` (dev folder), start: it opens at the default position, fully on screen. With Windows display scaling at 150% on a 1080p screen and `windowZoom`/`windowLeft`/`windowTop` removed: it opens fitting the screen.

@@ -11,6 +11,8 @@
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += (_, e) => ShowError(e.Exception);
             AppDomain.CurrentDomain.UnhandledException += (_, e) => ShowError(e.ExceptionObject as Exception);
+            AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+                System.Diagnostics.Trace.WriteLine("ed-min-launcher-gui exiting, code " + Environment.ExitCode);
             TaskScheduler.UnobservedTaskException += (_, e) =>
             {
                 e.SetObserved();

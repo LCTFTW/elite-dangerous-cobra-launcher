@@ -122,7 +122,7 @@ public sealed class AppStoreTests : IDisposable
 
         var profile = (JsonObject)JsonNode.Parse(dir.Read(AppStore.ProfilesFile))!.AsArray()[0]!;
         Assert.Equal(
-            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible", "steamAccount", "extraArgs", "bindingsSet", "graphicsSet"],
+            ["id", "name", "CmdrIndex", "product", "vr", "AutoRestart", "RestartDelay", "steamCompatible", "steamAccount", "extraArgs", "bindingsSet", "graphicsSet", "companionApps", "companionAppIds", "productDir"],
             profile.Select(p => p.Key));
         Assert.Equal(0, (int)profile["CmdrIndex"]!);
         Assert.True((bool)profile["AutoRestart"]!);
@@ -409,5 +409,185 @@ public sealed class AppStoreTests : IDisposable
         store.UpdateConfig(c => c with { });
 
         Assert.Empty(dir.FileNames());
+    }
+
+    [Fact]
+    public void Companions_MissingFileAndFields_GiveDefaults()
+    {
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "A" } ]""");
+        var store = new AppStore(dir.Path);
+
+        Assert.Empty(store.Companions);
+        Assert.False(store.Config.CompanionAppsEnabled);
+        Assert.False(store.GetProfile(0)!.CompanionApps);
+        Assert.Empty(store.GetProfile(0)!.CompanionAppIds);
+
+        dir.Write(AppStore.CompanionsFile, """[ { "id": 4, "path": "C:\\Apps\\edmc.exe", "args": null } ]""");
+        CompanionApp app = Assert.Single(new AppStore(dir.Path).Companions);
+        Assert.Equal(4, app.Id);
+        Assert.Equal("", app.Name);
+        Assert.Equal("", app.Args);
+        Assert.Equal(CompanionApp.ParallelMode, app.Mode);
+        Assert.False(app.IsPreLaunch);
+        Assert.True(app.KillOnQuit);
+        Assert.False(app.DefaultOn);
+    }
+
+    [Theory]
+    [InlineData("preLaunch", true)]
+    [InlineData("PRELAUNCH", true)]
+    [InlineData("parallel", false)]
+    [InlineData("afterGame", false)]
+    [InlineData("", false)]
+    public void Companion_Mode_IsCaseInsensitive_UnknownMeansParallel(string mode, bool preLaunch)
+    {
+        dir.Write(AppStore.CompanionsFile, $$"""[ { "id": 0, "mode": "{{mode}}" } ]""");
+
+        Assert.Equal(preLaunch, new AppStore(dir.Path).Companions[0].IsPreLaunch);
+    }
+
+    [Fact]
+    public void Companions_RoundTrip_WithFieldNames()
+    {
+        var store = new AppStore(dir.Path);
+        store.AddCompanion(new CompanionApp
+        {
+            Name = "ED-UP update",
+            Path = @"C:\EDUP\ed-up-launcher.exe",
+            Args = "--dir \"{productDir}\"",
+            Mode = CompanionApp.PreLaunchMode,
+            DefaultOn = true,
+        });
+        store.AddCompanion(new CompanionApp { Name = "EDMC", Path = @"C:\EDMC\EDMarketConnector.exe", KillOnQuit = true });
+        store.AddProfile(new Profile { Name = "Main", CompanionApps = true, CompanionAppIds = [1, 0] });
+
+        var reloaded = new AppStore(dir.Path);
+
+        Assert.Equal(store.Companions, reloaded.Companions);
+        Assert.Equal(store.Profiles, reloaded.Profiles);
+        Assert.Equal([1, 0], reloaded.Profiles[0].CompanionAppIds);
+        var app = (JsonObject)JsonNode.Parse(dir.Read(AppStore.CompanionsFile))!.AsArray()[0]!;
+        Assert.Equal(["id", "name", "path", "args", "mode", "killOnQuit", "defaultOn"], app.Select(p => p.Key));
+        Assert.Equal("preLaunch", (string)app["mode"]!);
+    }
+
+    [Fact]
+    public void Profile_CompanionAppIds_CompareByValue()
+    {
+        Assert.Equal(new Profile { CompanionAppIds = [1, 2] }, new Profile { CompanionAppIds = [1, 2] });
+        Assert.NotEqual(new Profile { CompanionAppIds = [1, 2] }, new Profile { CompanionAppIds = [2, 1] });
+    }
+
+    [Fact]
+    public void AddCompanion_ToEmptyList_SwitchesOn_AndSaves()
+    {
+        var store = new AppStore(dir.Path);
+
+        CompanionApp added = store.AddCompanion(new CompanionApp { Id = 9, Name = "a" });
+
+        Assert.Equal(0, added.Id);
+        Assert.True(store.Config.CompanionAppsEnabled);
+        Assert.True(new AppStore(dir.Path).Config.CompanionAppsEnabled);
+    }
+
+    [Fact]
+    public void AddCompanion_ToNonEmptyList_LeavesSwitchAlone()
+    {
+        var store = new AppStore(dir.Path);
+        store.AddCompanion(new CompanionApp { Name = "a" });
+        store.UpdateConfig(c => c with { CompanionAppsEnabled = false });
+
+        store.AddCompanion(new CompanionApp { Name = "b" });
+
+        Assert.False(store.Config.CompanionAppsEnabled);
+    }
+
+    [Fact]
+    public void AddCompanion_AfterRemovingAll_SwitchesOnAgain()
+    {
+        var store = new AppStore(dir.Path);
+        store.AddCompanion(new CompanionApp { Name = "a" });
+        store.UpdateConfig(c => c with { CompanionAppsEnabled = false });
+        store.RemoveCompanion(0);
+
+        store.AddCompanion(new CompanionApp { Name = "b" });
+
+        Assert.True(store.Config.CompanionAppsEnabled);
+    }
+
+    [Fact]
+    public void RemoveCompanion_UnticksItInEveryProfile()
+    {
+        var store = new AppStore(dir.Path);
+        store.AddCompanion(new CompanionApp { Name = "a" });
+        store.AddCompanion(new CompanionApp { Name = "b" });
+        store.AddProfile(new Profile { Name = "One", CompanionAppIds = [0, 1] });
+        store.AddProfile(new Profile { Name = "Two", CompanionAppIds = [1] });
+        store.AddProfile(new Profile { Name = "Three", CompanionAppIds = [0] });
+        Assert.Equal(["One", "Two"], store.ProfilesUsingCompanion(1));
+
+        store.RemoveCompanion(1);
+
+        var reloaded = new AppStore(dir.Path);
+        Assert.Equal([0], reloaded.Companions.Select(a => a.Id));
+        Assert.Equal([[0], [], [0]], reloaded.Profiles.Select(p => p.CompanionAppIds.ToArray()));
+        Assert.Empty(reloaded.ProfilesUsingCompanion(1));
+
+        // A new app takes max+1 = 1 again and must not be ticked anywhere.
+        Assert.Equal(1, store.AddCompanion(new CompanionApp { Name = "c" }).Id);
+        Assert.Empty(store.ProfilesUsingCompanion(1));
+    }
+
+    [Fact]
+    public void RemoveCompanion_UnusedOrMissing_DoesNotTouchProfiles()
+    {
+        var store = new AppStore(dir.Path);
+        store.AddCompanion(new CompanionApp { Name = "a" });
+
+        store.RemoveCompanion(5);
+        store.RemoveCompanion(0);
+
+        Assert.Empty(store.Companions);
+        Assert.DoesNotContain(AppStore.ProfilesFile, dir.FileNames());
+    }
+
+    [Fact]
+    public void UpdateCompanion_ReplacesById_AndMissingThrows()
+    {
+        var store = new AppStore(dir.Path);
+        CompanionApp a = store.AddCompanion(new CompanionApp { Name = "a" });
+
+        store.UpdateCompanion(a with { Name = "A", DefaultOn = true });
+
+        Assert.Equal("A", new AppStore(dir.Path).Companions[0].Name);
+        Assert.Throws<InvalidOperationException>(() => store.UpdateCompanion(a with { Id = 3 }));
+    }
+
+    [Fact]
+    public void MoveCompanion_SwapsWithNeighbour_AndRefusesAtTheEnds()
+    {
+        var store = new AppStore(dir.Path);
+        store.AddCompanion(new CompanionApp { Name = "a" });
+        store.AddCompanion(new CompanionApp { Name = "b" });
+        store.AddCompanion(new CompanionApp { Name = "c" });
+
+        Assert.True(store.MoveCompanion(2, down: false));
+        Assert.False(store.MoveCompanion(0, down: false));
+        Assert.False(store.MoveCompanion(1, down: true));
+        Assert.False(store.MoveCompanion(7, down: true));
+
+        Assert.Equal(["a", "c", "b"], new AppStore(dir.Path).Companions.Select(a => a.Name));
+    }
+
+    [Fact]
+    public void Companions_BadFile_IsBackedUp()
+    {
+        dir.Write(AppStore.CompanionsFile, "{ not json");
+
+        var store = new AppStore(dir.Path);
+
+        Assert.Empty(store.Companions);
+        Assert.Contains(store.LoadMessages, m => m.StartsWith(AppStore.CompanionsFile, StringComparison.Ordinal));
+        Assert.DoesNotContain(AppStore.CompanionsFile, dir.FileNames());
     }
 }

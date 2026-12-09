@@ -1,3 +1,6 @@
+using System.Collections;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace ed_min_launcher_gui;
@@ -26,6 +29,33 @@ internal sealed record AppConfig
     [JsonPropertyName("windowLeft")] public int? WindowLeft { get; init; }
     /// <summary>Main window top edge in screen pixels; null = Windows' default position.</summary>
     [JsonPropertyName("windowTop")] public int? WindowTop { get; init; }
+    /// <summary>
+    /// v0.6: the Companion apps tab's global switch. Off by default; adding the first app to an empty list switches it on.
+    /// </summary>
+    [JsonPropertyName("companionAppsEnabled")] public bool CompanionAppsEnabled { get; init; }
+}
+
+/// <summary>One entry of gui_companions.json (v0.6): an exe the GUI starts around a launch.</summary>
+internal sealed record CompanionApp
+{
+    public const string PreLaunchMode = "preLaunch";
+    public const string ParallelMode = "parallel";
+
+    [JsonPropertyName("id")] public int Id { get; init; }
+    [JsonPropertyName("name")] public string Name { get; init; } = "";
+    /// <summary>Full path to the <c>.exe</c>.</summary>
+    [JsonPropertyName("path")] public string Path { get; init; } = "";
+    /// <summary>Split like <see cref="Profile.ExtraArgs"/>; may hold <c>{gameDir}</c> and <c>{productDir}</c> (see <see cref="CompanionArgs"/>).</summary>
+    [JsonPropertyName("args")] public string Args { get; init; } = "";
+    /// <summary><see cref="PreLaunchMode"/> or <see cref="ParallelMode"/>; case-insensitive, anything else means parallel.</summary>
+    [JsonPropertyName("mode")] public string Mode { get; init; } = ParallelMode;
+    /// <summary>Close it at the end of the launch if the launch started it. Ignored for pre-launch apps.</summary>
+    [JsonPropertyName("killOnQuit")] public bool KillOnQuit { get; init; } = true;
+    /// <summary>Pre-ticked in profiles that switch companion apps on.</summary>
+    [JsonPropertyName("defaultOn")] public bool DefaultOn { get; init; }
+
+    /// <summary>Run and wait for it before each run, instead of starting it alongside the game.</summary>
+    [JsonIgnore] public bool IsPreLaunch => string.Equals(Mode, PreLaunchMode, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>One entry of gui_cmdrs.json. <see cref="Alias"/> is the min-ed-launcher <c>/frontier</c> name.</summary>
@@ -60,6 +90,12 @@ internal sealed record Profile
     [JsonPropertyName("bindingsSet")] public string BindingsSet { get; init; } = "";
     /// <summary>Graphics set linked in for this profile's launches, like <see cref="BindingsSet"/>; <c>""</c> = don't switch.</summary>
     [JsonPropertyName("graphicsSet")] public string GraphicsSet { get; init; } = "";
+    /// <summary>v0.6: start this profile's ticked companion apps (also needs <see cref="AppConfig.CompanionAppsEnabled"/>).</summary>
+    [JsonPropertyName("companionApps")] public bool CompanionApps { get; init; }
+    /// <summary>v0.6: the ticked <see cref="CompanionApp.Id"/>s. Ids that don't exist are ignored.</summary>
+    [JsonPropertyName("companionAppIds")] public IdList CompanionAppIds { get; init; } = [];
+    /// <summary>v0.6: the product folder for <c>{productDir}</c>; <c>""</c> = detect (see <see cref="ProductFolder"/>).</summary>
+    [JsonPropertyName("productDir")] public string ProductDir { get; init; } = "";
 
     /// <summary>The set of <paramref name="kind"/> this profile uses (<c>""</c> = don't switch).</summary>
     public string OptionsSet(OptionsKind kind) => kind.OurName == OptionsKind.Graphics.OurName ? GraphicsSet : BindingsSet;
@@ -67,4 +103,48 @@ internal sealed record Profile
     /// <summary>A copy that uses <paramref name="set"/> for <paramref name="kind"/>.</summary>
     public Profile WithOptionsSet(OptionsKind kind, string set) =>
         kind.OurName == OptionsKind.Graphics.OurName ? this with { GraphicsSet = set } : this with { BindingsSet = set };
+}
+
+/// <summary>
+/// A read-only int list with value equality, so a record that holds one (<see cref="Profile.CompanionAppIds"/>) still
+/// compares by value. A plain array or list would make two equal profiles unequal. Saved as a JSON array.
+/// </summary>
+[CollectionBuilder(typeof(IdList), nameof(Create))]
+[JsonConverter(typeof(IdListConverter))]
+internal sealed class IdList : IReadOnlyList<int>, IEquatable<IdList>
+{
+    private readonly int[] items;
+
+    private IdList(int[] items) => this.items = items;
+
+    public static IdList Create(ReadOnlySpan<int> items) => new(items.ToArray());
+
+    public int Count => items.Length;
+    public int this[int index] => items[index];
+
+    public bool Equals(IdList? other) => other is not null && items.AsSpan().SequenceEqual(other.items);
+    public override bool Equals(object? obj) => Equals(obj as IdList);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        foreach (int item in items)
+        {
+            hash.Add(item);
+        }
+
+        return hash.ToHashCode();
+    }
+
+    public IEnumerator<int> GetEnumerator() => ((IEnumerable<int>)items).GetEnumerator();
+    IEnumerator IEnumerable.GetEnumerator() => items.GetEnumerator();
+}
+
+internal sealed class IdListConverter : JsonConverter<IdList>
+{
+    public override IdList Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        IdList.Create(JsonSerializer.Deserialize<int[]>(ref reader, options) ?? []);
+
+    public override void Write(Utf8JsonWriter writer, IdList value, JsonSerializerOptions options) =>
+        JsonSerializer.Serialize(writer, value.ToArray(), options);
 }

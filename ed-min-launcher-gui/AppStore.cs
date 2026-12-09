@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 namespace ed_min_launcher_gui;
 
 /// <summary>
-/// The GUI's own data: gui_settings.json, gui_cmdrs.json and gui_profiles.json. Loaded once, kept in memory,
+/// The GUI's own data: gui_settings.json, gui_cmdrs.json, gui_profiles.json and gui_companions.json. Loaded once, kept in memory,
 /// and each file is saved atomically when it changes. Never reads or writes min-ed-launcher's own files,
 /// which live in the same folder. Use from the UI thread only.
 /// </summary>
@@ -14,6 +14,7 @@ internal sealed class AppStore
     public const string SettingsFile = "gui_settings.json";
     public const string CmdrsFile = "gui_cmdrs.json";
     public const string ProfilesFile = "gui_profiles.json";
+    public const string CompanionsFile = "gui_companions.json";
 
     private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
     private static readonly JsonSerializerOptions WriteOptions = new()
@@ -31,6 +32,7 @@ internal sealed class AppStore
     private readonly List<string> loadMessages = [];
     private List<Cmdr> cmdrs;
     private List<Profile> profiles;
+    private List<CompanionApp> companions;
 
     public AppStore() : this(DefaultFolder()) { }
 
@@ -41,6 +43,7 @@ internal sealed class AppStore
         cmdrs = Load(CmdrsFile, n => ToList<Cmdr>(n, CmdrsFile, "index", c => c.Index, (c, i) => c with { Index = i }), () => []);
         // The array order is the order the lists show (v0.4: the user can move profiles), not the id order.
         profiles = Load(ProfilesFile, n => ToList<Profile>(n, ProfilesFile, "id", p => p.Id, (p, i) => p with { Id = i }), () => []);
+        companions = Load(CompanionsFile, n => ToList<CompanionApp>(n, CompanionsFile, "id", a => a.Id, (a, i) => a with { Id = i }), () => []);
     }
 
     /// <summary>%LOCALAPPDATA%\min-ed-launcher. Shared with min-ed-launcher: only gui_*.json are ours.</summary>
@@ -52,11 +55,14 @@ internal sealed class AppStore
     public IReadOnlyList<Cmdr> Cmdrs => cmdrs;
     /// <summary>In the user's order (see reordering), not sorted by id.</summary>
     public IReadOnlyList<Profile> Profiles => profiles;
+    /// <summary>Companion apps in the user's order (the order they start in).</summary>
+    public IReadOnlyList<CompanionApp> Companions => companions;
     /// <summary>What loading had to repair or back up. Empty when everything loaded cleanly.</summary>
     public IReadOnlyList<string> LoadMessages => loadMessages;
 
     public Cmdr? GetCmdr(int? index) => index is null ? null : cmdrs.FirstOrDefault(c => c.Index == index);
     public Profile? GetProfile(int? id) => id is null ? null : profiles.FirstOrDefault(p => p.Id == id);
+    public CompanionApp? GetCompanion(int? id) => id is null ? null : companions.FirstOrDefault(a => a.Id == id);
 
     /// <summary>Applies <paramref name="change"/> (usually <c>c => c with { ... }</c>) and saves if anything changed.</summary>
     public void UpdateConfig(Func<AppConfig, AppConfig> change)
@@ -141,15 +147,11 @@ internal sealed class AppStore
     /// <returns>false (and nothing saved) if the profile doesn't exist or is already first or last.</returns>
     public bool MoveProfile(int id, bool down)
     {
-        int index = profiles.FindIndex(p => p.Id == id);
-        int target = down ? index + 1 : index - 1;
-        if (index < 0 || target < 0 || target >= profiles.Count)
+        if (!TryMove(profiles, profiles.FindIndex(p => p.Id == id), down, out List<Profile> next))
         {
             return false;
         }
 
-        List<Profile> next = [.. profiles];
-        (next[index], next[target]) = (next[target], next[index]);
         SaveProfiles(next);
         return true;
     }
@@ -164,6 +166,84 @@ internal sealed class AppStore
         SaveProfiles([.. profiles.Where(p => p.Id != id)]);
     }
 
+    /// <summary>
+    /// Adds the app at the end with the next free id (its own <see cref="CompanionApp.Id"/> is ignored) and returns it.
+    /// Adding to an empty list also switches <see cref="AppConfig.CompanionAppsEnabled"/> on.
+    /// </summary>
+    public CompanionApp AddCompanion(CompanionApp app)
+    {
+        bool first = companions.Count == 0;
+        CompanionApp added = app with { Id = NextId(companions.Select(a => a.Id)) };
+        SaveCompanions([.. companions, added]);
+        if (first)
+        {
+            UpdateConfig(c => c with { CompanionAppsEnabled = true });
+        }
+
+        return added;
+    }
+
+    /// <summary>Replaces the app with the same id.</summary>
+    public void UpdateCompanion(CompanionApp app)
+    {
+        if (GetCompanion(app.Id) is null)
+        {
+            throw new InvalidOperationException($"Companion app {app.Id} doesn't exist.");
+        }
+
+        SaveCompanions([.. companions.Select(a => a.Id == app.Id ? app : a)]);
+    }
+
+    /// <summary>Names of the profiles that have companion app <paramref name="id"/> ticked.</summary>
+    public IReadOnlyList<string> ProfilesUsingCompanion(int id) =>
+        [.. profiles.Where(p => p.CompanionAppIds.Contains(id)).Select(p => p.Name)];
+
+    /// <summary>
+    /// Removes the app and unticks it in every profile. Profiles are saved first, so a later app that gets the same
+    /// id can't inherit old ticks.
+    /// </summary>
+    public void RemoveCompanion(int id)
+    {
+        if (GetCompanion(id) is null)
+        {
+            return;
+        }
+
+        if (ProfilesUsingCompanion(id).Count > 0)
+        {
+            SaveProfiles([.. profiles.Select(p =>
+                p.CompanionAppIds.Contains(id) ? p with { CompanionAppIds = [.. p.CompanionAppIds.Where(i => i != id)] } : p)]);
+        }
+
+        SaveCompanions([.. companions.Where(a => a.Id != id)]);
+    }
+
+    /// <summary>Moves app <paramref name="id"/> one place up, or down if <paramref name="down"/>.</summary>
+    /// <returns>false (and nothing saved) if the app doesn't exist or is already first or last.</returns>
+    public bool MoveCompanion(int id, bool down)
+    {
+        if (!TryMove(companions, companions.FindIndex(a => a.Id == id), down, out List<CompanionApp> next))
+        {
+            return false;
+        }
+
+        SaveCompanions(next);
+        return true;
+    }
+
+    private static bool TryMove<T>(List<T> list, int index, bool down, out List<T> next)
+    {
+        int target = down ? index + 1 : index - 1;
+        next = [.. list];
+        if (index < 0 || target < 0 || target >= list.Count)
+        {
+            return false;
+        }
+
+        (next[index], next[target]) = (next[target], next[index]);
+        return true;
+    }
+
     private static int NextId(IEnumerable<int> ids) => ids.Any() ? ids.Max() + 1 : 0;
 
     private void SaveCmdrs(List<Cmdr> next)
@@ -176,6 +256,12 @@ internal sealed class AppStore
     {
         Save(ProfilesFile, next);
         profiles = next;
+    }
+
+    private void SaveCompanions(List<CompanionApp> next)
+    {
+        Save(CompanionsFile, next);
+        companions = next;
     }
 
     /// <summary>Writes <c>&lt;file&gt;.tmp</c>, then swaps it in. Creates the folder if needed.</summary>

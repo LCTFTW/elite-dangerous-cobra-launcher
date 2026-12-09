@@ -29,6 +29,9 @@
         /// <summary>Set when auto-close closes the form, so closing doesn't ask for confirmation.</summary>
         private bool closingByAutoClose;
 
+        /// <summary>Set once the form is really closing (past the confirmation).</summary>
+        private bool formClosingConfirmed;
+
         /// <summary>min-ed-launcher releases, fetched once per app run (null = not fetched yet).</summary>
         private IReadOnlyList<MinEdRelease>? releases;
         private bool releasesLoading;
@@ -41,6 +44,10 @@
         private readonly OptionSetsPage graphicsPage;
 
         private IEnumerable<OptionSetsPage> optionPages => [this.bindingsPage, this.graphicsPage];
+
+        /// <summary>The Companion apps tab (v0.6), between Console and Configuration.</summary>
+        private readonly TabPage tabPage_companions;
+        private readonly CompanionAppsPage companionsPage;
 
         internal MainForm(AppStore store, bool startedBySteam)
         {
@@ -55,13 +62,27 @@
             this.graphicsPage = newOptionsPage(this.tabPage_config_graphics, OptionsKind.Graphics, "graphics settings", "VR or Flat",
                 "A set is a saved copy of the game's graphics settings, including resolution, monitor and VR or flat. A profile that uses a set gets it "
                 + "for its launches; changes you make in game are saved into the set. Load into game copies a set over the game's own settings for good (after a backup).");
+
+            // Built here, before the zoom snapshot in OnLoad, at the console tab's size (docs/gotchas.md).
+            this.tabPage_companions = new TabPage("Companion apps")
+            {
+                Name = "tabPage_companions",
+                Padding = new Padding(3),
+                Size = this.tabPage_console.Size,
+                UseVisualStyleBackColor = true,
+            };
+            this.tabControl1.TabPages.Insert(1, this.tabPage_companions);
+            this.companionsPage = new CompanionAppsPage(this.tabPage_companions, this.store, log, appendConsole,
+                () => this.store.GetProfile(this.listBox_profiles.SelectedValue as int?));
+            initCompanions();
+
             this.Activated += MainForm_Activated;
             this.FormClosed += (_, _) => this.consoleLog.Close();
 
             if (Application.IsDarkModeEnabled)
             {
                 // Visual-style tab pages paint a light background even in dark mode; use the themed control colour.
-                foreach (TabPage page in new[] { this.tabPage_console, this.tabPage_config, this.tabPage_config_general,
+                foreach (TabPage page in new[] { this.tabPage_console, this.tabPage_companions, this.tabPage_config, this.tabPage_config_general,
                              this.tabPage_config_profiles, this.tabPage_config_cmdrs, this.tabPage_config_bindings, this.tabPage_config_graphics })
                 {
                     page.UseVisualStyleBackColor = false;
@@ -115,10 +136,14 @@
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
+            // Shows in Visual Studio's Output window (and DebugView): who closed the window, if a close ever surprises us.
+            System.Diagnostics.Trace.WriteLine("MainForm closing, reason " + e.CloseReason + ":" + Environment.NewLine + Environment.StackTrace);
+
             if (this.launchState == LaunchState.Running && !this.closingByAutoClose && e.CloseReason == CloseReason.UserClosing)
             {
                 DialogResult answer = MessageBox.Show(
-                    "min-ed-launcher is still running. Closing stops it (a game that has already started keeps running). Close anyway?",
+                    "min-ed-launcher is still running. Closing stops it (a game that has already started keeps running)."
+                    + (this.companionsStarted.Count > 0 ? " Companion apps started by the launch keep running." : "") + " Close anyway?",
                     "Close ed-min-launcher-gui", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
 
                 if (answer != DialogResult.Yes)
@@ -139,7 +164,12 @@
                 log("Could not save the settings on close: " + ex.Message);
             }
 
+            // Closing leaves companion apps running: no close wait, and the launch's end doesn't start one.
+            this.formClosingConfirmed = true;
+            this.companionCloseCts?.Cancel();
             this.launchCts?.Cancel();
+            this.companionsPage.StopManualRuns();
+
 
             foreach (OptionSetsPage page in this.optionPages)
             {
@@ -151,6 +181,7 @@
         {
             refreshConfigControls();
             refreshLists();
+            this.companionsPage.RefreshList();
         }
 
         private static void showInfo(string message, string title)
