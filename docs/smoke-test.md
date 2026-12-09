@@ -112,7 +112,8 @@ Debug build is fine. Close the GUI between items that restart it.
 - [ ] Drag each edge and each corner: the window keeps its shape, the contents zoom while you drag, and any flicker doesn't bother you.
 - [ ] Shrink as far as it goes: it stops at 75%, text still readable. Grow: it stops when the window fills the screen (taskbar not covered).
 - [ ] Shrink, grow and go back to the start size several times: the layout doesn't drift (gaps and alignment as before).
-- [ ] Every tab (Console; Configuration: General, Profiles, CMDR's, Bindings, Graphics) at about 75% and about 150%: nothing clipped or overlapping that isn't also at 100%. Once in light and once in dark mode. The console text zooms too. With the console full enough to scroll: zoom in and out, and switch to another tab and back while output arrives. The newest line stays visible at the bottom each time.
+- [ ] Every tab (Console; Configuration: General, Profiles, CMDR's, Bindings, Graphics) at about 75% and about 150%: nothing clipped or overlapping that isn't also at 100%. Once in light and once in dark mode. The console text zooms too. With the console full enough to scroll: zoom in and out, and switch to another tab and back while output arrives. The newest line stays visible at the bottom each time. With no output arriving: select some console text, switch to another tab and back (the selection stays); scroll up and zoom (the view isn't jumped to the end).
+
 - [ ] The maximize button is disabled; double-clicking the title bar does nothing.
 - [ ] Close and start again: same size and position.
 - [ ] Close, set `windowLeft` to 99999 in `gui_settings.json` (dev folder), start: it opens at the default position, fully on screen. With Windows display scaling at 150% on a 1080p screen and `windowZoom`/`windowLeft`/`windowTop` removed: it opens fitting the screen.

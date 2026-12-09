@@ -158,6 +158,7 @@ namespace ed_min_launcher_gui
 
             // Hold painting on the content (not the top-level window: that can make it click-through) while
             // a hundred controls move, then paint once.
+            bool consoleFollows = consoleAtEnd();
             bool hold = this.splitContainer1.IsHandleCreated;
             if (hold)
             {
@@ -178,8 +179,12 @@ namespace ed_min_launcher_gui
             }
 
             // The console's text rewraps at the new font size but keeps its first visible line, which pushes the
-            // newest lines below the bottom edge. It always follows the newest output, so scroll back down.
-            scrollConsoleToEnd();
+            // newest lines below the bottom edge. Scroll back down if it showed the end; a view scrolled up stays.
+            if (consoleFollows)
+            {
+                scrollConsoleToEnd();
+            }
+
         }
 
         protected override void WndProc(ref Message m)
