@@ -107,6 +107,45 @@ public sealed class FormZoomTests : IDisposable
     }
 
     [Fact]
+    public void Capture_TurnsOffAutoscalingInNestedContainers_AndApplyLeavesTheirFont()
+    {
+        // WinForms autoscaling compounded on every zoom in a shown window (splitter 4 -> 40,000 px, smoke L3).
+        var split = new SplitContainer { Bounds = new Rectangle(0, 0, 300, 200), AutoScaleMode = AutoScaleMode.Inherit };
+        this.root.Controls.Add(split);
+        Font before = split.Font;
+        using var zoom = new FormZoom(this.root);
+
+        zoom.Apply(1.5);
+
+        Assert.Equal(AutoScaleMode.None, split.AutoScaleMode);
+        Assert.Same(before, split.Font);
+    }
+
+    [Fact]
+    public void Apply_RestoresSplitterWidthAndMargins_FromTheSnapshot()
+    {
+        using var host = new Panel { Size = new Size(400, 600) };
+        var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
+        var label = new Label { Bounds = new Rectangle(3, 21, 66, 20), Margin = new Padding(3, 0, 3, 0) };
+        split.Panel2.Controls.Add(label);
+        host.Controls.Add(split);
+        host.PerformLayout();
+        using var zoom = new FormZoom(host);
+
+        // What drift looked like: values WinForms had scaled on its own.
+        split.SplitterWidth = 429;
+        label.Margin = new Padding(482, 0, 482, 0);
+        zoom.Apply(1.5);
+
+        Assert.Equal(6, split.SplitterWidth);
+        Assert.Equal(new Padding(5, 0, 5, 0), label.Margin);   // 4.5 rounds up
+
+        zoom.Apply(1.0);
+        Assert.Equal(4, split.SplitterWidth);
+        Assert.Equal(new Padding(3, 0, 3, 0), label.Margin);
+    }
+
+    [Fact]
     public void Apply_SmallSteps_ReuseFonts()
     {
         using var zoom = new FormZoom(this.root);

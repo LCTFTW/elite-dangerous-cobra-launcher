@@ -7,14 +7,16 @@ namespace ed_min_launcher_gui;
 /// Anything WinForms scales on its own (a DPI change, font autoscaling) is overwritten by the next Apply.
 /// </summary>
 /// <remarks>
-/// Every control gets its font set explicitly; the root's own font is never changed, because with
-/// <c>AutoScaleMode.Font</c> a font change on the form starts WinForms autoscaling. Anchors are frozen to
-/// top-left: the window's size only changes with the zoom, and anchored controls would otherwise also move
-/// when their (docked) parent is laid out after them.
+/// WinForms autoscaling must never run inside the window: it scales the current values (margins, splitter
+/// widths, ...) by a factor worked out from an older state, so it compounds on every zoom (a live drag took a
+/// splitter from 4 to over 40,000 px). So the root's own font is never changed, every nested
+/// <see cref="ContainerControl"/> gets <c>AutoScaleMode.None</c> and no font of its own, and every other control
+/// gets its font set explicitly. Anchors are frozen to top-left: the window's size only changes with the zoom,
+/// and anchored controls would otherwise also move when their (docked) parent is laid out after them.
 /// </remarks>
 internal sealed class FormZoom : IDisposable
 {
-    private sealed record Entry(Control Control, Rectangle Bounds, Padding Padding, Size MinimumSize, Size MaximumSize, Font Font, bool LayoutOwned);
+    private sealed record Entry(Control Control, Rectangle Bounds, Padding Padding, Padding Margin, Size MinimumSize, Size MaximumSize, Font Font, bool LayoutOwned);
 
     private readonly record struct FontKey(string Name, FontStyle Style, GraphicsUnit Unit, byte CharSet, bool Vertical, float Size);
 
@@ -23,7 +25,7 @@ internal sealed class FormZoom : IDisposable
 
     private readonly Control root;
     private readonly List<Entry> entries = [];
-    private readonly List<(SplitContainer Split, int Distance)> splitters = [];
+    private readonly List<(SplitContainer Split, int Distance, int Width)> splitters = [];
 
     /// <summary>Fonts this class created for the current scale (the snapshot's own fonts are never disposed).</summary>
     private Dictionary<FontKey, Font> fonts = [];
@@ -44,15 +46,20 @@ internal sealed class FormZoom : IDisposable
         {
             // Docked controls, tab pages and split panels are sized by their parent's layout.
             bool layoutOwned = control.Dock != DockStyle.None || control is TabPage or SplitterPanel;
-            this.entries.Add(new Entry(control, control.Bounds, control.Padding, control.MinimumSize, control.MaximumSize, control.Font, layoutOwned));
+            this.entries.Add(new Entry(control, control.Bounds, control.Padding, control.Margin, control.MinimumSize, control.MaximumSize, control.Font, layoutOwned));
             if (!layoutOwned)
             {
                 control.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             }
 
+            if (control is ContainerControl container)
+            {
+                container.AutoScaleMode = AutoScaleMode.None;
+            }
+
             if (control is SplitContainer split)
             {
-                this.splitters.Add((split, split.SplitterDistance));
+                this.splitters.Add((split, split.SplitterDistance, split.SplitterWidth));
             }
 
             capture(control);
@@ -73,9 +80,14 @@ internal sealed class FormZoom : IDisposable
         this.fonts = [];
         try
         {
-            // Fonts first: a font change can make WinForms rescale the children, which the bounds below overwrite.
+            // Fonts first, so the sizes below win over anything a font change does. Containers get none (see remarks).
             foreach (Entry entry in this.entries)
             {
+                if (entry.Control is ContainerControl)
+                {
+                    continue;
+                }
+
                 Font font = fontAt(entry.Font, scale, previous);
                 if (!ReferenceEquals(entry.Control.Font, font))
                 {
@@ -88,6 +100,7 @@ internal sealed class FormZoom : IDisposable
             {
                 Control control = entry.Control;
                 control.Padding = scalePadding(entry.Padding, scale);
+                control.Margin = scalePadding(entry.Margin, scale);
                 if (!entry.MaximumSize.IsEmpty)
                 {
                     control.MaximumSize = Size.Empty;
@@ -119,8 +132,9 @@ internal sealed class FormZoom : IDisposable
         }
 
         // After the layout, so each split container already has its new size.
-        foreach ((SplitContainer split, int distance) in this.splitters)
+        foreach ((SplitContainer split, int distance, int width) in this.splitters)
         {
+            split.SplitterWidth = Math.Max(1, WindowZoom.Round(width * scale));
             int length = split.Orientation == Orientation.Horizontal ? split.Height : split.Width;
             int max = length - split.Panel2MinSize - split.SplitterWidth;
             if (max >= split.Panel1MinSize)
