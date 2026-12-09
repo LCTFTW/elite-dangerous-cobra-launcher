@@ -15,8 +15,8 @@ internal static class Junction
     private const uint MountPointTag = 0xA0000003;
     private const uint FsctlSetReparsePoint = 0x000900A4;
     private const uint FsctlGetReparsePoint = 0x000900A8;
-    private const uint GenericRead = 0x80000000;
     private const uint GenericWrite = 0x40000000;
+    private const uint ShareAll = 0x1 | 0x2 | 0x4; // FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE
     private const uint OpenExisting = 3;
     private const uint FlagBackupSemantics = 0x02000000;
     private const uint FlagOpenReparsePoint = 0x00200000;
@@ -44,7 +44,8 @@ internal static class Junction
         try
         {
             byte[] buffer = MountPointBuffer(fullTarget);
-            using SafeFileHandle handle = Open(fullLink, GenericWrite);
+            // The folder was just created; nobody else should have it open, so no sharing.
+            using SafeFileHandle handle = Open(fullLink, GenericWrite, 0);
             if (!DeviceIoControl(handle, FsctlSetReparsePoint, buffer, buffer.Length, null, 0, out _, IntPtr.Zero))
             {
                 throw Failed($"Couldn't create the junction {fullLink}");
@@ -93,10 +94,13 @@ internal static class Junction
         }
 
         byte[] buffer = new byte[MaxBufferSize];
+        int returned;
         try
         {
-            using SafeFileHandle handle = Open(full, GenericRead);
-            if (!DeviceIoControl(handle, FsctlGetReparsePoint, null, 0, buffer, buffer.Length, out _, IntPtr.Zero))
+            // No access rights needed for FSCTL_GET_REPARSE_POINT, and full sharing: Explorer or another program
+            // having the folder open must not make our own junction look foreign.
+            using SafeFileHandle handle = Open(full, 0, ShareAll);
+            if (!DeviceIoControl(handle, FsctlGetReparsePoint, null, 0, buffer, buffer.Length, out returned, IntPtr.Zero))
             {
                 return null;
             }
@@ -107,19 +111,38 @@ internal static class Junction
             return null;
         }
 
-        if (BitConverter.ToUInt32(buffer, 0) != MountPointTag)
+        return ParseMountPoint(buffer.AsSpan(0, Math.Clamp(returned, 0, buffer.Length)));
+    }
+
+    /// <summary>
+    /// The target of a mount point REPARSE_DATA_BUFFER (as returned by <c>FSCTL_GET_REPARSE_POINT</c>), or null if
+    /// <paramref name="data"/> isn't a well-formed mount point to a local path.
+    /// </summary>
+    internal static string? ParseMountPoint(ReadOnlySpan<byte> data)
+    {
+        const int pathStart = HeaderSize + 8;
+        if (data.Length < pathStart || BitConverter.ToUInt32(data) != MountPointTag)
         {
             return null;
         }
 
-        int offset = BitConverter.ToUInt16(buffer, HeaderSize);
-        int length = BitConverter.ToUInt16(buffer, HeaderSize + 2);
-        string target = Encoding.Unicode.GetString(buffer, HeaderSize + 8 + offset, length);
+        int offset = BitConverter.ToUInt16(data[HeaderSize..]);
+        int length = BitConverter.ToUInt16(data[(HeaderSize + 2)..]);
+        if (length == 0 || offset % 2 != 0 || length % 2 != 0 || pathStart + offset + length > data.Length)
+        {
+            return null;
+        }
+
+        string target = Encoding.Unicode.GetString(data.Slice(pathStart + offset, length));
         // Volume mount points ("\??\Volume{...}\") are junctions too, but not ours to follow.
-        return target.StartsWith(NtPrefix, StringComparison.Ordinal) && !target.StartsWith(NtPrefix + "Volume{", StringComparison.OrdinalIgnoreCase)
+        return target.StartsWith(NtPrefix, StringComparison.Ordinal) && target.Length > NtPrefix.Length
+            && !target.StartsWith(NtPrefix + "Volume{", StringComparison.OrdinalIgnoreCase)
             ? target[NtPrefix.Length..]
             : null;
     }
+
+    /// <summary>A mount point REPARSE_DATA_BUFFER for <paramref name="target"/> (for tests of <see cref="ParseMountPoint"/>).</summary>
+    internal static byte[] MountPointData(string target) => MountPointBuffer(target);
 
     /// <summary>REPARSE_DATA_BUFFER for a mount point: substitute name (<c>\??\C:\...</c>) and print name, each null-terminated.</summary>
     private static byte[] MountPointBuffer(string target)
@@ -145,9 +168,9 @@ internal static class Junction
         return buffer;
     }
 
-    private static SafeFileHandle Open(string path, uint access)
+    private static SafeFileHandle Open(string path, uint access, uint shareMode)
     {
-        SafeFileHandle handle = CreateFileW(path, access, 0, IntPtr.Zero, OpenExisting, FlagBackupSemantics | FlagOpenReparsePoint, IntPtr.Zero);
+        SafeFileHandle handle = CreateFileW(path, access, shareMode, IntPtr.Zero, OpenExisting, FlagBackupSemantics | FlagOpenReparsePoint, IntPtr.Zero);
         if (handle.IsInvalid)
         {
             Exception error = Failed($"Couldn't open {path}");

@@ -8,12 +8,6 @@ Remove entries when they're fixed. The plan step that fixes each one is in brack
 ## Unexplained exit (found in v0.6 testing)
 The GUI closed once without an error during the v0.6 smoke test. There's no trace yet (the `MainForm closing` trace line was never collected). If it happens again, note what was on screen and check the VS Output window or a debugger.
 
-## Junction can't be read while another program has it open (external review, 2026-12-09) [v0.7 step 2]
-`Junction` opens with share mode 0, so `ReadTarget` returns null while Explorer or anything else has the folder open. `OptionsSwap` then treats its own link as foreign, and `LinkedSet` returns null, so renaming or deleting the linked set isn't refused. `ReadTarget` also doesn't check the buffer bounds.
-
-## Swap reads the junction target twice (found while checking the review, 2026-12-09) [v0.7 step 2]
-`recover()` and `restore()` call `GetState()`, then `LinkedSet()!` again. If the second read fails, the `OriginalMissing` branch passes null to `SetFolder` (`ArgumentNullException`, not caught), and the restore branch drops the comparison.
-
 ## Option sets can change during a swap (external review, 2026-12-09) [v0.7 step 3]
 `GetState`/`LinkedSet` and `OptionSets.SaveCurrentAs`/`Rename`/`Delete` don't take the swap's lock, so a rename can move a set while it's being linked in. The cleanup deletes in `catch` blocks can throw `UnauthorizedAccessException`, which hides the original error and gets past `busy`'s `catch (IOException)`.
 

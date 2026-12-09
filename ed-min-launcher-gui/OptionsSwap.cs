@@ -204,8 +204,15 @@ internal sealed class OptionsSwap
         return processes.Length > 0;
     }
 
-    public OptionsState GetState()
+    public OptionsState GetState() => readState(out _);
+
+    /// <summary>
+    /// The state, and for <see cref="OptionsState.Swapped"/> and <see cref="OptionsState.OriginalMissing"/> the
+    /// linked set's name (never null then). The junction is read once, so the state and the set always agree.
+    /// </summary>
+    private OptionsState readState(out string? linkedSet)
     {
+        linkedSet = null;
         if (File.Exists(OriginalFolder))
         {
             return OptionsState.Foreign;
@@ -220,6 +227,7 @@ internal sealed class OptionsSwap
                 return OptionsState.Foreign;
             }
 
+            linkedSet = Path.GetFileName(Path.TrimEndingDirectorySeparator(target));
             return original ? OptionsState.Swapped : OptionsState.OriginalMissing;
         }
 
@@ -371,7 +379,7 @@ internal sealed class OptionsSwap
     {
         try
         {
-            switch (GetState())
+            switch (readState(out string? linked))
             {
                 case OptionsState.Normal:
                     // A swap interrupted before the rename (the snapshot is just a copy), or a restore whose compare
@@ -381,7 +389,7 @@ internal sealed class OptionsSwap
                 case OptionsState.Swapped:
                     if (!this.isGameRunning())
                     {
-                        restore(log);
+                        restore(linked!, log);
                     }
 
                     break;
@@ -393,7 +401,7 @@ internal sealed class OptionsSwap
                 case OptionsState.OriginalMissing:
                     if (!this.isGameRunning())
                     {
-                        string set = LinkedSet()!;
+                        string set = linked!;
                         Junction.Remove(GameFolder);
                         CopyFolder(SetFolder(set), GameFolder, skip: []);
                         log($"{Kind.FolderName}: the game's own folder ({OriginalFolder}) was missing. Removed the link and put a copy of set {set} in {GameFolder} instead.");
@@ -421,9 +429,8 @@ internal sealed class OptionsSwap
     }
 
     /// <summary>State <see cref="OptionsState.Swapped"/>, no game running: unlink, rename back, compare.</summary>
-    private void restore(Action<string> log)
+    private void restore(string set, Action<string> log)
     {
-        string set = LinkedSet()!;
         Junction.Remove(GameFolder);
         Directory.Move(OriginalFolder, GameFolder);
         log($"{Kind.FolderName}: set {set} unlinked; the game's own {Kind.FolderName.ToLowerInvariant()} are back.");

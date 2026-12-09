@@ -100,6 +100,24 @@ public sealed class OptionsSwapTests : IDisposable
     }
 
     [Fact]
+    public async Task Restore_WhileExplorerHasTheLinkOpen_PutsTheGamesFolderBack()
+    {
+        Setup();
+        Assert.True(this.swap.SwapIn("HOTAS", Log));
+
+        using (OpenHandle.Hold(this.swap.GameFolder, OpenHandle.ShareAll))
+        {
+            Assert.Equal(OptionsState.Swapped, this.swap.GetState());
+            Assert.Equal("HOTAS", this.swap.LinkedSet());
+            await this.swap.RestoreWhenGameClosedAsync(TimeSpan.Zero, Log, CancellationToken.None);
+        }
+
+        Assert.Equal(OptionsState.Normal, this.swap.GetState());
+        Assert.Equal("game's own", Read(this.swap.GameFolder, "Custom.4.2.binds"));
+        Assert.Equal("hotas", Read(this.swap.SetFolder("HOTAS"), "Custom.4.2.binds"));
+    }
+
+    [Fact]
     public void SwapIn_LinksTheSet_AndKeepsTheGamesFolder()
     {
         Setup();
