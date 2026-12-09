@@ -2,6 +2,15 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.4.1: review fixes (2026-12-09)
+Branch `v0.4.1-review-fixes`.
+- Auto-launch at startup no longer starts a second launch when the user launched by hand first.
+- An out-of-range `autoRunDelay` in `gui_settings.json` is clamped to 0-60 instead of failing startup (the file isn't rewritten).
+- A failed settings save while closing no longer skips cancelling the launch and restoring swapped sets.
+- Cancelling during the set swap no longer starts min-ed-launcher.
+- "Load into game" no longer reports a failure when only deleting old backups fails; the console shows a warning.
+- Removed the unused `LauncherProcess.LoginRequired` event; fixed stale comments, the installer User-Agent version and a docs heading.
+
 ## v0.4: release packaging, console log, bindings and graphics sets (2026-12-09)
 Branch `v0.4-release-log`. Decisions: `docs/decisions/v0.4.md`. Devlog: `docs/devlog/v0.4.md`.
 - Release script `build-release.ps1`: runs the tests, then builds a standalone and a needs-.NET 10 single-file exe plus a zip of each in `dist\<version>\`. The window title shows the version. The README has a "Download and first run" section.

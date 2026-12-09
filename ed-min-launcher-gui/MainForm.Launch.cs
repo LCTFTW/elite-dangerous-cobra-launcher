@@ -39,6 +39,7 @@
         {
             using var cts = new CancellationTokenSource();
             this.launchCts = cts;
+            this.launchedSinceStart = true;
             CancellationToken token = cts.Token;
 
             // A header in the log file only, so launches are easy to find in it.
