@@ -107,9 +107,19 @@ internal sealed class AppStore
     }
 
     /// <summary>Adds the profile with the next free id (its own <see cref="Profile.Id"/> is ignored) and returns it.</summary>
+    /// <remarks>
+    /// Never reuses the last launched profile's id, even if that profile is gone (a settings file from before v0.7, or
+    /// a failed save): the new profile would become the auto-launch target.
+    /// </remarks>
     public Profile AddProfile(Profile profile)
     {
-        Profile added = profile with { Id = NextId(profiles.Select(p => p.Id)) };
+        IEnumerable<int> taken = profiles.Select(p => p.Id);
+        if (Config.LastProfileId is int last)
+        {
+            taken = taken.Append(last);
+        }
+
+        Profile added = profile with { Id = NextId(taken) };
         SaveProfiles([.. profiles, added]);
         return added;
     }
@@ -156,6 +166,7 @@ internal sealed class AppStore
         return true;
     }
 
+    /// <summary>Deletes the profile, and forgets it as the last launched one (the auto-launch target).</summary>
     public void DeleteProfile(int id)
     {
         if (GetProfile(id) is null)
@@ -164,6 +175,10 @@ internal sealed class AppStore
         }
 
         SaveProfiles([.. profiles.Where(p => p.Id != id)]);
+        if (Config.LastProfileId == id)
+        {
+            UpdateConfig(c => c with { LastProfileId = null });
+        }
     }
 
     /// <summary>
@@ -264,11 +279,14 @@ internal sealed class AppStore
         companions = next;
     }
 
-    /// <summary>Writes <c>&lt;file&gt;.tmp</c>, then swaps it in. Creates the folder if needed.</summary>
+    /// <summary>
+    /// Writes <c>&lt;file&gt;.&lt;process id&gt;.tmp</c>, then swaps it in. Creates the folder if needed. The process id
+    /// keeps two GUI windows on the same folder from writing the same temp file.
+    /// </summary>
     private void Save<T>(string fileName, T value)
     {
         string path = Path.Combine(FolderPath, fileName);
-        string tmp = path + ".tmp";
+        string tmp = path + "." + Environment.ProcessId + ".tmp";
         try
         {
             Directory.CreateDirectory(FolderPath);

@@ -67,4 +67,6 @@ Graphics sets work the same way with `graphics` in place of `bindings` (`graphic
 While a set is linked in, the game's `Options\Bindings` is a junction to the set and the game's own folder is `Options\Bindings.edgui-original`. See `docs/architecture.md`.
 
 ### IDs
-v0.1 assigns `Count` as the new id/index, which collides after a delete. v0.2 uses `max+1`.
+v0.1 assigns `Count` as the new id/index, which collides after a delete. v0.2 uses `max+1`. From v0.7, deleting the profile `lastProfileId` points at clears it, and a new profile never gets the id `lastProfileId` still holds (older files can name a deleted profile), so a new profile can't become the auto-launch target by accident.
+
+Saves write `<file>.<process id>.tmp` and then replace the file (v0.7; before, `<file>.tmp`), so two windows on the same folder never share a temp file.

@@ -341,6 +341,62 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void DeleteProfile_TheLastLaunched_ForgetsIt_SoANewProfileIsNoAutoLaunchTarget()
+    {
+        var store = new AppStore(dir.Path);
+        store.AddProfile(new Profile { Name = "a" });
+        Profile last = store.AddProfile(new Profile { Name = "b" });
+        store.UpdateConfig(c => c with { LastProfileId = last.Id });
+
+        store.DeleteProfile(last.Id);
+        Profile added = store.AddProfile(new Profile { Name = "new" });
+
+        Assert.Null(store.Config.LastProfileId);
+        Assert.Null(new AppStore(dir.Path).Config.LastProfileId);
+        Assert.Equal(last.Id, added.Id); // max + 1 as before; harmless now that nothing points at it
+    }
+
+    [Fact]
+    public void DeleteProfile_AnotherOne_KeepsTheLastLaunched()
+    {
+        var store = new AppStore(dir.Path);
+        Profile first = store.AddProfile(new Profile { Name = "a" });
+        Profile second = store.AddProfile(new Profile { Name = "b" });
+        store.UpdateConfig(c => c with { LastProfileId = first.Id });
+
+        store.DeleteProfile(second.Id);
+
+        Assert.Equal(first.Id, store.Config.LastProfileId);
+    }
+
+    [Fact]
+    public void AddProfile_NeverReusesAStaleLastLaunchedId()
+    {
+        // A settings file from before v0.7 can still name a deleted profile.
+        dir.Write(AppStore.SettingsFile, """{ "lastProfileId": 1 }""");
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "a" } ]""");
+        var store = new AppStore(dir.Path);
+
+        Profile added = store.AddProfile(new Profile { Name = "new" });
+
+        Assert.Equal(2, added.Id);
+    }
+
+    [Fact]
+    public void Save_UsesATempNamePerProcess_AndLeavesNoneBehind()
+    {
+        // Another window's half-written temp file on the same folder must not be touched.
+        string otherWindowsTmp = AppStore.SettingsFile + ".tmp";
+        dir.Write(otherWindowsTmp, "another window's save in progress");
+        var store = new AppStore(dir.Path);
+
+        store.UpdateConfig(c => c with { DryRun = true });
+
+        Assert.Equal([AppStore.SettingsFile, otherWindowsTmp], dir.FileNames());
+        Assert.Equal("another window's save in progress", dir.Read(otherWindowsTmp));
+    }
+
+    [Fact]
     public void DuplicateAlias_IsRefused_CaseInsensitive()
     {
         var store = new AppStore(dir.Path);

@@ -8,9 +8,6 @@ Remove entries when they're fixed. The plan step that fixes each one is in brack
 ## Unexplained exit (found in v0.6 testing)
 The GUI closed once without an error during the v0.6 smoke test. There's no trace yet (the `MainForm closing` trace line was never collected). If it happens again, note what was on screen and check the VS Output window or a debugger.
 
-## Deleting the last-used profile leaves `LastProfileId` behind (external review, 2026-12-09) [v0.7 step 5]
-New ids are max + 1, so after deleting the highest profile the next new profile gets its id and becomes the auto-run target.
-
 ## Saves don't handle `IOException` in the UI (external review, 2026-12-09) [v0.7 step 6]
 Config handlers, CMDR/profile delete and move, `AddCmdr`, `EditProfile` and the companions switch call the store without catching `IOException`. The user gets "unexpected error", and the control no longer matches the settings.
 
