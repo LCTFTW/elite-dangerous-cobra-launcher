@@ -34,7 +34,7 @@
             AppStore store;
             try
             {
-                store = new AppStore(folder);
+                store = new AppStore(folder, readOnly: startup.Secondary);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -54,8 +54,8 @@
             }
 
             bool startedBySteam = SteamLaunch.IsStartedBySteam(Environment.GetEnvironmentVariables());
-            var mainForm = new MainForm(store, startedBySteam);
-            mainForm.Text += " " + AppVersion.Current;
+            var mainForm = new MainForm(store, startedBySteam, startup.Secondary);
+            mainForm.Text += " " + AppVersion.Current + (startup.Secondary ? " [Secondary]" : "");
             if (!IsSameFolder(store.FolderPath, AppStore.DefaultFolder()))
             {
                 mainForm.Text += " [DEV: " + store.FolderPath + "]";

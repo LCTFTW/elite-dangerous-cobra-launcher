@@ -130,3 +130,13 @@ Debug build is fine. Close the GUI between items that restart it.
 - [ ] (v0.7) Only with two monitors at different scaling: zoom the window large on the monitor that is **not** the main one, close, start. It opens there at the same zoom (not smaller), fully on screen.
 - [ ] At a zoom other than 100%: Add CMDR, Add/Edit profile and Bindings → Rename... open at the same zoom, centred on the main window.
 - [ ] (v0.7) At 100% zoom: Bindings → Save current bindings as... and Companion apps → Add... are a little larger than before (like Add CMDR); nothing clipped or overlapping. Again with Windows display scaling at 125% and at 150%.
+
+## N. Secondary windows (v0.7)
+Debug build is fine (both windows use the dev folder). Needs two CMDRs that are logged in. Before starting, note the "Date modified" of every `gui_*.json` in the data folder and of `Options\Bindings` and `Options\Graphics`.
+- [ ] Configuration → General → **Open secondary window**: a second window opens, titled `ED Launcher v<version> [Secondary]` (plus `[DEV: …]` in Debug). It has only the Console tab next to the profile list, LAUNCH and the server status; no Configuration or Companion apps tab. The console says it only launches. It doesn't open exactly on top of the main window.
+- [ ] Click it again: a third window opens the same way.
+- [ ] With **Dry run** on: launch one CMDR's profile in the main window and another CMDR's profile in a secondary window. Both run; each console shows only its own output.
+- [ ] A profile with a bindings or graphics set, launched in the secondary window: the console says the set isn't switched in; `Options\Bindings` stays a normal folder (no link). A profile with companion apps: none start from the secondary window.
+- [ ] Auto-restart and auto-close (if the profile or settings use them) work in the secondary window as in the main one.
+- [ ] Close the secondary windows (one while it runs a launch: it asks first). Afterwards the `gui_*.json` dates and the `Options` folders are unchanged by them, and no log file was written by them (check `launcher_gui_logs` with "Write the console to a log file" on).
+- [ ] Close the main window and start the exe twice normally: the second start warns that another window is open with these settings and suggests "Open secondary window"; after OK it opens normally.

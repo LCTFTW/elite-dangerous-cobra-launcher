@@ -54,7 +54,9 @@ namespace ed_min_launcher_gui
         private void startZoom()
         {
             AppConfig config = this.store.Config;
-            if (config.WindowLeft is int left && config.WindowTop is int top)
+
+            // A secondary window opens at the saved zoom but where Windows puts it, not on top of the main window.
+            if (!this.secondary && config.WindowLeft is int left && config.WindowTop is int top)
             {
                 // Limited with the size the window will have on the saved monitor, at that monitor's DPI (v0.7).
                 var titleBar = new Point(left + 50, top + 15);

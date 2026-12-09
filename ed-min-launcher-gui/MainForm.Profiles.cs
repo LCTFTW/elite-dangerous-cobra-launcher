@@ -12,6 +12,11 @@
             bindList(this.listBox_profiles, profiles, (this.listBox_profiles.SelectedValue as int?) ?? this.store.Config.LastProfileId);
             bindList(this.listBox_config_profiles, profiles, this.listBox_config_profiles.SelectedValue as int?);
             refreshCmdrList();
+            if (this.secondary)
+            {
+                return;   // no sets tabs
+            }
+
             foreach (OptionSetsPage page in this.optionPages)
             {
                 page.RefreshList();

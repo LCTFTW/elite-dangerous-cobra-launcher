@@ -161,7 +161,7 @@ namespace ed_min_launcher_gui
         /// </summary>
         private void writeLogFile(string text)
         {
-            if (!this.store.Config.LogToFile)
+            if (!this.store.Config.LogToFile || this.secondary)
             {
                 return;
             }

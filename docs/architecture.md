@@ -18,6 +18,7 @@ All code is in `ed-min-launcher-gui/`, namespace `ed_min_launcher_gui`. There ar
 | `OptionsSwapRunner.cs` | The swap around a run, without UI (v0.7): recovery at start and close, swap for a run, the restore wait |
 | `CompanionAppsPage.cs` | The Companion apps tab (v0.6, built in code): switch, ED-UP offer, list with status, buttons |
 | `MainForm.Companions.cs` | Companion apps around a launch (v0.6): pre-launch and parallel starts, the started set, the close once Elite has gone |
+| `MainForm.Secondary.cs` | Secondary windows (v0.7): the tabs taken out, the "Open secondary window" button, the "set not switched" note. Elsewhere, `secondary` skips swaps, companion apps, the log file, recovery, detection, auto-run and saves on close |
 | `MainForm.Zoom.cs` | Window zoom (v0.5): snapshot at load, `WM_SIZING` ratio lock, live zoom, snap and DPI corrections, restore and save of zoom and position |
 
 ## Current state

@@ -46,6 +46,7 @@
             // A header in the log file only, so launches are easy to find in it.
             writeLogFile(Environment.NewLine + "==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
                 + " Launch: " + (this.store.GetProfile(profileId)?.Name ?? "?") + " ====" + Environment.NewLine);
+            logSetsNotSwitched(profileId);
 
             try
             {
@@ -160,11 +161,16 @@
                 return RunOutcome.Cancelled;
             }
 
-            // Sets are linked in only for this run; any leftover swap is put back first.
-            List<OptionsSwapRunner> swapped = await Task.Run(() => this.swapRunners.Where(runner => runner.SwapForRun(profile)).ToList());
-            foreach (OptionSetsPage page in this.optionPages)
+            // Sets are linked in only for this run; any leftover swap is put back first. Never in a secondary window.
+            List<OptionsSwapRunner> swapped = this.secondary
+                ? []
+                : await Task.Run(() => this.swapRunners.Where(runner => runner.SwapForRun(profile)).ToList());
+            if (!this.secondary)
             {
-                page.RefreshList();
+                foreach (OptionSetsPage page in this.optionPages)
+                {
+                    page.RefreshList();
+                }
             }
 
             try

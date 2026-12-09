@@ -60,11 +60,13 @@
         private readonly TabPage tabPage_companions;
         private readonly CompanionAppsPage companionsPage;
 
-        internal MainForm(AppStore store, bool startedBySteam)
+        /// <param name="secondary">A secondary window (<c>--secondary</c>): give it a read-only store.</param>
+        internal MainForm(AppStore store, bool startedBySteam, bool secondary = false)
         {
             // Set before InitializeComponent: designer-set values can fire the config handlers.
             this.store = store;
             this.startedBySteam = startedBySteam;
+            this.secondary = secondary;
 
             InitializeComponent();
             this.bindingsSwap = newSwapRunner(OptionsKind.Bindings);
@@ -88,6 +90,10 @@
             this.companionsPage = new CompanionAppsPage(this.tabPage_companions, this.store, log, appendConsole,
                 () => this.store.GetProfile(this.listBox_profiles.SelectedValue as int?));
             initCompanions();
+            if (this.secondary)
+            {
+                enterSecondaryMode();
+            }
 
             this.Activated += MainForm_Activated;
             this.FormClosed += (_, _) => this.consoleLog.Close();
@@ -117,6 +123,15 @@
                 log("Started by Steam: profiles marked for Steam login will use it.");
             }
 
+            if (this.secondary)
+            {
+                // No swap recovery, game folder detection or auto-run: those are the main window's.
+                log("Secondary window: it only launches. Settings, profiles, sets and companion apps are changed in the main window, "
+                    + "and changes made there show here after a restart of this window.");
+                await showServerStatusAsync();
+                return;
+            }
+
             foreach (OptionsSwapRunner runner in this.swapRunners)
             {
                 await runner.RecoverAtStartupAsync();
@@ -137,13 +152,10 @@
                 return;
             }
 
-            string server_status = "SERVER STATUS: " + await FrontierApi.GetServerStatusAsync();
-            if (windowClosing)
+            if (!await showServerStatusAsync())
             {
                 return;
             }
-
-            this.label_server_status.Text = server_status;
 
             AppConfig launcherConfig = this.store.Config;
             if (launcherConfig.AutoRun)
@@ -164,6 +176,19 @@
 
                 await runLaunchAsync(lastProfile.Id, launcherConfig.AutoRunDelay);
             }
+        }
+
+        /// <summary>Fetches and shows the server status. False if the window closed meanwhile.</summary>
+        private async Task<bool> showServerStatusAsync()
+        {
+            string server_status = "SERVER STATUS: " + await FrontierApi.GetServerStatusAsync();
+            if (windowClosing)
+            {
+                return false;
+            }
+
+            this.label_server_status.Text = server_status;
+            return true;
         }
 
         /// <summary>True once the window is closing (past the confirmation) or closed: work after an <c>await</c> stops then.</summary>
@@ -188,11 +213,14 @@
                 }
             }
 
-            // A textbox edit is only saved on Leave, which closing the window doesn't always fire.
+            // A textbox edit is only saved on Leave, which closing the window doesn't always fire. A secondary window saves nothing.
             try
             {
-                saveTextConfig();
-                saveWindowPlacement();
+                if (!this.secondary)
+                {
+                    saveTextConfig();
+                    saveWindowPlacement();
+                }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -206,6 +234,11 @@
             this.installCts?.Cancel();
             this.companionsPage.StopManualRuns();
 
+            if (this.secondary)
+            {
+                return;   // the swaps are the main window's
+            }
+
             foreach (OptionsSwapRunner runner in this.swapRunners)
             {
                 runner.RecoverOnClose();
@@ -214,9 +247,17 @@
 
         private void refreshUiData()
         {
-            refreshConfigControls();
+            // A secondary window has no Configuration or Companion apps tab (their controls stay out of the window).
+            if (!this.secondary)
+            {
+                refreshConfigControls();
+            }
+
             refreshLists();
-            this.companionsPage.RefreshList();
+            if (!this.secondary)
+            {
+                this.companionsPage.RefreshList();
+            }
         }
 
         private static void showInfo(string message, string title)
