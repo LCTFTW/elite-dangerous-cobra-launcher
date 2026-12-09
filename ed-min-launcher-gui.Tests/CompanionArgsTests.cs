@@ -61,6 +61,37 @@ public sealed class CompanionArgsTests
     }
 
     [Fact]
+    public void TryBuildFor_UsesTheProfilesOverride_AndSkipsAMissingOne()
+    {
+        using var dir = new TempFolder();
+        string product = dir.Dir("Odyssey");
+        CompanionApp app = App("--dir {productDir}");
+
+        Assert.True(CompanionArgs.TryBuildFor(app, dir.Path, new Profile { Product = "edo", ProductDir = product }, out List<string> args, out _));
+        Assert.Equal(["--dir", product], args);
+
+        string missing = Path.Combine(dir.Path, "Missing");
+        Assert.False(CompanionArgs.TryBuildFor(app, dir.Path, new Profile { Product = "edo", ProductDir = missing }, out args, out string reason));
+        Assert.Empty(args);
+        Assert.Contains(missing, reason);
+
+        // An app without the token doesn't care about the folder.
+        Assert.True(CompanionArgs.TryBuildFor(App("-x"), dir.Path, new Profile { Product = "edo", ProductDir = missing }, out args, out _));
+    }
+
+    [Fact]
+    public void TryBuildFor_DetectsTheFolder_OrSkipsWithoutAProfile()
+    {
+        using var dir = new TempFolder();
+        string product = dir.Dir(Path.Combine("Products", "elite-dangerous-odyssey-64"));
+        CompanionApp app = App("{productDir}");
+
+        Assert.True(CompanionArgs.TryBuildFor(app, dir.Path, new Profile { Product = "edh4" }, out List<string> args, out _));
+        Assert.Equal([product], args);
+        Assert.False(CompanionArgs.TryBuildFor(app, dir.Path, null, out _, out _));
+    }
+
+    [Fact]
     public void EdupHookArgs_Build()
     {
         CompanionApp app = EdupDetector.NewApp(@"C:\L\ed-up-launcher.exe");

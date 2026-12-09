@@ -382,9 +382,7 @@ internal sealed class CompanionAppsPage
         }
 
         Profile? profile = this.currentProfile();
-        string gameDir = this.store.Config.GameDir;
-        string? productDir = ProductFolder.Resolve(profile?.ProductDir, gameDir, profile?.Product);
-        if (!CompanionArgs.TryBuild(app, gameDir, productDir, out List<string> args, out string reason))
+        if (!CompanionArgs.TryBuildFor(app, this.store.Config.GameDir, profile, out List<string> args, out string reason))
         {
             info(app.Name + " wasn't started: " + reason + (profile == null ? " (no profile selected)." : "."), title);
             return;

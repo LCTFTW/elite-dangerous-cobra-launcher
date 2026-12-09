@@ -113,9 +113,7 @@ namespace ed_min_launcher_gui
                 return null;
             }
 
-            string gameDir = this.store.Config.GameDir;
-            string? productDir = ProductFolder.Resolve(profile.ProductDir, gameDir, profile.Product);
-            if (!CompanionArgs.TryBuild(app, gameDir, productDir, out List<string> args, out string reason))
+            if (!CompanionArgs.TryBuildFor(app, this.store.Config.GameDir, profile, out List<string> args, out string reason))
             {
                 log(app.Name + " skipped: " + reason + ".");
                 return null;
