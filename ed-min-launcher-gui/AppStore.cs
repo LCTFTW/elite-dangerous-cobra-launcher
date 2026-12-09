@@ -36,9 +36,14 @@ internal sealed class AppStore
 
     public AppStore() : this(DefaultFolder()) { }
 
-    public AppStore(string folderPath)
+    /// <param name="readOnly">
+    /// For a secondary window (v0.7): changes stay in memory and no file is ever written, renamed or created, not even
+    /// the <c>.bak</c> of an unreadable file. The load messages still say what was wrong.
+    /// </param>
+    public AppStore(string folderPath, bool readOnly = false)
     {
         FolderPath = folderPath;
+        ReadOnly = readOnly;
         Config = Load(SettingsFile, ToConfig, () => new AppConfig());
         cmdrs = Load(CmdrsFile, n => ToList<Cmdr>(n, CmdrsFile, "index", c => c.Index, (c, i) => c with { Index = i }), () => []);
         // The array order is the order the lists show (v0.4: the user can move profiles), not the id order.
@@ -51,6 +56,10 @@ internal sealed class AppStore
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "min-ed-launcher");
 
     public string FolderPath { get; }
+
+    /// <summary>Nothing is ever written (a secondary window). Changes still apply in memory.</summary>
+    public bool ReadOnly { get; }
+
     public AppConfig Config { get; private set; }
     public IReadOnlyList<Cmdr> Cmdrs => cmdrs;
     /// <summary>In the user's order (see reordering), not sorted by id.</summary>
@@ -281,10 +290,15 @@ internal sealed class AppStore
 
     /// <summary>
     /// Writes <c>&lt;file&gt;.&lt;process id&gt;.tmp</c>, then swaps it in. Creates the folder if needed. The process id
-    /// keeps two GUI windows on the same folder from writing the same temp file.
+    /// keeps two GUI windows on the same folder from writing the same temp file. Does nothing in a read-only store.
     /// </summary>
     private void Save<T>(string fileName, T value)
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         string path = Path.Combine(FolderPath, fileName);
         string tmp = path + "." + Environment.ProcessId + ".tmp";
         try
@@ -414,6 +428,12 @@ internal sealed class AppStore
 
     private void BackUp(string path, string fileName, string reason)
     {
+        if (ReadOnly)
+        {
+            loadMessages.Add($"{fileName} couldn't be read ({reason}). This window uses defaults and leaves the file as it is.");
+            return;
+        }
+
         string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
         string backup = $"{path}.{stamp}.bak";
         for (int n = 1; File.Exists(backup); n++)

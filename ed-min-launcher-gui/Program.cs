@@ -22,11 +22,14 @@
 
             ApplicationConfiguration.Initialize();
 
-            string? folder = DataFolder(args);
-            if (folder == null)
+            StartupArgs startup = StartupArgs.Parse(args);
+            if (startup.Error != null)
             {
+                ShowStartupError(startup.Error);
                 return;
             }
+
+            string folder = startup.DataDir ?? DefaultDataFolder();
 
             AppStore store;
             try
@@ -62,29 +65,11 @@
         }
 
         /// <summary>
-        /// The folder for the GUI's own gui_*.json files: <c>--data-dir &lt;folder&gt;</c> if given, else the dev folder
-        /// in Debug builds, else min-ed-launcher's folder. Other arguments (e.g. Steam's %command%) are ignored.
+        /// The folder for the GUI's own gui_*.json files without <c>--data-dir</c>: the dev folder in Debug builds, else
+        /// min-ed-launcher's folder.
         /// </summary>
-        /// <returns>null (after telling the user) when the <c>--data-dir</c> value isn't a valid path.</returns>
-        private static string? DataFolder(string[] args)
+        private static string DefaultDataFolder()
         {
-            for (int i = 0; i < args.Length - 1; i++)
-            {
-                if (args[i].Equals("--data-dir", StringComparison.OrdinalIgnoreCase) && args[i + 1].Trim().Length > 0)
-                {
-                    string value = args[i + 1].Trim();
-                    try
-                    {
-                        return Path.GetFullPath(value);
-                    }
-                    catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
-                    {
-                        ShowStartupError("--data-dir \"" + value + "\" isn't a valid folder: " + e.Message);
-                        return null;
-                    }
-                }
-            }
-
 #if DEBUG
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DevFolderName);
 #else

@@ -114,6 +114,54 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void ReadOnly_ChangesStayInMemory_AndNothingIsWritten()
+    {
+        dir.Write(AppStore.SettingsFile, """{ "gameDir": "C:\\Games\\ED" }""");
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "Main" } ]""");
+        DateTime before = File.GetLastWriteTimeUtc(dir.File(AppStore.ProfilesFile));
+        var store = new AppStore(dir.Path, readOnly: true);
+
+        store.UpdateConfig(c => c with { WindowZoom = 1.5, LastProfileId = 0 });
+        Assert.True(store.TryAddCmdr("someone", "alt"));
+        Profile added = store.AddProfile(new Profile { Name = "Alt" });
+        store.AddCompanion(new CompanionApp { Name = "Tool", Path = @"C:\Tools\tool.exe" });
+        store.DeleteProfile(0);
+
+        Assert.True(store.ReadOnly);
+        Assert.Equal(1.5, store.Config.WindowZoom);
+        Assert.Single(store.Cmdrs);
+        Assert.Equal([added], store.Profiles);
+        Assert.Single(store.Companions);
+        Assert.Equal([AppStore.ProfilesFile, AppStore.SettingsFile], dir.FileNames());
+        Assert.Equal("""{ "gameDir": "C:\\Games\\ED" }""", dir.Read(AppStore.SettingsFile));
+        Assert.Equal(before, File.GetLastWriteTimeUtc(dir.File(AppStore.ProfilesFile)));
+    }
+
+    [Fact]
+    public void ReadOnly_MissingFolder_IsNotCreated()
+    {
+        string data = Path.Combine(dir.Path, "data");
+        var store = new AppStore(data, readOnly: true);
+
+        store.UpdateConfig(c => c with { WindowZoom = 2.0 });
+
+        Assert.False(Directory.Exists(data));
+    }
+
+    [Fact]
+    public void ReadOnly_UnreadableFile_StaysAsItIs_AndIsReported()
+    {
+        dir.Write(AppStore.CmdrsFile, "{ not json");
+
+        var store = new AppStore(dir.Path, readOnly: true);
+
+        Assert.Empty(store.Cmdrs);
+        Assert.Contains(AppStore.CmdrsFile, Assert.Single(store.LoadMessages));
+        Assert.Equal([AppStore.CmdrsFile], dir.FileNames());
+        Assert.Equal("{ not json", dir.Read(AppStore.CmdrsFile));
+    }
+
+    [Fact]
     public void Save_KeepsMixedCaseFieldNames()
     {
         var store = new AppStore(dir.Path);
