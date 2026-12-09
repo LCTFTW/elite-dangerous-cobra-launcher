@@ -21,6 +21,7 @@ All files are owned by the GUI, and their field names are fixed (existing user f
 | `logToFile` | bool (v0.4): append the console to `launcher_gui_logs\console.log` next to the exe | false |
 | `windowZoom` | double (v0.5): main window zoom, 1.0 = the designed layout at the current Windows scale | 1.0; used clamped to 0.75–4.0 and to what fits the screen (fitting wins); the file isn't rewritten on load |
 | `windowLeft`, `windowTop` | int? (v0.5): main window position in screen pixels, saved on close | null = Windows' default position; also used when the saved position is no longer on a screen |
+| `companionAppsEnabled` | bool (v0.6): the Companion apps tab's global switch | false. Adding an app to an **empty** list switches it on (saved); adding to a non-empty list never changes it |
 
 v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.1 can't read a v0.3 file; v0.2 ignores `colorMode` and `hideTokens`). v0.2 must tolerate extra and missing keys.
 
@@ -30,7 +31,7 @@ v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.
 `{ "index": int?, "username": string, "alias": string }`. `alias` is the min-ed-launcher `/frontier` profile name, and `username` is only shown in the UI.
 
 ### `gui_profiles.json`: array, in the order the lists show
-`{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int?, "steamCompatible": bool, "steamAccount": bool, "extraArgs": string, "bindingsSet": string, "graphicsSet": string }`
+`{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int?, "steamCompatible": bool, "steamAccount": bool, "extraArgs": string, "bindingsSet": string, "graphicsSet": string, "companionApps": bool, "companionAppIds": int[] }`
 - The array order is the display order (v0.4: Move up / Move down on the Profiles tab). v0.2 and v0.3 sorted by `id` on load and saved in that order, so their files load unchanged; those versions show a moved list in `id` order.
 - `CmdrIndex` refers to `Cmdr.index`. null for a Steam account profile.
 - `product` is one of `edo` (Odyssey), `edh4` (Horizons), `edh` (Horizons legacy), or null.
@@ -39,7 +40,18 @@ v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.
 - `extraArgs` (v0.3, default ""): extra min-ed-launcher arguments, appended after the GUI's own (`docs/launcher.md`, "Invocation"). v0.2 ignores it.
 - `bindingsSet` (v0.4, default ""): name of the bindings set linked in for this profile's launches; "" = don't switch. A name that no longer exists launches with the game's own bindings and a console line. Older versions ignore it.
 - `graphicsSet` (v0.4, default ""): the same for graphics sets.
+- `companionApps` (v0.6, default false): start this profile's ticked companion apps (only while `companionAppsEnabled` is on).
+- `companionAppIds` (v0.6, default `[]`): the ticked `gui_companions.json` ids. Ids that don't exist are ignored. Removing an app removes its id from every profile (profiles are saved first). In code it's an `IdList` so `Profile` keeps value equality.
 - **Mixed casing is real**: keep `CmdrIndex`, `AutoRestart`, `RestartDelay` as-is when writing.
+
+### `gui_companions.json` (v0.6): array, in the order the tab shows and the apps start
+`{ "id": int?, "name": string, "path": string, "args": string, "mode": string, "killOnQuit": bool, "defaultOn": bool }`. Missing file = no apps.
+- `path`: full path to the `.exe`. `name` defaults (in the dialog) to the exe's file description, else its file name.
+- `args`: split like `extraArgs`; `{gameDir}` and `{productDir}` are filled in per launch (`docs/launcher.md`, "Companion apps").
+- `mode`: `preLaunch` (run and wait before every run) or `parallel` (start alongside the game). Case-insensitive; missing or unknown means parallel.
+- `killOnQuit` (default false): close it at the end of the launch if the launch started it. Ignored for pre-launch apps.
+- `defaultOn` (default false): pre-ticked in profiles that switch companion apps on.
+- Older versions don't read this file and ignore the new profile and settings fields.
 
 ### Bindings and graphics sets (v0.4): not in this folder
 `%LOCALAPPDATA%\ed-min-launcher-gui\` (Debug builds: `ed-min-launcher-gui-dev\`):
