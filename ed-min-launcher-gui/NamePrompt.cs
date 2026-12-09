@@ -33,6 +33,7 @@ internal sealed class NamePrompt : Form
     public static string? Ask(IWin32Window owner, string title, string label, string initial, Func<string, string?> check)
     {
         using var dialog = new NamePrompt(title, label, initial, check);
+        FormZoom.ZoomDialog(dialog, (owner as MainForm)?.Zoom ?? 1.0);
         return dialog.ShowDialog(owner) == DialogResult.OK ? dialog.textBox.Text.Trim() : null;
     }
 

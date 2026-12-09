@@ -132,6 +132,7 @@
             try
             {
                 saveTextConfig();
+                saveWindowPlacement();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

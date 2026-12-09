@@ -2,6 +2,15 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.5: window zoom (2026-12-09)
+Branch `v0.5-window-zoom`. Decisions: `docs/decisions/v0.5.md`. Devlog: `docs/devlog/v0.5.md`.
+- The main window can be resized by dragging an edge or corner. Its shape stays the same, and the whole layout (positions, sizes, text, console) zooms with it, live while dragging. Range: 75% up to what fits the screen; a window too big for the screen at startup opens shrunk to fit.
+- Zoom and position are saved on close (`windowZoom`, `windowLeft`, `windowTop` in `gui_settings.json`) and restored at startup; a position that's off every screen falls back to the default. Maximize stays off; Aero Snap sizes are corrected to the window's shape.
+- Add CMDR, Add/Edit profile and the name prompt open at the main window's zoom.
+- `WindowZoom` (geometry) and `FormZoom` (layout from a snapshot, WinForms autoscaling switched off inside the window), `MainForm.Zoom.cs`. Smoke test section L.
+- Not separately code-reviewed: the owner asked to merge after the smoke test.
+- 247 unit tests.
+
 ## v0.4.1: review fixes (2026-12-09)
 Branch `v0.4.1-review-fixes`.
 - Auto-launch at startup no longer starts a second launch when the user launched by hand first.

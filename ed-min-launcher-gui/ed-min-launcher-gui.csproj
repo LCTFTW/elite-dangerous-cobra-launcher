@@ -11,7 +11,7 @@
     <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
     <RootNamespace>ed_min_launcher_gui</RootNamespace>
     <AssemblyName>ed-min-launcher-gui</AssemblyName>
-    <Version>0.4.1</Version>
+    <Version>0.5.0</Version>
     <Product>ed-min-launcher-gui</Product>
     <Description>GUI for min-ed-launcher</Description>
     <Copyright>Copyright © 2024</Copyright>
@@ -19,7 +19,7 @@
 
   <!-- MainForm is split by area into partial files; show them under MainForm.cs in Solution Explorer. -->
   <ItemGroup>
-    <Compile Update="MainForm.Launch.cs;MainForm.Console.cs;MainForm.Profiles.cs;MainForm.Config.cs">
+    <Compile Update="MainForm.Launch.cs;MainForm.Console.cs;MainForm.Profiles.cs;MainForm.Config.cs;MainForm.Zoom.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
   </ItemGroup>
