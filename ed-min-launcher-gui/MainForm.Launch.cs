@@ -53,7 +53,11 @@
                 {
                     // A state that isn't Idle, so the button cancels this launch instead of starting another.
                     setState(LaunchState.CountingDown);
-                    log("Waiting for the previous launch to finish closing its companion apps...");
+                    if (this.companionClosingApps)
+                    {
+                        log("Waiting for the previous launch to finish closing its companion apps...");
+                    }
+
                     await companionClose;
                     if (token.IsCancellationRequested)
                     {
@@ -102,8 +106,12 @@
                 }
 
                 // Before the auto-close countdown, and waited for when no game runs: a dry run's apps are closed before
-                // the GUI closes (closing the GUI cancels a close still going).
+                // the GUI closes (closing the GUI cancels a close still going). Closing, not Running, meanwhile: the
+                // close prompt is only for a running min-ed-launcher. Cancel here still lets the close finish and only
+                // calls off the auto-close.
+                setState(LaunchState.Closing);
                 await endCompanionLaunchAsync();
+
 
                 AppConfig config = this.store.Config;
                 if (config.AutoClose)

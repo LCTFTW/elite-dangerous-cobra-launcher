@@ -17,6 +17,9 @@ namespace ed_min_launcher_gui
         /// <summary>The close of <see cref="companionsStarted"/> last started; a new launch waits for it before it starts anything.</summary>
         private Task? companionCloseTask;
 
+        /// <summary>True while that close is closing apps (not while it waits for the game): a new launch says it waits.</summary>
+        private bool companionClosingApps;
+
         /// <summary>The profile of the launch in progress, for "Start for this launch"; null when no launch runs.</summary>
         private int? companionLaunchProfileId;
 
@@ -200,6 +203,7 @@ namespace ed_min_launcher_gui
                 }
 
                 // One at a time, so a new launch that cancels this keeps the apps not closed yet.
+                this.companionClosingApps = true;
                 foreach (string path in this.companionsStarted.ToList())
                 {
                     cts.Token.ThrowIfCancellationRequested();
@@ -230,7 +234,9 @@ namespace ed_min_launcher_gui
             }
             finally
             {
+                this.companionClosingApps = false;
                 if (this.companionCloseCts == cts)
+
                 {
                     this.companionCloseCts = null;
                 }

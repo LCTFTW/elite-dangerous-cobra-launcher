@@ -94,7 +94,8 @@ Debug build, dry run on unless an item says otherwise. Use two harmless test pro
 
 - [ ] Profile editor: a new profile has the default-on apps ticked and the switch on. On an existing profile, ticking the switch with nothing ticked ticks the default-on apps. With the global switch off, the note shows. The product folder box shows the detected folder as grey text for each game; Browse fills it.
 - [ ] Launch (dry run) with a pre-launch and a parallel app ticked: the console shows the pre-launch run with `[name]` lines and its exit code, then the parallel start, then min-ed-launcher. After the dry run the parallel app with "close when the game quits" closes; one without it stays.
-- [ ] Auto-close on with a delay of 0, dry run with a close-on-quit parallel app (one that asks before closing, like Notepad with unsaved text, makes it take about 5 s): the app is closed before the GUI closes.
+- [ ] Auto-close on with a delay of 0, dry run with a close-on-quit parallel app (one that asks before closing, like Notepad with unsaved text, makes it take about 5 s): the app is closed before the GUI closes. Without auto-close, clicking X during that close doesn't ask "min-ed-launcher is still running".
+
 - [ ] Cancel a dry run after its close-on-quit app started (Notepad with unsaved text, so its close takes about 5 s), then press Launch at once: the console says it waits for the close, then the new launch starts the app again and closes it at its own end. It's never "already running, left alone".
 - [ ] The parallel app already running before the launch: "already running, left alone", and it's not closed afterwards.
 - [ ] Cancel during a pre-launch app that waits (for example `cmd.exe` with `/k`): it's ended and the launch stops.
