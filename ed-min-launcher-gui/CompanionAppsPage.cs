@@ -28,6 +28,9 @@ internal sealed class CompanionAppsPage
     /// <summary>ED-UP's launcher, looked up once per <see cref="RefreshList"/>.</summary>
     private string? edupPath;
     private bool refreshingStatus;
+
+    /// <summary>A forced refresh asked for while one ran: it runs again when that one ends, as the snapshot may be older.</summary>
+    private bool statusRefreshPending;
     private bool refreshingControls;
 
     /// <summary>Cancels pre-launch apps started with the Start button (they run without a window) when the GUI closes.</summary>
@@ -204,6 +207,12 @@ internal sealed class CompanionAppsPage
     /// </summary>
     public async Task RefreshStatusAsync(bool force = false)
     {
+        if (this.refreshingStatus && force)
+        {
+            this.statusRefreshPending = true;
+            return;
+        }
+
         if (this.refreshingStatus || this.closing || (!force && !isShown()))
         {
             return;
@@ -249,7 +258,13 @@ internal sealed class CompanionAppsPage
         finally
         {
             this.refreshingStatus = false;
+            if (this.statusRefreshPending)
+            {
+                this.statusRefreshPending = false;
+                _ = RefreshStatusAsync(force: true);
+            }
         }
+
     }
 
     /// <summary>Kill is only clickable while the selected app's last status says it runs.</summary>
