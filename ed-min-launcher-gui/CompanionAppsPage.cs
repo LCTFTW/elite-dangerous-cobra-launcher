@@ -21,6 +21,7 @@ internal sealed class CompanionAppsPage
     private readonly Button edupButton;
     private readonly ListView list;
     private readonly Button startForLaunch;
+    private readonly Button kill;
     private readonly ImageList icons = new() { ImageSize = new Size(16, 16), ColorDepth = ColorDepth.Depth32Bit };
     private readonly System.Windows.Forms.Timer statusTimer = new() { Interval = (int)StatusInterval.TotalMilliseconds };
 
@@ -63,7 +64,9 @@ internal sealed class CompanionAppsPage
             newButton("Move down", (_, _) => move(down: true)));
         this.startForLaunch = newButton("Start for this launch", startForLaunch_Click);
         this.startForLaunch.Enabled = false;
-        Button[] actions = placeRow(62, scale, newButton("Start", start_Click), this.startForLaunch, newButton("Kill", kill_Click));
+        this.kill = newButton("Kill", kill_Click);
+        this.kill.Enabled = false;
+        Button[] actions = placeRow(62, scale, newButton("Start", start_Click), this.startForLaunch, this.kill);
         int shift = width - 6 - (actions[^1].Right);
         foreach (Button b in actions)
         {
@@ -94,6 +97,7 @@ internal sealed class CompanionAppsPage
         this.list.Columns.Add("Default on", scaled(75, scale));
         this.list.Columns.Add("Status", scaled(220, scale));
         this.list.DoubleClick += edit_Click;
+        this.list.SelectedIndexChanged += (_, _) => updateKill();
 
         Control[] controls = [this.enabled, this.edupLabel, this.edupButton, .. row, .. actions, info, this.list];
         foreach (Control control in controls)
@@ -181,6 +185,7 @@ internal sealed class CompanionAppsPage
             this.list.EndUpdate();
         }
 
+        updateKill();
         _ = RefreshStatusAsync(force: true);
     }
 
@@ -229,12 +234,19 @@ internal sealed class CompanionAppsPage
                     }
                 }
             }
+
+            updateKill();
         }
         finally
         {
             this.refreshingStatus = false;
         }
     }
+
+    /// <summary>Kill is only clickable while the selected app's last status says it runs.</summary>
+    private void updateKill() =>
+        this.kill.Enabled = this.list.SelectedItems.Count > 0
+            && this.list.SelectedItems[0].SubItems[StatusColumn].Text.StartsWith("Running", StringComparison.Ordinal);
 
     private bool isShown() =>
         this.page.Parent is TabControl tabs && tabs.SelectedTab == this.page
