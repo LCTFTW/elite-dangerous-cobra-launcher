@@ -45,12 +45,42 @@ namespace ed_min_launcher_gui
             startZoom();
         }
 
-        /// <summary>The zoom at startup: today's layout, shrunk if it doesn't fit the screen.</summary>
+        /// <summary>
+        /// The saved zoom and position, limited to the screen. A saved position that is no longer on a screen
+        /// (or none saved) gives Windows' default position, moved inside the screen if the window sticks out.
+        /// </summary>
         private void startZoom()
         {
-            setZoom(WindowZoom.Clamp(1.0, fitZoom()));
+            AppConfig config = this.store.Config;
+            if (config.WindowLeft is int left && config.WindowTop is int top)
+            {
+                Rectangle savedArea = Screen.FromPoint(new Point(left + 50, top + 15)).WorkingArea;
+                double savedZoom = WindowZoom.Clamp(config.WindowZoom, WindowZoom.FitZoom(baseClientNow, nonClientSize, savedArea));
+                Size windowSize = WindowZoom.ClientSizeAt(baseClientNow, savedZoom) + nonClientSize;
+                if (WindowZoom.Restore(left, top, windowSize, Screen.AllScreens.Select(s => s.WorkingArea)) is Point position)
+                {
+                    setZoom(savedZoom);
+                    Location = position;   // on a monitor with another scale, OnDpiChanged follows
+                    return;
+                }
+            }
+
+            setZoom(WindowZoom.Clamp(config.WindowZoom, fitZoom()));
             Rectangle area = Screen.FromHandle(Handle).WorkingArea;
             Location = WindowZoom.Restore(Left, Top, Size, [area]) ?? area.Location;
+        }
+
+        /// <summary>Saves the zoom and the position (of the normal window, also when minimized). Part of the close save.</summary>
+        private void saveWindowPlacement()
+        {
+            if (this.formZoom == null)
+            {
+                return;
+            }
+
+            Point position = WindowState == FormWindowState.Normal ? Location : RestoreBounds.Location;
+            double zoom = Math.Round(Zoom, 4);
+            this.store.UpdateConfig(c => c with { WindowZoom = zoom, WindowLeft = position.X, WindowTop = position.Y });
         }
 
         /// <summary>Resizes the window to <paramref name="zoom"/> and lays it out.</summary>

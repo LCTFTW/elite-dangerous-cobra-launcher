@@ -64,7 +64,7 @@ Pure geometry on `Size`/`Rectangle`/`Point`, given the baseline client size, the
 ~~2. `WindowZoom` with unit tests (fit, clamp incl. fit winning over 75%, each sizing edge and corner, snap correction, restore on/off screen, rounding).~~
 ~~3. `FormZoom` with unit tests on in-memory controls (no handles, nothing shown): round trip back to the original bounds, own fonts scaled, inherited fonts left alone, docked controls untouched.~~ (All fonts are set explicitly; see decisions.)
 ~~4. Main form: sizable border, baseline, `WM_SIZING` ratio lock, live zoom, snap and DPI corrections. Smoke items L1–L5, L8–L9.~~
-5. Restore and save zoom and position (startup fit to screen, off-screen fallback, save on close). Smoke items L6–L7.
+~~5. Restore and save zoom and position (startup fit to screen, off-screen fallback, save on close). Smoke items L6–L7.~~
 6. Dialogs open at the main window's zoom. Smoke item L10.
 7. Docs: `docs/smoke-test.md` section L, `docs/architecture.md`, `README.md` (window can be resized), new traps in `docs/gotchas.md`.
 
