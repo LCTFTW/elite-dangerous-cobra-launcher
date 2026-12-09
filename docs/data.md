@@ -50,7 +50,7 @@ v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.
 - `path`: full path to the `.exe`. `name` defaults (in the dialog) to the exe's file description, else its file name.
 - `args`: split like `extraArgs`; `{gameDir}` and `{productDir}` are filled in per launch (`docs/launcher.md`, "Companion apps").
 - `mode`: `preLaunch` (run and wait before every run) or `parallel` (start alongside the game). Case-insensitive; missing or unknown means parallel.
-- `killOnQuit` (default false): close it at the end of the launch if the launch started it. Ignored for pre-launch apps.
+- `killOnQuit` (default true): close it at the end of the launch if the launch started it. Ignored for pre-launch apps.
 - `defaultOn` (default false): pre-ticked in profiles that switch companion apps on.
 - Older versions don't read this file and ignore the new profile and settings fields.
 

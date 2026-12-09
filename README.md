@@ -63,7 +63,7 @@ Configuration → Graphics works the same way for the game's `Options\Graphics` 
 ## Companion apps
 The **Companion apps** tab lists programs (`.exe` only) to start with a launch. **Add...** picks the program; give it arguments if it needs them. Two modes:
 - **Pre-launch:** runs before each start of the game (also each auto-restart), and the launch waits until it exits. Its output appears in the console. For updaters such as ED-UP. If it fails, the launch carries on.
-- **Parallel:** starts alongside the game and keeps running. Tick **Close it when the game quits** to have it closed once Elite has exited.
+- **Parallel:** starts alongside the game and keeps running. **Close it when the game quits** (on by default) closes it once Elite has exited.
 
 In arguments, `{gameDir}` is the game folder and `{productDir}` the profile's product folder (the one with `EliteDangerous64.exe`), for example `--dir "{productDir}"`. The product folder is found under `<game folder>\Products`; if that doesn't work for your install, set it in the profile.
 

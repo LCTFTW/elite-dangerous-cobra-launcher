@@ -50,7 +50,7 @@ internal sealed record CompanionApp
     /// <summary><see cref="PreLaunchMode"/> or <see cref="ParallelMode"/>; case-insensitive, anything else means parallel.</summary>
     [JsonPropertyName("mode")] public string Mode { get; init; } = ParallelMode;
     /// <summary>Close it at the end of the launch if the launch started it. Ignored for pre-launch apps.</summary>
-    [JsonPropertyName("killOnQuit")] public bool KillOnQuit { get; init; }
+    [JsonPropertyName("killOnQuit")] public bool KillOnQuit { get; init; } = true;
     /// <summary>Pre-ticked in profiles that switch companion apps on.</summary>
     [JsonPropertyName("defaultOn")] public bool DefaultOn { get; init; }
 

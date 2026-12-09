@@ -45,6 +45,6 @@ public sealed class EdupDetectorTests : IDisposable
         Assert.Equal("--update --install --dir \"{productDir}\"", app.Args);
         Assert.True(app.IsPreLaunch);
         Assert.True(app.DefaultOn);
-        Assert.False(app.KillOnQuit);
+        Assert.True(app.KillOnQuit);
     }
 }

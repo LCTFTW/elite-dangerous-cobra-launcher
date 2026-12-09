@@ -51,7 +51,7 @@ New file `gui_companions.json`: array in display order (missing file = empty lis
 | `path` | string: full path to the `.exe` | `""` |
 | `args` | string: split like `extraArgs` (`LaunchArgs.SplitExtra`); tokens allowed | `""` |
 | `mode` | string: `preLaunch` or `parallel` | `"parallel"`; case-insensitive, unknown values mean parallel |
-| `killOnQuit` | bool (ignored for pre-launch apps) | false |
+| `killOnQuit` | bool (ignored for pre-launch apps) | true |
 | `defaultOn` | bool | false |
 
 `gui_profiles.json`, new fields:

@@ -429,7 +429,7 @@ public sealed class AppStoreTests : IDisposable
         Assert.Equal("", app.Args);
         Assert.Equal(CompanionApp.ParallelMode, app.Mode);
         Assert.False(app.IsPreLaunch);
-        Assert.False(app.KillOnQuit);
+        Assert.True(app.KillOnQuit);
         Assert.False(app.DefaultOn);
     }
 
