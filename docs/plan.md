@@ -95,7 +95,7 @@ Branch `v0.7-hardening`. Decisions: `docs/decisions/v0.7.md`. Devlog: `docs/devl
 ~~5. `AppStore`: clear `LastProfileId` on delete, unique temp name (`AppStoreTests`).~~ Also: a new profile never takes the id a stale `lastProfileId` holds.
 ~~6. UI save helper and `IOException` handling in the dialogs (smoke items).~~ Text boxes keep what was typed when their save fails (no revert), so the user can try again.
 ~~7. Async lifecycle fixes (smoke items: close during startup and during Install).~~
-8. Disposal and small cleanups.
+~~8. Disposal and small cleanups.~~
 9. `CodeLayout` helper, `OptionSetsPage` layout, no-overlap tests, gotchas rule.
 10. `NamePrompt` and `EditCompanionApp` dialog pattern (render first).
 11. `FormZoom` `ListView` columns and the Companion apps button rows (`FormZoomTests`).

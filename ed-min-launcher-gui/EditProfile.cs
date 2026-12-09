@@ -160,7 +160,7 @@
 
             // Windows may already have scaled the designer's controls for the display (it had in the v0.6 smoke test), so
             // the group's 100% layout is scaled by the factor they got, and placed below them (docs/gotchas.md).
-            Control launchOptions = this.Controls["groupBox_lauch_options"]!;
+            Control launchOptions = this.groupBox_lauch_options;
             float factor = launchOptions.Width / (float)DesignedGroupWidth;
             group.Scale(new SizeF(factor, factor));
             int gap = this.button_save.Top - launchOptions.Bottom;

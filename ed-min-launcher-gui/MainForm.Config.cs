@@ -273,7 +273,17 @@ namespace ed_min_launcher_gui
 
         private void button_open_gamedir_Click(object sender, EventArgs e)
         {
-            openInExplorer(this.store.Config.GameDir);
+            // An empty path would open Explorer at its default folder instead.
+            string gameDir = this.store.Config.GameDir;
+            if (gameDir.Length == 0 || !Directory.Exists(gameDir))
+            {
+                showInfo(gameDir.Length == 0
+                    ? "Set the Elite Dangerous folder first."
+                    : "The Elite Dangerous folder doesn't exist: " + gameDir, "Open game folder");
+                return;
+            }
+
+            openInExplorer(gameDir);
         }
 
         private void checkBox_conf_general_gui_hide_tokens_CheckedChanged(object? sender, EventArgs e)
@@ -306,7 +316,7 @@ namespace ed_min_launcher_gui
         {
             var psi = new ProcessStartInfo("explorer.exe");
             psi.ArgumentList.Add(folder);
-            Process.Start(psi);
+            using Process? explorer = Process.Start(psi);
         }
 
         private void checkBox_conf_general_launcher_dryrun_CheckedChanged(object sender, EventArgs e)

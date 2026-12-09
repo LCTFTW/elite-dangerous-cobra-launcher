@@ -103,21 +103,18 @@
 
         private void button_config_cmdr_add_Click(object sender, EventArgs e)
         {
-            var AddCmdrForm = new AddCmdr(this.store);
-            FormZoom.ZoomDialog(AddCmdrForm, Zoom);
-            AddCmdrForm.ShowDialog(this);
+            using var addCmdrForm = new AddCmdr(this.store);
+            FormZoom.ZoomDialog(addCmdrForm, Zoom);
+            addCmdrForm.ShowDialog(this);
             refreshLists();
         }
 
         private void button_config_profiles_add_Click(object sender, EventArgs e)
         {
-            Form profileForm = new EditProfile(this.store, getCommanders(), this.bindingsPage.ListSets(), this.graphicsPage.ListSets());
+            using Form profileForm = new EditProfile(this.store, getCommanders(), this.bindingsPage.ListSets(), this.graphicsPage.ListSets());
             FormZoom.ZoomDialog(profileForm, Zoom);
-
             profileForm.ShowDialog(this);
-
             refreshLists();
-
         }
 
         private void button_config_profiles_edit_Click(object sender, EventArgs e)
@@ -129,11 +126,9 @@
                 return;
             }
 
-            Form profileForm = new EditProfile(this.store, getCommanders(), this.bindingsPage.ListSets(), this.graphicsPage.ListSets(), profile);
+            using Form profileForm = new EditProfile(this.store, getCommanders(), this.bindingsPage.ListSets(), this.graphicsPage.ListSets(), profile);
             FormZoom.ZoomDialog(profileForm, Zoom);
-
             profileForm.ShowDialog(this);
-
             refreshLists();
         }
 

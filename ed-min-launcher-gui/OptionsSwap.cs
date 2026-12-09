@@ -5,13 +5,32 @@ using System.Text.Json.Serialization;
 
 namespace ed_min_launcher_gui;
 
-/// <summary>One kind of game options folder the GUI can switch per profile: bindings or graphics.</summary>
-/// <param name="FolderName">The game's folder under <c>Options</c>, e.g. <c>Bindings</c>.</param>
-/// <param name="OurName">Our folder name for its sets and backups, e.g. <c>bindings</c>.</param>
-/// <param name="ComparedPatterns">Files that count as a change when the game rewrote them.</param>
-/// <param name="SkippedOnSave">Files left out when the game's folder is saved as a new set.</param>
-internal sealed record OptionsKind(string FolderName, string OurName, string[] ComparedPatterns, string[] SkippedOnSave)
+/// <summary>
+/// One kind of game options folder the GUI can switch per profile: bindings or graphics. A class, not a record: the
+/// pattern arrays would make record equality compare by reference. Compare kinds by <see cref="OurName"/>.
+/// </summary>
+internal sealed class OptionsKind
 {
+    private OptionsKind(string folderName, string ourName, string[] comparedPatterns, string[] skippedOnSave)
+    {
+        FolderName = folderName;
+        OurName = ourName;
+        ComparedPatterns = comparedPatterns;
+        SkippedOnSave = skippedOnSave;
+    }
+
+    /// <summary>The game's folder under <c>Options</c>, e.g. <c>Bindings</c>.</summary>
+    public string FolderName { get; }
+
+    /// <summary>Our folder name for its sets and backups, e.g. <c>bindings</c>.</summary>
+    public string OurName { get; }
+
+    /// <summary>Files that count as a change when the game rewrote them.</summary>
+    public string[] ComparedPatterns { get; }
+
+    /// <summary>Files left out when the game's folder is saved as a new set.</summary>
+    public string[] SkippedOnSave { get; }
+
     /// <summary>The game writes <c>*.backup</c> files and <c>BindingLoadingErrors.log</c> on every start; those aren't changes.</summary>
     public static readonly OptionsKind Bindings = new("Bindings", "bindings", ["*.binds", "*.start"], ["*.backup", "*.log"]);
 

@@ -285,7 +285,7 @@ internal sealed class OptionSetsPage
     {
         var psi = new ProcessStartInfo("explorer.exe");
         psi.ArgumentList.Add(folder);
-        Process.Start(psi);
+        using Process? explorer = Process.Start(psi);
     }
 
     /// <summary>

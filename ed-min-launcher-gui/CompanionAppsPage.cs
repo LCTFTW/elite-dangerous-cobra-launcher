@@ -119,6 +119,7 @@ internal sealed class CompanionAppsPage
         {
             this.statusTimer.Dispose();
             this.icons.Dispose();
+            this.manualRuns.Dispose();
         };
     }
 
