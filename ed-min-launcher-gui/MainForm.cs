@@ -17,6 +17,12 @@
 
         private LaunchState launchState = LaunchState.Idle;
 
+        /// <summary>Set by the first launch; auto-launch at startup is skipped when the user got there first.</summary>
+        private bool launchedSinceStart;
+
+        /// <summary>True while config controls are being filled from the config, so their handlers don't write it back.</summary>
+        private bool refreshingConfig;
+
         /// <summary>One per launch (countdown, runs, restarts, auto-close); Cancel and closing the form cancel it.</summary>
         private CancellationTokenSource? launchCts;
 
@@ -64,7 +70,7 @@
         }
 
         private OptionSetsPage newOptionsPage(TabPage page, OptionsKind kind, string noun, string example, string info) =>
-            new(page, new OptionsSwap(kind, OptionsSwap.DefaultOptionsFolder(), OptionsSwap.DefaultOurFolder(), OptionsSwap.IsEliteRunning),
+            new(page, new OptionsSwap(kind, OptionsSwap.DefaultOptionsFolder(), OptionsSwap.DefaultOurFolder(), OptionsSwap.IsEliteRunning) { Warn = log },
                 this.store, log, noun, example, info);
 
         private async void Form1_Load(object sender, EventArgs e)
@@ -97,6 +103,12 @@
                     return;
                 }
 
+                // The user may have started a launch by hand while the startup checks ran.
+                if (this.launchState != LaunchState.Idle || this.launchedSinceStart)
+                {
+                    return;
+                }
+
                 await runLaunchAsync(lastProfile.Id, launcherConfig.AutoRunDelay);
             }
         }
@@ -117,7 +129,15 @@
             }
 
             // A textbox edit is only saved on Leave, which closing the window doesn't always fire.
-            saveTextConfig();
+            try
+            {
+                saveTextConfig();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                log("Could not save the settings on close: " + ex.Message);
+            }
+
             this.launchCts?.Cancel();
 
             foreach (OptionSetsPage page in this.optionPages)

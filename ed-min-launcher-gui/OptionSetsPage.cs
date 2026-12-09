@@ -120,7 +120,7 @@ internal sealed class OptionSetsPage
         this.list.DataSource = items;
         int index = items.FindIndex(i => string.Equals(i.Key, select, StringComparison.OrdinalIgnoreCase));
 
-        // Items, not items: a list that isn't bound to the form any more (while closing) stays empty.
+        // Use the control's own Items.Count, not our list: a list that isn't bound to the form any more (while closing) stays empty.
         int count = this.list.Items.Count;
         this.list.SelectedIndex = index >= 0 && index < count ? index : count > 0 ? 0 : -1;
     }

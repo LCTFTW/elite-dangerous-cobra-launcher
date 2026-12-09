@@ -67,6 +67,9 @@ internal sealed class OptionsSwap
     /// <param name="ourFolder">The GUI's own folder for sets, backups and the state file (<see cref="DefaultOurFolder"/>).</param>
     /// <param name="isGameRunning">Whether any Elite game runs (<see cref="IsEliteRunning"/>; tests fake it).</param>
     /// <param name="now">Local time for backup names; tests fix it.</param>
+    /// <summary>Told about problems that don't fail the operation (such as old backups that couldn't be deleted).</summary>
+    public Action<string>? Warn { get; init; }
+
     public OptionsSwap(OptionsKind kind, string optionsFolder, string ourFolder, Func<bool> isGameRunning, Func<DateTime>? now = null)
     {
         Kind = kind;
@@ -163,7 +166,16 @@ internal sealed class OptionsSwap
                 throw new IOException($"Loading set {set} failed halfway: {e.Message} The game's {Kind.FolderName.ToLowerInvariant()} from before are in {backup}.", e);
             }
 
-            PruneFolder(GameBackupsFolder);
+            try
+            {
+                PruneFolder(GameBackupsFolder);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // The set is loaded; failing to tidy old backups must not look like a failed load.
+                this.Warn?.Invoke($"Could not delete old {Kind.FolderName.ToLowerInvariant()} backups: {e.Message}");
+            }
+
             return backup;
         }
     }

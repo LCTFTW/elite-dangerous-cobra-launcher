@@ -8,7 +8,7 @@ namespace ed_min_launcher_gui;
 /// redirected and left open, so a login prompt blocks on ReadLine instead of reading EOF
 /// (min-ed-launcher would carry on with a null username or code), and min-ed-launcher skips its
 /// "Press any key to quit..." wait because input is redirected. When a login prompt shows up,
-/// the process is killed and <see cref="LoginRequired"/> is raised.
+/// the process is killed and <see cref="WasLoginRequired"/> becomes true.
 /// Events are raised on background threads; marshal them to the UI thread.
 /// </summary>
 internal sealed class LauncherProcess
@@ -34,9 +34,7 @@ internal sealed class LauncherProcess
     /// </summary>
     public event Action<string>? Output;
 
-    /// <summary>min-ed-launcher asked for a login. The process has already been killed.</summary>
-    public event Action? LoginRequired;
-
+    /// <summary>True once min-ed-launcher asked for a login; the process has been killed.</summary>
     public bool WasLoginRequired => Volatile.Read(ref this.loginRequired) == 1;
 
     /// <summary>
@@ -100,7 +98,6 @@ internal sealed class LauncherProcess
                     if (Interlocked.Exchange(ref this.loginRequired, 1) == 0)
                     {
                         Kill(process);
-                        LoginRequired?.Invoke();
                     }
                 }
             }

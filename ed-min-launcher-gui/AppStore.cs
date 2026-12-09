@@ -50,7 +50,7 @@ internal sealed class AppStore
     public string FolderPath { get; }
     public AppConfig Config { get; private set; }
     public IReadOnlyList<Cmdr> Cmdrs => cmdrs;
-    /// <summary>Sorted by id.</summary>
+    /// <summary>In the user's order (see reordering), not sorted by id.</summary>
     public IReadOnlyList<Profile> Profiles => profiles;
     /// <summary>What loading had to repair or back up. Empty when everything loaded cleanly.</summary>
     public IReadOnlyList<string> LoadMessages => loadMessages;
