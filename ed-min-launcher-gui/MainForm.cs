@@ -42,6 +42,10 @@
 
         private IEnumerable<OptionSetsPage> optionPages => [this.bindingsPage, this.graphicsPage];
 
+        /// <summary>The Companion apps tab (v0.6), between Console and Configuration.</summary>
+        private readonly TabPage tabPage_companions;
+        private readonly CompanionAppsPage companionsPage;
+
         internal MainForm(AppStore store, bool startedBySteam)
         {
             // Set before InitializeComponent: designer-set values can fire the config handlers.
@@ -55,13 +59,26 @@
             this.graphicsPage = newOptionsPage(this.tabPage_config_graphics, OptionsKind.Graphics, "graphics settings", "VR or Flat",
                 "A set is a saved copy of the game's graphics settings, including resolution, monitor and VR or flat. A profile that uses a set gets it "
                 + "for its launches; changes you make in game are saved into the set. Load into game copies a set over the game's own settings for good (after a backup).");
+
+            // Built here, before the zoom snapshot in OnLoad, at the console tab's size (docs/gotchas.md).
+            this.tabPage_companions = new TabPage("Companion apps")
+            {
+                Name = "tabPage_companions",
+                Padding = new Padding(3),
+                Size = this.tabPage_console.Size,
+                UseVisualStyleBackColor = true,
+            };
+            this.tabControl1.TabPages.Insert(1, this.tabPage_companions);
+            this.companionsPage = new CompanionAppsPage(this.tabPage_companions, this.store, log, appendConsole,
+                () => this.store.GetProfile(this.listBox_profiles.SelectedValue as int?));
+
             this.Activated += MainForm_Activated;
             this.FormClosed += (_, _) => this.consoleLog.Close();
 
             if (Application.IsDarkModeEnabled)
             {
                 // Visual-style tab pages paint a light background even in dark mode; use the themed control colour.
-                foreach (TabPage page in new[] { this.tabPage_console, this.tabPage_config, this.tabPage_config_general,
+                foreach (TabPage page in new[] { this.tabPage_console, this.tabPage_companions, this.tabPage_config, this.tabPage_config_general,
                              this.tabPage_config_profiles, this.tabPage_config_cmdrs, this.tabPage_config_bindings, this.tabPage_config_graphics })
                 {
                     page.UseVisualStyleBackColor = false;
@@ -151,6 +168,7 @@
         {
             refreshConfigControls();
             refreshLists();
+            this.companionsPage.RefreshList();
         }
 
         private static void showInfo(string message, string title)

@@ -68,6 +68,11 @@ namespace ed_min_launcher_gui
             {
                 _ = loadReleasesAsync();
             }
+
+            if (this.tabControl1.SelectedTab == this.tabPage_companions)
+            {
+                _ = this.companionsPage.RefreshStatusAsync();
+            }
         }
 
         private async void button_refresh_versions_Click(object sender, EventArgs e)

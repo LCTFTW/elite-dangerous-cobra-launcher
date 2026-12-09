@@ -2,7 +2,7 @@
 
 Branch `v0.6-companion-apps`. Decisions: `docs/decisions/v0.6.md`. Devlog: `docs/devlog/v0.6.md`.
 
-**Status: building. Next: step 5 (the Companion apps tab).**
+**Status: building. Next: step 6 (profile dialog).**
 
 ## Scope
 - A **Companion apps** tab (top level: Console | Companion apps | Configuration) with a global "Start companion apps with launches" switch and a list of apps: icon, name, mode, status. Buttons: Add, Edit, Remove, Move up, Move down, Start, Start for this launch, Kill.
@@ -109,7 +109,7 @@ A new group "Companion apps": checkbox **Start companion apps** and a `CheckedLi
 ~~2. Data: `CompanionApp` record, `gui_companions.json` in `AppStore` (load, add/update/remove/move, removal cleans profiles), `companionAppsEnabled` (first app switches it on), profile fields. Tests for missing file/fields, round trip, unknown mode, removal cleanup, the first-app switch. `docs/data.md`.~~
 ~~3. `CompanionArgs` (tokens), `ProductFolder` (detect, `.rdr`, override; profile field `productDir`) and `EdupDetector`, with tests. `docs/data.md`.~~
 ~~4. `CompanionProcesses`: matcher (tested), start, pre-launch run with output, close/kill. ED-UP hook findings in `docs/launcher.md`.~~
-5. Companion apps tab: list, icons, status refresh, global switch, Add/Edit/Remove/Move, `EditCompanionApp` dialog, ED-UP line and button, Start and Kill. (Start for this launch comes in step 7.)
+~~5. Companion apps tab: list, icons, status refresh, global switch, Add/Edit/Remove/Move, `EditCompanionApp` dialog, ED-UP line and button, Start and Kill. (Start for this launch comes in step 7.)~~
 6. Profile dialog: companion group with pre-ticks.
 7. Launch integration: pre-launch per run, parallel start, started set, end-of-launch close with the Elite wait, Start for this launch, close confirmation text.
 8. Docs: architecture, README, smoke-test section M, backlog, `docs/human-todo.md` (smoke M).
