@@ -127,5 +127,6 @@ Debug build is fine. Close the GUI between items that restart it.
 - [ ] Close, set `windowLeft` to 99999 in `gui_settings.json` (dev folder), start: it opens at the default position, fully on screen. With Windows display scaling at 150% on a 1080p screen and `windowZoom`/`windowLeft`/`windowTop` removed: it opens fitting the screen.
 - [ ] Aero Snap (drag the title bar to a screen edge) and Win+arrow keys: the window ends up at its own shape, not stretched, with the layout matching.
 - [ ] Only with two monitors at different scaling: move the window across. It stays at the same zoom, the layout isn't double-sized or tiny, and text is sharp.
+- [ ] (v0.7) Only with two monitors at different scaling: zoom the window large on the monitor that is **not** the main one, close, start. It opens there at the same zoom (not smaller), fully on screen.
 - [ ] At a zoom other than 100%: Add CMDR, Add/Edit profile and Bindings → Rename... open at the same zoom, centred on the main window.
 - [ ] (v0.7) At 100% zoom: Bindings → Save current bindings as... and Companion apps → Add... are a little larger than before (like Add CMDR); nothing clipped or overlapping. Again with Windows display scaling at 125% and at 150%.

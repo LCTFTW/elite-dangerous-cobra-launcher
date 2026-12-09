@@ -19,6 +19,28 @@ public sealed class WindowZoomTests
     }
 
     [Fact]
+    public void AtSavedMonitor_LimitsAtThatMonitorsDpi()
+    {
+        // Started on a 150% monitor, saved on a 100% Full HD one: there the window is 2/3 the size it is here.
+        var base150 = new Size(1229, 1131);
+        var frame150 = new Size(24, 59);
+
+        (double zoom, Size window) = WindowZoom.AtSavedMonitor(1.2, base150, frame150, FullHd, 96 / 144.0);
+
+        Assert.Equal(1.2, zoom, 9);   // at the current DPI it was cut to (1032 - 59) / 1131 = 0.86
+        Assert.Equal(new Size(983 + 16, 905 + 39), window);
+    }
+
+    [Fact]
+    public void AtSavedMonitor_SameDpi_IsTheOldLimit()
+    {
+        (double zoom, Size window) = WindowZoom.AtSavedMonitor(3.0, Base, Frame, FullHd, 1.0);
+
+        Assert.Equal(993 / 754.0, zoom, 9);
+        Assert.Equal(WindowZoom.ClientSizeAt(Base, zoom) + Frame, window);
+    }
+
+    [Fact]
     public void FitZoom_NeverGoesBelowTheFloor()
     {
         Assert.Equal(0.25, WindowZoom.FitZoom(Base, Frame, new Rectangle(0, 0, 50, 50)));

@@ -56,9 +56,11 @@ namespace ed_min_launcher_gui
             AppConfig config = this.store.Config;
             if (config.WindowLeft is int left && config.WindowTop is int top)
             {
-                Rectangle savedArea = Screen.FromPoint(new Point(left + 50, top + 15)).WorkingArea;
-                double savedZoom = WindowZoom.Clamp(config.WindowZoom, WindowZoom.FitZoom(baseClientNow, nonClientSize, savedArea));
-                Size windowSize = WindowZoom.ClientSizeAt(baseClientNow, savedZoom) + nonClientSize;
+                // Limited with the size the window will have on the saved monitor, at that monitor's DPI (v0.7).
+                var titleBar = new Point(left + 50, top + 15);
+                Rectangle savedArea = Screen.FromPoint(titleBar).WorkingArea;
+                double dpiRatio = (monitorDpi(titleBar) ?? DeviceDpi) / (double)DeviceDpi;
+                (double savedZoom, Size windowSize) = WindowZoom.AtSavedMonitor(config.WindowZoom, baseClientNow, nonClientSize, savedArea, dpiRatio);
                 if (WindowZoom.Restore(left, top, windowSize, Screen.AllScreens.Select(s => s.WorkingArea)) is Point position)
                 {
                     setZoom(savedZoom);
@@ -232,8 +234,28 @@ namespace ed_min_launcher_gui
             BeginInvoke(() => zoomToClientSize(force: true));
         }
 
+        /// <summary>The effective DPI of the monitor nearest <paramref name="point"/>, or null if Windows can't tell.</summary>
+        private static int? monitorDpi(Point point)
+        {
+            const uint MONITOR_DEFAULTTONEAREST = 2;
+            const int MDT_EFFECTIVE_DPI = 0;
+            IntPtr monitor = MonitorFromPoint(new POINT(point.X, point.Y), MONITOR_DEFAULTTONEAREST);
+            return monitor != IntPtr.Zero && GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, out uint dpiX, out _) == 0 && dpiX > 0
+                ? (int)dpiX
+                : null;
+        }
+
         [StructLayout(LayoutKind.Sequential)]
         private readonly record struct RECT(int Left, int Top, int Right, int Bottom);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private readonly record struct POINT(int X, int Y);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromPoint(POINT pt, uint flags);
+
+        [DllImport("shcore.dll")]
+        private static extern int GetDpiForMonitor(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);
 
         [DllImport("user32.dll")]
         private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);

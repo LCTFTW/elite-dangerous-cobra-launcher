@@ -8,9 +8,6 @@ Remove entries when they're fixed. The plan step that fixes each one is in brack
 ## Unexplained exit (found in v0.6 testing)
 The GUI closed once without an error during the v0.6 smoke test. There's no trace yet (the `MainForm closing` trace line was never collected). If it happens again, note what was on screen and check the VS Output window or a debugger.
 
-## Saved zoom is limited at the wrong DPI (external review, 2026-12-09) [v0.7 step 12]
-`startZoom` limits the saved zoom with the window size at the current monitor's DPI, not the saved monitor's. `OnDpiChanged` corrects the size afterwards, but the zoom can end up smaller than needed.
-
 ## Two windows on the same settings overwrite each other (external review, 2026-12-09) [v0.7 steps 13–15]
 Each window saves its whole in-memory settings, and both use the same `.tmp` file name. The console log stops when rotation can't move a file the other window holds.
 

@@ -43,6 +43,20 @@ internal static class WindowZoom
     }
 
     /// <summary>
+    /// The saved zoom limited to the monitor the window was saved on, and the window size it gives there.
+    /// <paramref name="baseClient"/> and <paramref name="nonClient"/> are at the current monitor's DPI;
+    /// <paramref name="dpiRatio"/> is the saved monitor's DPI over the current one, as everything scales by it there
+    /// (WinForms rescales the window when it lands on that monitor).
+    /// </summary>
+    public static (double Zoom, Size WindowSize) AtSavedMonitor(double savedZoom, Size baseClient, Size nonClient, Rectangle savedArea, double dpiRatio)
+    {
+        Size baseThere = Scale(baseClient, dpiRatio);
+        Size nonClientThere = Scale(nonClient, dpiRatio);
+        double zoom = Clamp(savedZoom, FitZoom(baseThere, nonClientThere, savedArea));
+        return (zoom, ClientSizeAt(baseThere, zoom) + nonClientThere);
+    }
+
+    /// <summary>
     /// <paramref name="zoom"/> limited to <see cref="MinZoom"/>..<see cref="MaxStoredZoom"/>, then to
     /// <paramref name="fitZoom"/>. Fitting the screen wins over the minimum. A value that isn't a number means 1.0.
     /// </summary>
