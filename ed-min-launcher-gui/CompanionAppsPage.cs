@@ -19,6 +19,7 @@ internal sealed class CompanionAppsPage
     private readonly Label edupLabel;
     private readonly Button edupButton;
     private readonly ListView list;
+    private readonly Button startForLaunch;
     private readonly ImageList icons = new() { ImageSize = new Size(16, 16), ColorDepth = ColorDepth.Depth32Bit };
     private readonly System.Windows.Forms.Timer statusTimer = new() { Interval = (int)StatusInterval.TotalMilliseconds };
 
@@ -54,7 +55,9 @@ internal sealed class CompanionAppsPage
             newButton("Remove", remove_Click),
             newButton("Move up", (_, _) => move(down: false)),
             newButton("Move down", (_, _) => move(down: true)));
-        Button[] actions = placeRow(62, newButton("Start", start_Click), newButton("Kill", kill_Click));
+        this.startForLaunch = newButton("Start for this launch", startForLaunch_Click);
+        this.startForLaunch.Enabled = false;
+        Button[] actions = placeRow(62, newButton("Start", start_Click), this.startForLaunch, newButton("Kill", kill_Click));
         int shift = width - 6 - (actions[^1].Right);
         foreach (Button b in actions)
         {
@@ -99,6 +102,16 @@ internal sealed class CompanionAppsPage
 
     /// <summary>Whether the launch started this exe path (status "Running (started by launch)"). Set by the launch code.</summary>
     public Func<string, bool> StartedByLaunch { get; set; } = _ => false;
+
+    /// <summary>Starts an app as part of the running launch ("Start for this launch"). Set by the launch code.</summary>
+    public Func<CompanionApp, Task>? StartForLaunch { get; set; }
+
+    /// <summary>Whether a launch is in progress: enables "Start for this launch".</summary>
+    public bool LaunchActive
+    {
+        get => this.startForLaunch.Enabled;
+        set => this.startForLaunch.Enabled = value;
+    }
 
     private bool closing => this.page.IsDisposed || this.page.Disposing;
 
@@ -392,6 +405,23 @@ internal sealed class CompanionAppsPage
         }
 
         await RefreshStatusAsync(force: true);
+    }
+
+    /// <summary>Starts the app like a parallel app of the running launch, so "close when the game quits" applies to it.</summary>
+    private async void startForLaunch_Click(object? sender, EventArgs e)
+    {
+        CompanionApp? app = selectedApp();
+        if (app == null)
+        {
+            info("Select an app first.", "Start for this launch");
+            return;
+        }
+
+        if (StartForLaunch != null)
+        {
+            await StartForLaunch(app);
+            await RefreshStatusAsync(force: true);
+        }
     }
 
     private async void kill_Click(object? sender, EventArgs e)

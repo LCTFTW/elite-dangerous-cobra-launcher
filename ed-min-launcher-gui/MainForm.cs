@@ -29,6 +29,9 @@
         /// <summary>Set when auto-close closes the form, so closing doesn't ask for confirmation.</summary>
         private bool closingByAutoClose;
 
+        /// <summary>Set once the form is really closing (past the confirmation).</summary>
+        private bool formClosingConfirmed;
+
         /// <summary>min-ed-launcher releases, fetched once per app run (null = not fetched yet).</summary>
         private IReadOnlyList<MinEdRelease>? releases;
         private bool releasesLoading;
@@ -71,6 +74,7 @@
             this.tabControl1.TabPages.Insert(1, this.tabPage_companions);
             this.companionsPage = new CompanionAppsPage(this.tabPage_companions, this.store, log, appendConsole,
                 () => this.store.GetProfile(this.listBox_profiles.SelectedValue as int?));
+            initCompanions();
 
             this.Activated += MainForm_Activated;
             this.FormClosed += (_, _) => this.consoleLog.Close();
@@ -135,7 +139,8 @@
             if (this.launchState == LaunchState.Running && !this.closingByAutoClose && e.CloseReason == CloseReason.UserClosing)
             {
                 DialogResult answer = MessageBox.Show(
-                    "min-ed-launcher is still running. Closing stops it (a game that has already started keeps running). Close anyway?",
+                    "min-ed-launcher is still running. Closing stops it (a game that has already started keeps running)."
+                    + (this.companionsStarted.Count > 0 ? " Companion apps started by the launch keep running." : "") + " Close anyway?",
                     "Close ed-min-launcher-gui", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
 
                 if (answer != DialogResult.Yes)
@@ -156,6 +161,9 @@
                 log("Could not save the settings on close: " + ex.Message);
             }
 
+            // Closing leaves companion apps running: no close wait, and the launch's end doesn't start one.
+            this.formClosingConfirmed = true;
+            this.companionCloseCts?.Cancel();
             this.launchCts?.Cancel();
 
             foreach (OptionSetsPage page in this.optionPages)

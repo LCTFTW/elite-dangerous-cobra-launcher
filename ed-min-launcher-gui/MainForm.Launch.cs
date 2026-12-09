@@ -41,6 +41,7 @@
             this.launchCts = cts;
             this.launchedSinceStart = true;
             CancellationToken token = cts.Token;
+            beginCompanionLaunch(profileId);
 
             // A header in the log file only, so launches are easy to find in it.
             writeLogFile(Environment.NewLine + "==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
@@ -87,6 +88,9 @@
                     }
                 }
 
+                // Before the auto-close countdown, so a dry run's apps are closed before the GUI closes.
+                endCompanionLaunch();
+
                 AppConfig config = this.store.Config;
                 if (config.AutoClose)
                 {
@@ -103,6 +107,7 @@
             }
             finally
             {
+                endCompanionLaunch();
                 this.launchCts = null;
                 setState(LaunchState.Idle);
             }
@@ -126,6 +131,13 @@
 
             setState(LaunchState.Running);
 
+            // Companion apps (v0.6): pre-launch apps first, then the swap, then parallel apps, then min-ed-launcher.
+            if (!await runPreLaunchCompanionsAsync(profile, token))
+            {
+                log("Cancelled.");
+                return RunOutcome.Cancelled;
+            }
+
             // Sets are linked in only for this run; any leftover swap is put back first.
             List<OptionSetsPage> swapped = await Task.Run(() => this.optionPages.Where(page => page.SwapForRun(profile)).ToList());
             foreach (OptionSetsPage page in this.optionPages)
@@ -135,6 +147,12 @@
 
             try
             {
+                if (token.IsCancellationRequested)
+                {
+                    return RunOutcome.Cancelled;
+                }
+
+                await startParallelCompanionsAsync(profile);
                 if (token.IsCancellationRequested)
                 {
                     return RunOutcome.Cancelled;
