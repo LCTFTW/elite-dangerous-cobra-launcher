@@ -101,7 +101,7 @@ internal static class CompanionProcesses
     /// <summary>
     /// Runs a pre-launch app and waits for it. Its output goes to <paramref name="output"/> line by line with a
     /// <c>[name] </c> prefix (masked when <paramref name="hideTokens"/>). stdin is closed at once, so a "press any key"
-    /// can't hang it. Cancelling kills its process tree.
+    /// can't hang it. Cancelling kills its process tree and waits up to 5 s for it; one still running then is left (logged).
     /// </summary>
     /// <returns>The exit code, or null if it couldn't be started (logged) or its exit code is unknown.</returns>
     public static async Task<int?> RunPreLaunchAsync(
@@ -119,7 +119,9 @@ internal static class CompanionProcesses
             return null;
         }
 
-        using CancellationTokenRegistration registration = cancellationToken.Register(() => KillTree(process, output));
+        // Killed at once, on the cancelling thread: when closing the GUI cancels, a later kill might never run and leave a
+        // windowless app behind. It's quick, and KillTree doesn't throw.
+        using CancellationTokenRegistration registration = cancellationToken.Register(() => KillTree(process, output, app.Name));
         var tasks = new List<Task>();
         if (process.StartInfo.RedirectStandardOutput)
         {
@@ -131,7 +133,26 @@ internal static class CompanionProcesses
 
         try
         {
-            await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+            try
+            {
+                await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Killed by the registration above. Waited for with a limit: a kill that failed (an app running as
+                // administrator) mustn't hold the launch until the app exits by itself.
+                using var timeout = new CancellationTokenSource(CloseTimeout);
+                try
+                {
+                    await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    output($"{app.Name} couldn't be stopped and was left running." + Environment.NewLine);
+                    return null;
+                }
+            }
+
             await Task.WhenAny(Task.WhenAll(tasks), Task.Delay(OutputDrainTimeout, CancellationToken.None)).ConfigureAwait(false);
             return process.ExitCode;
         }

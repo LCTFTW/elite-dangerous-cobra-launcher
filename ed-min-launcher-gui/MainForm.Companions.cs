@@ -61,7 +61,7 @@ namespace ed_min_launcher_gui
                 int? code = await CompanionProcesses.RunPreLaunchAsync(app, args, this.store.Config.HideTokens, appendConsole, token);
                 if (token.IsCancellationRequested)
                 {
-                    log(app.Name + " was stopped (launch cancelled).");
+                    log("Launch cancelled while " + app.Name + " ran.");
                     return false;
                 }
 

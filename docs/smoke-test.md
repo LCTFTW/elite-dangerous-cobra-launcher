@@ -93,6 +93,7 @@ Debug build, dry run on unless an item says otherwise. Use two harmless test pro
 - [ ] Launch (dry run) with a pre-launch and a parallel app ticked: the console shows the pre-launch run with `[name]` lines and its exit code, then the parallel start, then min-ed-launcher. After the dry run the parallel app with "close when the game quits" closes; one without it stays.
 - [ ] The parallel app already running before the launch: "already running, left alone", and it's not closed afterwards.
 - [ ] Cancel during a pre-launch app that waits (for example `cmd.exe` with `/k`): it's ended and the launch stops.
+- [ ] Cancel during a pre-launch app that needs admin (accept the UAC prompt; skip if you have none) while it still runs: the console says it couldn't close the process and couldn't stop the app, and the launch ends within about 5 s.
 - [ ] Real launch (dry run off) with a close-on-quit app: it stays while the game runs (status "Running (started by launch)"), and closes within about 5 s after quitting the game. Closing the GUI while the game runs: the confirmation mentions companion apps, and the app keeps running.
 - [ ] Start for this launch: enabled only during a launch; the app started that way closes with the game if it has "close when the game quits".
 - [ ] A `{productDir}` app: the console shows the real product folder in its arguments. With a product folder override that doesn't exist, the app is skipped with a console line.
