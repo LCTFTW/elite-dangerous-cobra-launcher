@@ -329,6 +329,15 @@ internal static class CompanionProcesses
         {
             log($"{name ?? "Companion app"}: couldn't close process {process.Id}: {e.Message}" + Environment.NewLine);
         }
+        catch (AggregateException e)
+        {
+            // Kill(entireProcessTree: true) wraps every failure, access denied on the root included. A process that
+            // exited meanwhile (InvalidOperationException) isn't a failure.
+            foreach (Exception inner in e.Flatten().InnerExceptions.Where(i => i is not InvalidOperationException))
+            {
+                log($"{name ?? "Companion app"}: couldn't close process {process.Id}: {inner.Message}" + Environment.NewLine);
+            }
+        }
         catch (InvalidOperationException)
         {
             // Already exited.

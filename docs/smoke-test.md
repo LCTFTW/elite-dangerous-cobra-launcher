@@ -88,6 +88,7 @@ Debug build, dry run on unless an item says otherwise. Use two harmless test pro
 - [ ] Add, Edit (and double-click), Move up/down, Remove (asks, names the profiles using it): the list and `gui_companions.json` follow. A removed app is no longer ticked in any profile.
 - [ ] Status column: Running / Not running within about 2 s of starting or closing the program by hand; Missing exe after renaming it.
 - [ ] Start: starts it; again while running: says it's already running. Kill: asks, then closes every copy (also one you started yourself). Kill is greyed out unless the selected app's status says Running.
+- [ ] Kill a copy started as administrator (right-click, Run as administrator), from a GUI that isn't: the console says it couldn't close the process (access denied); no error dialog, the GUI keeps working.
 - [ ] Profile editor: a new profile has the default-on apps ticked and the switch on. On an existing profile, ticking the switch with nothing ticked ticks the default-on apps. With the global switch off, the note shows. The product folder box shows the detected folder as grey text for each game; Browse fills it.
 - [ ] Launch (dry run) with a pre-launch and a parallel app ticked: the console shows the pre-launch run with `[name]` lines and its exit code, then the parallel start, then min-ed-launcher. After the dry run the parallel app with "close when the game quits" closes; one without it stays.
 - [ ] The parallel app already running before the launch: "already running, left alone", and it's not closed afterwards.
