@@ -2,6 +2,17 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.6: companion apps (2026-12-09)
+Branch `v0.6-companion-apps`. Decisions: `docs/decisions/v0.6.md`. Devlog: `docs/devlog/v0.6.md`.
+- Companion apps tab (Console | Companion apps | Configuration): a list of exes (EDMC, VoiceAttack, an ED-UP update and similar) with icon, mode and status; Add, Edit, Remove, Move up/down, Start, Start for this launch and Kill; a global "Start companion apps with launches" switch (on with the first app). Stored in `gui_companions.json`.
+- Two modes: **pre-launch** (runs before every run and is waited for, output prefixed into the console, tokens masked) and **parallel** (started right before min-ed-launcher). Arguments can use `{gameDir}` and `{productDir}`; the product folder is detected on disk, with a per-profile override.
+- "Close it when the game quits" (on by default, parallel only): apps the launch started are closed once Elite has exited, before the auto-close countdown. Apps that were already running are left alone. Closing the GUI mid-game leaves them running.
+- Profiles: a "Start companion apps" switch and a ticked app list; "default on" apps are pre-ticked.
+- ED-UP: when its launcher is found, the tab offers to add it as a pre-launch update with its hook arguments.
+- Apps that need admin are retried with a UAC prompt; Steam's `SteamAppId`/`SteamGameId` aren't passed on.
+- Two code reviews (high), every finding fixed. Smoke test M: the owner asked to merge without reporting the items one by one.
+- 325 unit tests.
+
 ## v0.5: window zoom (2026-12-09)
 Branch `v0.5-window-zoom`. Decisions: `docs/decisions/v0.5.md`. Devlog: `docs/devlog/v0.5.md`.
 - The main window can be resized by dragging an edge or corner. Its shape stays the same, and the whole layout (positions, sizes, text, console) zooms with it, live while dragging. Range: 75% up to what fits the screen; a window too big for the screen at startup opens shrunk to fit.

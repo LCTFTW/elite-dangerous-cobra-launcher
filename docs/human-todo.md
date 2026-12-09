@@ -3,10 +3,10 @@
 Things only the owner can do. Claude adds items, and the owner ticks them off.
 
 ## Open
-- [ ] v0.6 smoke test M (companion apps), plus D (launch) and the J/K launch items as a spot check (`docs/smoke-test.md`).
 - [ ] For each CMDR alias: run min-ed-launcher once manually with `/frontier <alias>` and log in. From v0.2 on, the GUI won't do this.
 
 ## Done
+- [x] v0.6 smoke test M (companion apps), D and the J/K spot check: owner asked to merge (2026-12-09: "Merge, push, tag and build a local release"). The items were not reported one by one, nor was the `MainForm closing` trace for the unexplained exit.
 - [x] v0.5 smoke test L (window zoom), retested after the splitter fix (owner, 2026-12-09: "Works. Merge and push"). The C/J/K spot check at other zooms was not mentioned separately.
 - [x] v0.4 smoke tests K (graphics sets), J's layout item, B's profile order item, C (log file), I (release exes) and H's "Steam account" item (owner, 2026-12-09: "Test is good, wrap it up"). The optional check of the needs-dotnet10 exe on a PC without the runtime was not mentioned.
 - [x] v0.4 smoke test J (bindings sets), including saving through the link (owner, 2026-12-08: "it seems to work pretty decent").
