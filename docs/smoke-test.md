@@ -112,6 +112,7 @@ Debug build, dry run on unless an item says otherwise. Use two harmless test pro
 - [ ] An exe that needs admin (if you have one): a UAC prompt appears, and the console says it was started through Windows.
 - [ ] ED-UP (if installed): the tab shows "ED-UP found" and Add ED-UP; the dialog is pre-filled (pre-launch, default on, `--update --install --dir "{productDir}"`). A launch runs it first: note what the console shows, whether a message box appears and waits, and its exit code.
 - [ ] Zoom at about 150%: the tab and the companion dialog are zoomed; nothing clipped. Dark mode: readable.
+- [ ] (v0.7) The list's columns zoom with the window (at 75% and 150% the headers fit as at 100%). Widen a column by hand, then zoom: it keeps its widened share. The Add…Move down buttons and the Start / Start for this launch / Kill buttons read as two separate groups.
 - [ ] (v0.7) Start and Kill grey out while they work: double-clicking Start starts the app once; Kill can't be pressed again while it waits for the app to close. Close the window while a pre-launch app started with Start runs: no error box.
 
 ## L. Window zoom (v0.5)

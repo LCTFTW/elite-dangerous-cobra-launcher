@@ -63,7 +63,8 @@ internal sealed class CompanionAppsPage
         this.edupButton.Size = new Size(110, 23);
         this.edupButton.Visible = false;
 
-        Button[] row = CodeLayout.PlaceRow(6, 62, font, scale, 90,
+        // 75 wide at least, like the designer's buttons: at 90 the two rows nearly touched and read as one (v0.7).
+        Button[] row = CodeLayout.PlaceRow(6, 62, font, scale, 75,
             newButton("Add...", add_Click),
             newButton("Edit...", edit_Click),
             newButton("Remove", remove_Click),
@@ -73,7 +74,7 @@ internal sealed class CompanionAppsPage
         this.startForLaunch.Enabled = false;
         this.kill = newButton("Kill", kill_Click);
         this.kill.Enabled = false;
-        Button[] actions = CodeLayout.PlaceRow(6, 62, font, scale, 90, newButton("Start", start_Click), this.startForLaunch, this.kill);
+        Button[] actions = CodeLayout.PlaceRow(6, 62, font, scale, 75, newButton("Start", start_Click), this.startForLaunch, this.kill);
         CodeLayout.AlignRight(width - 6, actions);
 
         var info = new Label
