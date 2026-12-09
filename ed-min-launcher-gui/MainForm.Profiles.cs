@@ -80,7 +80,14 @@
                 return;
             }
 
-            if (!this.store.TryDeleteCmdr(index.Value, out IReadOnlyList<string> usedBy))
+            IReadOnlyList<string> usedBy = [];
+            bool deleted = false;
+            if (!trySave("Delete CMDR", () => deleted = this.store.TryDeleteCmdr(index.Value, out usedBy)))
+            {
+                return;
+            }
+
+            if (!deleted)
             {
                 if (usedBy.Count > 0)
                 {
@@ -143,7 +150,8 @@
                 return;
             }
 
-            if (this.store.MoveProfile(id, down))
+            bool moved = false;
+            if (trySave(down ? "Move profile down" : "Move profile up", () => moved = this.store.MoveProfile(id, down)) && moved)
             {
                 refreshLists();
             }
@@ -158,7 +166,8 @@
                 return;
             }
 
-            this.store.DeleteProfile(id.Value);
+            // DeleteProfile saves the profiles, then may clear lastProfileId: refresh either way, the first save may have worked.
+            trySave("Delete profile", () => this.store.DeleteProfile(id.Value));
             refreshLists();
         }
     }

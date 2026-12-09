@@ -27,11 +27,21 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            this.store.UpdateConfig(c => c with
+            try
             {
-                GameDir = f.Dir,
-                MinEdLauncherExecutable = f.HasLauncher ? GameDirDetector.LauncherExe : c.MinEdLauncherExecutable,
-            });
+                this.store.UpdateConfig(c => c with
+                {
+                    GameDir = f.Dir,
+                    MinEdLauncherExecutable = f.HasLauncher ? GameDirDetector.LauncherExe : c.MinEdLauncherExecutable,
+                });
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // At startup, so no dialog: the folder is detected again next time.
+                log("Game folder detected (" + f.Dir + "), but it couldn't be saved: " + ex.Message);
+                return;
+            }
+
             refreshConfigControls();
             log("Game folder detected: " + f.Dir);
         }
@@ -165,7 +175,11 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            saveTextConfig();
+            if (!trySave(title, saveTextConfig))
+            {
+                return;
+            }
+
             string gameDir = this.store.Config.GameDir;
             if (gameDir.Length == 0 || !Directory.Exists(gameDir))
             {
@@ -236,14 +250,13 @@ namespace ed_min_launcher_gui
 
         private void checkBox_conf_general_gui_hide_tokens_CheckedChanged(object? sender, EventArgs e)
         {
-            this.store.UpdateConfig(c => c with { HideTokens = this.checkBox_conf_general_gui_hide_tokens.Checked });
+            trySaveSetting(() => this.store.UpdateConfig(c => c with { HideTokens = this.checkBox_conf_general_gui_hide_tokens.Checked }));
         }
 
         private void checkBox_conf_general_gui_log_to_file_CheckedChanged(object? sender, EventArgs e)
         {
             bool on = this.checkBox_conf_general_gui_log_to_file.Checked;
-            this.store.UpdateConfig(c => c with { LogToFile = on });
-            if (!on)
+            if (trySaveSetting(() => this.store.UpdateConfig(c => c with { LogToFile = on })) && !on)
             {
                 this.consoleLog.Close();
             }
@@ -270,22 +283,23 @@ namespace ed_min_launcher_gui
 
         private void checkBox_conf_general_launcher_dryrun_CheckedChanged(object sender, EventArgs e)
         {
-            this.store.UpdateConfig(c => c with { DryRun = checkBox_conf_general_launcher_dryrun.Checked });
+            trySaveSetting(() => this.store.UpdateConfig(c => c with { DryRun = checkBox_conf_general_launcher_dryrun.Checked }));
         }
 
         private void textBox_conf_general_launcher_exe_Leave(object sender, EventArgs e)
         {
-            saveTextConfig();
+            // No revert for text: the user keeps what they typed and can try again.
+            trySave("Save settings", saveTextConfig);
         }
 
         private void checkBox_conf_general_gui_autolaunch_CheckedChanged(object sender, EventArgs e)
         {
-            this.store.UpdateConfig(c => c with { AutoRun = checkBox_conf_general_gui_autolaunch.Checked });
+            trySaveSetting(() => this.store.UpdateConfig(c => c with { AutoRun = checkBox_conf_general_gui_autolaunch.Checked }));
         }
 
         private void checkBox_conf_general_gui_autoclose_CheckedChanged(object sender, EventArgs e)
         {
-            this.store.UpdateConfig(c => c with { AutoClose = checkBox_conf_general_gui_autoclose.Checked });
+            trySaveSetting(() => this.store.UpdateConfig(c => c with { AutoClose = checkBox_conf_general_gui_autoclose.Checked }));
         }
 
         private void numericUpDown_conf_general_gui_launch_delay_ValueChanged(object sender, EventArgs e)
@@ -295,7 +309,7 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            this.store.UpdateConfig(c => c with { AutoRunDelay = (int)numericUpDown_conf_general_gui_launch_delay.Value });
+            trySaveSetting(() => this.store.UpdateConfig(c => c with { AutoRunDelay = (int)numericUpDown_conf_general_gui_launch_delay.Value }));
         }
 
         private void comboBox_conf_general_gui_color_mode_SelectedIndexChanged(object? sender, EventArgs e)
@@ -313,25 +327,21 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            try
+            if (trySaveSetting(() => this.store.UpdateConfig(c => c with { ColorMode = mode })))
             {
-                this.store.UpdateConfig(c => c with { ColorMode = mode });
+                log("Colour mode changes apply the next time you start the GUI.");
             }
-            catch (IOException ex)
-            {
-                log(ex.Message);
-                return;
-            }
-
-            log("Colour mode changes apply the next time you start the GUI.");
         }
 
         private void textBox_conf_general_game_dir_Leave(object sender, EventArgs e)
         {
-            saveTextConfig();
+            trySave("Save settings", saveTextConfig);
         }
 
-        /// <summary>Saves both config textboxes (on Leave, after Browse and on close; the store skips unchanged values).</summary>
+        /// <summary>
+        /// Saves both config textboxes (on Leave, after Browse and on close; the store skips unchanged values).
+        /// Throws <see cref="IOException"/> if the save fails; callers go through <see cref="trySave"/> or catch it.
+        /// </summary>
         private void saveTextConfig()
         {
             string exe = this.textBox_conf_general_launcher_exe.Text.Trim();
@@ -369,7 +379,7 @@ namespace ed_min_launcher_gui
                 this.textBox_conf_general_launcher_exe.Text = GameDirDetector.LauncherExe;
             }
 
-            saveTextConfig();
+            trySave("Save settings", saveTextConfig);
         }
     }
 }

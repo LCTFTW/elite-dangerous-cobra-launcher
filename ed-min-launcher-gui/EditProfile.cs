@@ -259,13 +259,22 @@
                 ProductDir = this.textBox_product_dir.Text.Trim(),
             };
 
-            if (this.existing == null)
+            try
             {
-                this.store.AddProfile(edited);
+                if (this.existing == null)
+                {
+                    this.store.AddProfile(edited);
+                }
+                else
+                {
+                    this.store.UpdateProfile(edited);
+                }
             }
-            else
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                this.store.UpdateProfile(edited);
+                // Nothing was saved; the dialog stays open so the edits aren't lost.
+                MessageBox.Show(this, ex.Message, this.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
 
             this.Close();

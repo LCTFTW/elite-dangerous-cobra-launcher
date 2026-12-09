@@ -8,9 +8,6 @@ Remove entries when they're fixed. The plan step that fixes each one is in brack
 ## Unexplained exit (found in v0.6 testing)
 The GUI closed once without an error during the v0.6 smoke test. There's no trace yet (the `MainForm closing` trace line was never collected). If it happens again, note what was on screen and check the VS Output window or a debugger.
 
-## Saves don't handle `IOException` in the UI (external review, 2026-12-09) [v0.7 step 6]
-Config handlers, CMDR/profile delete and move, `AddCmdr`, `EditProfile` and the companions switch call the store without catching `IOException`. The user gets "unexpected error", and the control no longer matches the settings.
-
 ## Async work continues after the window closes (external review, 2026-12-09) [v0.7 step 7]
 `Form1_Load` can start auto-run after `FormClosing`. Install isn't cancelled on close and touches the form after `await`. Clicking Install while the release list loads says "No release is available". Companion Start/Kill can be clicked twice. `UnobservedTaskException` shows a dialog from the finalizer thread. `appendConsole` misses `ObjectDisposedException`.
 

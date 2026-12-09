@@ -320,7 +320,13 @@ internal sealed class CompanionAppsPage
         }
 
         bool on = this.enabled.Checked;
-        save("Companion apps", () => this.store.UpdateConfig(c => c with { CompanionAppsEnabled = on }));
+        if (!save("Companion apps", () => this.store.UpdateConfig(c => c with { CompanionAppsEnabled = on })))
+        {
+            // Not saved: show the stored value again.
+            this.refreshingControls = true;
+            this.enabled.Checked = this.store.Config.CompanionAppsEnabled;
+            this.refreshingControls = false;
+        }
     }
 
     private void add_Click(object? sender, EventArgs e)
@@ -500,15 +506,18 @@ internal sealed class CompanionAppsPage
 
     private void appendRaw(string text) => this.appendConsole(text);
 
-    private void save(string title, Action change)
+    /// <summary>Runs a store change; a failed save is shown as a warning. False if it failed (nothing changed then).</summary>
+    private bool save(string title, Action change)
     {
         try
         {
             change();
+            return true;
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             MessageBox.Show(owner(), ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
         }
     }
 

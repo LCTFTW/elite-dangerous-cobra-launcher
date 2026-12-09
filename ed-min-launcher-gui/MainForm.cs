@@ -202,5 +202,32 @@
         {
             MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
+
+        /// <summary>
+        /// Runs a store change. If saving fails (file locked, no access, disk full), the store keeps its old state:
+        /// tell the user, run <paramref name="revert"/> so the controls show the stored values again, and return false.
+        /// </summary>
+        private bool trySave(string title, Action change, Action? revert = null)
+        {
+            try
+            {
+                change();
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                log(ex.Message);
+                if (!this.IsDisposed)
+                {
+                    MessageBox.Show(this, ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    revert?.Invoke();
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary><see cref="trySave"/> for a General tab setting: on failure the controls show the stored settings again.</summary>
+        private bool trySaveSetting(Action change) => trySave("Save settings", change, refreshConfigControls);
     }
 }

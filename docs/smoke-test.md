@@ -15,6 +15,8 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 - [ ] Add, edit and delete a profile (including the Delete button).
 - [ ] With nothing selected, Launch / Edit / Delete show a message and don't crash.
 - [ ] (v0.4) Configuration → Profiles: ▲ and ▼ next to Edit move the selected profile, the selection follows it, and the launch list above shows the same order. First ▲ and last ▼ do nothing. The order is still there after restarting the GUI.
+- [ ] (v0.7) Saves that fail: in the dev folder, make `gui_settings.json`, `gui_profiles.json` and `gui_cmdrs.json` read-only (Properties → Read-only). Tick Dry run: a warning, and the box goes back. Add a profile and press Save: a warning, and the editor stays open with your input. Add a CMDR: same. Delete a profile and move one: a warning each, the list unchanged. Never the "unexpected error" box. Clear Read-only afterwards.
+- [ ] (v0.7) Launch a profile, delete it, add a new profile: the new one is not selected for auto-launch (restart with auto-launch on: "no last launched profile").
 
 ## C. Config tab
 - [ ] Typing in the textboxes doesn't lag or jump the selection. Values persist after a restart.
