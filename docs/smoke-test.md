@@ -81,3 +81,16 @@ Before starting: copy `Options\Graphics` somewhere safe by hand (same folder as 
 - [ ] **Dry run** launch: the console shows both "Bindings: ... using set" and "Graphics: ... using set" lines and both are unlinked afterwards. `backups\original-graphics-<time>` exists once.
 - [ ] **Real launch**: change a graphics setting in game (e.g. a quality preset), quit. The console says set Flat was changed, the Flat set has the change, the game's own `Graphics` doesn't.
 - [ ] **Load into game...** on the Graphics tab with Elite closed: the game's `Options\Graphics` now has the set's files, the old ones are in `backups\game-graphics\<time>`.
+
+## L. Window zoom (v0.5)
+Debug build is fine. Close the GUI between items that restart it.
+- [ ] Drag each edge and each corner: the window keeps its shape, the contents zoom while you drag, and any flicker doesn't bother you.
+- [ ] Shrink as far as it goes: it stops at 75%, text still readable. Grow: it stops when the window fills the screen (taskbar not covered).
+- [ ] Shrink, grow and go back to the start size several times: the layout doesn't drift (gaps and alignment as before).
+- [ ] Every tab (Console; Configuration: General, Profiles, CMDR's, Bindings, Graphics) at about 75% and about 150%: nothing clipped or overlapping that isn't also at 100%. Once in light and once in dark mode. The console text zooms too.
+- [ ] The maximize button is disabled; double-clicking the title bar does nothing.
+- [ ] Close and start again: same size and position.
+- [ ] Close, set `windowLeft` to 99999 in `gui_settings.json` (dev folder), start: it opens at the default position, fully on screen. With Windows display scaling at 150% on a 1080p screen and `windowZoom`/`windowLeft`/`windowTop` removed: it opens fitting the screen.
+- [ ] Aero Snap (drag the title bar to a screen edge) and Win+arrow keys: the window ends up at its own shape, not stretched, with the layout matching.
+- [ ] Only with two monitors at different scaling: move the window across. It stays at the same zoom, the layout isn't double-sized or tiny, and text is sharp.
+- [ ] At a zoom other than 100%: Add CMDR, Add/Edit profile and Bindings → Rename... open at the same zoom, centred on the main window.

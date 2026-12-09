@@ -14,6 +14,7 @@ You set up your **CMDRs** (Frontier accounts) and **profiles** (a CMDR plus game
 - Bindings sets per profile: each profile can use its own saved controls (for example HOTAS for one CMDR, keyboard for another).
 - Graphics sets per profile: the same for graphics settings, including resolution, monitor and VR or flat.
 - Dry run mode for testing (min-ed-launcher logs in but doesn't start the game).
+- Resizable window: drag an edge or corner and everything zooms with it, keeping its shape (75% up to the size of the screen). Size and position are remembered.
 
 ## Requirements
 - Windows 10 or 11 (x64).

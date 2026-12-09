@@ -3,6 +3,7 @@
 Things only the owner can do. Claude adds items, and the owner ticks them off.
 
 ## Open
+- [ ] v0.5 smoke test L (window zoom), plus a spot check of C (Configuration tab), J and K (Bindings and Graphics tabs) at a zoom other than 100%, in light and dark mode.
 - [ ] For each CMDR alias: run min-ed-launcher once manually with `/frontier <alias>` and log in. From v0.2 on, the GUI won't do this.
 
 ## Done

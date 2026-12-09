@@ -66,7 +66,7 @@ Pure geometry on `Size`/`Rectangle`/`Point`, given the baseline client size, the
 ~~4. Main form: sizable border, baseline, `WM_SIZING` ratio lock, live zoom, snap and DPI corrections. Smoke items L1–L5, L8–L9.~~
 ~~5. Restore and save zoom and position (startup fit to screen, off-screen fallback, save on close). Smoke items L6–L7.~~
 ~~6. Dialogs open at the main window's zoom. Smoke item L10.~~
-7. Docs: `docs/smoke-test.md` section L, `docs/architecture.md`, `README.md` (window can be resized), new traps in `docs/gotchas.md`.
+~~7. Docs: `docs/smoke-test.md` section L, `docs/architecture.md`, `README.md` (window can be resized), new traps in `docs/gotchas.md`.~~
 
 ## Done when
 - The main window resizes by dragging only, with the ratio fixed, and the contents zoom live without drift: shrinking and growing back gives the same layout.
