@@ -41,7 +41,7 @@
             this.launchCts = cts;
             this.launchedSinceStart = true;
             CancellationToken token = cts.Token;
-            beginCompanionLaunch(profileId);
+            Task? companionClose = beginCompanionLaunch(profileId);
 
             // A header in the log file only, so launches are easy to find in it.
             writeLogFile(Environment.NewLine + "==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
@@ -49,6 +49,19 @@
 
             try
             {
+                if (companionClose is { IsCompleted: false })
+                {
+                    // A state that isn't Idle, so the button cancels this launch instead of starting another.
+                    setState(LaunchState.CountingDown);
+                    log("Waiting for the previous launch to finish closing its companion apps...");
+                    await companionClose;
+                    if (token.IsCancellationRequested)
+                    {
+                        log("Launch cancelled.");
+                        return;
+                    }
+                }
+
                 if (startDelay > 0)
                 {
                     setState(LaunchState.CountingDown);
@@ -88,8 +101,9 @@
                     }
                 }
 
-                // Before the auto-close countdown, so a dry run's apps are closed before the GUI closes.
-                endCompanionLaunch();
+                // Before the auto-close countdown, and waited for when no game runs: a dry run's apps are closed before
+                // the GUI closes (closing the GUI cancels a close still going).
+                await endCompanionLaunchAsync();
 
                 AppConfig config = this.store.Config;
                 if (config.AutoClose)
@@ -107,7 +121,7 @@
             }
             finally
             {
-                endCompanionLaunch();
+                _ = endCompanionLaunchAsync();
                 this.launchCts = null;
                 setState(LaunchState.Idle);
             }

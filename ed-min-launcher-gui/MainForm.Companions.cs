@@ -7,12 +7,15 @@ namespace ed_min_launcher_gui
 
         /// <summary>
         /// Exe paths of "close when the game quits" apps that a launch started. Closed once Elite has gone after the launch;
-        /// a new launch takes the set over (its wait is cancelled).
+        /// a new launch takes over the ones not closed yet (the close is cancelled). A path leaves the set when its close starts.
         /// </summary>
         private readonly HashSet<string> companionsStarted = new(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>Cancels the wait that closes <see cref="companionsStarted"/> (a new launch, or closing the GUI).</summary>
+        /// <summary>Cancels the close of <see cref="companionsStarted"/> (a new launch, or closing the GUI).</summary>
         private CancellationTokenSource? companionCloseCts;
+
+        /// <summary>The close of <see cref="companionsStarted"/> last started; a new launch waits for it before it starts anything.</summary>
+        private Task? companionCloseTask;
 
         /// <summary>The profile of the launch in progress, for "Start for this launch"; null when no launch runs.</summary>
         private int? companionLaunchProfileId;
@@ -23,13 +26,20 @@ namespace ed_min_launcher_gui
             this.companionsPage.StartForLaunch = startForLaunchAsync;
         }
 
-        /// <summary>At the start of a launch: a pending close from the previous launch is called off and its apps are this launch's now.</summary>
-        private void beginCompanionLaunch(int profileId)
+        /// <summary>
+        /// At the start of a launch: a pending close from the previous launch is called off, and the apps it hasn't closed
+        /// are this launch's now. Returns that close, or null: it may still be closing one app (up to about 5 s), and the
+        /// launch must wait for it, or it would see that app as already running and the close would then kill it.
+        /// </summary>
+        private Task? beginCompanionLaunch(int profileId)
         {
             this.companionCloseCts?.Cancel();
             this.companionCloseCts = null;
+            Task? closing = this.companionCloseTask;
+            this.companionCloseTask = null;
             this.companionLaunchProfileId = profileId;
             this.companionsPage.LaunchActive = true;
+            return closing;
         }
 
         /// <summary>The profile's ticked apps in list order, or none when companion apps are off globally or for the profile.</summary>
@@ -136,10 +146,11 @@ namespace ed_min_launcher_gui
 
         /// <summary>
         /// At the end of a launch (last run done, cancelled, failed; before the auto-close countdown): closes the apps the
-        /// launch started with "close when the game quits", once no Elite runs. Waits in the background while it does.
-        /// Safe to call twice.
+        /// launch started with "close when the game quits", once no Elite runs. When no Elite runs now, the returned task
+        /// ends once they're closed, so auto-close can't cut the close short; otherwise it ends at once and the close waits
+        /// for the game in the background. Safe to call twice (the sync part runs before the first await).
         /// </summary>
-        private void endCompanionLaunch()
+        private async Task endCompanionLaunchAsync()
         {
             if (this.companionLaunchProfileId == null)
             {
@@ -159,7 +170,12 @@ namespace ed_min_launcher_gui
 
             var cts = new CancellationTokenSource();
             this.companionCloseCts = cts;
-            _ = closeCompanionsWhenGameClosedAsync(cts);
+            Task closing = closeCompanionsWhenGameClosedAsync(cts);
+            this.companionCloseTask = closing;
+            if (!await Task.Run(OptionsSwap.IsEliteRunning))
+            {
+                await closing;
+            }
         }
 
         private async Task closeCompanionsWhenGameClosedAsync(CancellationTokenSource cts)
@@ -183,10 +199,15 @@ namespace ed_min_launcher_gui
                     return;
                 }
 
-                List<string> paths = [.. this.companionsStarted];
-                this.companionsStarted.Clear();
-                foreach (string path in paths)
+                // One at a time, so a new launch that cancels this keeps the apps not closed yet.
+                foreach (string path in this.companionsStarted.ToList())
                 {
+                    cts.Token.ThrowIfCancellationRequested();
+                    if (!this.companionsStarted.Remove(path))
+                    {
+                        continue;
+                    }
+
                     string name = this.store.Companions.FirstOrDefault(a => string.Equals(a.Path, path, StringComparison.OrdinalIgnoreCase))?.Name
                         ?? Path.GetFileNameWithoutExtension(path);
                     int found = await Task.Run(() => CompanionProcesses.CloseAllAsync(path, name, appendConsole));
