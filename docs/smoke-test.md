@@ -95,7 +95,7 @@ Debug build, dry run on unless an item says otherwise. Use two harmless test pro
 - [ ] Cancel during a pre-launch app that waits (for example `cmd.exe` with `/k`): it's ended and the launch stops.
 - [ ] Cancel during a pre-launch app that needs admin (accept the UAC prompt; skip if you have none) while it still runs: the console says it couldn't close the process and couldn't stop the app, and the launch ends within about 5 s.
 - [ ] Real launch (dry run off) with a close-on-quit app: it stays while the game runs (status "Running (started by launch)"), and closes within about 5 s after quitting the game. Closing the GUI while the game runs: the confirmation mentions companion apps, and the app keeps running.
-- [ ] Start for this launch: enabled only during a launch; the app started that way closes with the game if it has "close when the game quits".
+- [ ] Start for this launch: enabled only during a launch; the app started that way closes with the game if it has "close when the game quits". A pre-launch app (switched from parallel with the tick on) started that way stays running after the launch.
 - [ ] A `{productDir}` app: the console shows the real product folder in its arguments. With a product folder override that doesn't exist, the app is skipped with a console line.
 - [ ] An exe that needs admin (if you have one): a UAC prompt appears, and the console says it was started through Windows.
 - [ ] ED-UP (if installed): the tab shows "ED-UP found" and Add ED-UP; the dialog is pre-filled (pre-launch, default on, `--update --install --dir "{productDir}"`). A launch runs it first: note what the console shows, whether a message box appears and waits, and its exit code.

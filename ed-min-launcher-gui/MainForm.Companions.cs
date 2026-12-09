@@ -89,12 +89,16 @@ namespace ed_min_launcher_gui
             _ = this.companionsPage.RefreshStatusAsync();
         }
 
-        /// <summary>Starts a parallel app and, for "close when the game quits", remembers its path for the end of the launch.</summary>
+        /// <summary>
+        /// Starts an app like a parallel one and, for a parallel app with "close when the game quits", remembers its path for
+        /// the end of the launch. A pre-launch app ("Start for this launch") is never tracked: the tick only applies to parallel
+        /// apps, and the dialog keeps it saved when the mode changes.
+        /// </summary>
         private async Task startTrackedAsync(CompanionApp app, List<string> args)
         {
             log("Starting " + app.Name + describeArgs(args) + ".");
             bool started = await Task.Run(() => CompanionProcesses.StartParallel(app, args, appendConsole));
-            if (started && app.KillOnQuit)
+            if (started && !app.IsPreLaunch && app.KillOnQuit)
             {
                 this.companionsStarted.Add(app.Path);
             }
