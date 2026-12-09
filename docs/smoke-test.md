@@ -56,8 +56,8 @@ Steam launch options: `"<path>\ed-min-launcher-gui.exe" %command%`.
 
 ## I. Release exes (v0.4)
 Build with `build-release.ps1`, then copy each exe on its own into an empty folder (a PC without the .NET 10 Desktop Runtime is best for the standalone one).
-- [ ] `...-standalone.exe` starts, and the title shows `ED Launcher v<version>` (no `+` hash).
-- [ ] `...-needs-dotnet10.exe` starts where the runtime is installed. Without it, Windows shows the "install .NET" message instead of crashing.
+- [ ] `standalone\ed-min-launcher-gui.exe` starts, and the title shows `ED Launcher v<version>` (no `+` hash).
+- [ ] `needs-dotnet10\ed-min-launcher-gui.exe` starts where the runtime is installed. Without it, Windows shows the "install .NET" message instead of crashing.
 - [ ] Both show your real profiles and CMDRs (the real settings folder, no `[DEV: ...]` in the title).
 
 ## J. Bindings sets (v0.4)

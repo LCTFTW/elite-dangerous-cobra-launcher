@@ -1,4 +1,7 @@
-# Builds the two release exes and a zip of each into dist\<version>\ (see docs/plan.md, v0.4).
+# Builds the two release exes and a zip of each into dist\<version>\ (see docs/plan.md, v0.4):
+#   dist\<version>\<flavour>\ed-min-launcher-gui.exe   (same file name every version, to update by replacing it)
+#   dist\<version>\ed-min-launcher-gui-<version>-<flavour>.zip   (the exe and README.md)
+# Flavours:
 #   standalone:      self-contained single exe, no .NET needed (big)
 #   needs-dotnet10:  framework-dependent single exe, needs the .NET 10 Desktop Runtime (small)
 # Usage (from anywhere): powershell -ExecutionPolicy Bypass -File build-release.ps1
@@ -31,21 +34,18 @@ $builds = @(
 
 foreach ($build in $builds) {
     $name = $build.Name
-    $out = Join-Path $dist $name
+    $publish = Join-Path $dist "publish-$name"
     Write-Host "== Publish $name"
-    Invoke-Dotnet publish $project -c Release -r win-x64 -p:PublishSingleFile=true -p:DebugType=None -o $out @($build.Args)
+    Invoke-Dotnet publish $project -c Release -r win-x64 -p:PublishSingleFile=true -p:DebugType=None -o $publish @($build.Args)
 
-    $exeName = "ed-min-launcher-gui-$version-$name.exe"
-    $exe = Join-Path $dist $exeName
-    Copy-Item (Join-Path $out 'ed-min-launcher-gui.exe') $exe
-
-    $zipDir = Join-Path $dist "zip-$name"
-    New-Item -ItemType Directory -Force $zipDir | Out-Null
-    Copy-Item $exe $zipDir
-    Copy-Item (Join-Path $root 'README.md') $zipDir
-    Compress-Archive -Path (Join-Path $zipDir '*') -DestinationPath (Join-Path $dist "ed-min-launcher-gui-$version-$name.zip")
-    Remove-Item -Recurse -Force $zipDir, $out
+    $out = Join-Path $dist $name
+    New-Item -ItemType Directory -Force $out | Out-Null
+    Copy-Item (Join-Path $publish 'ed-min-launcher-gui.exe') $out
+    Copy-Item (Join-Path $root 'README.md') $out
+    Compress-Archive -Path (Join-Path $out '*') -DestinationPath (Join-Path $dist "ed-min-launcher-gui-$version-$name.zip")
+    Remove-Item (Join-Path $out 'README.md')
+    Remove-Item -Recurse -Force $publish
 }
 
 Write-Host "== Done: $dist"
-Get-ChildItem $dist | ForEach-Object { '{0,-52} {1,8:N1} MB' -f $_.Name, ($_.Length / 1MB) }
+Get-ChildItem $dist -Recurse -File | ForEach-Object { '{0,-52} {1,8:N1} MB' -f $_.FullName.Substring($dist.Length + 1), ($_.Length / 1MB) }
