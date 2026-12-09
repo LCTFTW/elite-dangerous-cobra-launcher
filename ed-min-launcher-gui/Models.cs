@@ -20,6 +20,12 @@ internal sealed record AppConfig
     [JsonPropertyName("hideTokens")] public bool HideTokens { get; init; } = true;
     /// <summary>Append everything the console shows to a log file (see <see cref="ConsoleLog"/>).</summary>
     [JsonPropertyName("logToFile")] public bool LogToFile { get; init; }
+    /// <summary>Main window zoom, 1.0 = the designed layout at the current Windows scale. Clamped when used, never on load.</summary>
+    [JsonPropertyName("windowZoom")] public double WindowZoom { get; init; } = 1.0;
+    /// <summary>Main window left edge in screen pixels; null = Windows' default position.</summary>
+    [JsonPropertyName("windowLeft")] public int? WindowLeft { get; init; }
+    /// <summary>Main window top edge in screen pixels; null = Windows' default position.</summary>
+    [JsonPropertyName("windowTop")] public int? WindowTop { get; init; }
 }
 
 /// <summary>One entry of gui_cmdrs.json. <see cref="Alias"/> is the min-ed-launcher <c>/frontier</c> name.</summary>

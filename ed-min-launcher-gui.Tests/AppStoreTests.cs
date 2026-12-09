@@ -263,6 +263,40 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void WindowFields_MissingGiveDefaults_AndRoundTrip()
+    {
+        dir.Write(AppStore.SettingsFile, """{ "dryRun": true, "autoRunDelay": 7 }""");
+        var store = new AppStore(dir.Path);
+        Assert.Equal(1.0, store.Config.WindowZoom);
+        Assert.Null(store.Config.WindowLeft);
+        Assert.Null(store.Config.WindowTop);
+
+        store.UpdateConfig(c => c with { WindowZoom = 1.25, WindowLeft = -1200, WindowTop = 40 });
+        var reloaded = new AppStore(dir.Path).Config;
+        Assert.Equal(1.25, reloaded.WindowZoom);
+        Assert.Equal(-1200, reloaded.WindowLeft);
+        Assert.Equal(40, reloaded.WindowTop);
+        Assert.True(reloaded.DryRun);
+        Assert.Equal(7, reloaded.AutoRunDelay);
+        Assert.Contains("\"windowZoom\": 1.25", dir.Read(AppStore.SettingsFile));
+    }
+
+    [Fact]
+    public void WindowZoom_OutOfRange_LoadsUnchanged()
+    {
+        // Clamping happens where the zoom is used; loading must not fail or rewrite the file.
+        string json = """{ "windowZoom": 99, "windowLeft": 99999 }""";
+        dir.Write(AppStore.SettingsFile, json);
+
+        var store = new AppStore(dir.Path);
+
+        Assert.Equal(99, store.Config.WindowZoom);
+        Assert.Equal(99999, store.Config.WindowLeft);
+        Assert.Empty(store.LoadMessages);
+        Assert.Equal(json, dir.Read(AppStore.SettingsFile));
+    }
+
+    [Fact]
     public void Save_RoundTrips()
     {
         var store = new AppStore(dir.Path);
