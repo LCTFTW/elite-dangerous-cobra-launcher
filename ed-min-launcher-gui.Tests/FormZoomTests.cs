@@ -1,0 +1,120 @@
+namespace ed_min_launcher_gui.Tests;
+
+/// <summary>Plain in-memory controls: no window handles, nothing shown.</summary>
+public sealed class FormZoomTests : IDisposable
+{
+    private readonly Panel root = new() { Size = new Size(400, 300) };
+    private readonly Panel group = new() { Bounds = new Rectangle(10, 10, 200, 120), Padding = new Padding(3) };
+    private readonly Label bold = new() { Bounds = new Rectangle(5, 7, 90, 17), Font = new Font("Microsoft Sans Serif", 10F, FontStyle.Bold) };
+    private readonly Button button = new() { Bounds = new Rectangle(101, 7, 75, 23), MinimumSize = new Size(75, 23), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+    private readonly ListBox list = new() { Bounds = new Rectangle(5, 40, 190, 70), IntegralHeight = false };
+    private readonly Panel docked = new() { Dock = DockStyle.Bottom, Height = 50 };
+
+    public FormZoomTests()
+    {
+        this.group.Controls.AddRange([this.bold, this.button, this.list]);
+        this.root.Controls.AddRange([this.group, this.docked]);
+        this.root.PerformLayout();
+    }
+
+    public void Dispose() => this.root.Dispose();
+
+    private Dictionary<Control, (Rectangle Bounds, float FontSize, Padding Padding)> layout() =>
+        new Control[] { this.group, this.bold, this.button, this.list, this.docked }
+            .ToDictionary(c => c, c => (c.Bounds, c.Font.Size, c.Padding));
+
+    [Fact]
+    public void Apply_ScalesBoundsFontsPaddingAndMinimumSize()
+    {
+        float baseFont = this.button.Font.Size;
+        using var zoom = new FormZoom(this.root);
+
+        zoom.Apply(1.5);
+
+        Assert.Equal(1.5, zoom.Scale);
+        Assert.Equal(new Rectangle(15, 15, 300, 180), this.group.Bounds);
+        Assert.Equal(new Padding(5), this.group.Padding);   // 4.5 rounds up
+        Assert.Equal(Rectangle.FromLTRB(8, 11, 143, 36), this.bold.Bounds);
+        Assert.Equal(15F, this.bold.Font.Size);
+        Assert.True(this.bold.Font.Bold);
+        Assert.Equal(new Size(113, 35), this.button.MinimumSize);
+        Assert.Equal(MathF.Round(baseFont * 1.5f * 4) / 4, this.button.Font.Size);
+    }
+
+    [Fact]
+    public void Apply_RoundTrip_GivesTheOriginalLayoutBack()
+    {
+        var before = layout();
+        Font boldFont = this.bold.Font;
+        using var zoom = new FormZoom(this.root);
+
+        // A live drag: many small steps up and down.
+        for (double z = 1.0; z < 2.3; z += 0.037)
+        {
+            zoom.Apply(z);
+        }
+
+        for (double z = 2.3; z > 0.75; z -= 0.041)
+        {
+            zoom.Apply(z);
+        }
+
+        zoom.Apply(1.0);
+
+        Assert.Equal(before, layout());
+        Assert.Same(boldFont, this.bold.Font);
+        Assert.Equal(new Size(75, 23), this.button.MinimumSize);
+    }
+
+    [Fact]
+    public void Apply_LeavesDockedControlsToTheLayout()
+    {
+        Rectangle before = this.docked.Bounds;
+        using var zoom = new FormZoom(this.root);
+
+        zoom.Apply(1.7);
+
+        Assert.Equal(before, this.docked.Bounds);   // the root keeps its size, so the dock layout doesn't change it
+    }
+
+    [Fact]
+    public void Capture_FreezesAnchorsToTopLeft()
+    {
+        using var zoom = new FormZoom(this.root);
+
+        Assert.Equal(AnchorStyles.Top | AnchorStyles.Left, this.button.Anchor);
+        Assert.Equal(DockStyle.Bottom, this.docked.Dock);
+    }
+
+    [Fact]
+    public void Apply_ScalesSplitterDistance()
+    {
+        using var host = new Panel { Size = new Size(400, 600) };
+        var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
+        host.Controls.Add(split);
+        host.PerformLayout();
+        split.SplitterDistance = 200;
+        using var zoom = new FormZoom(host);
+
+        zoom.Apply(1.5);
+        Assert.Equal(300, split.SplitterDistance);
+
+        zoom.Apply(5.0);   // too far for the container: clamped, no exception
+        Assert.Equal(600 - split.Panel2MinSize - split.SplitterWidth, split.SplitterDistance);
+
+        zoom.Apply(1.0);
+        Assert.Equal(200, split.SplitterDistance);
+    }
+
+    [Fact]
+    public void Apply_SmallSteps_ReuseFonts()
+    {
+        using var zoom = new FormZoom(this.root);
+
+        zoom.Apply(1.20);
+        Font first = this.bold.Font;
+        zoom.Apply(1.205);   // 12.05 pt rounds to the same quarter point as 12.0
+
+        Assert.Same(first, this.bold.Font);
+    }
+}

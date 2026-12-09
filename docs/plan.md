@@ -47,8 +47,8 @@ Pure geometry on `Size`/`Rectangle`/`Point`, given the baseline client size, the
 - `Scale(Rectangle, zoom)` / `Scale(float fontSize, zoom)`: rounding helpers used by `FormZoom`.
 
 ### `FormZoom` (new, UI helper; unit tested on in-memory controls)
-- `FormZoom.Capture(Form)`: snapshot every descendant control's bounds and font size (only for controls whose font is set on that control itself, plus the form's), and the form's client size.
-- `Apply(zoom)`: set every control's bounds and font from the snapshot × zoom, inside `SuspendLayout`/`ResumeLayout`. Docked controls are left to the dock layout. Applying 1.6, then 0.75, then 1.0 gives exactly the original bounds and fonts.
+- `new FormZoom(root)`: snapshot every descendant control's bounds, font, padding, minimum/maximum size and split container distance; freeze anchors to top-left (see the mechanism decision).
+- `Apply(scale)`: set every control's font (explicitly, quarter-point steps) and bounds etc. from the snapshot × scale, inside `SuspendLayout`/`ResumeLayout`. Docked controls, tab pages and split panels are left to the layout. Applying 1.6, then 0.75, then 1.0 gives exactly the original bounds and fonts. The root's own size and font are not touched.
 - Used by the main form (live) and the dialogs (once, before they're shown).
 
 ### Main form
@@ -62,7 +62,7 @@ Pure geometry on `Size`/`Rectangle`/`Point`, given the baseline client size, the
 ## Steps
 ~~1. Settings fields `windowZoom`, `windowLeft`, `windowTop` in `Models.cs`; `docs/data.md`; tests (missing fields give defaults, an old file loads, values round-trip). Not used yet.~~
 ~~2. `WindowZoom` with unit tests (fit, clamp incl. fit winning over 75%, each sizing edge and corner, snap correction, restore on/off screen, rounding).~~
-3. `FormZoom` with unit tests on in-memory controls (no handles, nothing shown): round trip back to the original bounds, own fonts scaled, inherited fonts left alone, docked controls untouched.
+~~3. `FormZoom` with unit tests on in-memory controls (no handles, nothing shown): round trip back to the original bounds, own fonts scaled, inherited fonts left alone, docked controls untouched.~~ (All fonts are set explicitly; see decisions.)
 4. Main form: sizable border, baseline, `WM_SIZING` ratio lock, live zoom, snap and DPI corrections. Smoke items L1–L5, L8–L9.
 5. Restore and save zoom and position (startup fit to screen, off-screen fallback, save on close). Smoke items L6–L7.
 6. Dialogs open at the main window's zoom. Smoke item L10.
