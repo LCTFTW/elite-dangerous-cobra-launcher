@@ -8,8 +8,8 @@ Remove entries when they're fixed. The plan step that fixes each one is in brack
 ## Unexplained exit (found in v0.6 testing)
 The GUI closed once without an error during the v0.6 smoke test. There's no trace yet (the `MainForm closing` trace line was never collected). If it happens again, note what was on screen and check the VS Output window or a debugger.
 
-## Layout built in code ignores display scaling (external review, 2026-12-09) [v0.7 steps 9–11]
-`OptionSetsPage` places its controls at fixed 100% coordinates. `NamePrompt` and `EditCompanionApp` set autoscaling outside `SuspendLayout` (needs a render to confirm). `FormZoom` doesn't zoom `ListView` columns. The Companion apps button rows may sit too close.
+## Layout built in code ignores display scaling (external review, 2026-12-09) [v0.7 steps 10–11]
+`NamePrompt` and `EditCompanionApp` set autoscaling outside `SuspendLayout` (needs a render to confirm). `FormZoom` doesn't zoom `ListView` columns. The Companion apps button rows may sit too close.
 
 ## Saved zoom is limited at the wrong DPI (external review, 2026-12-09) [v0.7 step 12]
 `startZoom` limits the saved zoom with the window size at the current monitor's DPI, not the saved monitor's. `OnDpiChanged` corrects the size afterwards, but the zoom can end up smaller than needed.

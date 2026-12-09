@@ -78,6 +78,7 @@ Before starting: copy `%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Opti
 - [ ] With Elite closed, change a binding in the Test folder's copy (or save a second set from different bindings), select it, **Load into game...**, answer Yes: the console names a backup in `backups\game-bindings\<time>`, and the game's `Options\Bindings` now has the set's `.binds` (the old ones are in the backup). With Elite running, Load is refused with a message.
 - [ ] Rename Test while no game runs: the profile follows the new name. Delete is refused while a profile uses the set.
 - [ ] Layout: Save current and Load into game are the first two buttons, Rename next to them, Delete on the right; Open sets folder and Open game folder on a second row.
+- [ ] Layout with Windows display scaling at 125% and at 150% (sign out and in after changing it), Bindings and Graphics tabs: the two button rows, the explanation and the list don't overlap, no button text is cut off, and the list ends inside the tab. (v0.7)
 
 ## K. Graphics sets (v0.4)
 Before starting: copy `Options\Graphics` somewhere safe by hand (same folder as J).

@@ -21,7 +21,8 @@ launches, no real data.
   first or render something else, and say so to the owner.
 - **Nothing on the owner's screen.** Don't call `Show()`. Create the handle and draw without showing (below). If a
   form really must be shown, set `StartPosition = Manual`, the off-screen `Location`, `ShowInTaskbar = false` and
-  `Opacity = 0` before `Show()`.
+  `Opacity = 0` before `Show()`. A form with a `TabControl` must: unshown, its tab page's children have no handles and
+  draw nothing (v0.7). Give a tab page its designer `Location` and `Size` too; an unshown `TabControl` leaves it 200x100.
 - **Throwaway.** Put the test in `ed-min-launcher-gui.Tests/RenderPreviewTests.cs`, write the PNGs to the scratchpad,
   delete the test file afterwards and never commit it. Check `git status` is clean of it before any commit.
 - Never touch `%LOCALAPPDATA%\min-ed-launcher`, as everywhere.

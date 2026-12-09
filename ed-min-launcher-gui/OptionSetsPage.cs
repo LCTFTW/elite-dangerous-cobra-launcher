@@ -9,6 +9,9 @@ namespace ed_min_launcher_gui;
 /// </summary>
 internal sealed class OptionSetsPage
 {
+    /// <summary>The designer width of the Configuration sub-tab pages (797 at 100%).</summary>
+    private const int DesignedPageWidth = 797;
+
     private readonly TabPage page;
     private readonly AppStore store;
     private readonly Action<string> log;
@@ -37,38 +40,44 @@ internal sealed class OptionSetsPage
         this.sets = new OptionSets(Swap);
         runner.Restored += () => RefreshList();
 
+        // Laid out in 100% units (the designed page is 797x523), then scaled by the factor the page already got from
+        // Windows' display scaling (CodeLayout, docs/gotchas.md).
+        float factor = CodeLayout.Factor(page.ClientSize.Width, DesignedPageWidth);
+        int width = DesignedPageWidth;
+        int height = CodeLayout.Unscaled(page.ClientSize.Height, factor);
+
         // Row 1: what you do with sets, Save and Load first (owner, 2026-12-08). Row 2: the two folders.
         // Placed straight on the page: a FlowLayoutPanel starts at 200x100 and doesn't shrink, so it hid row 2 and the label.
-        Button[] row1 = placeRow(6,
+        Font font = page.Font;
+        Button[] row1 = CodeLayout.PlaceRow(6, 6, font, factor, 100,
             newButton("Save current " + noun + " as...", save_Click),
             newButton("Load into game...", load_Click),
             newButton("Rename...", rename_Click));
-        Button[] row2 = placeRow(35,
+        Button[] row2 = CodeLayout.PlaceRow(6, 35, font, factor, 100,
             newButton("Open sets folder", openSets_Click),
             newButton("Open game folder", openGame_Click));
-
-        Button delete = newButton("Delete selected", delete_Click);
-        delete.Width = 121;
-        delete.Location = new Point(page.ClientSize.Width - 6 - delete.Width, 6);
-        delete.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        Button[] delete = CodeLayout.PlaceRow(6, 6, font, factor, 121, newButton("Delete selected", delete_Click));
+        CodeLayout.AlignRight(width - 6, delete);
 
         var label = new Label
         {
             Location = new Point(7, 64),
-            Size = new Size(page.ClientSize.Width - 13, 30),
-            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+            Size = new Size(width - 13, 30),
             Text = info,
         };
 
         this.list = new ListBox
         {
             FormattingEnabled = true,
+            IntegralHeight = false,
             Location = new Point(7, 97),
-            Size = new Size(page.ClientSize.Width - 13, page.ClientSize.Height - 103),
-            Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+            Size = new Size(width - 13, height - 103),
         };
 
-        page.Controls.AddRange([.. row1, .. row2, delete, label, this.list]);
+        // No anchors: the window zoom lays out every control from its snapshot (docs/gotchas.md).
+        Control[] controls = [.. row1, .. row2, .. delete, label, this.list];
+        CodeLayout.Scale(factor, controls);
+        page.Controls.AddRange(controls);
     }
 
     public OptionsSwap Swap { get; }
@@ -327,27 +336,8 @@ internal sealed class OptionSetsPage
 
     private static Button newButton(string text, EventHandler click)
     {
-        var button = new Button
-        {
-            Text = text,
-            AutoSize = true,
-            MinimumSize = new Size(100, 23),
-            UseVisualStyleBackColor = true,
-        };
+        var button = new Button { Text = text, UseVisualStyleBackColor = true };
         button.Click += click;
         return button;
-    }
-
-    /// <summary>Puts <paramref name="buttons"/> side by side at height <paramref name="y"/>, from the left edge.</summary>
-    private static Button[] placeRow(int y, params Button[] buttons)
-    {
-        int x = 6;
-        foreach (Button button in buttons)
-        {
-            button.Location = new Point(x, y);
-            x += Math.Max(button.PreferredSize.Width, button.MinimumSize.Width) + 6;
-        }
-
-        return buttons;
     }
 }

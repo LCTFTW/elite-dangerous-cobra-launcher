@@ -13,6 +13,7 @@ All code is in `ed-min-launcher-gui/`, namespace `ed_min_launcher_gui`. There ar
 | `MainForm.Config.cs` | General tab: settings handlers, game folder detection and Browse, min-ed-launcher versions and install |
 | `MainForm.Designer.cs` | Designer code: every control except the Bindings and Graphics tabs' contents |
 | `OptionSetsPage.cs` | The Bindings and Graphics tabs' contents (built in code): the set list and its buttons |
+| `CodeLayout.cs` | The rule for controls built in code (v0.7): 100% layout scaled by the factor a designer control got, button rows, overlap checks for tests |
 | `OptionsSwapRunner.cs` | The swap around a run, without UI (v0.7): recovery at start and close, swap for a run, the restore wait |
 | `CompanionAppsPage.cs` | The Companion apps tab (v0.6, built in code): switch, ED-UP offer, list with status, buttons |
 | `MainForm.Companions.cs` | Companion apps around a launch (v0.6): pre-launch and parallel starts, the started set, the close once Elite has gone |
