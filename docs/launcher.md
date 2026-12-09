@@ -47,6 +47,24 @@ min-ed-launcher prints the game's full command line in a dry run (`App.fs`: a ta
 - Epic: `"ConfigureEpic <refresh token> <sId> <dId>"`.
 With `hideTokens` on (default), `TokenMasker` replaces those values with `[hidden]`, per stream, in whole lines (an unfinished line waits for its line end, `\n` or `\r`, a login prompt or the end of the stream; `\r` counts so a progress line rewritten in place still shows). A quote between the keyword and its value (`"/AuthToken" "<t>"`) is allowed too.
 
+## Companion apps (v0.6)
+The GUI starts companion apps around a launch (`CompanionProcesses`, `docs/plan.md`). They are separate from min-ed-launcher's own `processes` setting, which the GUI never reads or writes.
+
+- **Start:** `UseShellExecute = false`, working folder = the exe's folder, `ArgumentList`, and `SteamAppId`/`SteamGameId` removed from the environment (a Steam-aware app would otherwise think it's Elite). An exe that needs admin fails with Win32 error 740; it's started again through the shell (UAC prompt), with the arguments joined by `WindowsArgs.Join`. That way it keeps the Steam variables and its output can't be read.
+- **Pre-launch apps:** stdout/stderr redirected and shown with a `[name] ` prefix (masked like min-ed-launcher's when `hideTokens` is on), stdin closed at once. The run waits for the exit code; a non-zero code or a start error is logged and the launch carries on.
+- **Running check:** full image path via `QueryFullProcessImageName` (works on elevated processes too), case-insensitive. A process whose path can't be read counts as running when its name matches, but is never closed.
+- **Close:** `CloseMainWindow` on every instance of the exe path, up to 5 s, then `Kill(entireProcessTree: true)`.
+- **Tokens:** `{gameDir}` and `{productDir}` in the arguments. The product folder is the profile's `productDir`, else detected under `<gameDir>\Products` (`ProductFolder`): `edo`/`edh4` try `elite-dangerous-odyssey-64`, `FORC-FDEV-DO-1000`, `FORC-FDEV-DO-38-IN-40`; `edh` tries `elite-dangerous-64`, `FORC-FDEV-D-1010`. A `<name>.rdr` redirect file wins (first listed folder that exists), like min-ed-launcher. min-ed-launcher itself gets the name from Frontier's product list (`directory` field or SKU), which the GUI can't read.
+
+### ED-UP's hook (read from its source, 2026-12-09)
+`ed-up-launcher.exe --update --install --dir "<product folder>"` (ED Unofficial Patch, `src/installer/` in `characterecho-sean/ed-unofficial-patch`; not run here).
+- **Exits by itself:** with a command it runs the update stage, then the install stage, and returns before its window, its single-instance check or any game start. No stdin reads.
+- **Exit codes:** update stage 0 = up to date or updated, 1 = download/verify failed, 3 = manifest refused, 4 = skipped (offline, rate limit); 1 and 3 stop there. Install stage 0 = done or nothing to do, 1 = blocked or failed (rolled back), 2 = no `EliteDangerous64.exe` under `--dir` or bad arguments, 3 = the folder needs admin and it isn't elevated, 5 = nothing to install yet (never updated, offline). So 3 is ambiguous.
+- **Offline:** the update is skipped and the install uses the last downloaded release (exit 0), or exits 5 if there is none.
+- **Elevation:** its manifest is `asInvoker`; on this path it does **not** elevate itself. A game folder that needs admin (Program Files, which includes many Steam libraries) gives exit 3 and "Run the same command from an elevated prompt". The GUI doesn't elevate it either (no error 740); the exit code is logged and the launch carries on.
+- **Output:** it's a GUI-subsystem exe that attaches to the parent's console (`AttachConsole`) and writes there. Our GUI has no console. When it finds no console, its update report goes to a **message box** that blocks until dismissed (the pre-launch wait waits with it), and install output is dropped. Unverified whether redirected pipes count as a console for it: smoke M checks what shows up.
+- **Location:** `%LOCALAPPDATA%\EDUP\launcher\ed-up-launcher.exe` (its code and wiki); older installs `EDVR` (its design doc; a migration exists in its code, unread). `EdupDetector` checks both.
+
 ## Steam overlay (investigated 2026-12-08)
 - The overlay DLL (`GameOverlayRenderer64.dll`) is loaded by the **game itself**, when it starts the Steam API. With a Steam login, `tasklist /m GameOverlayRenderer64.dll` lists only `EliteDangerous64.exe`, not `cmd` or `MinEdLauncher`. So Steam doesn't load it from outside, and the GUI in the chain is not the problem.
 - min-ed-launcher passes `/steam` to the game only on the Steam platform (`Product.fs`, `createArgString`: `| Steam, true -> "/steam"`). `/frontier <profile>` sets the Frontier platform, so the game gets no `/steam` and no overlay. There's no option to force it. In `parseArgs` the last platform flag wins.

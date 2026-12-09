@@ -2,7 +2,7 @@
 
 Branch `v0.6-companion-apps`. Decisions: `docs/decisions/v0.6.md`. Devlog: `docs/devlog/v0.6.md`.
 
-**Status: building. Next: step 4 (`CompanionProcesses`).**
+**Status: building. Next: step 5 (the Companion apps tab).**
 
 ## Scope
 - A **Companion apps** tab (top level: Console | Companion apps | Configuration) with a global "Start companion apps with launches" switch and a list of apps: icon, name, mode, status. Buttons: Add, Edit, Remove, Move up, Move down, Start, Start for this launch, Kill.
@@ -23,8 +23,8 @@ Branch `v0.6-companion-apps`. Decisions: `docs/decisions/v0.6.md`. Devlog: `docs
 - **You can't run the app or any companion app.** Starting, killing, elevation, icons and status are smoke items. Put matching, token filling, detection and data handling in classes without UI, with unit tests that only use temp folders and injected values. Tests must not enumerate or start real processes: inject the process list.
 - **Verify first:**
   - ~~Product folder names.~~ Checked 2026-12-09: they come from Frontier's product list, not fixed names. Owner chose detection on disk plus a per-profile override (decisions file, "Product folder: detect, with an override").
-  - ED-UP's hook: read its source (`github.com/characterecho-sean/ed-unofficial-patch`, the launcher's argument handling) for `--update --install --dir`: does it exit by itself without starting the game, its exit codes, whether it can prompt for input, and how it elevates for a game under Program Files (a separate elevated helper, or does the exe itself require admin?). Its wiki only documents the command. Record the findings in `docs/launcher.md`.
-  - Whether `ProcessStartInfo.ArgumentList` is honoured with `UseShellExecute = true` on .NET 10 (needed for the elevation fallback). If not, build the string with the same quoting rules and say so in the decisions file.
+  - ~~ED-UP's hook.~~ Read 2026-12-09: `docs/launcher.md`, "ED-UP's hook". It doesn't elevate itself (exit 3 under Program Files), and without a console it may show a blocking message box.
+  - ~~`ArgumentList` with shell execute.~~ Not confirmed; the fallback uses `WindowsArgs.Join` (decisions file).
 - **Steam environment:** when Steam started the GUI, the environment has `SteamAppId`/`SteamGameId` = 359320 (`SteamLaunch`). Companion apps must not inherit them (a Steam-aware app would think it's Elite). Remove both from `ProcessStartInfo.Environment`. The shell-execute fallback can't do that; log a line when it's used.
 - **Elevation:** an exe that requires admin fails `Process.Start` with `UseShellExecute = false` (Win32 error 740). Retry once with `UseShellExecute = true` (UAC prompt). A process started that way has no redirected output, and a non-elevated GUI may not be able to read its path or kill it (access denied → console line, treat as "running, not ours").
 - **Running detection** uses the full image path (`QueryFullProcessImageName` with `PROCESS_QUERY_LIMITED_INFORMATION`, which also works on elevated processes; `Process.MainModule` throws on them). Compare full paths case-insensitively after `Path.GetFullPath`. When a process's path can't be read, fall back to comparing the process name with the exe's file name without extension. When unsure, count it as running: a skipped start is better than a second instance or a wrong kill.
@@ -108,7 +108,7 @@ A new group "Companion apps": checkbox **Start companion apps** and a `CheckedLi
 ~~1. Set version: csproj `<Version>0.6.0</Version>`, plan heading. Open `docs/devlog/v0.6.md`.~~
 ~~2. Data: `CompanionApp` record, `gui_companions.json` in `AppStore` (load, add/update/remove/move, removal cleans profiles), `companionAppsEnabled` (first app switches it on), profile fields. Tests for missing file/fields, round trip, unknown mode, removal cleanup, the first-app switch. `docs/data.md`.~~
 ~~3. `CompanionArgs` (tokens), `ProductFolder` (detect, `.rdr`, override; profile field `productDir`) and `EdupDetector`, with tests. `docs/data.md`.~~
-4. `CompanionProcesses`: matcher (tested), start, pre-launch run with output, close/kill. ED-UP hook findings in `docs/launcher.md`.
+~~4. `CompanionProcesses`: matcher (tested), start, pre-launch run with output, close/kill. ED-UP hook findings in `docs/launcher.md`.~~
 5. Companion apps tab: list, icons, status refresh, global switch, Add/Edit/Remove/Move, `EditCompanionApp` dialog, ED-UP line and button, Start and Kill. (Start for this launch comes in step 7.)
 6. Profile dialog: companion group with pre-ticks.
 7. Launch integration: pre-launch per run, parallel start, started set, end-of-launch close with the Elite wait, Start for this launch, close confirmation text.
