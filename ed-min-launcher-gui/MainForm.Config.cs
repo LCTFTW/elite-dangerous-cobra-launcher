@@ -73,6 +73,12 @@ namespace ed_min_launcher_gui
             {
                 _ = this.companionsPage.RefreshStatusAsync();
             }
+
+            // Text appended while another tab was shown may not have scrolled the hidden console.
+            if (this.tabControl1.SelectedTab == this.tabPage_console)
+            {
+                scrollConsoleToEnd();
+            }
         }
 
         private async void button_refresh_versions_Click(object sender, EventArgs e)

@@ -44,8 +44,22 @@
                 console.Text = all.Substring(lineStart >= 0 ? lineStart + 1 : cut);
             }
 
+            scrollConsoleToEnd();
+        }
+
+        /// <summary>
+        /// Puts the caret at the end and scrolls so the last line sits at the bottom. ScrollToCaret alone is unreliable
+        /// here: on a hidden tab, or after the font changed (zoom), it can leave the newest lines below the visible area.
+        /// </summary>
+        private void scrollConsoleToEnd()
+        {
+            RichTextBox console = this.richTextBox_console;
             console.SelectionStart = console.TextLength;
             console.ScrollToCaret();
+            if (console.IsHandleCreated)
+            {
+                SendMessage(console.Handle, WM_VSCROLL, SB_BOTTOM, 0);
+            }
         }
 
         /// <summary>
@@ -68,8 +82,7 @@
                 if (console.SelectedText == previous)
                 {
                     console.SelectedText = text;
-                    console.SelectionStart = console.TextLength;
-                    console.ScrollToCaret();
+                    scrollConsoleToEnd();
                     return text;
                 }
             }

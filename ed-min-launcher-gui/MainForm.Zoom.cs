@@ -8,6 +8,8 @@ namespace ed_min_launcher_gui
     {
         private const int WM_SIZING = 0x0214;
         private const int WM_SETREDRAW = 0x000B;
+        private const int WM_VSCROLL = 0x0115;
+        private const int SB_BOTTOM = 7;
 
         /// <summary>The layout snapshot; null until the window has loaded.</summary>
         private FormZoom? formZoom;
@@ -174,6 +176,10 @@ namespace ed_min_launcher_gui
                     this.splitContainer1.Invalidate(invalidateChildren: true);
                 }
             }
+
+            // The console's text rewraps at the new font size but keeps its first visible line, which pushes the
+            // newest lines below the bottom edge. It always follows the newest output, so scroll back down.
+            scrollConsoleToEnd();
         }
 
         protected override void WndProc(ref Message m)
