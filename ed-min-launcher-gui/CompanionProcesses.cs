@@ -8,6 +8,10 @@ namespace ed_min_launcher_gui;
 /// <summary>A running process as the matcher sees it. <see cref="Path"/> is null when it couldn't be read.</summary>
 internal readonly record struct ProcessEntry(int Id, string? Path, string Name);
 
+/// <summary>What <see cref="CompanionProcesses.CloseAllAsync"/> did: instances found, and how many of them still run.</summary>
+internal readonly record struct CloseResult(int Found, int Left);
+
+
 /// <summary>
 /// Finds, starts and closes companion apps. An app is identified by its exe path, not a PID: many apps are stubs
 /// that start the real process and exit. The matcher is pure (an injected process list); everything else touches real
@@ -20,6 +24,7 @@ internal static class CompanionProcesses
     private const int ErrorElevationRequired = 740;
     private const uint ProcessQueryLimitedInformation = 0x1000;
     private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan KillWaitTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan OutputDrainTimeout = TimeSpan.FromSeconds(2);
     private static readonly string[] SteamVariables = ["SteamAppId", "SteamGameId"];
 
@@ -126,9 +131,9 @@ internal static class CompanionProcesses
         if (process.StartInfo.RedirectStandardOutput)
         {
             process.StandardInput.Close();
-            var prefix = new LinePrefixer($"[{app.Name}] ");
-            tasks.Add(PumpAsync(process.StandardOutput, hideTokens, prefix, output));
-            tasks.Add(PumpAsync(process.StandardError, hideTokens, prefix, output));
+            var streams = new PrefixedStreams($"[{app.Name}] ", 2);
+            tasks.Add(PumpAsync(process.StandardOutput, 0, hideTokens, streams, output));
+            tasks.Add(PumpAsync(process.StandardError, 1, hideTokens, streams, output));
         }
 
         try
@@ -165,9 +170,10 @@ internal static class CompanionProcesses
     /// <summary>
     /// Closes every instance of <paramref name="exePath"/> whose path could be read: asks each to close
     /// (<c>CloseMainWindow</c>), waits up to 5 s, then kills the process trees left. Instances whose path couldn't be
-    /// read are left alone (they may be another exe with the same name) and logged. Returns how many were found.
+    /// read are left alone (they may be another exe with the same name) and logged. Returns how many were found, and how
+    /// many of those still run afterwards (a kill that was refused).
     /// </summary>
-    public static async Task<int> CloseAllAsync(string exePath, string name, Action<string> log)
+    public static async Task<CloseResult> CloseAllAsync(string exePath, string name, Action<string> log)
     {
         int unsure = Matching(exePath, Snapshot(), out List<ProcessEntry> sure).Count - sure.Count;
         if (unsure > 0)
@@ -216,6 +222,19 @@ internal static class CompanionProcesses
             {
                 KillTree(p, log, name);
             }
+
+            // A kill returns before the process has gone.
+            using var killWait = new CancellationTokenSource(KillWaitTimeout);
+            try
+            {
+                await Task.WhenAll(processes.Select(p => p.WaitForExitAsync(killWait.Token))).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Counted below.
+            }
+
+            return new CloseResult(sure.Count, processes.Count(p => !HasExited(p)));
         }
         finally
         {
@@ -224,8 +243,22 @@ internal static class CompanionProcesses
                 p.Dispose();
             }
         }
+    }
 
-        return sure.Count;
+    private static bool HasExited(Process process)
+    {
+        try
+        {
+            return process.HasExited;
+        }
+        catch (InvalidOperationException)
+        {
+            return true;
+        }
+        catch (Win32Exception)
+        {
+            return false;   // Can't tell: counted as still running.
+        }
     }
 
     /// <summary>
@@ -294,7 +327,7 @@ internal static class CompanionProcesses
         return psi;
     }
 
-    private static async Task PumpAsync(StreamReader reader, bool hideTokens, LinePrefixer prefix, Action<string> output)
+    private static async Task PumpAsync(StreamReader reader, int stream, bool hideTokens, PrefixedStreams streams, Action<string> output)
     {
         var buffer = new char[4096];
         TokenMasker? masker = hideTokens ? new TokenMasker() : null;
@@ -313,9 +346,9 @@ internal static class CompanionProcesses
         }
 
         Emit(masker?.Flush() ?? "");
-        lock (prefix)
+        lock (streams)
         {
-            string end = prefix.Flush();
+            string end = streams.Flush(stream);
             if (end.Length > 0)
             {
                 output(end);
@@ -329,10 +362,14 @@ internal static class CompanionProcesses
                 return;
             }
 
-            // stdout and stderr share the prefixer, so their chunks can't interleave mid-prefix.
-            lock (prefix)
+            // One lock for both streams, so their chunks reach the console whole and in the order they're fed.
+            lock (streams)
             {
-                output(prefix.Feed(text));
+                string prefixed = streams.Feed(stream, text);
+                if (prefixed.Length > 0)
+                {
+                    output(prefixed);
+                }
             }
         }
     }

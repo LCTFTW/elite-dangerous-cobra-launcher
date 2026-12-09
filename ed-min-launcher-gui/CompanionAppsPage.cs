@@ -465,8 +465,11 @@ internal sealed class CompanionAppsPage
             return;
         }
 
-        int found = await Task.Run(() => CompanionProcesses.CloseAllAsync(app.Path, app.Name, appendRaw));
-        this.log(found == 0 ? app.Name + " wasn't running." : "Closed " + app.Name + " (" + found + " process(es)).");
+        CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(app.Path, app.Name, appendRaw));
+        this.log(result.Found == 0 ? app.Name + " wasn't running."
+            : result.Left > 0 ? app.Name + ": " + result.Left + " of " + result.Found + " process(es) still running (see above)."
+            : "Closed " + app.Name + " (" + result.Found + " process(es)).");
+
         await RefreshStatusAsync(force: true);
     }
 

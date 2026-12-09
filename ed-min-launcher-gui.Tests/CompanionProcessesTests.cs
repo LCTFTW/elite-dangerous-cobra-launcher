@@ -92,6 +92,59 @@ public sealed class LinePrefixerTests
     }
 }
 
+public sealed class PrefixedStreamsTests
+{
+    private static readonly string NL = Environment.NewLine;
+
+    [Fact]
+    public void OtherStream_EndsAnUnfinishedLine_First()
+    {
+        var s = new PrefixedStreams("[A] ", 2);
+
+        string text = s.Feed(0, "Progress: ") + s.Feed(1, "error\n") + s.Feed(0, "50%\n");
+
+        Assert.Equal("[A] Progress: " + NL + "[A] error\n[A] 50%\n", text);
+    }
+
+    [Fact]
+    public void SameStream_ContinuesItsLine()
+    {
+        var s = new PrefixedStreams("[A] ", 2);
+
+        Assert.Equal("[A] one two\n", s.Feed(0, "one ") + s.Feed(0, "two\n"));
+    }
+
+    [Fact]
+    public void FinishedLines_AreNotEndedAgain()
+    {
+        var s = new PrefixedStreams("[A] ", 2);
+
+        Assert.Equal("[A] out\n[A] err\n", s.Feed(0, "out\n") + s.Feed(1, "err\n"));
+    }
+
+    [Fact]
+    public void Flush_EndsOnlyThatStreamsLine()
+    {
+        var s = new PrefixedStreams("[A] ", 2);
+
+        Assert.Equal("[A] out", s.Feed(0, "out"));
+        Assert.Equal("", s.Flush(1));
+        Assert.Equal(NL, s.Flush(0));
+        Assert.Equal("[A] err\n", s.Feed(1, "err\n"));
+    }
+
+    [Fact]
+    public void EmptyChunk_DoesntEndTheOtherLine()
+    {
+        var s = new PrefixedStreams("[A] ", 2);
+
+        Assert.Equal("[A] out", s.Feed(0, "out"));
+        Assert.Equal("", s.Feed(1, ""));
+        Assert.Equal(" more\n", s.Feed(0, " more\n"));
+    }
+}
+
+
 public sealed class WindowsArgsTests
 {
     [Theory]
