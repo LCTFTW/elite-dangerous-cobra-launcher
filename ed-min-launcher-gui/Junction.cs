@@ -53,7 +53,16 @@ internal static class Junction
         }
         catch
         {
-            Directory.Delete(fullLink, recursive: false);
+            try
+            {
+                // Still a plain empty folder (or a finished link): non-recursive never touches a target's files.
+                Directory.Delete(fullLink, recursive: false);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Best effort: the original error says why the junction wasn't made.
+            }
+
             throw;
         }
     }

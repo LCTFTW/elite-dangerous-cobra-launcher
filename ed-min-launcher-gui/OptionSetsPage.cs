@@ -369,7 +369,7 @@ internal sealed class OptionSetsPage
         {
             return await Task.Run(work);
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             if (!quiet && !this.closing)
             {

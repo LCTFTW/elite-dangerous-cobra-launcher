@@ -140,11 +140,7 @@ internal sealed class OptionsSwap
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                if (Directory.Exists(backup))
-                {
-                    Directory.Delete(backup, recursive: true);
-                }
-
+                TryDeleteFolder(backup);
                 throw new IOException($"Couldn't back up {GameFolder} first, so nothing was changed: {e.Message}", e);
             }
 
@@ -204,7 +200,42 @@ internal sealed class OptionsSwap
         return processes.Length > 0;
     }
 
-    public OptionsState GetState() => readState(out _);
+    public OptionsState GetState()
+    {
+        lock (this.gate)
+        {
+            return readState(out _);
+        }
+    }
+
+    /// <summary>
+    /// Runs <paramref name="work"/> under the swap's lock, so no swap, restore or load happens in between. For set
+    /// changes (<see cref="OptionSets"/>) that check the state first. The lock is re-entrant; never block on the UI
+    /// thread inside it.
+    /// </summary>
+    public T Locked<T>(Func<T> work)
+    {
+        lock (this.gate)
+        {
+            return work();
+        }
+    }
+
+    /// <summary>Deletes <paramref name="folder"/> if it exists, for cleanup after a failure: errors are swallowed, so the original one is reported.</summary>
+    internal static void TryDeleteFolder(string folder)
+    {
+        try
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Best effort: the caller is already reporting the real problem.
+        }
+    }
 
     /// <summary>
     /// The state, and for <see cref="OptionsState.Swapped"/> and <see cref="OptionsState.OriginalMissing"/> the
@@ -265,8 +296,11 @@ internal sealed class OptionsSwap
     /// <summary>The set the game's folder links to right now, or null.</summary>
     public string? LinkedSet()
     {
-        string? target = Junction.TargetOf(GameFolder);
-        return target != null && IsOurSet(target) ? Path.GetFileName(target) : null;
+        lock (this.gate)
+        {
+            string? target = Junction.TargetOf(GameFolder);
+            return target != null && IsOurSet(target) ? Path.GetFileName(Path.TrimEndingDirectorySeparator(target)) : null;
+        }
     }
 
     /// <summary>
@@ -537,11 +571,7 @@ internal sealed class OptionsSwap
         catch
         {
             // A half copy would count as the backup next time.
-            if (Directory.Exists(target))
-            {
-                Directory.Delete(target, recursive: true);
-            }
-
+            TryDeleteFolder(target);
             throw;
         }
 

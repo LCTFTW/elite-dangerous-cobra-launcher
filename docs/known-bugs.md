@@ -8,9 +8,6 @@ Remove entries when they're fixed. The plan step that fixes each one is in brack
 ## Unexplained exit (found in v0.6 testing)
 The GUI closed once without an error during the v0.6 smoke test. There's no trace yet (the `MainForm closing` trace line was never collected). If it happens again, note what was on screen and check the VS Output window or a debugger.
 
-## Option sets can change during a swap (external review, 2026-12-09) [v0.7 step 3]
-`GetState`/`LinkedSet` and `OptionSets.SaveCurrentAs`/`Rename`/`Delete` don't take the swap's lock, so a rename can move a set while it's being linked in. The cleanup deletes in `catch` blocks can throw `UnauthorizedAccessException`, which hides the original error and gets past `busy`'s `catch (IOException)`.
-
 ## Deleting the last-used profile leaves `LastProfileId` behind (external review, 2026-12-09) [v0.7 step 5]
 New ids are max + 1, so after deleting the highest profile the next new profile gets its id and becomes the auto-run target.
 
