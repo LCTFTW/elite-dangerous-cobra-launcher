@@ -24,6 +24,8 @@
 
         // v0.6 "Companion apps" group, built in code below the designer's groups.
         private const int CompanionGroupHeight = 145;
+        /// <summary>The designer width of the General and Launch options groups (595 at 100%).</summary>
+        private const int DesignedGroupWidth = 595;
         private readonly CheckBox checkBox_companions = new() { Text = "Start companion apps", Location = new Point(6, 19), AutoSize = true };
         private readonly CheckedListBox checkedListBox_companions = new()
         {
@@ -112,7 +114,6 @@
             var group = new GroupBox
             {
                 Text = "Companion apps",
-                Location = new Point(12, 328),
                 Size = new Size(595, CompanionGroupHeight),
                 TabIndex = 6,
             };
@@ -156,10 +157,19 @@
             showDetectedProductDir();
 
             group.Controls.AddRange([this.checkBox_companions, note, this.checkedListBox_companions, label, this.textBox_product_dir, browse]);
+
+            // Windows may already have scaled the designer's controls for the display (it had in the v0.6 smoke test), so
+            // the group's 100% layout is scaled by the factor they got, and placed below them (docs/gotchas.md).
+            Control launchOptions = this.Controls["groupBox_lauch_options"]!;
+            float factor = launchOptions.Width / (float)DesignedGroupWidth;
+            group.Scale(new SizeF(factor, factor));
+            int gap = this.button_save.Top - launchOptions.Bottom;
+            int below = this.ClientSize.Height - this.button_save.Bottom;
+            group.Location = new Point(launchOptions.Left, launchOptions.Bottom + gap);
             this.Controls.Add(group);
-            this.button_save.Top += CompanionGroupHeight + 6;
+            this.button_save.Top = group.Bottom + gap;
             this.button_save.TabIndex = 7;
-            this.ClientSize = new Size(this.ClientSize.Width, this.ClientSize.Height + CompanionGroupHeight + 6);
+            this.ClientSize = new Size(this.ClientSize.Width, this.button_save.Bottom + below);
         }
 
         /// <summary>The detected folder as the text box's grey placeholder, so an empty box shows what "detect" finds.</summary>

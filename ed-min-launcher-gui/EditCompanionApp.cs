@@ -54,7 +54,7 @@ internal sealed class EditCompanionApp : Form
 
         var hint = new Label
         {
-            Text = CompanionArgs.GameDirToken + " = game folder, " + CompanionArgs.ProductDirToken + " = the profile's product folder",
+            Text = CompanionArgs.GameDirToken + " = game folder, " + CompanionArgs.ProductDirToken + " = product folder",
             Location = new Point(110, 94),
             AutoSize = true,
             ForeColor = SystemColors.GrayText,

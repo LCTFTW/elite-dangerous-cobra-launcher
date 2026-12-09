@@ -8,6 +8,7 @@ namespace ed_min_launcher_gui;
 internal sealed class CompanionAppsPage
 {
     private const int StatusColumn = 4;
+    private const int DesignedPageWidth = 811;
     private static readonly TimeSpan StatusInterval = TimeSpan.FromSeconds(2);
 
     private readonly TabPage page;
@@ -39,7 +40,11 @@ internal sealed class CompanionAppsPage
         this.log = log;
         this.appendConsole = appendConsole;
         this.currentProfile = currentProfile;
-        int width = page.ClientSize.Width;
+        // Laid out in 100% units, then scaled by the factor the page already got from Windows' display scaling
+        // (the designed console page is 811 wide). See docs/gotchas.md.
+        float scale = page.ClientSize.Width / (float)DesignedPageWidth;
+        int width = DesignedPageWidth;
+        int height = (int)Math.Round(page.ClientSize.Height / scale);
 
         this.enabled = new CheckBox { Text = "Start companion apps with launches", Location = new Point(9, 8), AutoSize = true };
         this.enabled.CheckedChanged += enabled_CheckedChanged;
@@ -47,9 +52,10 @@ internal sealed class CompanionAppsPage
         this.edupLabel = new Label { Location = new Point(9, 37), Size = new Size(width - 130, 15), AutoEllipsis = true, Visible = false };
         this.edupButton = newButton("Add ED-UP", addEdup_Click);
         this.edupButton.Location = new Point(width - 6 - 110, 32);
+        this.edupButton.Size = new Size(110, 23);
         this.edupButton.Visible = false;
 
-        Button[] row = placeRow(62,
+        Button[] row = placeRow(62, scale,
             newButton("Add...", add_Click),
             newButton("Edit...", edit_Click),
             newButton("Remove", remove_Click),
@@ -57,7 +63,7 @@ internal sealed class CompanionAppsPage
             newButton("Move down", (_, _) => move(down: true)));
         this.startForLaunch = newButton("Start for this launch", startForLaunch_Click);
         this.startForLaunch.Enabled = false;
-        Button[] actions = placeRow(62, newButton("Start", start_Click), this.startForLaunch, newButton("Kill", kill_Click));
+        Button[] actions = placeRow(62, scale, newButton("Start", start_Click), this.startForLaunch, newButton("Kill", kill_Click));
         int shift = width - 6 - (actions[^1].Right);
         foreach (Button b in actions)
         {
@@ -80,16 +86,22 @@ internal sealed class CompanionAppsPage
             HideSelection = false,
             SmallImageList = this.icons,
             Location = new Point(7, 126),
-            Size = new Size(width - 13, page.ClientSize.Height - 132),
+            Size = new Size(width - 13, height - 132),
         };
-        this.list.Columns.Add("Name", 260);
-        this.list.Columns.Add("Mode", 90);
-        this.list.Columns.Add("Close when the game quits", 150);
-        this.list.Columns.Add("Default on", 75);
-        this.list.Columns.Add("Status", 180);
+        this.list.Columns.Add("Name", scaled(240, scale));
+        this.list.Columns.Add("Mode", scaled(80, scale));
+        this.list.Columns.Add("Close when the game quits", scaled(160, scale));
+        this.list.Columns.Add("Default on", scaled(75, scale));
+        this.list.Columns.Add("Status", scaled(220, scale));
         this.list.DoubleClick += edit_Click;
 
-        page.Controls.AddRange([this.enabled, this.edupLabel, this.edupButton, .. row, .. actions, info, this.list]);
+        Control[] controls = [this.enabled, this.edupLabel, this.edupButton, .. row, .. actions, info, this.list];
+        foreach (Control control in controls)
+        {
+            control.Scale(new SizeF(scale, scale));
+        }
+
+        page.Controls.AddRange(controls);
 
         this.statusTimer.Tick += async (_, _) => await RefreshStatusAsync();
         this.statusTimer.Start();
@@ -468,25 +480,28 @@ internal sealed class CompanionAppsPage
         var button = new Button
         {
             Text = text,
-            AutoSize = true,
-            MinimumSize = new Size(90, 23),
             UseVisualStyleBackColor = true,
         };
         button.Click += click;
         return button;
     }
 
-    /// <summary>Puts <paramref name="buttons"/> side by side at height <paramref name="y"/>, from the left edge.</summary>
-    private static Button[] placeRow(int y, params Button[] buttons)
+    /// <summary>
+    /// Puts <paramref name="buttons"/> side by side at height <paramref name="y"/>, from the left edge, in 100% units: at least
+    /// 90 wide, or the text's width (measured in the already scaled font, so divided by <paramref name="scale"/>).
+    /// </summary>
+    private static Button[] placeRow(int y, float scale, params Button[] buttons)
     {
         int x = 6;
         foreach (Button button in buttons)
         {
             button.Location = new Point(x, y);
-            button.Size = new Size(Math.Max(button.PreferredSize.Width, button.MinimumSize.Width), 23);
+            button.Size = new Size(Math.Max((int)Math.Ceiling(button.PreferredSize.Width / scale), 90), 23);
             x += button.Width + 6;
         }
 
         return buttons;
     }
+
+    private static int scaled(int value, float scale) => (int)Math.Round(value * scale);
 }
