@@ -22,6 +22,18 @@
         /// <summary>The Steam checkbox as the user set it for a CMDR, kept while "Steam account" locks it.</summary>
         private bool steamCompatibleChoice;
 
+        // v0.6 "Companion apps" group, built in code below the designer's groups.
+        private const int CompanionGroupHeight = 145;
+        private readonly CheckBox checkBox_companions = new() { Text = "Start companion apps", Location = new Point(6, 19), AutoSize = true };
+        private readonly CheckedListBox checkedListBox_companions = new()
+        {
+            Location = new Point(6, 42),
+            Size = new Size(583, 64),
+            CheckOnClick = true,
+            IntegralHeight = false,
+        };
+        private readonly TextBox textBox_product_dir = new() { Location = new Point(100, 113), Size = new Size(408, 20) };
+
         /// <param name="bindingsSets">The bindings sets that exist now (<see cref="OptionSets.List"/>).</param>
         /// <param name="graphicsSets">The graphics sets that exist now.</param>
         internal EditProfile(AppStore store, IReadOnlyList<KeyValuePair<int?, string>> cmdrs, IReadOnlyList<string> bindingsSets,
@@ -88,6 +100,92 @@
             fillSets(this.comboBox_graphics, graphicsSets, profile.GraphicsSet, "Don't switch (use the game's own graphics settings)");
             this.numericUpDown_restart_delay.Value = Math.Clamp(profile.RestartDelay,
                 (int)this.numericUpDown_restart_delay.Minimum, (int)this.numericUpDown_restart_delay.Maximum);
+            addCompanionGroup(profile);
+        }
+
+        /// <summary>
+        /// The "Companion apps" group: the switch, the apps to start (in list order) and the product folder override.
+        /// A new profile starts with the default-on apps ticked, and the switch on if there are any.
+        /// </summary>
+        private void addCompanionGroup(Profile profile)
+        {
+            var group = new GroupBox
+            {
+                Text = "Companion apps",
+                Location = new Point(12, 328),
+                Size = new Size(595, CompanionGroupHeight),
+                TabIndex = 6,
+            };
+            var note = new Label
+            {
+                Text = this.store.Config.CompanionAppsEnabled ? "" : "Companion apps are switched off on the Companion apps tab.",
+                Location = new Point(160, 20),
+                AutoSize = true,
+                ForeColor = SystemColors.GrayText,
+            };
+            var label = new Label { Text = "Product folder", Location = new Point(6, 116), AutoSize = true };
+            var browse = new Button { Text = "Browse...", Location = new Point(514, 111), Size = new Size(75, 23), UseVisualStyleBackColor = true };
+            browse.Click += browseProductDir_Click;
+
+            IReadOnlyList<CompanionApp> apps = this.store.Companions;
+            bool isNew = this.existing == null;
+            this.checkedListBox_companions.DisplayMember = nameof(CompanionApp.Name);
+            foreach (CompanionApp app in apps)
+            {
+                bool ticked = isNew ? app.DefaultOn : profile.CompanionAppIds.Contains(app.Id);
+                this.checkedListBox_companions.Items.Add(app, ticked);
+            }
+
+            this.checkBox_companions.Checked = isNew ? apps.Any(a => a.DefaultOn) : profile.CompanionApps;
+            this.checkedListBox_companions.Enabled = this.checkBox_companions.Checked;
+            this.checkBox_companions.CheckedChanged += (_, _) =>
+            {
+                bool on = this.checkBox_companions.Checked;
+                this.checkedListBox_companions.Enabled = on;
+                if (on && this.checkedListBox_companions.CheckedItems.Count == 0)
+                {
+                    for (int i = 0; i < this.checkedListBox_companions.Items.Count; i++)
+                    {
+                        this.checkedListBox_companions.SetItemChecked(i, ((CompanionApp)this.checkedListBox_companions.Items[i]).DefaultOn);
+                    }
+                }
+            };
+
+            this.textBox_product_dir.Text = profile.ProductDir;
+            this.comboBox_game.SelectedIndexChanged += (_, _) => showDetectedProductDir();
+            showDetectedProductDir();
+
+            group.Controls.AddRange([this.checkBox_companions, note, this.checkedListBox_companions, label, this.textBox_product_dir, browse]);
+            this.Controls.Add(group);
+            this.button_save.Top += CompanionGroupHeight + 6;
+            this.button_save.TabIndex = 7;
+            this.ClientSize = new Size(this.ClientSize.Width, this.ClientSize.Height + CompanionGroupHeight + 6);
+        }
+
+        /// <summary>The detected folder as the text box's grey placeholder, so an empty box shows what "detect" finds.</summary>
+        private void showDetectedProductDir()
+        {
+            string? detected = ProductFolder.Detect(this.store.Config.GameDir, this.comboBox_game.SelectedValue as string);
+            this.textBox_product_dir.PlaceholderText = detected != null
+                ? "Detected: " + detected
+                : "Not found: set the game folder in Configuration, or choose the folder";
+        }
+
+        private void browseProductDir_Click(object? sender, EventArgs e)
+        {
+            using var dialog = new FolderBrowserDialog { Description = "The product folder (the one with EliteDangerous64.exe)", UseDescriptionForTitle = true };
+            string current = this.textBox_product_dir.Text.Trim();
+            string? start = current.Length > 0 ? current
+                : ProductFolder.Detect(this.store.Config.GameDir, this.comboBox_game.SelectedValue as string);
+            if (start != null && Directory.Exists(start))
+            {
+                dialog.InitialDirectory = start;
+            }
+
+            if (dialog.ShowDialog(this) == DialogResult.OK)
+            {
+                this.textBox_product_dir.Text = dialog.SelectedPath;
+            }
         }
 
         private bool steamAccountSelected => this.comboBox_cmdr.SelectedIndex == this.steamAccountIndex;
@@ -146,6 +244,9 @@
                 ExtraArgs = this.textBox_extra_args.Text.Trim(),
                 BindingsSet = this.comboBox_bindings.SelectedValue as string ?? "",
                 GraphicsSet = this.comboBox_graphics.SelectedValue as string ?? "",
+                CompanionApps = this.checkBox_companions.Checked,
+                CompanionAppIds = [.. this.checkedListBox_companions.CheckedItems.Cast<CompanionApp>().Select(a => a.Id)],
+                ProductDir = this.textBox_product_dir.Text.Trim(),
             };
 
             if (this.existing == null)
