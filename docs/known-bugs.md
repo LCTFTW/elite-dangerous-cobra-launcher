@@ -8,8 +8,5 @@ Remove entries when they're fixed. The plan step that fixes each one is in brack
 ## Unexplained exit (found in v0.6 testing)
 The GUI closed once without an error during the v0.6 smoke test. There's no trace yet (the `MainForm closing` trace line was never collected). If it happens again, note what was on screen and check the VS Output window or a debugger.
 
-## Two windows on the same settings overwrite each other (external review, 2026-12-09) [v0.7 steps 13–15]
-Each window saves its whole in-memory settings, and both use the same `.tmp` file name. The console log stops when rotation can't move a file the other window holds.
-
 ## Launch log hides argument boundaries (found in the v0.3 review)
 The `Starting (…) with:` line joins the arguments with spaces, so extra arguments `/novr "a b"` show as `/novr a b`, the same as three arguments. min-ed-launcher gets the right arguments (`ArgumentList`); only the log is ambiguous. Possible fix: quote arguments that are empty or contain whitespace when logging them.

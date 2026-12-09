@@ -5,10 +5,12 @@ namespace ed_min_launcher_gui;
 /// <summary>
 /// Appends the console text to <c>console.log</c> in the first of the candidate folders that can be written
 /// (<see cref="DefaultFolders"/>: <c>launcher_gui_logs</c> next to the exe, then one in LocalAppData). The file is
-/// opened on the first write and kept open (others can read it meanwhile). Past the size limit it becomes
-/// <c>console.old.log</c> and a new file starts. IO errors never throw: they turn the log off for the rest of the
-/// run. Methods that can change what the user should know return a one-line notice for the console, else null.
-/// UI thread only (not thread-safe).
+/// opened on the first write and kept open, shared for reading, writing and deleting (v0.7): another program can read
+/// it, and a second GUI window on the same exe can write and rotate it too. Each write goes to the current end of the
+/// file, so two writers don't overwrite each other. Past the size limit it becomes <c>console.old.log</c> and a new
+/// file starts; if that move fails, the log keeps growing in place for the rest of the run. Other IO errors never
+/// throw: they turn the log off for the rest of the run. Methods that can change what the user should know return a
+/// one-line notice for the console, else null. UI thread only (not thread-safe).
 /// </summary>
 internal sealed class ConsoleLog : IDisposable
 {
@@ -23,6 +25,9 @@ internal sealed class ConsoleLog : IDisposable
     private readonly long maxBytes;
     private StreamWriter? writer;
     private bool failed;
+
+    /// <summary>Set when the file couldn't be moved to <see cref="OldFileName"/>: no more rotation this run.</summary>
+    private bool rotationFailed;
 
     public ConsoleLog(IReadOnlyList<string> folders, long maxBytes = DefaultMaxBytes)
     {
@@ -66,11 +71,13 @@ internal sealed class ConsoleLog : IDisposable
 
         try
         {
+            // Another window may have appended since our last write (the writer is flushed, so nothing is buffered).
+            this.writer.BaseStream.Seek(0, SeekOrigin.End);
             this.writer.Write(text);
             this.writer.Flush();
-            if (this.writer.BaseStream.Length >= this.maxBytes)
+            if (!this.rotationFailed && this.writer.BaseStream.Length >= this.maxBytes)
             {
-                Rotate();
+                notice = Rotate() ?? notice;
             }
 
             return notice;
@@ -148,16 +155,33 @@ internal sealed class ConsoleLog : IDisposable
 
     private static StreamWriter OpenWriter(string folder)
     {
-        var stream = new FileStream(Path.Combine(folder, FileName), FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+        var stream = new FileStream(Path.Combine(folder, FileName), FileMode.Append, FileAccess.Write,
+            FileShare.ReadWrite | FileShare.Delete);
         return new StreamWriter(stream, Utf8NoBom);
     }
 
-    private void Rotate()
+    /// <summary>
+    /// Moves the file to <see cref="OldFileName"/> and starts a new one. If the move fails (another program holds
+    /// either file), the log stays where it is and keeps growing: returns a notice and never rotates again this run.
+    /// Reopening the file can still fail; that throws to <see cref="Write"/>, which turns the log off.
+    /// </summary>
+    private string? Rotate()
     {
         string folder = this.FolderInUse!;
         Close();
-        File.Move(Path.Combine(folder, FileName), Path.Combine(folder, OldFileName), overwrite: true);
+        string? notice = null;
+        try
+        {
+            File.Move(Path.Combine(folder, FileName), Path.Combine(folder, OldFileName), overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            this.rotationFailed = true;
+            notice = "Console log: couldn't start a new log file (" + e.Message + "). The current one keeps growing for this run.";
+        }
+
         this.writer = OpenWriter(folder);
+        return notice;
     }
 
     private string Fail(string notice)

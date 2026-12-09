@@ -53,6 +53,14 @@
                     "ed-min-launcher-gui: settings repaired", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
+            // Main windows only, held until the window closes. Two main windows still open, after a warning (v0.7).
+            bool alreadyOpen = false;
+            using Mutex? mainWindowLock = startup.Secondary ? null : MainWindowLock.Take(store.FolderPath, out alreadyOpen);
+            if (alreadyOpen)
+            {
+                MessageBox.Show(MainWindowLock.Warning, "ed-min-launcher-gui: already open", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+
             bool startedBySteam = SteamLaunch.IsStartedBySteam(Environment.GetEnvironmentVariables());
             var mainForm = new MainForm(store, startedBySteam, startup.Secondary);
             mainForm.Text += " " + AppVersion.Current + (startup.Secondary ? " [Secondary]" : "");

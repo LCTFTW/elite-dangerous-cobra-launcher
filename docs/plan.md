@@ -102,7 +102,7 @@ Branch `v0.7-hardening`. Decisions: `docs/decisions/v0.7.md`. Devlog: `docs/devl
 ~~12. `startZoom` on a monitor with different scaling.~~
 ~~13. `StartupArgs` and the read-only `AppStore` (tests).~~
 ~~14. Secondary window mode and the "Open secondary window" button (smoke section N).~~
-15. Main-window mutex warning, `ConsoleLog` sharing and rotation fallback (`ConsoleLogTests`), README.
+~~15. Main-window mutex warning, `ConsoleLog` sharing and rotation fallback (`ConsoleLogTests`), README.~~
 
 ## Done when
 - Build with 0 warnings, format clean, all tests pass. Each step's tests are listed above.

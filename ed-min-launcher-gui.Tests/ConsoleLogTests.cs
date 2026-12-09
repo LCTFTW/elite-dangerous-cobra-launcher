@@ -70,6 +70,52 @@ public sealed class ConsoleLogTests
     }
 
     [Fact]
+    public void TwoWindows_OnTheSameFile_BothAppendWithoutOverwriting()
+    {
+        using var temp = new TempFolder();
+        using var first = new ConsoleLog([temp.Path]);
+        using var second = new ConsoleLog([temp.Path]);
+
+        Assert.Null(first.Write("a1 "));
+        Assert.Null(second.Write("b1 "));
+        Assert.Null(first.Write("a2 "));
+        Assert.Null(second.Write("b2"));
+
+        Assert.Equal("a1 b1 a2 b2", ReadShared(temp.File(ConsoleLog.FileName)));
+    }
+
+    [Fact]
+    public void Rotate_WhileAnotherWindowHasTheFileOpen_StillRotates()
+    {
+        using var temp = new TempFolder();
+        using var other = new ConsoleLog([temp.Path]);
+        other.Write("other ");
+        using var log = new ConsoleLog([temp.Path], maxBytes: 10);
+
+        Assert.Null(log.Write("1234567890"));   // past the limit: moved while the other window holds it
+        Assert.Null(log.Write("next"));
+
+        Assert.Equal("other 1234567890", ReadShared(temp.File(ConsoleLog.OldFileName)));
+        Assert.Equal("next", ReadShared(temp.File(ConsoleLog.FileName)));
+    }
+
+    [Fact]
+    public void Rotate_WhenTheMoveFails_KeepsAppendingAndSaysSoOnce()
+    {
+        using var temp = new TempFolder();
+        temp.Dir(ConsoleLog.OldFileName);   // a folder in the way: the move can't replace it
+        using var log = new ConsoleLog([temp.Path], maxBytes: 10);
+
+        string? notice = log.Write("1234567890");
+        Assert.NotNull(notice);
+        Assert.StartsWith("Console log: couldn't start a new log file", notice);
+        Assert.Null(log.Write(" more"));
+        Assert.Null(log.Write(" and more"));
+
+        Assert.Equal("1234567890 more and more", ReadShared(temp.File(ConsoleLog.FileName)));
+    }
+
+    [Fact]
     public void Write_FallsBackToTheNextFolder_AndSaysSoOnce()
     {
         using var temp = new TempFolder();

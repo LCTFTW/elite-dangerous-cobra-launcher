@@ -3,6 +3,7 @@
 Things only the owner can do. Claude adds items, and the owner ticks them off.
 
 ## Open
+- [ ] v0.7 smoke test (`docs/smoke-test.md`), the items marked (v0.7): new section N (secondary windows and the second-start warning); J/K with "Open game folder" left open in Explorer during a launch and its restore, plus the J layout item at 125% and 150% display scaling; M's column, button-row and Start/Kill items; L's dialog item and, if you have two monitors at different scaling, the saved-zoom item; B, G and M's save-error and close-during items; D (launch) and B (CMDRs and profiles) quickly again.
 - [ ] Provide a launcher icon (for v0.8: replaces the Elite Dangerous emblem, also becomes the exe icon).
 - [ ] Set up the game-name GitHub account for public releases (for v0.8: its noreply email is needed for the history rewrite).
 - [ ] Tell Claude which min-ed-launcher version you run (for v0.8: `CompatibleVersion`).
