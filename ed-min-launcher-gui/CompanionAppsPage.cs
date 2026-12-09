@@ -30,6 +30,9 @@ internal sealed class CompanionAppsPage
     private bool refreshingStatus;
     private bool refreshingControls;
 
+    /// <summary>Cancels pre-launch apps started with the Start button (they run without a window) when the GUI closes.</summary>
+    private readonly CancellationTokenSource manualRuns = new();
+
     /// <param name="page">The empty tab page to fill.</param>
     /// <param name="log">A console message line.</param>
     /// <param name="appendConsole">Console text as-is (companion output, already split into lines).</param>
@@ -130,6 +133,12 @@ internal sealed class CompanionAppsPage
     }
 
     private bool closing => this.page.IsDisposed || this.page.Disposing;
+
+    /// <summary>
+    /// From the main window's FormClosing: ends pre-launch apps still running from the Start button, so they aren't left
+    /// running without a window. Kills them at once, on this thread.
+    /// </summary>
+    public void StopManualRuns() => this.manualRuns.Cancel();
 
     /// <summary>Fills the switch, the ED-UP line and the list from the store. Keeps the selection, or selects <paramref name="selectId"/>.</summary>
     public void RefreshList(int? selectId = null)
@@ -415,7 +424,8 @@ internal sealed class CompanionAppsPage
         this.log("Starting " + app.Name + " (" + app.Path + ")" + (args.Count > 0 ? " with: " + string.Join(" ", args) : ""));
         if (app.IsPreLaunch)
         {
-            int? code = await CompanionProcesses.RunPreLaunchAsync(app, args, this.store.Config.HideTokens, appendRaw, CancellationToken.None);
+            int? code = await CompanionProcesses.RunPreLaunchAsync(app, args, this.store.Config.HideTokens, appendRaw, this.manualRuns.Token);
+
             if (code != null)
             {
                 this.log(app.Name + " exited: " + code);

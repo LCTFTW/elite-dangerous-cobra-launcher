@@ -168,6 +168,8 @@
             this.formClosingConfirmed = true;
             this.companionCloseCts?.Cancel();
             this.launchCts?.Cancel();
+            this.companionsPage.StopManualRuns();
+
 
             foreach (OptionSetsPage page in this.optionPages)
             {

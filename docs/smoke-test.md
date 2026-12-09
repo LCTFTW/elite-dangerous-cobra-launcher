@@ -87,7 +87,9 @@ Debug build, dry run on unless an item says otherwise. Use two harmless test pro
 - [ ] New data folder: the Companion apps tab sits between Console and Configuration; the switch is off. Add a parallel app: it shows with its icon and name (from the exe), and the switch turns on. Switch it off, add a second app: it stays off. Switch it on again.
 - [ ] Add, Edit (and double-click), Move up/down, Remove (asks, names the profiles using it): the list and `gui_companions.json` follow. A removed app is no longer ticked in any profile.
 - [ ] Status column: Running / Not running within about 2 s of starting or closing the program by hand; Missing exe after renaming it.
-- [ ] Start: starts it; again while running: says it's already running. Kill: asks, then closes every copy (also one you started yourself). Kill is greyed out unless the selected app's status says Running.
+- [ ] Start a pre-launch app that waits (`cmd.exe` copy with `/k`) from the tab, then close the GUI: the `cmd` process is gone (Task Manager).
+- [ ] Start: starts it; again while running: says it's already running.
+ Kill: asks, then closes every copy (also one you started yourself). Kill is greyed out unless the selected app's status says Running.
 - [ ] Kill a copy started as administrator (right-click, Run as administrator), from a GUI that isn't: the console says it couldn't close the process (access denied) and that it's still running, not "Closed"; no error dialog, the GUI keeps working.
 
 - [ ] Profile editor: a new profile has the default-on apps ticked and the switch on. On an existing profile, ticking the switch with nothing ticked ticks the default-on apps. With the global switch off, the note shows. The product folder box shows the detected folder as grey text for each game; Browse fills it.
