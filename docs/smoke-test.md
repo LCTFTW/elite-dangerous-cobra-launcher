@@ -127,3 +127,4 @@ Debug build is fine. Close the GUI between items that restart it.
 - [ ] Aero Snap (drag the title bar to a screen edge) and Win+arrow keys: the window ends up at its own shape, not stretched, with the layout matching.
 - [ ] Only with two monitors at different scaling: move the window across. It stays at the same zoom, the layout isn't double-sized or tiny, and text is sharp.
 - [ ] At a zoom other than 100%: Add CMDR, Add/Edit profile and Bindings → Rename... open at the same zoom, centred on the main window.
+- [ ] (v0.7) At 100% zoom: Bindings → Save current bindings as... and Companion apps → Add... are a little larger than before (like Add CMDR); nothing clipped or overlapping. Again with Windows display scaling at 125% and at 150%.

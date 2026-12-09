@@ -97,7 +97,7 @@ Branch `v0.7-hardening`. Decisions: `docs/decisions/v0.7.md`. Devlog: `docs/devl
 ~~7. Async lifecycle fixes (smoke items: close during startup and during Install).~~
 ~~8. Disposal and small cleanups.~~
 ~~9. `CodeLayout` helper, `OptionSetsPage` layout, no-overlap tests, gotchas rule.~~
-10. `NamePrompt` and `EditCompanionApp` dialog pattern (render first).
+~~10. `NamePrompt` and `EditCompanionApp` dialog pattern (render first).~~
 11. `FormZoom` `ListView` columns and the Companion apps button rows (`FormZoomTests`).
 12. `startZoom` on a monitor with different scaling.
 13. `StartupArgs` and the read-only `AppStore` (tests).
