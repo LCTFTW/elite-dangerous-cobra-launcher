@@ -3,6 +3,7 @@
 Things only the owner can do. Claude adds items, and the owner ticks them off.
 
 ## Open
+- [ ] v0.6 smoke test M (companion apps), plus D (launch) and the J/K launch items as a spot check (`docs/smoke-test.md`).
 - [ ] For each CMDR alias: run min-ed-launcher once manually with `/frontier <alias>` and log in. From v0.2 on, the GUI won't do this.
 
 ## Done

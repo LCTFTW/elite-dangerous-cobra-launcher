@@ -82,6 +82,23 @@ Before starting: copy `Options\Graphics` somewhere safe by hand (same folder as 
 - [ ] **Real launch**: change a graphics setting in game (e.g. a quality preset), quit. The console says set Flat was changed, the Flat set has the change, the game's own `Graphics` doesn't.
 - [ ] **Load into game...** on the Graphics tab with Elite closed: the game's `Options\Graphics` now has the set's files, the old ones are in `backups\game-graphics\<time>`.
 
+## M. Companion apps (v0.6)
+Debug build, dry run on unless an item says otherwise. Use two harmless test programs (for example `notepad.exe` copied to a folder of its own, and a small console program or `cmd.exe` copy for pre-launch).
+- [ ] New data folder: the Companion apps tab sits between Console and Configuration; the switch is off. Add a parallel app: it shows with its icon and name (from the exe), and the switch turns on. Switch it off, add a second app: it stays off. Switch it on again.
+- [ ] Add, Edit (and double-click), Move up/down, Remove (asks, names the profiles using it): the list and `gui_companions.json` follow. A removed app is no longer ticked in any profile.
+- [ ] Status column: Running / Not running within about 2 s of starting or closing the program by hand; Missing exe after renaming it.
+- [ ] Start: starts it; again while running: says it's already running. Kill: asks, then closes every copy (also one you started yourself).
+- [ ] Profile editor: a new profile has the default-on apps ticked and the switch on. On an existing profile, ticking the switch with nothing ticked ticks the default-on apps. With the global switch off, the note shows. The product folder box shows the detected folder as grey text for each game; Browse fills it.
+- [ ] Launch (dry run) with a pre-launch and a parallel app ticked: the console shows the pre-launch run with `[name]` lines and its exit code, then the parallel start, then min-ed-launcher. After the dry run the parallel app with "close when the game quits" closes; one without it stays.
+- [ ] The parallel app already running before the launch: "already running, left alone", and it's not closed afterwards.
+- [ ] Cancel during a pre-launch app that waits (for example `cmd.exe` with `/k`): it's ended and the launch stops.
+- [ ] Real launch (dry run off) with a close-on-quit app: it stays while the game runs (status "Running (started by launch)"), and closes within about 5 s after quitting the game. Closing the GUI while the game runs: the confirmation mentions companion apps, and the app keeps running.
+- [ ] Start for this launch: enabled only during a launch; the app started that way closes with the game if it has "close when the game quits".
+- [ ] A `{productDir}` app: the console shows the real product folder in its arguments. With a product folder override that doesn't exist, the app is skipped with a console line.
+- [ ] An exe that needs admin (if you have one): a UAC prompt appears, and the console says it was started through Windows.
+- [ ] ED-UP (if installed): the tab shows "ED-UP found" and Add ED-UP; the dialog is pre-filled (pre-launch, default on, `--update --install --dir "{productDir}"`). A launch runs it first: note what the console shows, whether a message box appears and waits, and its exit code.
+- [ ] Zoom at about 150%: the tab and the companion dialog are zoomed; nothing clipped. Dark mode: readable.
+
 ## L. Window zoom (v0.5)
 Debug build is fine. Close the GUI between items that restart it.
 - [ ] Drag each edge and each corner: the window keeps its shape, the contents zoom while you drag, and any flicker doesn't bother you.

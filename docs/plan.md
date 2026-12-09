@@ -2,7 +2,7 @@
 
 Branch `v0.6-companion-apps`. Decisions: `docs/decisions/v0.6.md`. Devlog: `docs/devlog/v0.6.md`.
 
-**Status: building. Next: step 8 (docs).**
+**Status: all steps built. Waiting for the owner's smoke test M (`docs/human-todo.md`), then review.**
 
 ## Scope
 - A **Companion apps** tab (top level: Console | Companion apps | Configuration) with a global "Start companion apps with launches" switch and a list of apps: icon, name, mode, status. Buttons: Add, Edit, Remove, Move up, Move down, Start, Start for this launch, Kill.
@@ -112,7 +112,7 @@ A new group "Companion apps": checkbox **Start companion apps** and a `CheckedLi
 ~~5. Companion apps tab: list, icons, status refresh, global switch, Add/Edit/Remove/Move, `EditCompanionApp` dialog, ED-UP line and button, Start and Kill. (Start for this launch comes in step 7.)~~
 ~~6. Profile dialog: companion group with pre-ticks and the product folder override.~~
 ~~7. Launch integration: pre-launch per run, parallel start, started set, end-of-launch close with the Elite wait, Start for this launch, close confirmation text.~~
-8. Docs: architecture, README, smoke-test section M, backlog, `docs/human-todo.md` (smoke M).
+~~8. Docs: architecture, README, smoke-test section M, backlog, `docs/human-todo.md` (smoke M).~~
 
 ## Done when
 - Build with 0 warnings, format clean, unit tests pass (new: data, tokens, product folder, ED-UP detection, running matcher).

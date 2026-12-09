@@ -41,6 +41,11 @@ The current UI is fine for now. Includes the tab headers, which stay light in da
 ## Code signing (from v0.4 release packaging)
 Unsigned exes get a SmartScreen "unknown publisher" warning; the README explains "More info, Run anyway". Signing needs a certificate (cost, and the `*.pfx` rules).
 
+## Companion apps follow-ups (from v0.6 non-scope)
+- Shortcuts (`.lnk`), scripts (`.bat`/`.cmd`) and `steam://` URLs as companion apps (v0.6 takes `.exe` only).
+- Apps that start once the game is up, or after it has shut down (like min-ed-launcher's `shutdownProcesses`).
+- ED-UP under Program Files: its hook doesn't elevate itself (exit 3); the GUI could offer to run it elevated.
+
 ## Update checks (owner, 2026-12-08: when the repo is public)
 Tell the user when a newer GUI or min-ed-launcher release is out. The GUI already lists min-ed-launcher releases for the download.
 
