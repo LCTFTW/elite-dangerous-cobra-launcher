@@ -136,6 +136,9 @@
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
+            // Shows in Visual Studio's Output window (and DebugView): who closed the window, if a close ever surprises us.
+            System.Diagnostics.Trace.WriteLine("MainForm closing, reason " + e.CloseReason + ":" + Environment.NewLine + Environment.StackTrace);
+
             if (this.launchState == LaunchState.Running && !this.closingByAutoClose && e.CloseReason == CloseReason.UserClosing)
             {
                 DialogResult answer = MessageBox.Show(
