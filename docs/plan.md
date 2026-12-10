@@ -84,7 +84,7 @@ User-facing only, short: no development history, no dev-only details (Debug buil
 ~~5. Settings folder and the one-time copy (`SettingsMigrationTests`).~~
 ~~6. Remove Epic detection.~~
 ~~7. Rename what users see (exe, title, captions, texts, `build-release.ps1`, tests).~~
-8. `global.json` and `ci.yml`.
+~~8. `global.json` and `ci.yml`.~~
 9. `release.yml`.
 10. Smoke section O (rename, settings move, release) and the human-todo list.
 ## Done when

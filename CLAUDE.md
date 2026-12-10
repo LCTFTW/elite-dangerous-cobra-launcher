@@ -25,7 +25,7 @@ A Windows-only WinForms GUI that sits in front of [min-ed-launcher](https://gith
 
 ## Stack
 
-C# / WinForms on **`net10.0-windows`**: SDK-style csproj, nullable enabled everywhere (no `#nullable disable` left), System.Text.Json, **no NuGet packages in the app**. The test project `ed-min-launcher-gui.Tests` (xUnit) is the only project with packages (decision in `docs/decisions/v0.3.md`). (v0.1 was .NET Framework 4.8 with Newtonsoft.Json; v0.2 migrated it.) Only the .NET **11** SDK is installed on the dev machine. It builds `net10.0` fine. User-facing docs are in `README.md`.
+C# / WinForms on **`net10.0-windows`**: SDK-style csproj, nullable enabled everywhere (no `#nullable disable` left), System.Text.Json, **no NuGet packages in the app**. The test project `ed-min-launcher-gui.Tests` (xUnit) is the only project with packages (decision in `docs/decisions/v0.3.md`). (v0.1 was .NET Framework 4.8 with Newtonsoft.Json; v0.2 migrated it.) Only the .NET **11** SDK is installed on the dev machine. It builds `net10.0` fine. `global.json` asks for SDK `10.0.100` with `rollForward: latestMajor`, so CI uses 10 and the dev machine 11. User-facing docs are in `README.md`.
 
 ## Commands
 
