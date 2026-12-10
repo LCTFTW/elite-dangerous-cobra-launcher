@@ -147,3 +147,9 @@ Use a Release exe (the release zip or `build-release.ps1`), not a Debug build: D
 - [ ] Restart v0.8: no copy message. Change a setting, restart: it's kept (read from the new folder).
 - [ ] The CMDR list still shows "(not logged in)" only for CMDRs without a stored login.
 - [ ] The old v0.7 exe still starts with the old settings (without the change you just made).
+- [ ] Rename: the exe is `elite-dangerous-advanced-launcher.exe`, the title says `ED Advanced Launcher v0.8.0`, and the boxes say ED Advanced Launcher (start it twice: "already open"; close during a launch: "Close ED Advanced Launcher").
+- [ ] Bindings and graphics sets from v0.7 are all listed, and a dry run with a set switches it in and out as before.
+- [ ] Steam launch option with the new name (`"<path>\elite-dangerous-advanced-launcher.exe" %command%`): "Started by Steam", and a Steam-compatible profile's dry run shows `/steam`.
+- [ ] Configuration → Install a min-ed-launcher version: the download works (GitHub accepts the new User-Agent).
+- [ ] Release workflow: push a tag `v0.8.0-rc1` to the dev repo. The Release action passes, and a draft prerelease "ED Advanced Launcher v0.8.0-rc1" has both zips and `SHA256SUMS.txt`; `Get-FileHash` of a downloaded zip matches its line. Delete the draft and the tag afterwards. (The attestation is checked on the first public release: `gh attestation verify <zip> --repo LCTFTW/elite-dangerous-advanced-launcher`.)
+- [ ] CI: the CI action is green on the pushed branch.

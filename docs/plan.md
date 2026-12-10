@@ -86,7 +86,7 @@ User-facing only, short: no development history, no dev-only details (Debug buil
 ~~7. Rename what users see (exe, title, captions, texts, `build-release.ps1`, tests).~~
 ~~8. `global.json` and `ci.yml`.~~
 ~~9. `release.yml`.~~
-10. Smoke section O (rename, settings move, release) and the human-todo list.
+~~10. Smoke section O (rename, settings move, release) and the human-todo list.~~
 ## Done when
 - Build with 0 warnings, format clean, all tests pass; CI green on the dev repo.
 - An `-rc` tag on the dev repo produces a draft release with both zips and `SHA256SUMS.txt` (owner). The attestation runs only on the public repo (decision 2026-12-10): `gh attestation verify` is checked on the first public release.
