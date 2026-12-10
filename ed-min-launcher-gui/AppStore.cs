@@ -36,9 +36,14 @@ internal sealed class AppStore
 
     public AppStore() : this(DefaultFolder()) { }
 
-    public AppStore(string folderPath)
+    /// <param name="readOnly">
+    /// For a secondary window (v0.7): changes stay in memory and no file is ever written, renamed or created, not even
+    /// the <c>.bak</c> of an unreadable file. The load messages still say what was wrong.
+    /// </param>
+    public AppStore(string folderPath, bool readOnly = false)
     {
         FolderPath = folderPath;
+        ReadOnly = readOnly;
         Config = Load(SettingsFile, ToConfig, () => new AppConfig());
         cmdrs = Load(CmdrsFile, n => ToList<Cmdr>(n, CmdrsFile, "index", c => c.Index, (c, i) => c with { Index = i }), () => []);
         // The array order is the order the lists show (v0.4: the user can move profiles), not the id order.
@@ -51,6 +56,10 @@ internal sealed class AppStore
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "min-ed-launcher");
 
     public string FolderPath { get; }
+
+    /// <summary>Nothing is ever written (a secondary window). Changes still apply in memory.</summary>
+    public bool ReadOnly { get; }
+
     public AppConfig Config { get; private set; }
     public IReadOnlyList<Cmdr> Cmdrs => cmdrs;
     /// <summary>In the user's order (see reordering), not sorted by id.</summary>
@@ -107,9 +116,19 @@ internal sealed class AppStore
     }
 
     /// <summary>Adds the profile with the next free id (its own <see cref="Profile.Id"/> is ignored) and returns it.</summary>
+    /// <remarks>
+    /// Never reuses the last launched profile's id, even if that profile is gone (a settings file from before v0.7, or
+    /// a failed save): the new profile would become the auto-launch target.
+    /// </remarks>
     public Profile AddProfile(Profile profile)
     {
-        Profile added = profile with { Id = NextId(profiles.Select(p => p.Id)) };
+        IEnumerable<int> taken = profiles.Select(p => p.Id);
+        if (Config.LastProfileId is int last)
+        {
+            taken = taken.Append(last);
+        }
+
+        Profile added = profile with { Id = NextId(taken) };
         SaveProfiles([.. profiles, added]);
         return added;
     }
@@ -156,6 +175,7 @@ internal sealed class AppStore
         return true;
     }
 
+    /// <summary>Deletes the profile, and forgets it as the last launched one (the auto-launch target).</summary>
     public void DeleteProfile(int id)
     {
         if (GetProfile(id) is null)
@@ -164,6 +184,10 @@ internal sealed class AppStore
         }
 
         SaveProfiles([.. profiles.Where(p => p.Id != id)]);
+        if (Config.LastProfileId == id)
+        {
+            UpdateConfig(c => c with { LastProfileId = null });
+        }
     }
 
     /// <summary>
@@ -264,11 +288,19 @@ internal sealed class AppStore
         companions = next;
     }
 
-    /// <summary>Writes <c>&lt;file&gt;.tmp</c>, then swaps it in. Creates the folder if needed.</summary>
+    /// <summary>
+    /// Writes <c>&lt;file&gt;.&lt;process id&gt;.tmp</c>, then swaps it in. Creates the folder if needed. The process id
+    /// keeps two GUI windows on the same folder from writing the same temp file. Does nothing in a read-only store.
+    /// </summary>
     private void Save<T>(string fileName, T value)
     {
+        if (ReadOnly)
+        {
+            return;
+        }
+
         string path = Path.Combine(FolderPath, fileName);
-        string tmp = path + ".tmp";
+        string tmp = path + "." + Environment.ProcessId + ".tmp";
         try
         {
             Directory.CreateDirectory(FolderPath);
@@ -396,6 +428,12 @@ internal sealed class AppStore
 
     private void BackUp(string path, string fileName, string reason)
     {
+        if (ReadOnly)
+        {
+            loadMessages.Add($"{fileName} couldn't be read ({reason}). This window uses defaults and leaves the file as it is.");
+            return;
+        }
+
         string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
         string backup = $"{path}.{stamp}.bak";
         for (int n = 1; File.Exists(backup); n++)

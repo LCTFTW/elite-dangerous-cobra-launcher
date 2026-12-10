@@ -146,6 +146,44 @@ public sealed class FormZoomTests : IDisposable
     }
 
     [Fact]
+    public void Apply_ScalesListViewColumns_AndRoundTrips()
+    {
+        var view = new ListView { Bounds = new Rectangle(0, 140, 300, 100), View = View.Details };
+        view.Columns.Add("Name", 120);
+        view.Columns.Add("Status", 75);
+        view.Columns.Add("Auto", -2);   // fills the rest: not ours to zoom
+        this.root.Controls.Add(view);
+        using var zoom = new FormZoom(this.root);
+
+        zoom.Apply(1.5);
+        Assert.Equal([180, 113], view.Columns.Cast<ColumnHeader>().Take(2).Select(c => c.Width));   // 112.5 rounds up
+
+        for (double z = 1.5; z > 0.8; z -= 0.043)
+        {
+            zoom.Apply(z);
+        }
+
+        zoom.Apply(1.0);
+        Assert.Equal([120, 75], view.Columns.Cast<ColumnHeader>().Take(2).Select(c => c.Width));
+    }
+
+    [Fact]
+    public void Apply_KeepsAColumnTheUserResized()
+    {
+        var view = new ListView { Bounds = new Rectangle(0, 140, 300, 100), View = View.Details };
+        view.Columns.Add("Name", 120);
+        this.root.Controls.Add(view);
+        _ = view.Handle;   // the resize event only comes from a real list
+        using var zoom = new FormZoom(this.root);
+        zoom.Apply(2.0);
+
+        view.Columns[0].Width = 300;   // as if dragged by the user at 200%
+        zoom.Apply(1.0);
+
+        Assert.Equal(150, view.Columns[0].Width);
+    }
+
+    [Fact]
     public void Apply_SmallSteps_ReuseFonts()
     {
         using var zoom = new FormZoom(this.root);

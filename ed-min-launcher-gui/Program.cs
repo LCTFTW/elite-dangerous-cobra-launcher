@@ -15,22 +15,26 @@
                 System.Diagnostics.Trace.WriteLine("ed-min-launcher-gui exiting, code " + Environment.ExitCode);
             TaskScheduler.UnobservedTaskException += (_, e) =>
             {
+                // Raised on the finalizer thread, long after the task failed: no dialog from there, only the trace.
                 e.SetObserved();
-                ShowError(e.Exception);
+                System.Diagnostics.Trace.WriteLine("Unobserved task exception: " + e.Exception);
             };
 
             ApplicationConfiguration.Initialize();
 
-            string? folder = DataFolder(args);
-            if (folder == null)
+            StartupArgs startup = StartupArgs.Parse(args);
+            if (startup.Error != null)
             {
+                ShowStartupError(startup.Error);
                 return;
             }
+
+            string folder = startup.DataDir ?? DefaultDataFolder();
 
             AppStore store;
             try
             {
-                store = new AppStore(folder);
+                store = new AppStore(folder, readOnly: startup.Secondary);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -49,9 +53,17 @@
                     "ed-min-launcher-gui: settings repaired", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
+            // Main windows only, held until the window closes. Two main windows still open, after a warning (v0.7).
+            bool alreadyOpen = false;
+            using Mutex? mainWindowLock = startup.Secondary ? null : MainWindowLock.Take(store.FolderPath, out alreadyOpen);
+            if (alreadyOpen)
+            {
+                MessageBox.Show(MainWindowLock.Warning, "ed-min-launcher-gui: already open", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+
             bool startedBySteam = SteamLaunch.IsStartedBySteam(Environment.GetEnvironmentVariables());
-            var mainForm = new MainForm(store, startedBySteam);
-            mainForm.Text += " " + AppVersion.Current;
+            var mainForm = new MainForm(store, startedBySteam, startup.Secondary);
+            mainForm.Text += " " + AppVersion.Current + (startup.Secondary ? " [Secondary]" : "");
             if (!IsSameFolder(store.FolderPath, AppStore.DefaultFolder()))
             {
                 mainForm.Text += " [DEV: " + store.FolderPath + "]";
@@ -61,29 +73,11 @@
         }
 
         /// <summary>
-        /// The folder for the GUI's own gui_*.json files: <c>--data-dir &lt;folder&gt;</c> if given, else the dev folder
-        /// in Debug builds, else min-ed-launcher's folder. Other arguments (e.g. Steam's %command%) are ignored.
+        /// The folder for the GUI's own gui_*.json files without <c>--data-dir</c>: the dev folder in Debug builds, else
+        /// min-ed-launcher's folder.
         /// </summary>
-        /// <returns>null (after telling the user) when the <c>--data-dir</c> value isn't a valid path.</returns>
-        private static string? DataFolder(string[] args)
+        private static string DefaultDataFolder()
         {
-            for (int i = 0; i < args.Length - 1; i++)
-            {
-                if (args[i].Equals("--data-dir", StringComparison.OrdinalIgnoreCase) && args[i + 1].Trim().Length > 0)
-                {
-                    string value = args[i + 1].Trim();
-                    try
-                    {
-                        return Path.GetFullPath(value);
-                    }
-                    catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
-                    {
-                        ShowStartupError("--data-dir \"" + value + "\" isn't a valid folder: " + e.Message);
-                        return null;
-                    }
-                }
-            }
-
 #if DEBUG
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DevFolderName);
 #else

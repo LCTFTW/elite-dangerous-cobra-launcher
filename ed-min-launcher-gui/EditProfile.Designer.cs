@@ -31,7 +31,6 @@
             System.Windows.Forms.Label label_name;
             System.Windows.Forms.Label label_cmdr;
             System.Windows.Forms.GroupBox groupBox_general;
-            System.Windows.Forms.GroupBox groupBox_lauch_options;
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(EditProfile));
             this.textBox_name = new System.Windows.Forms.TextBox();
             this.label1 = new System.Windows.Forms.Label();
@@ -52,9 +51,9 @@
             label_name = new System.Windows.Forms.Label();
             label_cmdr = new System.Windows.Forms.Label();
             groupBox_general = new System.Windows.Forms.GroupBox();
-            groupBox_lauch_options = new System.Windows.Forms.GroupBox();
+            this.groupBox_lauch_options = new System.Windows.Forms.GroupBox();
             groupBox_general.SuspendLayout();
-            groupBox_lauch_options.SuspendLayout();
+            this.groupBox_lauch_options.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.numericUpDown_restart_delay)).BeginInit();
             this.SuspendLayout();
             // 
@@ -135,23 +134,23 @@
             // 
             // groupBox_lauch_options
             // 
-            groupBox_lauch_options.Controls.Add(this.comboBox_graphics);
-            groupBox_lauch_options.Controls.Add(this.label_graphics);
-            groupBox_lauch_options.Controls.Add(this.comboBox_bindings);
-            groupBox_lauch_options.Controls.Add(this.label_bindings);
-            groupBox_lauch_options.Controls.Add(this.textBox_extra_args);
-            groupBox_lauch_options.Controls.Add(this.label_extra_args);
-            groupBox_lauch_options.Controls.Add(this.checkBox_steam);
-            groupBox_lauch_options.Controls.Add(this.label2);
-            groupBox_lauch_options.Controls.Add(this.numericUpDown_restart_delay);
-            groupBox_lauch_options.Controls.Add(this.checkBox_auto_restart);
-            groupBox_lauch_options.Controls.Add(this.checkBox_vr);
-            groupBox_lauch_options.Location = new System.Drawing.Point(12, 118);
-            groupBox_lauch_options.Name = "groupBox_lauch_options";
-            groupBox_lauch_options.Size = new System.Drawing.Size(595, 204);
-            groupBox_lauch_options.TabIndex = 5;
-            groupBox_lauch_options.TabStop = false;
-            groupBox_lauch_options.Text = "Launch options";
+            this.groupBox_lauch_options.Controls.Add(this.comboBox_graphics);
+            this.groupBox_lauch_options.Controls.Add(this.label_graphics);
+            this.groupBox_lauch_options.Controls.Add(this.comboBox_bindings);
+            this.groupBox_lauch_options.Controls.Add(this.label_bindings);
+            this.groupBox_lauch_options.Controls.Add(this.textBox_extra_args);
+            this.groupBox_lauch_options.Controls.Add(this.label_extra_args);
+            this.groupBox_lauch_options.Controls.Add(this.checkBox_steam);
+            this.groupBox_lauch_options.Controls.Add(this.label2);
+            this.groupBox_lauch_options.Controls.Add(this.numericUpDown_restart_delay);
+            this.groupBox_lauch_options.Controls.Add(this.checkBox_auto_restart);
+            this.groupBox_lauch_options.Controls.Add(this.checkBox_vr);
+            this.groupBox_lauch_options.Location = new System.Drawing.Point(12, 118);
+            this.groupBox_lauch_options.Name = "groupBox_lauch_options";
+            this.groupBox_lauch_options.Size = new System.Drawing.Size(595, 204);
+            this.groupBox_lauch_options.TabIndex = 5;
+            this.groupBox_lauch_options.TabStop = false;
+            this.groupBox_lauch_options.Text = "Launch options";
             // 
             // checkBox_vr
             // 
@@ -267,7 +266,7 @@
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(619, 360);
             this.Controls.Add(this.button_save);
-            this.Controls.Add(groupBox_lauch_options);
+            this.Controls.Add(this.groupBox_lauch_options);
             this.Controls.Add(groupBox_general);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
@@ -278,8 +277,8 @@
             this.Text = "Profile editor";
             groupBox_general.ResumeLayout(false);
             groupBox_general.PerformLayout();
-            groupBox_lauch_options.ResumeLayout(false);
-            groupBox_lauch_options.PerformLayout();
+            this.groupBox_lauch_options.ResumeLayout(false);
+            this.groupBox_lauch_options.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.numericUpDown_restart_delay)).EndInit();
             this.ResumeLayout(false);
 
@@ -303,5 +302,6 @@
         private System.Windows.Forms.ComboBox comboBox_bindings;
         private System.Windows.Forms.Label label_graphics;
         private System.Windows.Forms.ComboBox comboBox_graphics;
+        private System.Windows.Forms.GroupBox groupBox_lauch_options;
     }
 }

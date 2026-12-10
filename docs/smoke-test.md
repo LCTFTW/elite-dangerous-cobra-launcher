@@ -15,6 +15,8 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 - [ ] Add, edit and delete a profile (including the Delete button).
 - [ ] With nothing selected, Launch / Edit / Delete show a message and don't crash.
 - [ ] (v0.4) Configuration → Profiles: ▲ and ▼ next to Edit move the selected profile, the selection follows it, and the launch list above shows the same order. First ▲ and last ▼ do nothing. The order is still there after restarting the GUI.
+- [ ] (v0.7) Saves that fail: in the dev folder, make `gui_settings.json`, `gui_profiles.json` and `gui_cmdrs.json` read-only (Properties → Read-only). Tick Dry run: a warning, and the box goes back. Add a profile and press Save: a warning, and the editor stays open with your input. Add a CMDR: same. Delete a profile and move one: a warning each, the list unchanged. Never the "unexpected error" box. Clear Read-only afterwards.
+- [ ] (v0.7) Launch a profile, delete it, add a new profile: the new one is not selected for auto-launch (restart with auto-launch on: "no last launched profile").
 
 ## C. Config tab
 - [ ] Typing in the textboxes doesn't lag or jump the selection. Values persist after a restart.
@@ -44,6 +46,9 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 - [ ] Opening the Configuration tab fills the version dropdown (first entry "Latest (vX)" or "Latest compatible (vX)", then all releases). "Installed: ..." shows the installed version.
 - [ ] Installing a selected version puts `MinEdLauncher.exe` into the game dir (replace prompt works), shows progress in the console, and the UI stays responsive. "Installed: ..." updates.
 - [ ] With the network off: the dropdown shows "(offline)" after Refresh, and Install says no release is available, without a crash.
+- [ ] (v0.7) Open Configuration and press Install at once, while the dropdown still says "Loading...": it waits for the list and installs (or asks to replace), no "No release is available". Same right after Refresh.
+- [ ] (v0.7) Close the window during an Install (pick an old, big release): it closes without an error box, and `MinEdLauncher.exe` in the game folder is either the old one or complete (it still runs).
+- [ ] (v0.7) With auto-launch on, close the window right after starting it, before the server status shows: no launch starts and no error box.
 
 ## H. Steam login (v0.3)
 Steam launch options: `"<path>\ed-min-launcher-gui.exe" %command%`.
@@ -73,6 +78,7 @@ Before starting: copy `%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Opti
 - [ ] With Elite closed, change a binding in the Test folder's copy (or save a second set from different bindings), select it, **Load into game...**, answer Yes: the console names a backup in `backups\game-bindings\<time>`, and the game's `Options\Bindings` now has the set's `.binds` (the old ones are in the backup). With Elite running, Load is refused with a message.
 - [ ] Rename Test while no game runs: the profile follows the new name. Delete is refused while a profile uses the set.
 - [ ] Layout: Save current and Load into game are the first two buttons, Rename next to them, Delete on the right; Open sets folder and Open game folder on a second row.
+- [ ] Layout with Windows display scaling at 125% and at 150% (sign out and in after changing it), Bindings and Graphics tabs: the two button rows, the explanation and the list don't overlap, no button text is cut off, and the list ends inside the tab. (v0.7)
 
 ## K. Graphics sets (v0.4)
 Before starting: copy `Options\Graphics` somewhere safe by hand (same folder as J).
@@ -106,6 +112,8 @@ Debug build, dry run on unless an item says otherwise. Use two harmless test pro
 - [ ] An exe that needs admin (if you have one): a UAC prompt appears, and the console says it was started through Windows.
 - [ ] ED-UP (if installed): the tab shows "ED-UP found" and Add ED-UP; the dialog is pre-filled (pre-launch, default on, `--update --install --dir "{productDir}"`). A launch runs it first: note what the console shows, whether a message box appears and waits, and its exit code.
 - [ ] Zoom at about 150%: the tab and the companion dialog are zoomed; nothing clipped. Dark mode: readable.
+- [ ] (v0.7) The list's columns zoom with the window (at 75% and 150% the headers fit as at 100%). Widen a column by hand, then zoom: it keeps its widened share. The Add…Move down buttons and the Start / Start for this launch / Kill buttons read as two separate groups.
+- [ ] (v0.7) Start and Kill grey out while they work: double-clicking Start starts the app once; Kill can't be pressed again while it waits for the app to close. Close the window while a pre-launch app started with Start runs: no error box.
 
 ## L. Window zoom (v0.5)
 Debug build is fine. Close the GUI between items that restart it.
@@ -119,4 +127,16 @@ Debug build is fine. Close the GUI between items that restart it.
 - [ ] Close, set `windowLeft` to 99999 in `gui_settings.json` (dev folder), start: it opens at the default position, fully on screen. With Windows display scaling at 150% on a 1080p screen and `windowZoom`/`windowLeft`/`windowTop` removed: it opens fitting the screen.
 - [ ] Aero Snap (drag the title bar to a screen edge) and Win+arrow keys: the window ends up at its own shape, not stretched, with the layout matching.
 - [ ] Only with two monitors at different scaling: move the window across. It stays at the same zoom, the layout isn't double-sized or tiny, and text is sharp.
+- [ ] (v0.7) Only with two monitors at different scaling: zoom the window large on the monitor that is **not** the main one, close, start. It opens there at the same zoom (not smaller), fully on screen.
 - [ ] At a zoom other than 100%: Add CMDR, Add/Edit profile and Bindings → Rename... open at the same zoom, centred on the main window.
+- [ ] (v0.7) At 100% zoom: Bindings → Save current bindings as... and Companion apps → Add... are a little larger than before (like Add CMDR); nothing clipped or overlapping. Again with Windows display scaling at 125% and at 150%.
+
+## N. Secondary windows (v0.7)
+Debug build is fine (both windows use the dev folder). Needs two CMDRs that are logged in. Before starting, note the "Date modified" of every `gui_*.json` in the data folder and of `Options\Bindings` and `Options\Graphics`.
+- [ ] Configuration → General → **Open secondary window**: a second window opens, titled `ED Launcher v<version> [Secondary]` (plus `[DEV: …]` in Debug). It has only the Console tab next to the profile list, LAUNCH and the server status; no Configuration or Companion apps tab. The console says it only launches. It doesn't open exactly on top of the main window.
+- [ ] Click it again: a third window opens the same way.
+- [ ] With **Dry run** on: launch one CMDR's profile in the main window and another CMDR's profile in a secondary window. Both run; each console shows only its own output.
+- [ ] A profile with a bindings or graphics set, launched in the secondary window: the console says the set isn't switched in; `Options\Bindings` stays a normal folder (no link). A profile with companion apps: none start from the secondary window.
+- [ ] Auto-restart and auto-close (if the profile or settings use them) work in the secondary window as in the main one.
+- [ ] Close the secondary windows (one while it runs a launch: it asks first). Afterwards the `gui_*.json` dates and the `Options` folders are unchanged by them, and no log file was written by them (check `launcher_gui_logs` with "Write the console to a log file" on).
+- [ ] Close the main window and start the exe twice normally: the second start warns that another window is open with these settings and suggests "Open secondary window"; after OK it opens normally.

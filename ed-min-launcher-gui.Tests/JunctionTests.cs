@@ -87,6 +87,60 @@ public sealed class JunctionTests
         Assert.False(Path.Exists(temp.File("new")));
     }
 
+    [Theory]
+    [InlineData(OpenHandle.ShareAll)]
+    [InlineData(OpenHandle.ShareNone)]
+    public void TargetOf_WhileAnotherProgramHasTheLinkOpen_StillReadsIt(uint shareMode)
+    {
+        // v0.6 opened with no sharing, so a folder open in Explorer made our own junction look foreign.
+        using var temp = new TempFolder();
+        string target = temp.Dir("set");
+        string link = temp.File("Bindings");
+        Junction.Create(link, target);
+
+        using (OpenHandle.Hold(link, shareMode))
+        {
+            Assert.True(Junction.IsJunction(link));
+            Assert.Equal(target, Junction.TargetOf(link));
+        }
+    }
+
+    [Fact]
+    public void ParseMountPoint_ReadsWellFormedData()
+    {
+        Assert.Equal(@"C:\sets\HOTAS", Junction.ParseMountPoint(Junction.MountPointData(@"C:\sets\HOTAS")));
+    }
+
+    [Fact]
+    public void ParseMountPoint_RejectsMalformedData()
+    {
+        byte[] good = Junction.MountPointData(@"C:\sets\HOTAS");
+
+        Assert.Null(Junction.ParseMountPoint([]));
+        Assert.Null(Junction.ParseMountPoint(good.AsSpan(0, 12)));
+        // Cut off inside the path: the length points past the returned bytes.
+        Assert.Null(Junction.ParseMountPoint(good.AsSpan(0, good.Length / 2)));
+
+        byte[] wrongTag = (byte[])good.Clone();
+        wrongTag[0] = 0x0C; // IO_REPARSE_TAG_SYMLINK's low byte
+        Assert.Null(Junction.ParseMountPoint(wrongTag));
+
+        byte[] hugeLength = (byte[])good.Clone();
+        hugeLength[10] = 0xFE;
+        hugeLength[11] = 0xFF;
+        Assert.Null(Junction.ParseMountPoint(hugeLength));
+
+        byte[] oddOffset = (byte[])good.Clone();
+        oddOffset[8] = 1;
+        Assert.Null(Junction.ParseMountPoint(oddOffset));
+    }
+
+    [Fact]
+    public void ParseMountPoint_IgnoresVolumeMountPoints()
+    {
+        Assert.Null(Junction.ParseMountPoint(Junction.MountPointData(@"Volume{01234567-89ab-cdef-0123-456789abcdef}\")));
+    }
+
     [Fact]
     public void Create_TrailingSeparatorOnTheTarget_IsIgnored()
     {

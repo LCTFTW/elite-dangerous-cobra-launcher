@@ -34,12 +34,23 @@
 
         /// <summary>min-ed-launcher releases, fetched once per app run (null = not fetched yet).</summary>
         private IReadOnlyList<MinEdRelease>? releases;
-        private bool releasesLoading;
+
+        /// <summary>The release list fetch, while one runs (or the last one).</summary>
+        private Task? releasesLoading;
+
+        /// <summary>The running install; closing the window cancels it.</summary>
+        private CancellationTokenSource? installCts;
 
         /// <summary>The console's log file, written while the logToFile setting is on.</summary>
         private readonly ConsoleLog consoleLog = new(ConsoleLog.DefaultFolders());
 
-        /// <summary>The Bindings and Graphics tabs: each links a profile's set in place of the game's folder around a run (see "Keybinds design" in docs/plan.md).</summary>
+        /// <summary>The Bindings and Graphics swaps: each links a profile's set in place of the game's folder around a run.</summary>
+        private readonly OptionsSwapRunner bindingsSwap;
+        private readonly OptionsSwapRunner graphicsSwap;
+
+        private IEnumerable<OptionsSwapRunner> swapRunners => [this.bindingsSwap, this.graphicsSwap];
+
+        /// <summary>The Bindings and Graphics tabs: the set lists.</summary>
         private readonly OptionSetsPage bindingsPage;
         private readonly OptionSetsPage graphicsPage;
 
@@ -49,17 +60,21 @@
         private readonly TabPage tabPage_companions;
         private readonly CompanionAppsPage companionsPage;
 
-        internal MainForm(AppStore store, bool startedBySteam)
+        /// <param name="secondary">A secondary window (<c>--secondary</c>): give it a read-only store.</param>
+        internal MainForm(AppStore store, bool startedBySteam, bool secondary = false)
         {
             // Set before InitializeComponent: designer-set values can fire the config handlers.
             this.store = store;
             this.startedBySteam = startedBySteam;
+            this.secondary = secondary;
 
             InitializeComponent();
-            this.bindingsPage = newOptionsPage(this.tabPage_config_bindings, OptionsKind.Bindings, "bindings", "HOTAS or Keyboard",
+            this.bindingsSwap = newSwapRunner(OptionsKind.Bindings);
+            this.graphicsSwap = newSwapRunner(OptionsKind.Graphics);
+            this.bindingsPage = newOptionsPage(this.tabPage_config_bindings, this.bindingsSwap, "bindings", "HOTAS or Keyboard",
                 "A set is a saved copy of the game's bindings. A profile that uses a set gets it for its launches; "
                 + "changes you make in game are saved into the set. Load into game copies a set over the game's own bindings for good (after a backup).");
-            this.graphicsPage = newOptionsPage(this.tabPage_config_graphics, OptionsKind.Graphics, "graphics settings", "VR or Flat",
+            this.graphicsPage = newOptionsPage(this.tabPage_config_graphics, this.graphicsSwap, "graphics settings", "VR or Flat",
                 "A set is a saved copy of the game's graphics settings, including resolution, monitor and VR or flat. A profile that uses a set gets it "
                 + "for its launches; changes you make in game are saved into the set. Load into game copies a set over the game's own settings for good (after a backup).");
 
@@ -75,6 +90,10 @@
             this.companionsPage = new CompanionAppsPage(this.tabPage_companions, this.store, log, appendConsole,
                 () => this.store.GetProfile(this.listBox_profiles.SelectedValue as int?));
             initCompanions();
+            if (this.secondary)
+            {
+                enterSecondaryMode();
+            }
 
             this.Activated += MainForm_Activated;
             this.FormClosed += (_, _) => this.consoleLog.Close();
@@ -90,9 +109,11 @@
             }
         }
 
-        private OptionSetsPage newOptionsPage(TabPage page, OptionsKind kind, string noun, string example, string info) =>
-            new(page, new OptionsSwap(kind, OptionsSwap.DefaultOptionsFolder(), OptionsSwap.DefaultOurFolder(), OptionsSwap.IsEliteRunning) { Warn = log },
-                this.store, log, noun, example, info);
+        private OptionsSwapRunner newSwapRunner(OptionsKind kind) =>
+            new(new OptionsSwap(kind, OptionsSwap.DefaultOptionsFolder(), OptionsSwap.DefaultOurFolder(), OptionsSwap.IsEliteRunning) { Warn = log }, log);
+
+        private OptionSetsPage newOptionsPage(TabPage page, OptionsSwapRunner runner, string noun, string example, string info) =>
+            new(page, runner, this.store, log, noun, example, info);
 
         private async void Form1_Load(object sender, EventArgs e)
         {
@@ -102,18 +123,41 @@
                 log("Started by Steam: profiles marked for Steam login will use it.");
             }
 
+            if (this.secondary)
+            {
+                // No swap recovery, game folder detection or auto-run: those are the main window's.
+                log("Secondary window: it only launches. Settings, profiles, sets and companion apps are changed in the main window, "
+                    + "and changes made there show here after a restart of this window.");
+                await showServerStatusAsync();
+                return;
+            }
+
+            foreach (OptionsSwapRunner runner in this.swapRunners)
+            {
+                await runner.RecoverAtStartupAsync();
+                if (windowClosing)
+                {
+                    return;
+                }
+            }
+
             foreach (OptionSetsPage page in this.optionPages)
             {
-                await page.RecoverAtStartupAsync();
+                page.RefreshList();
             }
 
             await detectGameDirAsync();
+            if (windowClosing)
+            {
+                return;
+            }
+
+            if (!await showServerStatusAsync())
+            {
+                return;
+            }
+
             AppConfig launcherConfig = this.store.Config;
-
-            string server_status = "SERVER STATUS: " + await FrontierApi.GetServerStatusAsync();
-
-            this.label_server_status.Text = server_status;
-
             if (launcherConfig.AutoRun)
             {
                 // refreshLists already selected the last launched profile if it still exists.
@@ -134,6 +178,22 @@
             }
         }
 
+        /// <summary>Fetches and shows the server status. False if the window closed meanwhile.</summary>
+        private async Task<bool> showServerStatusAsync()
+        {
+            string server_status = "SERVER STATUS: " + await FrontierApi.GetServerStatusAsync();
+            if (windowClosing)
+            {
+                return false;
+            }
+
+            this.label_server_status.Text = server_status;
+            return true;
+        }
+
+        /// <summary>True once the window is closing (past the confirmation) or closed: work after an <c>await</c> stops then.</summary>
+        private bool windowClosing => this.formClosingConfirmed || this.IsDisposed || this.Disposing;
+
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
             // Shows in Visual Studio's Output window (and DebugView): who closed the window, if a close ever surprises us.
@@ -153,11 +213,14 @@
                 }
             }
 
-            // A textbox edit is only saved on Leave, which closing the window doesn't always fire.
+            // A textbox edit is only saved on Leave, which closing the window doesn't always fire. A secondary window saves nothing.
             try
             {
-                saveTextConfig();
-                saveWindowPlacement();
+                if (!this.secondary)
+                {
+                    saveTextConfig();
+                    saveWindowPlacement();
+                }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -168,25 +231,65 @@
             this.formClosingConfirmed = true;
             this.companionCloseCts?.Cancel();
             this.launchCts?.Cancel();
+            this.installCts?.Cancel();
             this.companionsPage.StopManualRuns();
 
-
-            foreach (OptionSetsPage page in this.optionPages)
+            if (this.secondary)
             {
-                page.RecoverOnClose();
+                return;   // the swaps are the main window's
+            }
+
+            foreach (OptionsSwapRunner runner in this.swapRunners)
+            {
+                runner.RecoverOnClose();
             }
         }
 
         private void refreshUiData()
         {
-            refreshConfigControls();
+            // A secondary window has no Configuration or Companion apps tab (their controls stay out of the window).
+            if (!this.secondary)
+            {
+                refreshConfigControls();
+            }
+
             refreshLists();
-            this.companionsPage.RefreshList();
+            if (!this.secondary)
+            {
+                this.companionsPage.RefreshList();
+            }
         }
 
         private static void showInfo(string message, string title)
         {
             MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
+
+        /// <summary>
+        /// Runs a store change. If saving fails (file locked, no access, disk full), the store keeps its old state:
+        /// tell the user, run <paramref name="revert"/> so the controls show the stored values again, and return false.
+        /// </summary>
+        private bool trySave(string title, Action change, Action? revert = null)
+        {
+            try
+            {
+                change();
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                log(ex.Message);
+                if (!this.IsDisposed)
+                {
+                    MessageBox.Show(this, ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    revert?.Invoke();
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary><see cref="trySave"/> for a General tab setting: on failure the controls show the stored settings again.</summary>
+        private bool trySaveSetting(Action change) => trySave("Save settings", change, refreshConfigControls);
     }
 }

@@ -114,6 +114,54 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void ReadOnly_ChangesStayInMemory_AndNothingIsWritten()
+    {
+        dir.Write(AppStore.SettingsFile, """{ "gameDir": "C:\\Games\\ED" }""");
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "Main" } ]""");
+        DateTime before = File.GetLastWriteTimeUtc(dir.File(AppStore.ProfilesFile));
+        var store = new AppStore(dir.Path, readOnly: true);
+
+        store.UpdateConfig(c => c with { WindowZoom = 1.5, LastProfileId = 0 });
+        Assert.True(store.TryAddCmdr("someone", "alt"));
+        Profile added = store.AddProfile(new Profile { Name = "Alt" });
+        store.AddCompanion(new CompanionApp { Name = "Tool", Path = @"C:\Tools\tool.exe" });
+        store.DeleteProfile(0);
+
+        Assert.True(store.ReadOnly);
+        Assert.Equal(1.5, store.Config.WindowZoom);
+        Assert.Single(store.Cmdrs);
+        Assert.Equal([added], store.Profiles);
+        Assert.Single(store.Companions);
+        Assert.Equal([AppStore.ProfilesFile, AppStore.SettingsFile], dir.FileNames());
+        Assert.Equal("""{ "gameDir": "C:\\Games\\ED" }""", dir.Read(AppStore.SettingsFile));
+        Assert.Equal(before, File.GetLastWriteTimeUtc(dir.File(AppStore.ProfilesFile)));
+    }
+
+    [Fact]
+    public void ReadOnly_MissingFolder_IsNotCreated()
+    {
+        string data = Path.Combine(dir.Path, "data");
+        var store = new AppStore(data, readOnly: true);
+
+        store.UpdateConfig(c => c with { WindowZoom = 2.0 });
+
+        Assert.False(Directory.Exists(data));
+    }
+
+    [Fact]
+    public void ReadOnly_UnreadableFile_StaysAsItIs_AndIsReported()
+    {
+        dir.Write(AppStore.CmdrsFile, "{ not json");
+
+        var store = new AppStore(dir.Path, readOnly: true);
+
+        Assert.Empty(store.Cmdrs);
+        Assert.Contains(AppStore.CmdrsFile, Assert.Single(store.LoadMessages));
+        Assert.Equal([AppStore.CmdrsFile], dir.FileNames());
+        Assert.Equal("{ not json", dir.Read(AppStore.CmdrsFile));
+    }
+
+    [Fact]
     public void Save_KeepsMixedCaseFieldNames()
     {
         var store = new AppStore(dir.Path);
@@ -338,6 +386,62 @@ public sealed class AppStoreTests : IDisposable
 
         Assert.Equal(3, added.Id);
         Assert.Equal([1, 2, 3], store.Profiles.Select(p => p.Id));
+    }
+
+    [Fact]
+    public void DeleteProfile_TheLastLaunched_ForgetsIt_SoANewProfileIsNoAutoLaunchTarget()
+    {
+        var store = new AppStore(dir.Path);
+        store.AddProfile(new Profile { Name = "a" });
+        Profile last = store.AddProfile(new Profile { Name = "b" });
+        store.UpdateConfig(c => c with { LastProfileId = last.Id });
+
+        store.DeleteProfile(last.Id);
+        Profile added = store.AddProfile(new Profile { Name = "new" });
+
+        Assert.Null(store.Config.LastProfileId);
+        Assert.Null(new AppStore(dir.Path).Config.LastProfileId);
+        Assert.Equal(last.Id, added.Id); // max + 1 as before; harmless now that nothing points at it
+    }
+
+    [Fact]
+    public void DeleteProfile_AnotherOne_KeepsTheLastLaunched()
+    {
+        var store = new AppStore(dir.Path);
+        Profile first = store.AddProfile(new Profile { Name = "a" });
+        Profile second = store.AddProfile(new Profile { Name = "b" });
+        store.UpdateConfig(c => c with { LastProfileId = first.Id });
+
+        store.DeleteProfile(second.Id);
+
+        Assert.Equal(first.Id, store.Config.LastProfileId);
+    }
+
+    [Fact]
+    public void AddProfile_NeverReusesAStaleLastLaunchedId()
+    {
+        // A settings file from before v0.7 can still name a deleted profile.
+        dir.Write(AppStore.SettingsFile, """{ "lastProfileId": 1 }""");
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "a" } ]""");
+        var store = new AppStore(dir.Path);
+
+        Profile added = store.AddProfile(new Profile { Name = "new" });
+
+        Assert.Equal(2, added.Id);
+    }
+
+    [Fact]
+    public void Save_UsesATempNamePerProcess_AndLeavesNoneBehind()
+    {
+        // Another window's half-written temp file on the same folder must not be touched.
+        string otherWindowsTmp = AppStore.SettingsFile + ".tmp";
+        dir.Write(otherWindowsTmp, "another window's save in progress");
+        var store = new AppStore(dir.Path);
+
+        store.UpdateConfig(c => c with { DryRun = true });
+
+        Assert.Equal([AppStore.SettingsFile, otherWindowsTmp], dir.FileNames());
+        Assert.Equal("another window's save in progress", dir.Read(otherWindowsTmp));
     }
 
     [Fact]

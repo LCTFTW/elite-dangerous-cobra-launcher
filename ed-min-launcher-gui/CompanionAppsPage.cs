@@ -48,10 +48,11 @@ internal sealed class CompanionAppsPage
         this.appendConsole = appendConsole;
         this.currentProfile = currentProfile;
         // Laid out in 100% units, then scaled by the factor the page already got from Windows' display scaling
-        // (the designed console page is 811 wide). See docs/gotchas.md.
-        float scale = page.ClientSize.Width / (float)DesignedPageWidth;
+        // (the designed console page is 811 wide). See CodeLayout and docs/gotchas.md.
+        float scale = CodeLayout.Factor(page.ClientSize.Width, DesignedPageWidth);
         int width = DesignedPageWidth;
-        int height = (int)Math.Round(page.ClientSize.Height / scale);
+        int height = CodeLayout.Unscaled(page.ClientSize.Height, scale);
+        Font font = page.Font;
 
         this.enabled = new CheckBox { Text = "Start companion apps with launches", Location = new Point(9, 8), AutoSize = true };
         this.enabled.CheckedChanged += enabled_CheckedChanged;
@@ -62,7 +63,8 @@ internal sealed class CompanionAppsPage
         this.edupButton.Size = new Size(110, 23);
         this.edupButton.Visible = false;
 
-        Button[] row = placeRow(62, scale,
+        // 75 wide at least, like the designer's buttons: at 90 the two rows nearly touched and read as one (v0.7).
+        Button[] row = CodeLayout.PlaceRow(6, 62, font, scale, 75,
             newButton("Add...", add_Click),
             newButton("Edit...", edit_Click),
             newButton("Remove", remove_Click),
@@ -72,12 +74,8 @@ internal sealed class CompanionAppsPage
         this.startForLaunch.Enabled = false;
         this.kill = newButton("Kill", kill_Click);
         this.kill.Enabled = false;
-        Button[] actions = placeRow(62, scale, newButton("Start", start_Click), this.startForLaunch, this.kill);
-        int shift = width - 6 - (actions[^1].Right);
-        foreach (Button b in actions)
-        {
-            b.Left += shift;
-        }
+        Button[] actions = CodeLayout.PlaceRow(6, 62, font, scale, 75, newButton("Start", start_Click), this.startForLaunch, this.kill);
+        CodeLayout.AlignRight(width - 6, actions);
 
         var info = new Label
         {
@@ -97,20 +95,16 @@ internal sealed class CompanionAppsPage
             Location = new Point(7, 126),
             Size = new Size(width - 13, height - 132),
         };
-        this.list.Columns.Add("Name", scaled(240, scale));
-        this.list.Columns.Add("Mode", scaled(80, scale));
-        this.list.Columns.Add("Close when the game quits", scaled(160, scale));
-        this.list.Columns.Add("Default on", scaled(75, scale));
-        this.list.Columns.Add("Status", scaled(220, scale));
+        this.list.Columns.Add("Name", CodeLayout.Scaled(240, scale));
+        this.list.Columns.Add("Mode", CodeLayout.Scaled(80, scale));
+        this.list.Columns.Add("Close when the game quits", CodeLayout.Scaled(160, scale));
+        this.list.Columns.Add("Default on", CodeLayout.Scaled(75, scale));
+        this.list.Columns.Add("Status", CodeLayout.Scaled(220, scale));
         this.list.DoubleClick += edit_Click;
         this.list.SelectedIndexChanged += (_, _) => updateKill();
 
         Control[] controls = [this.enabled, this.edupLabel, this.edupButton, .. row, .. actions, info, this.list];
-        foreach (Control control in controls)
-        {
-            control.Scale(new SizeF(scale, scale));
-        }
-
+        CodeLayout.Scale(scale, controls);
         page.Controls.AddRange(controls);
 
         this.statusTimer.Tick += async (_, _) => await RefreshStatusAsync();
@@ -119,6 +113,7 @@ internal sealed class CompanionAppsPage
         {
             this.statusTimer.Dispose();
             this.icons.Dispose();
+            this.manualRuns.Dispose();
         };
     }
 
@@ -310,7 +305,28 @@ internal sealed class CompanionAppsPage
     private CompanionApp? selectedApp() =>
         this.list.SelectedItems.Count > 0 && this.list.SelectedItems[0].Tag is int id ? this.store.GetCompanion(id) : null;
 
-    private Form owner() => this.page.FindForm()!;
+    /// <summary>The window, or the page itself once it has left the window (while closing), so a message box never gets null.</summary>
+    private IWin32Window owner() => (IWin32Window?)this.page.FindForm() ?? this.page;
+
+    /// <summary>
+    /// Runs a button's work with the button disabled, so it can't be clicked twice while the work awaits. Afterwards
+    /// <paramref name="restore"/> sets the button's state again (unless the window is closing).
+    /// </summary>
+    private async Task whileDisabled(Button button, Func<Task> work, Action restore)
+    {
+        button.Enabled = false;
+        try
+        {
+            await work();
+        }
+        finally
+        {
+            if (!this.closing)
+            {
+                restore();
+            }
+        }
+    }
 
     private void enabled_CheckedChanged(object? sender, EventArgs e)
     {
@@ -320,7 +336,13 @@ internal sealed class CompanionAppsPage
         }
 
         bool on = this.enabled.Checked;
-        save("Companion apps", () => this.store.UpdateConfig(c => c with { CompanionAppsEnabled = on }));
+        if (!save("Companion apps", () => this.store.UpdateConfig(c => c with { CompanionAppsEnabled = on })))
+        {
+            // Not saved: show the stored value again.
+            this.refreshingControls = true;
+            this.enabled.Checked = this.store.Config.CompanionAppsEnabled;
+            this.refreshingControls = false;
+        }
     }
 
     private void add_Click(object? sender, EventArgs e)
@@ -409,6 +431,14 @@ internal sealed class CompanionAppsPage
     /// <summary>Starts the app now, outside a launch and untracked. A pre-launch app runs with its output in the console.</summary>
     private async void start_Click(object? sender, EventArgs e)
     {
+        if (sender is Button button)
+        {
+            await whileDisabled(button, startSelectedAsync, () => button.Enabled = true);
+        }
+    }
+
+    private async Task startSelectedAsync()
+    {
         const string title = "Start companion app";
         CompanionApp? app = selectedApp();
         if (app == null)
@@ -423,7 +453,13 @@ internal sealed class CompanionAppsPage
             return;
         }
 
-        if (await Task.Run(() => CompanionProcesses.IsRunning(app.Path, CompanionProcesses.Snapshot())))
+        bool running = await Task.Run(() => CompanionProcesses.IsRunning(app.Path, CompanionProcesses.Snapshot()));
+        if (this.closing)
+        {
+            return;
+        }
+
+        if (running)
         {
             info(app.Name + " is already running.", title);
             return;
@@ -440,6 +476,10 @@ internal sealed class CompanionAppsPage
         if (app.IsPreLaunch)
         {
             int? code = await CompanionProcesses.RunPreLaunchAsync(app, args, this.store.Config.HideTokens, appendRaw, this.manualRuns.Token);
+            if (this.closing)
+            {
+                return;
+            }
 
             if (code != null)
             {
@@ -471,7 +511,9 @@ internal sealed class CompanionAppsPage
         }
     }
 
-    private async void kill_Click(object? sender, EventArgs e)
+    private async void kill_Click(object? sender, EventArgs e) => await whileDisabled(this.kill, killSelectedAsync, updateKill);
+
+    private async Task killSelectedAsync()
     {
         const string title = "Kill companion app";
         CompanionApp? app = selectedApp();
@@ -491,6 +533,11 @@ internal sealed class CompanionAppsPage
         }
 
         CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(app.Path, app.Name, appendRaw));
+        if (this.closing)
+        {
+            return;
+        }
+
         this.log(result.Found == 0 ? app.Name + " wasn't running."
             : result.Left > 0 ? app.Name + ": " + result.Left + " of " + result.Found + " process(es) still running (see above)."
             : "Closed " + app.Name + " (" + result.Found + " process(es)).");
@@ -500,15 +547,18 @@ internal sealed class CompanionAppsPage
 
     private void appendRaw(string text) => this.appendConsole(text);
 
-    private void save(string title, Action change)
+    /// <summary>Runs a store change; a failed save is shown as a warning. False if it failed (nothing changed then).</summary>
+    private bool save(string title, Action change)
     {
         try
         {
             change();
+            return true;
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             MessageBox.Show(owner(), ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
         }
     }
 
@@ -525,23 +575,4 @@ internal sealed class CompanionAppsPage
         button.Click += click;
         return button;
     }
-
-    /// <summary>
-    /// Puts <paramref name="buttons"/> side by side at height <paramref name="y"/>, from the left edge, in 100% units: at least
-    /// 90 wide, or the text's width (measured in the already scaled font, so divided by <paramref name="scale"/>).
-    /// </summary>
-    private static Button[] placeRow(int y, float scale, params Button[] buttons)
-    {
-        int x = 6;
-        foreach (Button button in buttons)
-        {
-            button.Location = new Point(x, y);
-            button.Size = new Size(Math.Max((int)Math.Ceiling(button.PreferredSize.Width / scale), 90), 23);
-            x += button.Width + 6;
-        }
-
-        return buttons;
-    }
-
-    private static int scaled(int value, float scale) => (int)Math.Round(value * scale);
 }

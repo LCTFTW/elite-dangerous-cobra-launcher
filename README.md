@@ -14,6 +14,7 @@ You set up your **CMDRs** (Frontier accounts) and **profiles** (a CMDR plus game
 - Bindings sets per profile: each profile can use its own saved controls (for example HOTAS for one CMDR, keyboard for another).
 - Graphics sets per profile: the same for graphics settings, including resolution, monitor and VR or flat.
 - Companion apps: start EDMC, VoiceAttack, an ED-UP update and similar with a launch, per profile, and close them again when the game quits.
+- Several accounts at once: secondary windows launch another CMDR alongside the first.
 - Dry run mode for testing (min-ed-launcher logs in but doesn't start the game).
 - Resizable window: drag an edge or corner and everything zooms with it, keeping its shape (75% up to the size of the screen). Size and position are remembered.
 
@@ -55,7 +56,7 @@ When you launch that profile, the GUI links the set in place of the game's `Opti
 
 **Load into game...** on the Bindings tab does it the other way round: it copies the selected set over the game's own bindings for good, also for profiles set to "Don't switch" and for launches without this GUI. The game's bindings from before are backed up to `%LOCALAPPDATA%\ed-min-launcher-gui\backups\game-bindings` first. Close Elite before you use it.
 
-If Elite is already running (a second account), nothing is switched: all running copies share the first one's bindings. If the GUI is closed while the game runs, the game's own bindings come back the next time you start the GUI.
+If Elite is already running, nothing is switched: a second account started at the same time (see below) shares the first one's bindings. If the GUI is closed while the game runs, the game's own bindings come back the next time you start the GUI.
 
 ## Graphics sets
 Configuration → Graphics works the same way for the game's `Options\Graphics` folder: graphics quality, and also resolution, monitor and VR or flat (`DisplaySettings.xml`). Save a set from the settings you use in VR and one from flat, and pick one under **Graphics** in each profile. Bindings and graphics are switched separately, so a profile can use both, one or neither.
@@ -75,6 +76,13 @@ A program that is already running is left alone: it isn't started twice, and it'
 
 Don't also list a program in min-ed-launcher's own `processes` setting, or it starts twice.
 
+## More than one account at once
+Configuration → General → **Open secondary window** opens a second window, marked `[Secondary]` in its title. Launch another CMDR's profile from it while the first one plays. Open more for more accounts.
+
+A secondary window only launches: it has no Configuration or Companion apps tab, it doesn't switch bindings or graphics sets (the game uses the ones already in place), starts no companion apps, writes no log file and changes no settings. Make changes in the main window; a secondary window picks them up when you open it again.
+
+Starting the GUI a second time the normal way also works, but it warns you: two normal windows each save their own settings, so a change in one can overwrite a change in the other.
+
 ## Starting it from Steam
 In Steam, open Elite Dangerous → Properties → Launch Options and enter (with your path):
 ```
@@ -86,7 +94,7 @@ The GUI ignores the arguments Steam adds. To log in with your Steam account (and
 The GUI keeps its own files, `gui_settings.json`, `gui_cmdrs.json`, `gui_profiles.json` and `gui_companions.json`, in `%LOCALAPPDATA%\min-ed-launcher`, next to min-ed-launcher's own settings. It never changes min-ed-launcher's files.
 
 - **Debug builds** use `%LOCALAPPDATA%\ed-min-launcher-gui-dev` instead, so testing doesn't touch your real setup. The title bar then shows `[DEV: ...]`.
-- Any build accepts `--data-dir <folder>` to use another folder.
+- Any build accepts `--data-dir <folder>` to use another folder. `--secondary` opens a secondary window (see above).
 - Logins are always shared, because min-ed-launcher keeps them in its own folder.
 
 If a settings file can't be read, the GUI renames it to a timestamped `.bak` and tells you at startup.

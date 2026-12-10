@@ -21,7 +21,19 @@
                 return;
             }
 
-            if (!store.TryAddCmdr(username, alias))
+            bool added;
+            try
+            {
+                added = store.TryAddCmdr(username, alias);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Nothing was saved; the dialog stays open.
+                MessageBox.Show(this, ex.Message, this.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (!added)
             {
                 MessageBox.Show($"A CMDR with the alias '{alias}' already exists.", "Duplicate alias",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);

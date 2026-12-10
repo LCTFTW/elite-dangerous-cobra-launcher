@@ -2,7 +2,9 @@
 
 Folder: `%LOCALAPPDATA%\min-ed-launcher`. This is **min-ed-launcher's own config folder**. Its `settings.json` and credential files live here too and are **not ours** (hard invariant: never write or delete them). v0.1 wrongly creates `settings.json` with `[]` when it's missing. v0.2 stops that.
 
-**Dev folder:** Debug builds keep the `gui_*.json` files in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` instead, and any build takes `--data-dir <folder>` (title bar shows `[DEV: <folder>]`). min-ed-launcher itself still uses its own folder, so logins are shared.
+**Dev folder:** Debug builds keep the `gui_*.json` files in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` instead, and any build takes `--data-dir <folder>` (title bar shows `[DEV: <folder>]`). min-ed-launcher itself still uses its own folder, so logins are shared. Arguments are parsed by `StartupArgs`.
+
+**Read-only store (v0.7):** a secondary window (`--secondary`) opens its `AppStore` read-only. Changes apply in memory only; no `gui_*.json`, `.tmp` or `.bak` file is written, renamed or created, and a missing folder isn't created. An unreadable file is reported but left as it is (defaults for that window).
 
 All files are owned by the GUI, and their field names are fixed (existing user files must load):
 
@@ -67,4 +69,6 @@ Graphics sets work the same way with `graphics` in place of `bindings` (`graphic
 While a set is linked in, the game's `Options\Bindings` is a junction to the set and the game's own folder is `Options\Bindings.edgui-original`. See `docs/architecture.md`.
 
 ### IDs
-v0.1 assigns `Count` as the new id/index, which collides after a delete. v0.2 uses `max+1`.
+v0.1 assigns `Count` as the new id/index, which collides after a delete. v0.2 uses `max+1`. From v0.7, deleting the profile `lastProfileId` points at clears it, and a new profile never gets the id `lastProfileId` still holds (older files can name a deleted profile), so a new profile can't become the auto-launch target by accident.
+
+Saves write `<file>.<process id>.tmp` and then replace the file (v0.7; before, `<file>.tmp`), so two windows on the same folder never share a temp file.

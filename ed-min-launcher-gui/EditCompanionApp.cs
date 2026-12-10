@@ -42,16 +42,10 @@ internal sealed class EditCompanionApp : Form
     private EditCompanionApp(CompanionApp? app, bool isNew)
     {
         this.original = app ?? new CompanionApp();
-        Text = isNew ? "Add companion app" : "Edit companion app";
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
-        MinimizeBox = false;
-        ShowInTaskbar = false;
-        StartPosition = FormStartPosition.CenterParent;
-        AutoScaleDimensions = new SizeF(6F, 13F);
-        AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(460, 257);
 
+        // The dialog pattern for forms built in code (NamePrompt, docs/gotchas.md): controls first with layout
+        // suspended, then the autoscale settings, so display scaling scales them all.
+        SuspendLayout();
         var hint = new Label
         {
             Text = CompanionArgs.GameDirToken + " = game folder, " + CompanionArgs.ProductDirToken + " = product folder",
@@ -83,6 +77,18 @@ internal sealed class EditCompanionApp : Form
         ]);
         AcceptButton = save;
         CancelButton = cancel;
+
+        Text = isNew ? "Add companion app" : "Edit companion app";
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false;
+        MinimizeBox = false;
+        ShowInTaskbar = false;
+        StartPosition = FormStartPosition.CenterParent;
+        AutoScaleDimensions = new SizeF(6F, 13F);
+        AutoScaleMode = AutoScaleMode.Font;
+        ClientSize = new Size(460, 257);
+        ResumeLayout(false);
+        PerformLayout();
     }
 
     /// <summary>The edited app (same id as <paramref name="app"/>), or null if cancelled. <paramref name="app"/> pre-fills the fields.</summary>

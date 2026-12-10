@@ -27,11 +27,21 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            this.store.UpdateConfig(c => c with
+            try
             {
-                GameDir = f.Dir,
-                MinEdLauncherExecutable = f.HasLauncher ? GameDirDetector.LauncherExe : c.MinEdLauncherExecutable,
-            });
+                this.store.UpdateConfig(c => c with
+                {
+                    GameDir = f.Dir,
+                    MinEdLauncherExecutable = f.HasLauncher ? GameDirDetector.LauncherExe : c.MinEdLauncherExecutable,
+                });
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // At startup, so no dialog: the folder is detected again next time.
+                log("Game folder detected (" + f.Dir + "), but it couldn't be saved: " + ex.Message);
+                return;
+            }
+
             refreshConfigControls();
             log("Game folder detected: " + f.Dir);
         }
@@ -64,7 +74,7 @@ namespace ed_min_launcher_gui
         private void tabControl1_SelectedIndexChanged(object sender, EventArgs e)
         {
             // The release list is fetched once per app run, the first time the Configuration tab is opened.
-            if (this.tabControl1.SelectedTab == this.tabPage_config && this.releases == null && !this.releasesLoading)
+            if (this.tabControl1.SelectedTab == this.tabPage_config && this.releases == null)
             {
                 _ = loadReleasesAsync();
             }
@@ -87,14 +97,23 @@ namespace ed_min_launcher_gui
             await loadReleasesAsync();
         }
 
-        private async Task loadReleasesAsync()
+        /// <summary>
+        /// Fetches the release list and fills the dropdown. While a fetch is in flight, returns that one, so Install can
+        /// wait for it instead of finding "Loading...".
+        /// </summary>
+        private Task loadReleasesAsync()
         {
-            if (this.releasesLoading)
+            if (this.releasesLoading is { IsCompleted: false } loading)
             {
-                return;
+                return loading;
             }
 
-            this.releasesLoading = true;
+            this.releasesLoading = fetchReleasesAsync();
+            return this.releasesLoading;
+        }
+
+        private async Task fetchReleasesAsync()
+        {
             this.button_refresh_versions.Enabled = false;
             this.comboBox_minlauncher_version.Items.Clear();
             this.comboBox_minlauncher_version.Items.Add(new VersionChoice("Loading...", null));
@@ -113,7 +132,6 @@ namespace ed_min_launcher_gui
             }
             finally
             {
-                this.releasesLoading = false;
                 if (!this.IsDisposed)
                 {
                     this.button_refresh_versions.Enabled = true;
@@ -165,7 +183,11 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            saveTextConfig();
+            if (!trySave(title, saveTextConfig))
+            {
+                return;
+            }
+
             string gameDir = this.store.Config.GameDir;
             if (gameDir.Length == 0 || !Directory.Exists(gameDir))
             {
@@ -173,9 +195,14 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            if (this.releases == null)
+            // Wait for a list that is still loading (first open, or Refresh), so the dropdown isn't "Loading...".
+            if (this.releases == null || this.releasesLoading is { IsCompleted: false })
             {
                 await loadReleasesAsync();
+                if (windowClosing)
+                {
+                    return;
+                }
             }
 
             MinEdRelease? release = (this.comboBox_minlauncher_version.SelectedItem as VersionChoice)?.Release;
@@ -201,22 +228,37 @@ namespace ed_min_launcher_gui
             this.button_launch.Enabled = false;
             this.tabControl1.SelectedTab = this.tabPage_console;
 
+            using var cts = new CancellationTokenSource();
+            this.installCts = cts;
             try
             {
                 // Progress<T> reports on the UI thread (captured here).
-                await MinEdLauncherInstaller.InstallAsync(release, gameDir, new Progress<string>(log), CancellationToken.None);
-                this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = MinEdLauncherInstaller.ExeName });
+                await MinEdLauncherInstaller.InstallAsync(release, gameDir, new Progress<string>(log), cts.Token);
+                if (windowClosing)
+                {
+                    return;
+                }
+
+                trySaveSetting(() => this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = MinEdLauncherInstaller.ExeName }));
                 refreshConfigControls();
                 showInfo("Installed min-ed-launcher " + release.Tag + ".", title);
             }
+            catch (OperationCanceledException) when (cts.IsCancellationRequested)
+            {
+                // The window is closing; the installer has cleaned up its temp folder.
+            }
             catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException or TaskCanceledException or TimeoutException)
             {
-                log("Install failed: " + ex.Message);
-                MessageBox.Show("Installing min-ed-launcher failed: " + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (!windowClosing)
+                {
+                    log("Install failed: " + ex.Message);
+                    MessageBox.Show(this, "Installing min-ed-launcher failed: " + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             }
             finally
             {
-                if (!this.IsDisposed)
+                this.installCts = null;
+                if (!windowClosing)
                 {
                     this.button_download_minlauncher.Enabled = true;
                     this.button_launch.Enabled = true;
@@ -231,19 +273,28 @@ namespace ed_min_launcher_gui
 
         private void button_open_gamedir_Click(object sender, EventArgs e)
         {
-            openInExplorer(this.store.Config.GameDir);
+            // An empty path would open Explorer at its default folder instead.
+            string gameDir = this.store.Config.GameDir;
+            if (gameDir.Length == 0 || !Directory.Exists(gameDir))
+            {
+                showInfo(gameDir.Length == 0
+                    ? "Set the Elite Dangerous folder first."
+                    : "The Elite Dangerous folder doesn't exist: " + gameDir, "Open game folder");
+                return;
+            }
+
+            openInExplorer(gameDir);
         }
 
         private void checkBox_conf_general_gui_hide_tokens_CheckedChanged(object? sender, EventArgs e)
         {
-            this.store.UpdateConfig(c => c with { HideTokens = this.checkBox_conf_general_gui_hide_tokens.Checked });
+            trySaveSetting(() => this.store.UpdateConfig(c => c with { HideTokens = this.checkBox_conf_general_gui_hide_tokens.Checked }));
         }
 
         private void checkBox_conf_general_gui_log_to_file_CheckedChanged(object? sender, EventArgs e)
         {
             bool on = this.checkBox_conf_general_gui_log_to_file.Checked;
-            this.store.UpdateConfig(c => c with { LogToFile = on });
-            if (!on)
+            if (trySaveSetting(() => this.store.UpdateConfig(c => c with { LogToFile = on })) && !on)
             {
                 this.consoleLog.Close();
             }
@@ -265,27 +316,28 @@ namespace ed_min_launcher_gui
         {
             var psi = new ProcessStartInfo("explorer.exe");
             psi.ArgumentList.Add(folder);
-            Process.Start(psi);
+            using Process? explorer = Process.Start(psi);
         }
 
         private void checkBox_conf_general_launcher_dryrun_CheckedChanged(object sender, EventArgs e)
         {
-            this.store.UpdateConfig(c => c with { DryRun = checkBox_conf_general_launcher_dryrun.Checked });
+            trySaveSetting(() => this.store.UpdateConfig(c => c with { DryRun = checkBox_conf_general_launcher_dryrun.Checked }));
         }
 
         private void textBox_conf_general_launcher_exe_Leave(object sender, EventArgs e)
         {
-            saveTextConfig();
+            // No revert for text: the user keeps what they typed and can try again.
+            trySave("Save settings", saveTextConfig);
         }
 
         private void checkBox_conf_general_gui_autolaunch_CheckedChanged(object sender, EventArgs e)
         {
-            this.store.UpdateConfig(c => c with { AutoRun = checkBox_conf_general_gui_autolaunch.Checked });
+            trySaveSetting(() => this.store.UpdateConfig(c => c with { AutoRun = checkBox_conf_general_gui_autolaunch.Checked }));
         }
 
         private void checkBox_conf_general_gui_autoclose_CheckedChanged(object sender, EventArgs e)
         {
-            this.store.UpdateConfig(c => c with { AutoClose = checkBox_conf_general_gui_autoclose.Checked });
+            trySaveSetting(() => this.store.UpdateConfig(c => c with { AutoClose = checkBox_conf_general_gui_autoclose.Checked }));
         }
 
         private void numericUpDown_conf_general_gui_launch_delay_ValueChanged(object sender, EventArgs e)
@@ -295,7 +347,7 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            this.store.UpdateConfig(c => c with { AutoRunDelay = (int)numericUpDown_conf_general_gui_launch_delay.Value });
+            trySaveSetting(() => this.store.UpdateConfig(c => c with { AutoRunDelay = (int)numericUpDown_conf_general_gui_launch_delay.Value }));
         }
 
         private void comboBox_conf_general_gui_color_mode_SelectedIndexChanged(object? sender, EventArgs e)
@@ -313,25 +365,21 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            try
+            if (trySaveSetting(() => this.store.UpdateConfig(c => c with { ColorMode = mode })))
             {
-                this.store.UpdateConfig(c => c with { ColorMode = mode });
+                log("Colour mode changes apply the next time you start the GUI.");
             }
-            catch (IOException ex)
-            {
-                log(ex.Message);
-                return;
-            }
-
-            log("Colour mode changes apply the next time you start the GUI.");
         }
 
         private void textBox_conf_general_game_dir_Leave(object sender, EventArgs e)
         {
-            saveTextConfig();
+            trySave("Save settings", saveTextConfig);
         }
 
-        /// <summary>Saves both config textboxes (on Leave, after Browse and on close; the store skips unchanged values).</summary>
+        /// <summary>
+        /// Saves both config textboxes (on Leave, after Browse and on close; the store skips unchanged values).
+        /// Throws <see cref="IOException"/> if the save fails; callers go through <see cref="trySave"/> or catch it.
+        /// </summary>
         private void saveTextConfig()
         {
             string exe = this.textBox_conf_general_launcher_exe.Text.Trim();
@@ -369,7 +417,7 @@ namespace ed_min_launcher_gui
                 this.textBox_conf_general_launcher_exe.Text = GameDirDetector.LauncherExe;
             }
 
-            saveTextConfig();
+            trySave("Save settings", saveTextConfig);
         }
     }
 }

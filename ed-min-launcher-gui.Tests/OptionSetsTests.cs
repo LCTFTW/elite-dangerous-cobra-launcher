@@ -55,6 +55,62 @@ public sealed class OptionSetsTests : IDisposable
     }
 
     [Fact]
+    public void SaveCurrentAs_FailedCopyWithAFailedCleanup_StillReportsWhyTheSaveFailed()
+    {
+        // a.binds is read-only, so its copy is too and deleting the half-done set fails with UnauthorizedAccessException.
+        // b.binds is locked, so the copy fails. The user must see the copy error, not the cleanup's.
+        Write(this.swap.GameFolder, "a.binds", "a");
+        Write(this.swap.GameFolder, "b.binds", "b");
+        string readOnly = Path.Combine(this.swap.GameFolder, "a.binds");
+        File.SetAttributes(readOnly, FileAttributes.ReadOnly);
+        string set = this.swap.SetFolder("HOTAS");
+        try
+        {
+            using (new FileStream(Path.Combine(this.swap.GameFolder, "b.binds"), FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                IOException error = Assert.Throws<IOException>(() => this.sets.SaveCurrentAs("HOTAS"));
+                Assert.StartsWith("Couldn't save set HOTAS", error.Message);
+            }
+        }
+        finally
+        {
+            File.SetAttributes(readOnly, FileAttributes.Normal);
+            if (File.Exists(Path.Combine(set, "a.binds")))
+            {
+                File.SetAttributes(Path.Combine(set, "a.binds"), FileAttributes.Normal);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Rename_WaitsWhileTheSwapIsBusy()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        this.temp.Dir(@"ours\bindings\HOTAS");
+        using var held = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+
+        // A swap in progress on another thread: it holds the lock until released.
+        Task holder = Task.Run(() => this.swap.Locked(() =>
+        {
+            held.Set();
+            release.Wait(token);
+            return true;
+        }), token);
+        held.Wait(token);
+
+        Task<string> rename = Task.Run(() => this.sets.Rename("HOTAS", "Stick"), token);
+        Task first = await Task.WhenAny(rename, Task.Delay(300, token));
+        Assert.NotSame(rename, first);
+        Assert.True(Directory.Exists(this.swap.SetFolder("HOTAS")));
+
+        release.Set();
+        await holder;
+        Assert.Equal("Stick", await rename);
+        Assert.Equal(["Stick"], this.sets.List());
+    }
+
+    [Fact]
     public void SaveCurrentAs_WhileSwapped_CopiesTheGamesOwnFolder()
     {
         GameBindings();

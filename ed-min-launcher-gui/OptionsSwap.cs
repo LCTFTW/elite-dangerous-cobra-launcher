@@ -5,13 +5,32 @@ using System.Text.Json.Serialization;
 
 namespace ed_min_launcher_gui;
 
-/// <summary>One kind of game options folder the GUI can switch per profile: bindings or graphics.</summary>
-/// <param name="FolderName">The game's folder under <c>Options</c>, e.g. <c>Bindings</c>.</param>
-/// <param name="OurName">Our folder name for its sets and backups, e.g. <c>bindings</c>.</param>
-/// <param name="ComparedPatterns">Files that count as a change when the game rewrote them.</param>
-/// <param name="SkippedOnSave">Files left out when the game's folder is saved as a new set.</param>
-internal sealed record OptionsKind(string FolderName, string OurName, string[] ComparedPatterns, string[] SkippedOnSave)
+/// <summary>
+/// One kind of game options folder the GUI can switch per profile: bindings or graphics. A class, not a record: the
+/// pattern arrays would make record equality compare by reference. Compare kinds by <see cref="OurName"/>.
+/// </summary>
+internal sealed class OptionsKind
 {
+    private OptionsKind(string folderName, string ourName, string[] comparedPatterns, string[] skippedOnSave)
+    {
+        FolderName = folderName;
+        OurName = ourName;
+        ComparedPatterns = comparedPatterns;
+        SkippedOnSave = skippedOnSave;
+    }
+
+    /// <summary>The game's folder under <c>Options</c>, e.g. <c>Bindings</c>.</summary>
+    public string FolderName { get; }
+
+    /// <summary>Our folder name for its sets and backups, e.g. <c>bindings</c>.</summary>
+    public string OurName { get; }
+
+    /// <summary>Files that count as a change when the game rewrote them.</summary>
+    public string[] ComparedPatterns { get; }
+
+    /// <summary>Files left out when the game's folder is saved as a new set.</summary>
+    public string[] SkippedOnSave { get; }
+
     /// <summary>The game writes <c>*.backup</c> files and <c>BindingLoadingErrors.log</c> on every start; those aren't changes.</summary>
     public static readonly OptionsKind Bindings = new("Bindings", "bindings", ["*.binds", "*.start"], ["*.backup", "*.log"]);
 
@@ -140,11 +159,7 @@ internal sealed class OptionsSwap
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                if (Directory.Exists(backup))
-                {
-                    Directory.Delete(backup, recursive: true);
-                }
-
+                TryDeleteFolder(backup);
                 throw new IOException($"Couldn't back up {GameFolder} first, so nothing was changed: {e.Message}", e);
             }
 
@@ -206,6 +221,48 @@ internal sealed class OptionsSwap
 
     public OptionsState GetState()
     {
+        lock (this.gate)
+        {
+            return readState(out _);
+        }
+    }
+
+    /// <summary>
+    /// Runs <paramref name="work"/> under the swap's lock, so no swap, restore or load happens in between. For set
+    /// changes (<see cref="OptionSets"/>) that check the state first. The lock is re-entrant; never block on the UI
+    /// thread inside it.
+    /// </summary>
+    public T Locked<T>(Func<T> work)
+    {
+        lock (this.gate)
+        {
+            return work();
+        }
+    }
+
+    /// <summary>Deletes <paramref name="folder"/> if it exists, for cleanup after a failure: errors are swallowed, so the original one is reported.</summary>
+    internal static void TryDeleteFolder(string folder)
+    {
+        try
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Best effort: the caller is already reporting the real problem.
+        }
+    }
+
+    /// <summary>
+    /// The state, and for <see cref="OptionsState.Swapped"/> and <see cref="OptionsState.OriginalMissing"/> the
+    /// linked set's name (never null then). The junction is read once, so the state and the set always agree.
+    /// </summary>
+    private OptionsState readState(out string? linkedSet)
+    {
+        linkedSet = null;
         if (File.Exists(OriginalFolder))
         {
             return OptionsState.Foreign;
@@ -220,6 +277,7 @@ internal sealed class OptionsSwap
                 return OptionsState.Foreign;
             }
 
+            linkedSet = Path.GetFileName(Path.TrimEndingDirectorySeparator(target));
             return original ? OptionsState.Swapped : OptionsState.OriginalMissing;
         }
 
@@ -257,8 +315,11 @@ internal sealed class OptionsSwap
     /// <summary>The set the game's folder links to right now, or null.</summary>
     public string? LinkedSet()
     {
-        string? target = Junction.TargetOf(GameFolder);
-        return target != null && IsOurSet(target) ? Path.GetFileName(target) : null;
+        lock (this.gate)
+        {
+            string? target = Junction.TargetOf(GameFolder);
+            return target != null && IsOurSet(target) ? Path.GetFileName(Path.TrimEndingDirectorySeparator(target)) : null;
+        }
     }
 
     /// <summary>
@@ -371,7 +432,7 @@ internal sealed class OptionsSwap
     {
         try
         {
-            switch (GetState())
+            switch (readState(out string? linked))
             {
                 case OptionsState.Normal:
                     // A swap interrupted before the rename (the snapshot is just a copy), or a restore whose compare
@@ -381,7 +442,7 @@ internal sealed class OptionsSwap
                 case OptionsState.Swapped:
                     if (!this.isGameRunning())
                     {
-                        restore(log);
+                        restore(linked!, log);
                     }
 
                     break;
@@ -393,7 +454,7 @@ internal sealed class OptionsSwap
                 case OptionsState.OriginalMissing:
                     if (!this.isGameRunning())
                     {
-                        string set = LinkedSet()!;
+                        string set = linked!;
                         Junction.Remove(GameFolder);
                         CopyFolder(SetFolder(set), GameFolder, skip: []);
                         log($"{Kind.FolderName}: the game's own folder ({OriginalFolder}) was missing. Removed the link and put a copy of set {set} in {GameFolder} instead.");
@@ -421,9 +482,8 @@ internal sealed class OptionsSwap
     }
 
     /// <summary>State <see cref="OptionsState.Swapped"/>, no game running: unlink, rename back, compare.</summary>
-    private void restore(Action<string> log)
+    private void restore(string set, Action<string> log)
     {
-        string set = LinkedSet()!;
         Junction.Remove(GameFolder);
         Directory.Move(OriginalFolder, GameFolder);
         log($"{Kind.FolderName}: set {set} unlinked; the game's own {Kind.FolderName.ToLowerInvariant()} are back.");
@@ -530,11 +590,7 @@ internal sealed class OptionsSwap
         catch
         {
             // A half copy would count as the backup next time.
-            if (Directory.Exists(target))
-            {
-                Directory.Delete(target, recursive: true);
-            }
-
+            TryDeleteFolder(target);
             throw;
         }
 

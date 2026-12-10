@@ -12,6 +12,11 @@
             bindList(this.listBox_profiles, profiles, (this.listBox_profiles.SelectedValue as int?) ?? this.store.Config.LastProfileId);
             bindList(this.listBox_config_profiles, profiles, this.listBox_config_profiles.SelectedValue as int?);
             refreshCmdrList();
+            if (this.secondary)
+            {
+                return;   // no sets tabs
+            }
+
             foreach (OptionSetsPage page in this.optionPages)
             {
                 page.RefreshList();
@@ -80,7 +85,14 @@
                 return;
             }
 
-            if (!this.store.TryDeleteCmdr(index.Value, out IReadOnlyList<string> usedBy))
+            IReadOnlyList<string> usedBy = [];
+            bool deleted = false;
+            if (!trySave("Delete CMDR", () => deleted = this.store.TryDeleteCmdr(index.Value, out usedBy)))
+            {
+                return;
+            }
+
+            if (!deleted)
             {
                 if (usedBy.Count > 0)
                 {
@@ -96,21 +108,18 @@
 
         private void button_config_cmdr_add_Click(object sender, EventArgs e)
         {
-            var AddCmdrForm = new AddCmdr(this.store);
-            FormZoom.ZoomDialog(AddCmdrForm, Zoom);
-            AddCmdrForm.ShowDialog(this);
+            using var addCmdrForm = new AddCmdr(this.store);
+            FormZoom.ZoomDialog(addCmdrForm, Zoom);
+            addCmdrForm.ShowDialog(this);
             refreshLists();
         }
 
         private void button_config_profiles_add_Click(object sender, EventArgs e)
         {
-            Form profileForm = new EditProfile(this.store, getCommanders(), this.bindingsPage.ListSets(), this.graphicsPage.ListSets());
+            using Form profileForm = new EditProfile(this.store, getCommanders(), this.bindingsPage.ListSets(), this.graphicsPage.ListSets());
             FormZoom.ZoomDialog(profileForm, Zoom);
-
             profileForm.ShowDialog(this);
-
             refreshLists();
-
         }
 
         private void button_config_profiles_edit_Click(object sender, EventArgs e)
@@ -122,11 +131,9 @@
                 return;
             }
 
-            Form profileForm = new EditProfile(this.store, getCommanders(), this.bindingsPage.ListSets(), this.graphicsPage.ListSets(), profile);
+            using Form profileForm = new EditProfile(this.store, getCommanders(), this.bindingsPage.ListSets(), this.graphicsPage.ListSets(), profile);
             FormZoom.ZoomDialog(profileForm, Zoom);
-
             profileForm.ShowDialog(this);
-
             refreshLists();
         }
 
@@ -143,7 +150,8 @@
                 return;
             }
 
-            if (this.store.MoveProfile(id, down))
+            bool moved = false;
+            if (trySave(down ? "Move profile down" : "Move profile up", () => moved = this.store.MoveProfile(id, down)) && moved)
             {
                 refreshLists();
             }
@@ -158,7 +166,8 @@
                 return;
             }
 
-            this.store.DeleteProfile(id.Value);
+            // DeleteProfile saves the profiles, then may clear lastProfileId: refresh either way, the first save may have worked.
+            trySave("Delete profile", () => this.store.DeleteProfile(id.Value));
             refreshLists();
         }
     }

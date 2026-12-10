@@ -9,6 +9,19 @@ internal sealed class NamePrompt : Form
     private NamePrompt(string title, string label, string initial, Func<string, string?> check)
     {
         this.check = check;
+
+        // The dialog pattern for forms built in code (docs/gotchas.md): like InitializeComponent, the controls go in
+        // while layout is suspended, and the autoscale settings come after them, so display scaling scales them all.
+        SuspendLayout();
+        var prompt = new Label { Text = label, Location = new Point(12, 12), AutoSize = true };
+        var ok = new Button { Text = "OK", Location = new Point(216, 62), Size = new Size(75, 23), TabIndex = 1 };
+        var cancel = new Button { Text = "Cancel", Location = new Point(297, 62), Size = new Size(75, 23), TabIndex = 2, DialogResult = DialogResult.Cancel };
+        ok.Click += ok_Click;
+        this.textBox.Text = initial;
+        Controls.AddRange([prompt, this.textBox, ok, cancel]);
+        AcceptButton = ok;
+        CancelButton = cancel;
+
         Text = title;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -18,15 +31,8 @@ internal sealed class NamePrompt : Form
         AutoScaleDimensions = new SizeF(6F, 13F);
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(384, 96);
-
-        var prompt = new Label { Text = label, Location = new Point(12, 12), AutoSize = true };
-        var ok = new Button { Text = "OK", Location = new Point(216, 62), Size = new Size(75, 23), TabIndex = 1 };
-        var cancel = new Button { Text = "Cancel", Location = new Point(297, 62), Size = new Size(75, 23), TabIndex = 2, DialogResult = DialogResult.Cancel };
-        ok.Click += ok_Click;
-        this.textBox.Text = initial;
-        Controls.AddRange([prompt, this.textBox, ok, cancel]);
-        AcceptButton = ok;
-        CancelButton = cancel;
+        ResumeLayout(false);
+        PerformLayout();
     }
 
     /// <summary>The entered name (trimmed), or null if cancelled.</summary>

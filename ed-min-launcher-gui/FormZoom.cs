@@ -27,6 +27,15 @@ internal sealed class FormZoom : IDisposable
     private readonly List<Entry> entries = [];
     private readonly List<(SplitContainer Split, int Distance, int Width)> splitters = [];
 
+    /// <summary>
+    /// <see cref="ListView"/> column widths at scale 1.0. A column the user resizes gets its new width (divided by the
+    /// current scale) as its base, so the next zoom keeps it.
+    /// </summary>
+    private readonly Dictionary<ColumnHeader, int> columns = [];
+
+    /// <summary>True while <see cref="Apply"/> sets column widths, which raises the list's own resize event.</summary>
+    private bool applying;
+
     /// <summary>Fonts this class created for the current scale (the snapshot's own fonts are never disposed).</summary>
     private Dictionary<FontKey, Font> fonts = [];
 
@@ -62,8 +71,39 @@ internal sealed class FormZoom : IDisposable
                 this.splitters.Add((split, split.SplitterDistance, split.SplitterWidth));
             }
 
+            if (control is ListView list)
+            {
+                captureColumns(list);
+            }
+
             capture(control);
         }
+    }
+
+    /// <summary>Fixed column widths only: a negative width means "size to content" or "to the header", which zoom on their own.</summary>
+    private void captureColumns(ListView list)
+    {
+        foreach (ColumnHeader column in list.Columns)
+        {
+            if (column.Width > 0)
+            {
+                this.columns[column] = column.Width;
+            }
+        }
+
+        list.ColumnWidthChanged += (_, e) =>
+        {
+            if (this.applying || e.ColumnIndex < 0 || e.ColumnIndex >= list.Columns.Count)
+            {
+                return;
+            }
+
+            ColumnHeader column = list.Columns[e.ColumnIndex];
+            if (this.columns.ContainsKey(column))
+            {
+                this.columns[column] = WindowZoom.Round(column.Width / Scale);
+            }
+        };
     }
 
     /// <summary>Lays out everything inside the root at <paramref name="scale"/> times the snapshot. Doesn't resize the root.</summary>
@@ -141,6 +181,19 @@ internal sealed class FormZoom : IDisposable
             {
                 split.SplitterDistance = Math.Clamp(WindowZoom.Round(distance * scale), split.Panel1MinSize, max);
             }
+        }
+
+        this.applying = true;
+        try
+        {
+            foreach ((ColumnHeader column, int width) in this.columns)
+            {
+                column.Width = Math.Max(1, WindowZoom.Round(width * scale));
+            }
+        }
+        finally
+        {
+            this.applying = false;
         }
     }
 

@@ -45,9 +45,12 @@ namespace ed_min_launcher_gui
             return closing;
         }
 
-        /// <summary>The profile's ticked apps in list order, or none when companion apps are off globally or for the profile.</summary>
+        /// <summary>
+        /// The profile's ticked apps in list order, or none when companion apps are off globally or for the profile, or in a
+        /// secondary window (the main window's launches start them).
+        /// </summary>
         private List<CompanionApp> companionAppsFor(Profile profile) =>
-            this.store.Config.CompanionAppsEnabled && profile.CompanionApps
+            !this.secondary && this.store.Config.CompanionAppsEnabled && profile.CompanionApps
                 ? [.. this.store.Companions.Where(a => profile.CompanionAppIds.Contains(a.Id))]
                 : [];
 

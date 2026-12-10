@@ -66,7 +66,8 @@ internal sealed class OptionSets(OptionsSwap swap)
     /// Copies the game's own folder (the saved original while a set is linked in) as a new set, without the files the
     /// game rewrites on every start. Returns the trimmed name.
     /// </summary>
-    public string SaveCurrentAs(string name)
+    /// <remarks>Runs under the swap's lock, so the state can't change between the check and the copy.</remarks>
+    public string SaveCurrentAs(string name) => Swap.Locked(() =>
     {
         string trimmed = Valid(name, renaming: null);
         string source = Swap.GetState() switch
@@ -84,19 +85,17 @@ internal sealed class OptionSets(OptionsSwap swap)
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            if (Directory.Exists(target))
-            {
-                Directory.Delete(target, recursive: true);
-            }
-
+            // A failed cleanup must not hide why the save failed.
+            OptionsSwap.TryDeleteFolder(target);
             throw new IOException($"Couldn't save set {trimmed}: {e.Message}", e);
         }
 
         return trimmed;
-    }
+    });
 
     /// <summary>Renames the set and its backups folder. Refused while the set is linked in. Returns the trimmed new name.</summary>
-    public string Rename(string oldName, string newName)
+    /// <remarks>Runs under the swap's lock, so the set can't be linked in between the check and the move.</remarks>
+    public string Rename(string oldName, string newName) => Swap.Locked(() =>
     {
         string trimmed = Valid(newName, renaming: oldName);
         RefuseIfLinked(oldName, "renamed");
@@ -113,14 +112,16 @@ internal sealed class OptionSets(OptionsSwap swap)
             }
         });
         return trimmed;
-    }
+    });
 
     /// <summary>Deletes the set (its backups stay). Refused while the set is linked in.</summary>
-    public void Delete(string name)
+    /// <remarks>Runs under the swap's lock, so the set can't be linked in between the check and the delete.</remarks>
+    public void Delete(string name) => Swap.Locked(() =>
     {
         RefuseIfLinked(name, "deleted");
         Wrap($"Couldn't delete set {name}", () => Directory.Delete(Swap.SetFolder(name), recursive: true));
-    }
+        return true;
+    });
 
     private string Valid(string name, string? renaming)
     {
