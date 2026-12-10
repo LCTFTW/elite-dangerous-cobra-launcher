@@ -68,6 +68,8 @@ Roles: **owner + Claude design together** (Claude asks, the owner decides, Claud
 
 Stop and ask whenever the plan is unclear or wrong. Don't improvise scope.
 
+`README.md` is the public, user-facing front page: a short overview, no development history or dev-only details. When a version adds or changes a user-facing feature, update the README's feature overview (and any affected section, such as the Steam line or "What it changes on your PC") in the same version.
+
 ## Commits
 
 - Branch per version: `v<version>-<slug>` (e.g. `v0.2-modernise`). Never commit to `main`.
