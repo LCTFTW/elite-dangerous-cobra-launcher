@@ -10,7 +10,7 @@
     <ApplicationVisualStyles>true</ApplicationVisualStyles>
     <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
     <RootNamespace>ed_min_launcher_gui</RootNamespace>
-    <AssemblyName>ed-min-launcher-gui</AssemblyName>
+    <AssemblyName>elite-dangerous-advanced-launcher</AssemblyName>
     <Version>0.8.0</Version>
     <Product>ED Advanced Launcher</Product>
     <Description>A launcher GUI for min-ed-launcher (Elite Dangerous)</Description>

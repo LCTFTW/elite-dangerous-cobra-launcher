@@ -2,7 +2,7 @@
 
 Covers what the unit tests can't: UI, processes and real installs. Turn on **Dry run** unless an item says otherwise. Note results in the current devlog or tell Claude.
 
-Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-launcher-gui.exe`): it keeps its data in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` (title shows `[DEV: ...]`), so your real CMDRs and profiles aren't touched. Section A is the exception: it checks the real files, so use the Release build there, after backing up the three `gui_*.json` files. min-ed-launcher's logins are shared in both cases.
+Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\elite-dangerous-advanced-launcher.exe`): it keeps its data in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` (title shows `[DEV: ...]`), so your real CMDRs and profiles aren't touched. Section A is the exception: it checks the real files, so use the Release build there, after backing up the three `gui_*.json` files. min-ed-launcher's logins are shared in both cases.
 
 ## A. Data safety
 - [ ] Record the hash of `%LOCALAPPDATA%\min-ed-launcher\settings.json` (`Get-FileHash`). Use the app for a while, close it, and check that the hash hasn't changed.
@@ -51,7 +51,7 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 - [ ] (v0.7) With auto-launch on, close the window right after starting it, before the server status shows: no launch starts and no error box.
 
 ## H. Steam login (v0.3)
-Steam launch options: `"<path>\ed-min-launcher-gui.exe" %command%`.
+Steam launch options: `"<path>\elite-dangerous-advanced-launcher.exe" %command%`.
 - [ ] The profile editor has "Use Steam login when started from Steam"; it saves and reloads.
 - [ ] Started from a desktop shortcut: the console says nothing about Steam, and a Steam-compatible profile's dry run shows `/frontier <alias>` and `(Frontier login)`.
 - [ ] Started from Steam: the console says "Started by Steam". A Steam-compatible profile's dry run shows `/steam` and `(Steam login)`, and min-ed-launcher logs in via Steam. A profile without the flag still shows `/frontier <alias>`.
@@ -61,8 +61,8 @@ Steam launch options: `"<path>\ed-min-launcher-gui.exe" %command%`.
 
 ## I. Release exes (v0.4)
 Build with `build-release.ps1`, then copy each exe on its own into an empty folder (a PC without the .NET 10 Desktop Runtime is best for the standalone one).
-- [ ] `standalone\ed-min-launcher-gui.exe` starts, and the title shows `ED Launcher v<version>` (no `+` hash).
-- [ ] `needs-dotnet10\ed-min-launcher-gui.exe` starts where the runtime is installed. Without it, Windows shows the "install .NET" message instead of crashing.
+- [ ] `standalone\elite-dangerous-advanced-launcher.exe` starts, and the title shows `ED Advanced Launcher v<version>` (no `+` hash).
+- [ ] `needs-dotnet10\elite-dangerous-advanced-launcher.exe` starts where the runtime is installed. Without it, Windows shows the "install .NET" message instead of crashing.
 - [ ] Both show your real profiles and CMDRs (the real settings folder, no `[DEV: ...]` in the title).
 
 ## J. Bindings sets (v0.4)
@@ -133,7 +133,7 @@ Debug build is fine. Close the GUI between items that restart it.
 
 ## N. Secondary windows (v0.7)
 Debug build is fine (both windows use the dev folder). Needs two CMDRs that are logged in. Before starting, note the "Date modified" of every `gui_*.json` in the data folder and of `Options\Bindings` and `Options\Graphics`.
-- [ ] Configuration → General → **Open secondary window**: a second window opens, titled `ED Launcher v<version> [Secondary]` (plus `[DEV: …]` in Debug). It has only the Console tab next to the profile list, LAUNCH and the server status; no Configuration or Companion apps tab. The console says it only launches. It doesn't open exactly on top of the main window.
+- [ ] Configuration → General → **Open secondary window**: a second window opens, titled `ED Advanced Launcher v<version> [Secondary]` (plus `[DEV: …]` in Debug). It has only the Console tab next to the profile list, LAUNCH and the server status; no Configuration or Companion apps tab. The console says it only launches. It doesn't open exactly on top of the main window.
 - [ ] Click it again: a third window opens the same way.
 - [ ] With **Dry run** on: launch one CMDR's profile in the main window and another CMDR's profile in a secondary window. Both run; each console shows only its own output.
 - [ ] A profile with a bindings or graphics set, launched in the secondary window: the console says the set isn't switched in; `Options\Bindings` stays a normal folder (no link). A profile with companion apps: none start from the secondary window.

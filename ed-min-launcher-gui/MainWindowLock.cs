@@ -10,7 +10,7 @@ namespace ed_min_launcher_gui;
 /// </summary>
 internal static class MainWindowLock
 {
-    public const string Warning = "Another ed-min-launcher-gui window is already open with these settings. Changes in two windows can "
+    public const string Warning = "Another ED Advanced Launcher window is already open with these settings. Changes in two windows can "
         + "overwrite each other. To launch a second account, use 'Open secondary window' in the first window.";
 
     /// <summary><c>Local\ed-min-launcher-gui-&lt;hash&gt;</c>: the same for any spelling of the same folder (case, trailing separator).</summary>

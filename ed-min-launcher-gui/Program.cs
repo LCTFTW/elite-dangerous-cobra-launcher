@@ -63,7 +63,7 @@
             if (store.LoadMessages.Count > 0)
             {
                 MessageBox.Show(string.Join(Environment.NewLine + Environment.NewLine, store.LoadMessages),
-                    "ed-min-launcher-gui: settings repaired", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "ED Advanced Launcher: settings repaired", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
             // Main windows only, held until the window closes. Two main windows still open, after a warning (v0.7).
@@ -71,7 +71,7 @@
             using Mutex? mainWindowLock = startup.Secondary ? null : MainWindowLock.Take(store.FolderPath, out alreadyOpen);
             if (alreadyOpen)
             {
-                MessageBox.Show(MainWindowLock.Warning, "ed-min-launcher-gui: already open", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(MainWindowLock.Warning, "ED Advanced Launcher: already open", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
             bool startedBySteam = SteamLaunch.IsStartedBySteam(Environment.GetEnvironmentVariables());
@@ -104,7 +104,7 @@
                 Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)), StringComparison.OrdinalIgnoreCase);
 
         private static void ShowStartupError(string message) =>
-            MessageBox.Show(message, "ed-min-launcher-gui: can't start", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(message, "ED Advanced Launcher: can't start", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
         private static void ShowError(Exception? ex)
         {
@@ -112,7 +112,7 @@
             System.Diagnostics.Trace.WriteLine(ex);
             MessageBox.Show(
                 ex?.Message ?? "Unknown error.",
-                "ed-min-launcher-gui: unexpected error",
+                "ED Advanced Launcher: unexpected error",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
         }

@@ -213,7 +213,7 @@
                 DialogResult answer = MessageBox.Show(
                     "min-ed-launcher is still running. Closing stops it (a game that has already started keeps running)."
                     + (this.companionsStarted.Count > 0 ? " Companion apps started by the launch keep running." : "") + " Close anyway?",
-                    "Close ed-min-launcher-gui", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                    "Close ED Advanced Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
 
                 if (answer != DialogResult.Yes)
                 {
