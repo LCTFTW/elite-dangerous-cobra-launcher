@@ -2,6 +2,17 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.7: hardening and secondary windows (2026-12-10)
+Branch `v0.7-hardening`. Decisions: `docs/decisions/v0.7.md`. Devlog: `docs/devlog/v0.7.md`.
+- **Secondary windows** for a second account at once: "Open secondary window" (Configuration → General) starts the exe with `--secondary --data-dir <folder>`. The window shows only profiles, LAUNCH, server status and the console; the title ends in `[Secondary]`. It never writes settings, never swaps bindings or graphics sets (the console says so), starts no companion apps, writes no log file and doesn't auto-run. Several may run at once.
+- A second normal start shows a warning (named mutex per settings folder), then opens.
+- `--data-dir` and `--secondary` startup arguments (`StartupArgs`); a read-only `AppStore`.
+- Fixes from the external review: junction reads share everything and check the buffer; the swap lock covers set changes and a failed cleanup never hides the original error; the swap lifecycle moved into `OptionsSwapRunner` (B1); `LastProfileId` cleared on delete; save errors in dialogs are warnings that keep what was typed; async work stops when the window closes; dialogs and processes are disposed.
+- One layout rule for UI built in code (`CodeLayout`, C1): the sets pages and the companion rows use it, with no-overlap tests at 100–200%. The two code-built dialogs now autoscale. `ListView` columns zoom with the window; a hand-widened column stays. The saved zoom is limited at the saved monitor's DPI.
+- `ConsoleLog`: two writers on one file no longer overwrite each other; if rotation fails it keeps appending.
+- Merged without the smoke test and without a separate code review: the owner asked to merge and test extensively later (2026-12-10). The v0.7 smoke items stay open in `docs/human-todo.md`.
+- 375 unit tests.
+
 ## v0.6: companion apps (2026-12-09)
 Branch `v0.6-companion-apps`. Decisions: `docs/decisions/v0.6.md`. Devlog: `docs/devlog/v0.6.md`.
 - Companion apps tab (Console | Companion apps | Configuration): a list of exes (EDMC, VoiceAttack, an ED-UP update and similar) with icon, mode and status; Add, Edit, Remove, Move up/down, Start, Start for this launch and Kill; a global "Start companion apps with launches" switch (on with the first app). Stored in `gui_companions.json`.
