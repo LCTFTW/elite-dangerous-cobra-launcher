@@ -8,6 +8,8 @@ Branch `v0.8-public-release`. Decisions: `docs/decisions/v0.8.md`. Devlog: `docs
 - Repo files for strangers: `CONTRIBUTING.md`, `SECURITY.md`, issue forms; `docs/human-todo.md` moves to a git-ignored `docs/private/`.
 - CI: `ci.yml` (build, format, tests) and `release.yml` (draft release from a tag, checksums, provenance attestation).
 - README rewritten as a short, user-facing overview.
+- Settings move to the launcher's own folder, with a one-time copy from min-ed-launcher's folder.
+- Epic detection removed for now.
 - First public tag: **v0.8**.
 
 ## Non-scope
@@ -31,6 +33,17 @@ Branch `v0.8-public-release`. Decisions: `docs/decisions/v0.8.md`. Devlog: `docs
 ### License and metadata
 - `LICENSE`: MIT, `Copyright (c) 2024–2026 LCTFTW`.
 - csproj: `<Authors>LCTFTW</Authors>`, `<Copyright>Copyright © 2024–2026 LCTFTW</Copyright>`, `<RepositoryUrl>https://github.com/LCTFTW/elite-dangerous-advanced-launcher</RepositoryUrl>`, `<Product>ED Advanced Launcher</Product>`, `<Description>A launcher GUI for min-ed-launcher (Elite Dangerous)</Description>`.
+
+### Settings folder (owner, 2026-12-10)
+- `AppStore.DefaultFolder()` becomes `%LOCALAPPDATA%\ed-min-launcher-gui` (the folder the sets already use). New `AppStore.MinEdLauncherFolder()` returns `%LOCALAPPDATA%\min-ed-launcher`; `MainForm.Profiles` (login check) uses it instead of `DefaultFolder()`.
+- New `SettingsMigration.CopyFromOldFolder(string newFolder, string oldFolder)`: when none of the four `AppStore` files exists in `newFolder` and at least one exists in `oldFolder`, copy each that exists. Names come from the `AppStore` constants: never enumerate the old folder (min-ed-launcher keeps login files there) and never write, rename or delete anything in it. Copy all to `<name>.tmp` in the new folder first, then rename them; if anything fails, delete the temps and return a failure, so the new folder is never half-filled. Returns a message for the console ("Settings copied from … The old files were left there.") or the failure reason.
+- `Program`: only for the default folder (Release, no `--data-dir`, not secondary). On a failed copy, that run uses the old folder and says so; the next start tries again. Debug and `--data-dir` are unchanged.
+- Tests (`SettingsMigrationTests`, temp folders): copies when new is empty; does nothing when new has any of the files or old has none; never touches other files in the old folder (a fake login file there stays unread and unchanged); a failure leaves no files in the new folder.
+- Update `docs/data.md` and `docs/architecture.md`; smoke item in section O (first start after the upgrade finds the old settings; v0.7 still starts from the old folder).
+- Shell commands that name the min-ed-launcher folder together with a wildcard are blocked by the guard hook: edit such text with the Edit/Write tools.
+
+### Epic detection removed (owner, 2026-12-10)
+- `GameDirDetector` drops `FromEpic` and its `programData` parameter: Steam, then Frontier. Its Epic tests go. `TokenMasker` keeps masking `ConfigureEpic` (a safety net that costs nothing). Users can still browse to any game folder.
 
 ### Rename (user-facing only)
 - `<AssemblyName>elite-dangerous-advanced-launcher</AssemblyName>`.
@@ -68,10 +81,12 @@ User-facing only, short: no development history, no dev-only details (Debug buil
 ~~2. README rewrite and the `CLAUDE.md` README rule.~~
 ~~3. `LICENSE` and csproj metadata.~~
 ~~4. `docs/private/`, `CONTRIBUTING.md`, `SECURITY.md`, issue forms, `CLAUDE.md` updates.~~
-5. Rename what users see (exe, title, captions, texts, `build-release.ps1`, tests).
-6. `global.json` and `ci.yml`.
-7. `release.yml`.
-8. Smoke section O (rename and release) and the human-todo list.
+5. Settings folder and the one-time copy (`SettingsMigrationTests`).
+6. Remove Epic detection.
+7. Rename what users see (exe, title, captions, texts, `build-release.ps1`, tests).
+8. `global.json` and `ci.yml`.
+9. `release.yml`.
+10. Smoke section O (rename, settings move, release) and the human-todo list.
 ## Done when
 - Build with 0 warnings, format clean, all tests pass; CI green on the dev repo.
 - An `-rc` tag on the dev repo produces a draft release with both zips, `SHA256SUMS.txt` and an attestation that `gh attestation verify` accepts (owner).

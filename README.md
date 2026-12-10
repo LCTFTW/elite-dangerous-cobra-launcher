@@ -2,21 +2,21 @@
 
 A Windows launcher for Elite Dangerous with profiles, bindings and graphics sets, and companion apps. It's a graphical front end for [min-ed-launcher](https://github.com/rfvgyhn/min-ed-launcher), the community command-line launcher: you set up your CMDRs and profiles once, then start any of them with one click.
 
-> **About this project:** much of the code was written with AI assistance (Claude). Everything sensitive (the Frontier login, your credentials, authenticating and starting the game) is done by min-ed-launcher, a well-maintained community project. This launcher never asks for, reads or stores your password or login tokens.
+> **About this project:** much of the code was written with AI assistance (Claude). Everything sensitive (the Frontier login, your credentials, authenticating and starting the game) is done by min-ed-launcher, a well-maintained community project. This launcher never stores your password or login tokens.
 
 ## Features
-- **CMDRs and profiles:** one profile per account and setup: game version (Odyssey, Horizons, Horizons legacy), VR, auto-restart.
+- **Flexible profiles:** as many as you like, each combining a CMDR with a game version (Odyssey, Horizons, Horizons legacy), VR or flat, bindings and graphics sets, companion apps and auto-restart.
 - **One-click launch** with min-ed-launcher's live output and Cancel at any point. Optionally auto-launch your last profile and close when the game exits.
 - **Bindings sets:** each profile can use its own controls, for example HOTAS for one CMDR and keyboard for another.
 - **Graphics sets:** the same for graphics settings, including resolution, monitor, and VR or flat.
 - **Companion apps:** start EDMC, VoiceAttack, an ED-UP update and similar with a launch, and close them when the game quits.
 - **Several accounts at once:** secondary windows launch another CMDR alongside the first.
-- **Setup help:** finds the game (Steam, Epic, Frontier) and installs min-ed-launcher for you.
-- **Server status**, a resizable window that zooms its whole layout, and a dry-run mode for testing.
+- **Setup help:** finds the game (Steam or Frontier) and installs min-ed-launcher for you.
+- **Resizable window** that zooms its whole layout, and a dry-run mode for testing.
 
 ## Requirements
 - Windows 10 or 11 (64-bit).
-- Elite Dangerous from Steam, Epic or Frontier.
+- Elite Dangerous from Steam or Frontier.
 
 ## Download
 Get the latest zip from [Releases](https://github.com/LCTFTW/elite-dangerous-advanced-launcher/releases):
@@ -45,8 +45,8 @@ Tick "Use Steam login when started from Steam" in a profile to log in with your 
 **Upgrading from `ed-min-launcher-gui.exe`** (the old name): replace the exe and update the launch option. Your settings and sets carry over.
 
 ## What it changes on your PC
-- Its own settings: `gui_*.json` in `%LOCALAPPDATA%\min-ed-launcher`. It never changes min-ed-launcher's own files there.
-- Bindings and graphics sets, and their backups, in `%LOCALAPPDATA%\ed-min-launcher-gui`. While a profile with a set is running, the game's `Options\Bindings` or `Options\Graphics` folder is a link to that set; the game's own folder comes back after the game closes.
+- Its settings (`gui_*.json`), bindings and graphics sets, and their backups, all in `%LOCALAPPDATA%\ed-min-launcher-gui`. Settings from earlier versions (in min-ed-launcher's folder) are copied over on the first start and left in place there. It never changes min-ed-launcher's own files.
+- While a profile with a set is running, the game's `Options\Bindings` or `Options\Graphics` folder is a link to that set; the game's own folder comes back after the game closes.
 - Network: only GitHub's API (to list and download min-ed-launcher releases) and `ed-server-status.orerve.net` (server status). Logins go through min-ed-launcher to Frontier, not through this launcher.
 
 To uninstall, delete the exe, and those folders if you want your settings gone too.
