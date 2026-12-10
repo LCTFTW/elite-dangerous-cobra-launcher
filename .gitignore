@@ -39,3 +39,6 @@ Desktop.ini
 
 # Release output (build-release.ps1)
 dist/
+
+# Owner's private notes (human-todo and similar)
+docs/private/

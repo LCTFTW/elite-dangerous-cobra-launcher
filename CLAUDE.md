@@ -14,7 +14,7 @@ A Windows-only WinForms GUI that sits in front of [min-ed-launcher](https://gith
 | `docs/launcher.md` | min-ed-launcher integration: args, process I/O, login, download |
 | `docs/gotchas.md` | Traps that already cost time. Read before touching an area. |
 | `docs/known-bugs.md` | Known defects not yet fixed |
-| `docs/human-todo.md` | Things only the owner can do (logins, smoke tests, installs) |
+| `docs/private/human-todo.md` | Things only the owner can do (logins, smoke tests, installs). Git-ignored: local only, never committed |
 | `docs/smoke-test.md` | Manual click-through checklist |
 | `docs/backlog.md` | Future versions and ideas. Not in scope until moved to `plan.md`. |
 | `docs/changelog.md` | What shipped, newest first |
@@ -38,7 +38,7 @@ dotnet publish ed-min-launcher-gui -c Release -r win-x64 --self-contained -p:Pub
 powershell -ExecutionPolicy Bypass -File build-release.ps1      # release: tests + both exes + zips in dist\<version>\
 ```
 
-Verification is build + format + unit tests + `docs/smoke-test.md`, which the owner runs. Unit tests (xUnit, `ed-min-launcher-gui.Tests`, from v0.3 on) cover the logic without UI: the data store, argument building, prompt matching, game folder detection and similar. UI, process handling and anything that needs a real install stay in the smoke test. There is no fake launcher, CI or UI automation (backlog).
+Verification is build + format + unit tests + `docs/smoke-test.md`, which the owner runs. Unit tests (xUnit, `ed-min-launcher-gui.Tests`, from v0.3 on) cover the logic without UI: the data store, argument building, prompt matching, game folder detection and similar. UI, process handling and anything that needs a real install stay in the smoke test. GitHub Actions run the same build, format and test checks on every push (`.github/workflows/ci.yml`), and `release.yml` builds a draft release from a `v*` tag. There is no fake launcher or UI automation (backlog).
 
 Never run the app or `MinEdLauncher.exe` yourself (both are denied in settings). Auto-run can start the real game on a real account, and you can't drive the GUI anyway. Running the unit tests is fine, but **tests must not touch real machine state**: no `%LOCALAPPDATA%\min-ed-launcher` or dev data folder, no registry, Steam or Program Files lookups, no started processes. Pass temp folders, paths and environment values in as parameters, and delete the temp folders afterwards. Code that only works against the real machine needs a parameterised overload first.
 
@@ -58,7 +58,7 @@ The guard hook (`.claude/hooks/guard-git.ps1`) enforces the git rules: no amend/
 
 ## Out of scope (until moved from `docs/backlog.md`)
 
-In-GUI Frontier login, a WPF/Avalonia rewrite, non-Windows support, a fake min-ed-launcher, CI, UI automation.
+In-GUI Frontier login, a WPF/Avalonia rewrite, non-Windows support, a fake min-ed-launcher, UI automation.
 
 ## Workflow
 

@@ -44,7 +44,7 @@ Versions are `v0.<n>` (v0.1 = the original prototype). Only one version is in pr
 
 **Version wrap-up, in addition:**
 - [ ] Every step in `docs/plan.md` is struck through
-- [ ] The relevant `docs/smoke-test.md` items are listed in `docs/human-todo.md`, and the owner reports them passing (Claude can't click through the GUI)
+- [ ] The relevant `docs/smoke-test.md` items are listed in `docs/private/human-todo.md`, and the owner reports them passing (Claude can't click through the GUI)
 - [ ] Devlog entry written
 - [ ] New traps are in `docs/gotchas.md`, and fixed bugs are removed from `docs/known-bugs.md`
 - [ ] A `docs/changelog.md` entry replaces the plan section, and `docs/plan.md` is reset to "no version in progress"
@@ -57,4 +57,4 @@ Review is not part of building. When the build is done, tell the owner it's read
 
 1. `git switch main`, then `git merge --no-ff v<version>-<slug>`.
 2. `git tag v<version>`. Push the branch, main and the tag when asked.
-3. Tell the owner what a release needs: the `dotnet publish` command from `CLAUDE.md`, where the exe ends up, and any runtime or login steps from `docs/human-todo.md`.
+3. Tell the owner what a release needs: the `dotnet publish` command from `CLAUDE.md`, where the exe ends up, and any runtime or login steps from `docs/private/human-todo.md`.

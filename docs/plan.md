@@ -67,7 +67,7 @@ User-facing only, short: no development history, no dev-only details (Debug buil
 ~~1. Set version 0.8.0 and this plan's heading.~~
 ~~2. README rewrite and the `CLAUDE.md` README rule.~~
 ~~3. `LICENSE` and csproj metadata.~~
-4. `docs/private/`, `CONTRIBUTING.md`, `SECURITY.md`, issue forms, `CLAUDE.md` updates.
+~~4. `docs/private/`, `CONTRIBUTING.md`, `SECURITY.md`, issue forms, `CLAUDE.md` updates.~~
 5. Rename what users see (exe, title, captions, texts, `build-release.ps1`, tests).
 6. `global.json` and `ci.yml`.
 7. `release.yml`.
