@@ -60,13 +60,18 @@
         private readonly TabPage tabPage_companions;
         private readonly CompanionAppsPage companionsPage;
 
+        /// <summary>A line for the console at startup, such as the v0.8 settings copy (see <see cref="SettingsMigration"/>).</summary>
+        private readonly string? startupNote;
+
         /// <param name="secondary">A secondary window (<c>--secondary</c>): give it a read-only store.</param>
-        internal MainForm(AppStore store, bool startedBySteam, bool secondary = false)
+        /// <param name="startupNote">Logged to the console when the window loads.</param>
+        internal MainForm(AppStore store, bool startedBySteam, bool secondary = false, string? startupNote = null)
         {
             // Set before InitializeComponent: designer-set values can fire the config handlers.
             this.store = store;
             this.startedBySteam = startedBySteam;
             this.secondary = secondary;
+            this.startupNote = startupNote;
 
             InitializeComponent();
             this.bindingsSwap = newSwapRunner(OptionsKind.Bindings);
@@ -118,6 +123,10 @@
         private async void Form1_Load(object sender, EventArgs e)
         {
             refreshUiData();
+            if (this.startupNote != null)
+            {
+                log(this.startupNote);
+            }
             if (this.startedBySteam)
             {
                 log("Started by Steam: profiles marked for Steam login will use it.");

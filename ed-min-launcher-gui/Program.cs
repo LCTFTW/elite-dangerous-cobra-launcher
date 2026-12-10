@@ -30,6 +30,19 @@
             }
 
             string folder = startup.DataDir ?? DefaultDataFolder();
+            string? startupNote = null;
+#if !DEBUG
+            // v0.8: the settings moved out of min-ed-launcher's folder. Copy them over once; a secondary window writes nothing.
+            if (startup.DataDir == null && !startup.Secondary)
+            {
+                SettingsMigration.Result moved = SettingsMigration.CopyFromOldFolder(folder, AppStore.MinEdLauncherFolder());
+                startupNote = moved.Message;
+                if (moved.Failed)
+                {
+                    folder = AppStore.MinEdLauncherFolder();
+                }
+            }
+#endif
 
             AppStore store;
             try
@@ -62,9 +75,10 @@
             }
 
             bool startedBySteam = SteamLaunch.IsStartedBySteam(Environment.GetEnvironmentVariables());
-            var mainForm = new MainForm(store, startedBySteam, startup.Secondary);
+            var mainForm = new MainForm(store, startedBySteam, startup.Secondary, startupNote);
             mainForm.Text += " " + AppVersion.Current + (startup.Secondary ? " [Secondary]" : "");
-            if (!IsSameFolder(store.FolderPath, AppStore.DefaultFolder()))
+            // The old folder is a normal setup too (a failed copy, see above), not a dev one.
+            if (!IsSameFolder(store.FolderPath, AppStore.DefaultFolder()) && !IsSameFolder(store.FolderPath, AppStore.MinEdLauncherFolder()))
             {
                 mainForm.Text += " [DEV: " + store.FolderPath + "]";
             }
@@ -74,7 +88,7 @@
 
         /// <summary>
         /// The folder for the GUI's own gui_*.json files without <c>--data-dir</c>: the dev folder in Debug builds, else
-        /// min-ed-launcher's folder.
+        /// the launcher's own folder (min-ed-launcher's folder up to v0.7).
         /// </summary>
         private static string DefaultDataFolder()
         {

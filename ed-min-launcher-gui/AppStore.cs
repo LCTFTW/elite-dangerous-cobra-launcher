@@ -6,8 +6,8 @@ namespace ed_min_launcher_gui;
 
 /// <summary>
 /// The GUI's own data: gui_settings.json, gui_cmdrs.json, gui_profiles.json and gui_companions.json. Loaded once, kept in memory,
-/// and each file is saved atomically when it changes. Never reads or writes min-ed-launcher's own files,
-/// which live in the same folder. Use from the UI thread only.
+/// and each file is saved atomically when it changes. Never reads or writes min-ed-launcher's own files (up to v0.7
+/// these files lived in min-ed-launcher's folder, see <see cref="SettingsMigration"/>). Use from the UI thread only.
 /// </summary>
 internal sealed class AppStore
 {
@@ -51,8 +51,21 @@ internal sealed class AppStore
         companions = Load(CompanionsFile, n => ToList<CompanionApp>(n, CompanionsFile, "id", a => a.Id, (a, i) => a with { Id = i }), () => []);
     }
 
-    /// <summary>%LOCALAPPDATA%\min-ed-launcher. Shared with min-ed-launcher: only gui_*.json are ours.</summary>
+    /// <summary>All four files, in load order.</summary>
+    public static readonly IReadOnlyList<string> Files = [SettingsFile, CmdrsFile, ProfilesFile, CompanionsFile];
+
+    /// <summary>
+    /// %LOCALAPPDATA%\ed-min-launcher-gui: the launcher's own folder (also its sets and backups). Release builds keep the
+    /// settings here from v0.8 on.
+    /// </summary>
     public static string DefaultFolder() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ed-min-launcher-gui");
+
+    /// <summary>
+    /// %LOCALAPPDATA%\min-ed-launcher: min-ed-launcher's own folder (its settings and stored logins). The settings lived
+    /// here up to v0.7. Never write there.
+    /// </summary>
+    public static string MinEdLauncherFolder() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "min-ed-launcher");
 
     public string FolderPath { get; }

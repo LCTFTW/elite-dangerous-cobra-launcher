@@ -1,6 +1,10 @@
 # Data
 
-Folder: `%LOCALAPPDATA%\min-ed-launcher`. This is **min-ed-launcher's own config folder**. Its `settings.json` and credential files live here too and are **not ours** (hard invariant: never write or delete them). v0.1 wrongly creates `settings.json` with `[]` when it's missing. v0.2 stops that.
+Folder (v0.8 on): `%LOCALAPPDATA%\ed-min-launcher-gui` (`AppStore.DefaultFolder()`), the launcher's own folder, which also holds the bindings and graphics sets and their backups.
+
+Up to v0.7 the files lived in `%LOCALAPPDATA%\min-ed-launcher` (`AppStore.MinEdLauncherFolder()`), **min-ed-launcher's own config folder**. Its `settings.json` and credential files live there and are **not ours** (hard invariant: never write or delete them). v0.1 wrongly created `settings.json` with `[]` when it was missing; v0.2 stopped that.
+
+**One-time copy (v0.8, `SettingsMigration`):** a Release main window started without `--data-dir` copies the four files from the old folder when none of them is in the new one. It reads them by name only, copies to `<file>.migrating` and then renames, and never changes the old folder (so v0.7 still starts from it; the old copies just go stale). A failed copy leaves the new folder without them; that run uses the old folder and the next start tries again. The console says what happened. The login check (`LoginStatus`) still looks in min-ed-launcher's folder.
 
 **Dev folder:** Debug builds keep the `gui_*.json` files in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` instead, and any build takes `--data-dir <folder>` (title bar shows `[DEV: <folder>]`). min-ed-launcher itself still uses its own folder, so logins are shared. Arguments are parsed by `StartupArgs`.
 

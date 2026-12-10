@@ -2,7 +2,7 @@
 
 Traps that already cost time. Add new ones at the bottom: one line of what happens, one line of what to do instead.
 
-- **The config folder is shared with min-ed-launcher.** `%LOCALAPPDATA%\min-ed-launcher` holds its `settings.json`, `cmdrs.json`, `profiles.json`, `cache/`, a log, and the credentials (`.frontier-<alias>.cred`, plus `.cred.old`). Only ever write `gui_*.json`, and only ever read them by explicit name: no wildcards or recursive reads in that folder (the guard hook blocks them).
+- **min-ed-launcher's folder holds its logins.** (Our settings lived there up to v0.7; v0.8 only reads them by name for the one-time copy.) `%LOCALAPPDATA%\min-ed-launcher` holds its `settings.json`, `cmdrs.json`, `profiles.json`, `cache/`, a log, and the credentials (`.frontier-<alias>.cred`, plus `.cred.old`). Only ever write `gui_*.json`, and only ever read them by explicit name: no wildcards or recursive reads in that folder (the guard hook blocks them).
 - **Login prompts have no newline.** `StandardOutput.ReadLine()` blocks forever on `Username (Email): `. Read in chunks.
 - **Showing dialogs from `Task.Run`** (v0.1 `askCredentials`) creates them on a non-UI thread. Marshal to the UI thread first.
 - **Designer files wire event handlers by name.** Deleting a handler from `MainForm.cs` without deleting the `+=` line in `MainForm.Designer.cs` breaks the build, and the reverse leaves dead code.

@@ -140,3 +140,10 @@ Debug build is fine (both windows use the dev folder). Needs two CMDRs that are 
 - [ ] Auto-restart and auto-close (if the profile or settings use them) work in the secondary window as in the main one.
 - [ ] Close the secondary windows (one while it runs a launch: it asks first). Afterwards the `gui_*.json` dates and the `Options` folders are unchanged by them, and no log file was written by them (check `launcher_gui_logs` with "Write the console to a log file" on).
 - [ ] Close the main window and start the exe twice normally: the second start warns that another window is open with these settings and suggests "Open secondary window"; after OK it opens normally.
+
+## O. Public release (v0.8)
+Use a Release exe (the release zip or `build-release.ps1`), not a Debug build: Debug keeps its own `-dev` folder.
+- [ ] Settings move: before the first start, note the dates of the four `gui_*.json` files in `%LOCALAPPDATA%\min-ed-launcher`. Start v0.8: the console says the settings were copied, and the profiles, CMDRs, companion apps and settings are all there. `%LOCALAPPDATA%\ed-min-launcher-gui` now has the four files; the old ones are unchanged (same dates), and so are min-ed-launcher's own files there.
+- [ ] Restart v0.8: no copy message. Change a setting, restart: it's kept (read from the new folder).
+- [ ] The CMDR list still shows "(not logged in)" only for CMDRs without a stored login.
+- [ ] The old v0.7 exe still starts with the old settings (without the change you just made).
