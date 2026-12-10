@@ -1,11 +1,11 @@
 using System.Text;
-using System.Text.Json;
 using Microsoft.Win32;
 
 namespace ed_min_launcher_gui;
 
 /// <summary>
-/// Finds the Elite Dangerous install folder: Steam libraries, then Epic, then the Frontier launcher.
+/// Finds the Elite Dangerous install folder: Steam libraries, then the Frontier launcher. (Epic was dropped in v0.8:
+/// untested; users can still browse to any folder.)
 /// The first folder that exists wins. Read-only: it never writes anything, and every failure
 /// (missing registry key, unreadable or malformed file) just skips that source.
 /// </summary>
@@ -16,7 +16,7 @@ internal static class GameDirDetector
     private const string SteamAppId = "359320";
     private const string SteamDefaultInstallDir = "Elite Dangerous";
 
-    /// <summary>The game folder, or null if none was found. Reads the registry, ProgramData and Program Files.</summary>
+    /// <summary>The game folder, or null if none was found. Reads the registry and Program Files.</summary>
     public static string? Detect()
     {
         string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
@@ -27,18 +27,15 @@ internal static class GameDirDetector
             Path.Combine(programFilesX86, "Steam"),
         ];
 
-        return Detect(
-            steamRootCandidates,
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-            programFilesX86);
+        return Detect(steamRootCandidates, programFilesX86);
     }
 
     /// <summary>
     /// The same search with the machine's locations passed in: Steam root candidates in order (null or blank
-    /// entries are skipped), the ProgramData folder (Epic manifests) and Program Files (x86) (Frontier launcher).
+    /// entries are skipped) and Program Files (x86) (Frontier launcher).
     /// </summary>
-    internal static string? Detect(IEnumerable<string?> steamRootCandidates, string programData, string programFilesX86) =>
-        FromSteam(steamRootCandidates) ?? FromEpic(programData) ?? FromFrontier(programFilesX86);
+    internal static string? Detect(IEnumerable<string?> steamRootCandidates, string programFilesX86) =>
+        FromSteam(steamRootCandidates) ?? FromFrontier(programFilesX86);
 
     private static string? FromSteam(IEnumerable<string?> steamRootCandidates)
     {
@@ -114,51 +111,11 @@ internal static class GameDirDetector
         return libraries;
     }
 
-    private static string? FromEpic(string programData)
-    {
-        string manifests = Path.Combine(programData, "Epic", "EpicGamesLauncher", "Data", "Manifests");
-
-        string[] files = Try(() => Directory.Exists(manifests) ? Directory.GetFiles(manifests, "*.item") : null) ?? [];
-
-        foreach (string file in files)
-        {
-            string? dir = Try(() =>
-            {
-                using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(file),
-                    new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
-                JsonElement item = doc.RootElement;
-
-                if (!GetString(item, "DisplayName").Contains("Elite Dangerous", StringComparison.OrdinalIgnoreCase)
-                    || (item.TryGetProperty("bIsIncompleteInstall", out JsonElement incomplete) && incomplete.ValueKind == JsonValueKind.True))
-                {
-                    return null;
-                }
-
-                string location = GetString(item, "InstallLocation");
-                return location.Length > 0 && Directory.Exists(location) ? Path.GetFullPath(location) : null;
-            });
-
-            if (dir is not null)
-            {
-                return dir;
-            }
-        }
-
-        return null;
-    }
-
     private static string? FromFrontier(string programFilesX86)
     {
         string dir = Path.Combine(programFilesX86, "Frontier", "EDLaunch");
         return Directory.Exists(dir) ? dir : null;
     }
-
-    private static string GetString(JsonElement obj, string name) =>
-        obj.ValueKind == JsonValueKind.Object
-        && obj.TryGetProperty(name, out JsonElement value)
-        && value.ValueKind == JsonValueKind.String
-            ? value.GetString() ?? ""
-            : "";
 
     private static string? FindValue(List<Vdf.Node> root, string section, string key) =>
         root.FirstOrDefault(n => n.Key.Equals(section, StringComparison.OrdinalIgnoreCase))?
@@ -172,7 +129,7 @@ internal static class GameDirDetector
             return action();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException
-                                       or JsonException or FormatException or ArgumentException or NotSupportedException)
+                                       or FormatException or ArgumentException or NotSupportedException)
         {
             return null;
         }

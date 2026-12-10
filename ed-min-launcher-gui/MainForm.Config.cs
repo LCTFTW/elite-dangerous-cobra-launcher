@@ -6,7 +6,7 @@ namespace ed_min_launcher_gui
     public partial class MainForm
     {
         /// <summary>
-        /// Fills in an empty game folder from the Steam/Epic/Frontier install, off the UI thread
+        /// Fills in an empty game folder from the Steam/Frontier install, off the UI thread
         /// (it reads the registry and every Steam library).
         /// </summary>
         private async Task detectGameDirAsync()

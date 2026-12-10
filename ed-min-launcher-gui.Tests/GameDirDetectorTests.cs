@@ -1,23 +1,21 @@
 namespace ed_min_launcher_gui.Tests;
 
-/// <summary>Fake Steam, Epic and Frontier installs in a temp folder. Never looks at the real registry or Program Files.</summary>
+/// <summary>Fake Steam and Frontier installs in a temp folder. Never looks at the real registry or Program Files.</summary>
 public sealed class GameDirDetectorTests : IDisposable
 {
     private readonly TempFolder dir = new();
     private readonly string steamRoot;
-    private readonly string programData;
     private readonly string programFilesX86;
 
     public GameDirDetectorTests()
     {
         steamRoot = dir.Dir("Steam");
-        programData = dir.Dir("ProgramData");
         programFilesX86 = dir.Dir("ProgramFilesX86");
     }
 
     public void Dispose() => dir.Dispose();
 
-    private string? Detect(params string?[] steamRoots) => GameDirDetector.Detect(steamRoots, programData, programFilesX86);
+    private string? Detect(params string?[] steamRoots) => GameDirDetector.Detect(steamRoots, programFilesX86);
 
     private static string Escape(string path) => path.Replace(@"\", @"\\");
 
@@ -152,26 +150,6 @@ public sealed class GameDirDetectorTests : IDisposable
     }
 
     [Fact]
-    public void Epic_ItemManifest()
-    {
-        string game = dir.Dir(@"Epic Games\EliteDangerous");
-        WriteEpicItem("a.item", "Elite Dangerous", game, incomplete: false);
-
-        Assert.Equal(game, Detect(steamRoot));
-    }
-
-    [Fact]
-    public void Epic_OtherGameOrIncompleteInstall_IsSkipped()
-    {
-        string other = dir.Dir(@"Epic Games\Other");
-        string game = dir.Dir(@"Epic Games\EliteDangerous");
-        WriteEpicItem("a.item", "Some Other Game", other, incomplete: false);
-        WriteEpicItem("b.item", "Elite Dangerous", game, incomplete: true);
-
-        Assert.Null(Detect(steamRoot));
-    }
-
-    [Fact]
     public void Frontier_DefaultPath()
     {
         string game = dir.Dir(@"ProgramFilesX86\Frontier\EDLaunch");
@@ -180,31 +158,15 @@ public sealed class GameDirDetectorTests : IDisposable
     }
 
     [Fact]
-    public void Steam_BeatsEpic_BeatsFrontier()
+    public void Steam_BeatsFrontier()
     {
-        dir.Dir(@"ProgramFilesX86\Frontier\EDLaunch");
-        string epicGame = dir.Dir(@"Epic Games\EliteDangerous");
-        WriteEpicItem("a.item", "Elite Dangerous", epicGame, incomplete: false);
+        string frontierGame = dir.Dir(@"ProgramFilesX86\Frontier\EDLaunch");
 
-        Assert.Equal(epicGame, Detect(steamRoot));
+        Assert.Equal(frontierGame, Detect(steamRoot));
 
         WriteManifest(steamRoot, "Elite Dangerous");
         string steamGame = MakeGameDir(steamRoot, "Elite Dangerous");
 
         Assert.Equal(steamGame, Detect(steamRoot));
-    }
-
-    private void WriteEpicItem(string fileName, string displayName, string location, bool incomplete)
-    {
-        string manifests = Path.Combine(programData, "Epic", "EpicGamesLauncher", "Data", "Manifests");
-        Directory.CreateDirectory(manifests);
-        File.WriteAllText(Path.Combine(manifests, fileName), $$"""
-            {
-              "FormatVersion": 0,
-              "bIsIncompleteInstall": {{(incomplete ? "true" : "false")}},
-              "DisplayName": "{{displayName}}",
-              "InstallLocation": "{{Escape(location)}}",
-            }
-            """);
     }
 }
