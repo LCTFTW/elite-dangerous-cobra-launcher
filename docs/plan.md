@@ -85,11 +85,11 @@ User-facing only, short: no development history, no dev-only details (Debug buil
 ~~6. Remove Epic detection.~~
 ~~7. Rename what users see (exe, title, captions, texts, `build-release.ps1`, tests).~~
 ~~8. `global.json` and `ci.yml`.~~
-9. `release.yml`.
+~~9. `release.yml`.~~
 10. Smoke section O (rename, settings move, release) and the human-todo list.
 ## Done when
 - Build with 0 warnings, format clean, all tests pass; CI green on the dev repo.
-- An `-rc` tag on the dev repo produces a draft release with both zips, `SHA256SUMS.txt` and an attestation that `gh attestation verify` accepts (owner).
+- An `-rc` tag on the dev repo produces a draft release with both zips and `SHA256SUMS.txt` (owner). The attestation runs only on the public repo (decision 2026-12-10): `gh attestation verify` is checked on the first public release.
 - No last name or personal email anywhere in the tree or history.
 - Smoke test, by the owner: new section O (the renamed exe starts, finds the existing `gui_*.json`, the sets and their links still work, the title and dialogs say ED Advanced Launcher, a Steam launch option with the new name works), plus the release-candidate test from the backlog: the full A–G; both exes in Windows Sandbox (no runtime, first start, no game); a standard user account; a username with a space or non-ASCII characters; upgrade from the current `gui_*.json`; high DPI. The deferred v0.7 smoke test can be folded into this.
 - The owner approves the README.

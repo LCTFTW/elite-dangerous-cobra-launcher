@@ -1,0 +1,83 @@
+# Draft release from a version tag: v<a>.<b>[.<c>][-<suffix>], e.g. v0.8, v0.8.1, v0.8-rc1.
+# <a>.<b>.<c> (c defaults to 0) must equal the csproj <Version>. A -suffix makes it a prerelease.
+# Builds both zips with build-release.ps1 (tests included), writes SHA256SUMS.txt, attests the zips' provenance
+# (public repo only: GitHub doesn't offer attestations on private repos without Enterprise) and creates a
+# draft release. The owner checks and publishes the draft by hand.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write      # create the draft release
+  id-token: write      # provenance attestation
+  attestations: write  # provenance attestation
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check the tag against the csproj version
+        id: version
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ($env:TAG -notmatch '^v(\d+)\.(\d+)(?:\.(\d+))?(-[0-9A-Za-z.-]+)?$') { throw "Tag '$env:TAG' is not v<a>.<b>[.<c>][-<suffix>]" }
+          $patch = if ($Matches[3]) { $Matches[3] } else { '0' }
+          $tagVersion = "$($Matches[1]).$($Matches[2]).$patch"
+          $prerelease = [bool]$Matches[4]
+          [xml]$csproj = Get-Content -Raw 'ed-min-launcher-gui/ed-min-launcher-gui.csproj'
+          $version = ($csproj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
+          $parts = @($version -split '\.')
+          while ($parts.Count -lt 3) { $parts += '0' }
+          $csprojVersion = $parts[0..2] -join '.'
+          if ($tagVersion -ne $csprojVersion) { throw "Tag $env:TAG ($tagVersion) doesn't match the csproj <Version> $version" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "prerelease=$($prerelease.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+
+      - name: Build the release zips
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File build-release.ps1; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Write SHA256SUMS.txt
+        shell: pwsh
+        working-directory: dist/${{ steps.version.outputs.version }}
+        run: |
+          $lines = Get-ChildItem -Filter *.zip | Sort-Object Name | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.Name -Algorithm SHA256).Hash.ToLower(), $_.Name }
+          if (-not $lines) { throw 'No zips found' }
+          [System.IO.File]::WriteAllText("$PWD/SHA256SUMS.txt", (($lines -join "`n") + "`n"))
+          Get-Content SHA256SUMS.txt
+
+      - name: Attest build provenance
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/${{ steps.version.outputs.version }}/*.zip
+
+      - name: Create the draft release
+        shell: pwsh
+        working-directory: dist/${{ steps.version.outputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          $files = @(Get-ChildItem -Filter *.zip | ForEach-Object Name) + 'SHA256SUMS.txt'
+          $flags = @('--draft', '--verify-tag', '--title', "ED Advanced Launcher $env:TAG", '--generate-notes')
+          if ($env:PRERELEASE -eq 'true') { $flags += '--prerelease' }
+          gh release create $env:TAG @files @flags --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
