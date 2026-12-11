@@ -385,8 +385,10 @@ internal sealed class OptionsSwap
     /// <summary>
     /// Waits until no Elite game runs, then puts the game's own folder back (keeping a backup if the game
     /// changed the set). Does nothing if another swap started in the meantime; that one gets its own wait.
+    /// Runs on the thread pool, the first check included (it can copy a folder); <paramref name="log"/> must work
+    /// from any thread.
     /// </summary>
-    public async Task RestoreWhenGameClosedAsync(TimeSpan poll, Action<string> log, CancellationToken token)
+    public Task RestoreWhenGameClosedAsync(TimeSpan poll, Action<string> log, CancellationToken token)
     {
         int startedFor;
         lock (this.gate)
@@ -394,6 +396,11 @@ internal sealed class OptionsSwap
             startedFor = this.generation;
         }
 
+        return Task.Run(() => waitAndRestoreAsync(startedFor, poll, log, token));
+    }
+
+    private async Task waitAndRestoreAsync(int startedFor, TimeSpan poll, Action<string> log, CancellationToken token)
+    {
         bool toldWaiting = false;
         while (true)
         {

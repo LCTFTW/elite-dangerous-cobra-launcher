@@ -2,9 +2,6 @@
 
 Remove entries when they're fixed. The plan step that fixes each one is in brackets.
 
-## The restore check can block the UI thread (found in the 2026-12-11 review) [v0.8 step 13]
-`OptionsSwap.RestoreWhenGameClosedAsync` runs its first `recover()` before its first `await`, on the caller's (UI) thread: the process lookup, the folder comparison and, when the original is missing, a folder copy.
-
 ## "Start for this launch" can start an app twice (found in the 2026-12-11 review) [v0.8 step 14]
 Unlike Start and Kill, the button isn't disabled while it runs, so two quick clicks can both pass the "already running" check.
 
