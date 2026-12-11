@@ -279,6 +279,20 @@ internal sealed class CompanionAppsPage
         this.page.Parent is TabControl tabs && tabs.SelectedTab == this.page
         && this.page.FindForm() is Form form && form.WindowState != FormWindowState.Minimized;
 
+    /// <summary>
+    /// Adds <paramref name="image"/> to <paramref name="list"/>, disposes it and returns its index. The list copies an
+    /// image only once its handle exists; before that it keeps the caller's image and copies it when the handle is made
+    /// (when the list view first shows), so the handle is created first. Disposing without it broke the list (v0.8 test
+    /// build: "Parameter is not valid" when the handle was made, then a NullReferenceException in the status refresh).
+    /// </summary>
+    internal static int AddCopy(ImageList list, Image image)
+    {
+        _ = list.Handle;
+        list.Images.Add(image);
+        image.Dispose();
+        return list.Images.Count - 1;
+    }
+
     /// <summary>Adds the exe's icon (a blank one if it can't be read) and returns its index.</summary>
     private int addIcon(string exePath)
     {
@@ -294,10 +308,7 @@ internal sealed class CompanionAppsPage
             image = new Bitmap(16, 16);
         }
 
-        // The image list keeps its own copy.
-        this.icons.Images.Add(image);
-        image.Dispose();
-        return this.icons.Images.Count - 1;
+        return AddCopy(this.icons, image);
     }
 
     private CompanionApp? selectedApp() =>
