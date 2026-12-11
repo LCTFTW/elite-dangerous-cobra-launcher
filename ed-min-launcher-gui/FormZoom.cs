@@ -223,27 +223,37 @@ internal sealed class FormZoom : IDisposable
         WindowZoom.Round(padding.Right * scale), WindowZoom.Round(padding.Bottom * scale));
 
     /// <summary>
-    /// Opens <paramref name="dialog"/> at <paramref name="zoom"/>: when it loads (after Windows' own scaling),
-    /// its layout and client size are scaled and it's centred on its owner again.
+    /// Opens <paramref name="dialog"/> at <paramref name="zoom"/>, made smaller if it wouldn't fit the screen: when it
+    /// loads (after Windows' own scaling), its layout and client size are scaled and it's centred on its owner again.
     /// </summary>
+    /// <remarks>
+    /// At high display scaling Windows caps a window at the screen's height, so the dialog can load shorter than its
+    /// controls (v0.8). Its size at zoom 1 is then taken from how far the controls reach (<see cref="WindowZoom.ContentBase"/>).
+    /// </remarks>
     public static void ZoomDialog(Form dialog, double zoom)
     {
-        if (Math.Abs(zoom - 1.0) < 0.001)
-        {
-            return;
-        }
-
         dialog.Load += (_, _) =>
         {
-            Size baseClient = dialog.ClientSize;
+            Size client = dialog.ClientSize;
+            Control[] shown = [.. dialog.Controls.Cast<Control>().Where(c => c.Visible)];
+            int right = shown.Length == 0 ? 0 : shown.Max(c => c.Right);
+            int bottom = shown.Length == 0 ? 0 : shown.Max(c => c.Bottom);
+            Size baseClient = WindowZoom.ContentBase(client, right, bottom, WindowZoom.Round(12 * dialog.DeviceDpi / 96.0));
+            Rectangle area = Screen.FromControl(dialog.Owner ?? dialog).WorkingArea;
+            double fit = WindowZoom.FitZoom(baseClient, dialog.Size - client, area);
+            double used = Math.Min(zoom, fit);
+            if (Math.Abs(used - 1.0) < 0.001 && baseClient == client)
+            {
+                return;
+            }
+
             var formZoom = new FormZoom(dialog);
             dialog.Disposed += (_, _) => formZoom.Dispose();
-            formZoom.Apply(zoom);
-            dialog.ClientSize = WindowZoom.Scale(baseClient, zoom);
+            formZoom.Apply(used);
+            dialog.ClientSize = WindowZoom.Scale(baseClient, used);
 
             if (dialog.Owner is Form owner)
             {
-                Rectangle area = Screen.FromControl(owner).WorkingArea;
                 Rectangle around = owner.Bounds;
                 int x = around.Left + ((around.Width - dialog.Width) / 2);
                 int y = around.Top + ((around.Height - dialog.Height) / 2);

@@ -14,6 +14,13 @@ namespace ed_min_launcher_gui
         /// <summary>The layout snapshot; null until the window has loaded.</summary>
         private FormZoom? formZoom;
 
+        /// <summary>
+        /// <c>ClientSize</c> and <c>AutoScaleDimensions</c> in MainForm.Designer.cs. WinForms overwrites the form's
+        /// <c>AutoScaleDimensions</c> once it has scaled, so the design's are kept here. Change them with the designer.
+        /// </summary>
+        private static readonly Size DesignedClientSize = new(819, 754);
+        private static readonly SizeF DesignedAutoScale = new(6F, 13F);
+
         /// <summary>The client size at zoom 1, at <see cref="zoomBaseDpi"/>.</summary>
         private Size zoomBaseClient;
         private int zoomBaseDpi;
@@ -39,8 +46,9 @@ namespace ed_min_launcher_gui
         {
             base.OnLoad(e);
 
-            // Taken once the form has its handle and WinForms has scaled it for the monitor's DPI.
-            this.zoomBaseClient = ClientSize;
+            // Taken once the form has its handle and WinForms has scaled it for the monitor's DPI. Not ClientSize alone:
+            // at high scaling Windows caps the window at the screen height, and the fit zoom then has to shrink it.
+            this.zoomBaseClient = WindowZoom.UncappedBase(ClientSize, DesignedClientSize, DesignedAutoScale, CurrentAutoScaleDimensions);
             this.zoomBaseDpi = DeviceDpi;
             this.formZoom = new FormZoom(this);
             Disposed += (_, _) => this.formZoom.Dispose();

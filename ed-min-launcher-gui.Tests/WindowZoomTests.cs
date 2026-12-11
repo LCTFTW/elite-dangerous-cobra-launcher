@@ -210,4 +210,31 @@ public sealed class WindowZoomTests
         Assert.Equal(Rectangle.FromLTRB(5, 9, 156, 44), WindowZoom.Scale(a, 1.5));   // 4.5, 9, 156, 43.5 rounded
         Assert.Equal(12.375f, WindowZoom.Scale(8.25f, 1.5));
     }
+
+    [Fact]
+    public void UncappedBase_KeepsAnUncappedClient()
+    {
+        // 100%: 819x754 at 6x13 scaled to 7x15 gives 955.5 x 870; WinForms truncated the width to 955.
+        Assert.Equal(new Size(955, 870), WindowZoom.UncappedBase(new Size(955, 870), new Size(819, 754), new SizeF(6, 13), new SizeF(7, 15)));
+    }
+
+    [Fact]
+    public void UncappedBase_RestoresTheHeightWindowsCapped()
+    {
+        // 200% on a 1440 high screen: the layout needs 1740, Windows left the client about 1400 high.
+        Size base1 = WindowZoom.UncappedBase(new Size(1911, 1400), new Size(819, 754), new SizeF(6, 13), new SizeF(14, 30));
+        Assert.Equal(new Size(1911, 1740), base1);
+
+        // The fit zoom then shrinks the window onto the screen.
+        double fit = WindowZoom.FitZoom(base1, new Size(16, 60), new Rectangle(0, 0, 3440, 1392));
+        Assert.True(WindowZoom.ClientSizeAt(base1, fit).Height + 60 <= 1392);
+    }
+
+    [Fact]
+    public void ContentBase_GrowsOnlyWhereControlsStickOut()
+    {
+        Assert.Equal(new Size(700, 500), WindowZoom.ContentBase(new Size(700, 500), 690, 480, 12));
+        Assert.Equal(new Size(700, 912), WindowZoom.ContentBase(new Size(700, 500), 690, 900, 12));
+        Assert.Equal(new Size(812, 500), WindowZoom.ContentBase(new Size(700, 500), 800, 500, 12));
+    }
 }
