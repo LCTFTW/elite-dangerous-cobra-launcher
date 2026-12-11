@@ -741,6 +741,34 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void AddCompanionToProfiles_TicksIt_AndSwitchesCompanionAppsOn()
+    {
+        var store = new AppStore(dir.Path);
+        store.AddCompanion(new CompanionApp { Name = "a" });
+        store.AddCompanion(new CompanionApp { Name = "b" });
+        store.AddProfile(new Profile { Name = "One", CompanionAppIds = [0] });
+        store.AddProfile(new Profile { Name = "Two", CompanionApps = true, CompanionAppIds = [1] });
+        store.AddProfile(new Profile { Name = "Three" });
+
+        store.AddCompanionToProfiles(1, [0, 1, 99]);
+
+        var reloaded = new AppStore(dir.Path);
+        Assert.Equal([[0, 1], [1], []], reloaded.Profiles.Select(p => p.CompanionAppIds.ToArray()));
+        Assert.Equal([true, true, false], reloaded.Profiles.Select(p => p.CompanionApps));
+    }
+
+    [Fact]
+    public void AddCompanionToProfiles_NothingToChange_DoesNotSave()
+    {
+        var store = new AppStore(dir.Path);
+        store.AddCompanion(new CompanionApp { Name = "a" });
+
+        store.AddCompanionToProfiles(0, [5]);
+
+        Assert.DoesNotContain(AppStore.ProfilesFile, dir.FileNames());
+    }
+
+    [Fact]
     public void RemoveCompanion_UnusedOrMissing_DoesNotTouchProfiles()
     {
         var store = new AppStore(dir.Path);

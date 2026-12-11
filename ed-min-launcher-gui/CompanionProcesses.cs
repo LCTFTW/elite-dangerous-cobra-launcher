@@ -88,14 +88,31 @@ internal static class CompanionProcesses
 
     /// <summary>
     /// Starts a parallel app and leaves it running. Returns false, after logging why, if it couldn't be started.
+    /// <paramref name="root"/> is the started process for <see cref="CompanionTracker"/>, or null when Windows gave none.
     /// </summary>
-    public static bool StartParallel(CompanionApp app, IReadOnlyList<string> args, Action<string> log)
+    public static bool StartParallel(CompanionApp app, IReadOnlyList<string> args, Action<string> log, out ProcessNode? root)
     {
+        root = null;
+        // Taken before the start: a stub that has already exited when its time is read still gets a time its children
+        // are newer than.
+        long before = ProcessTree.Now();
         using Process? process = Start(app, args, redirect: false, log, out string? error);
         if (error != null)
         {
             log($"{app.Name}: couldn't start it: {error}" + Environment.NewLine);
             return false;
+        }
+
+        try
+        {
+            if (process != null)
+            {
+                root = new ProcessNode(process.Id, ProcessTree.CreatedOf(process.Id) ?? before);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // No id to follow.
         }
 
         return true;
@@ -169,9 +186,10 @@ internal static class CompanionProcesses
     /// Closes every instance of <paramref name="exePath"/> whose path could be read: asks each to close
     /// (<c>CloseMainWindow</c>), waits up to 5 s, then kills the process trees left. Instances whose path couldn't be
     /// read are left alone (they may be another exe with the same name) and logged. Returns how many were found, and how
-    /// many of those still run afterwards (a kill that was refused).
+    /// many of those still run afterwards (a kill that was refused). The <paramref name="tracked"/> processes the GUI
+    /// started for it (<see cref="CompanionTracker"/>: an app a launcher stub started) that still run are closed with them.
     /// </summary>
-    public static async Task<CloseResult> CloseAllAsync(string exePath, string name, Action<string> log)
+    public static async Task<CloseResult> CloseAllAsync(string exePath, string name, Action<string> log, IReadOnlyCollection<ProcessNode>? tracked = null)
     {
         int unsure = Matching(exePath, Snapshot(), out List<ProcessEntry> sure).Count - sure.Count;
         if (unsure > 0)
@@ -179,12 +197,14 @@ internal static class CompanionProcesses
             log($"{name}: {unsure} instance(s) couldn't be checked (probably running as administrator) and were left alone." + Environment.NewLine);
         }
 
+        var ids = new HashSet<int>(sure.Select(e => e.Id));
+        ids.UnionWith(ProcessTree.Alive(tracked ?? [], ProcessTree.CreatedOf).Select(n => n.Id));
         var processes = new List<Process>();
-        foreach (ProcessEntry entry in sure)
+        foreach (int id in ids)
         {
             try
             {
-                processes.Add(Process.GetProcessById(entry.Id));
+                processes.Add(Process.GetProcessById(id));
             }
             catch (ArgumentException)
             {
@@ -232,7 +252,7 @@ internal static class CompanionProcesses
                 // Counted below.
             }
 
-            return new CloseResult(sure.Count, processes.Count(p => !HasExited(p)));
+            return new CloseResult(ids.Count, processes.Count(p => !HasExited(p)));
         }
         finally
         {

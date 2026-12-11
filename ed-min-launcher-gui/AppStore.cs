@@ -258,6 +258,24 @@ internal sealed class AppStore
         [.. profiles.Where(p => p.CompanionAppIds.Contains(id)).Select(p => p.Name)];
 
     /// <summary>
+    /// Ticks companion app <paramref name="appId"/> in the profiles <paramref name="profileIds"/> and switches companion
+    /// apps on for them (v0.8, after Add). Ids that don't exist are ignored; nothing is saved when nothing changes.
+    /// </summary>
+    public void AddCompanionToProfiles(int appId, IEnumerable<int> profileIds)
+    {
+        var ids = new HashSet<int>(profileIds);
+        List<Profile> next = [.. profiles.Select(p => !ids.Contains(p.Id) ? p : p with
+        {
+            CompanionApps = true,
+            CompanionAppIds = p.CompanionAppIds.Contains(appId) ? p.CompanionAppIds : [.. p.CompanionAppIds, appId],
+        })];
+        if (!next.SequenceEqual(profiles))
+        {
+            SaveProfiles(next);
+        }
+    }
+
+    /// <summary>
     /// Removes the app and unticks it in every profile. Profiles are saved first, so a later app that gets the same
     /// id can't inherit old ticks.
     /// </summary>

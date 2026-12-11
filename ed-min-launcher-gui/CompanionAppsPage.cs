@@ -115,9 +115,13 @@ internal sealed class CompanionAppsPage
         {
             this.statusTimer.Dispose();
             this.icons.Dispose();
+            this.Tracker.Stop();
             this.manualRuns.Dispose();
         };
     }
+
+    /// <summary>The processes behind the apps the GUI started, launcher stubs' apps included (v0.8).</summary>
+    public CompanionTracker Tracker { get; } = new();
 
     /// <summary>Whether the launch started this exe path (status "Running (started by launch)"). Set by the launch code.</summary>
     public Func<string, bool> StartedByLaunch { get; set; } = _ => false;
@@ -226,13 +230,15 @@ internal sealed class CompanionAppsPage
         try
         {
             List<CompanionApp> apps = [.. this.store.Companions];
+            Dictionary<string, List<ProcessNode>> tracked = this.Tracker.All();
             Dictionary<int, string> statuses = await Task.Run(() =>
             {
                 List<ProcessEntry> processes = CompanionProcesses.Snapshot();
                 return apps.ToDictionary(a => a.Id, a =>
                     !File.Exists(a.Path) ? "Missing exe"
-                    : !CompanionProcesses.IsRunning(a.Path, processes) ? "Not running"
-                    : "Running");
+                    : CompanionProcesses.IsRunning(a.Path, processes)
+                        || (tracked.TryGetValue(a.Path, out List<ProcessNode>? nodes) && CompanionTracker.AnyAlive(nodes)) ? "Running"
+                    : "Not running");
             });
 
             if (this.closing)
@@ -359,6 +365,7 @@ internal sealed class CompanionAppsPage
             CompanionApp? added = null;
             Ui.TrySave(this.page, "Add companion app", () => added = this.store.AddCompanion(app));
             RefreshList(added?.Id);
+            offerProfiles(added);
         }
     }
 
@@ -376,6 +383,22 @@ internal sealed class CompanionAppsPage
             CompanionApp? added = null;
             Ui.TrySave(this.page, "Add ED-UP", () => added = this.store.AddCompanion(app));
             RefreshList(added?.Id);
+            offerProfiles(added);
+        }
+    }
+
+    /// <summary>After an Add (v0.8): asks which profiles should use the new app, and ticks it there.</summary>
+    private void offerProfiles(CompanionApp? added)
+    {
+        if (added == null || this.store.Profiles.Count == 0)
+        {
+            return;
+        }
+
+        List<int> ids = ChooseProfiles.Ask(Ui.OwnerOf(this.page), added.Name, this.store.Profiles);
+        if (ids.Count > 0 && Ui.TrySave(this.page, "Add to profiles", () => this.store.AddCompanionToProfiles(added.Id, ids)))
+        {
+            this.log(added.Name + " added to " + ids.Count + " profile(s).");
         }
     }
 
@@ -457,7 +480,7 @@ internal sealed class CompanionAppsPage
             return;
         }
 
-        bool running = await Task.Run(() => CompanionProcesses.IsRunning(app.Path, CompanionProcesses.Snapshot()));
+        bool running = await this.Tracker.IsRunningAsync(app.Path);
         if (this.closing)
         {
             return;
@@ -492,7 +515,12 @@ internal sealed class CompanionAppsPage
         }
         else
         {
-            await Task.Run(() => CompanionProcesses.StartParallel(app, args, appendRaw));
+            ProcessNode? root = null;
+            await Task.Run(() => CompanionProcesses.StartParallel(app, args, appendRaw, out root));
+            if (root is ProcessNode started && !this.closing)
+            {
+                this.Tracker.Track(app.Path, started);
+            }
         }
 
         await RefreshStatusAsync(force: true);
@@ -537,15 +565,16 @@ internal sealed class CompanionAppsPage
         }
 
         DialogResult answer = MessageBox.Show(Ui.OwnerOf(this.page),
-            "Close every running " + app.Name + " (" + app.Path + ")? Each gets 5 seconds to close, then it's ended. "
-            + "This includes instances you started yourself.",
+            "Close every running " + app.Name + " (" + app.Path + "), and the programs it started from here? Each gets 5 seconds "
+            + "to close, then it's ended. This includes instances you started yourself.",
             title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
         if (answer != DialogResult.Yes)
         {
             return;
         }
 
-        CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(app.Path, app.Name, appendRaw));
+        List<ProcessNode> tracked = this.Tracker.For(app.Path);
+        CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(app.Path, app.Name, appendRaw, tracked));
         if (this.closing)
         {
             return;
