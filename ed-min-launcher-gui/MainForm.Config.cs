@@ -89,7 +89,6 @@ namespace ed_min_launcher_gui
             {
                 showConsole();
             }
-
         }
 
         private async void button_refresh_versions_Click(object sender, EventArgs e)

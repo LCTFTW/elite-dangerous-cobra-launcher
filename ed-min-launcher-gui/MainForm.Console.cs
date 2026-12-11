@@ -138,7 +138,6 @@ namespace ed_min_launcher_gui
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetScrollInfo(IntPtr hwnd, int bar, ref SCROLLINFO info);
 
-
         /// <summary>
         /// Replaces <paramref name="previous"/> at the end of the console with <paramref name="text"/> (UI thread only).
         /// If something else was appended since, appends <paramref name="text"/> instead. Returns <paramref name="text"/>.

@@ -226,7 +226,6 @@ namespace ed_min_launcher_gui
                     {
                         log("Closed " + name + ".");
                     }
-
                 }
 
                 _ = this.companionsPage.RefreshStatusAsync();
@@ -239,7 +238,6 @@ namespace ed_min_launcher_gui
             {
                 this.companionClosingApps = false;
                 if (this.companionCloseCts == cts)
-
                 {
                     this.companionCloseCts = null;
                 }

@@ -188,7 +188,6 @@ namespace ed_min_launcher_gui
             {
                 scrollConsoleToEnd();
             }
-
         }
 
         protected override void WndProc(ref Message m)

@@ -11,7 +11,6 @@ internal readonly record struct ProcessEntry(int Id, string? Path, string Name);
 /// <summary>What <see cref="CompanionProcesses.CloseAllAsync"/> did: instances found, and how many of them still run.</summary>
 internal readonly record struct CloseResult(int Found, int Left);
 
-
 /// <summary>
 /// Finds, starts and closes companion apps. An app is identified by its exe path, not a PID: many apps are stubs
 /// that start the real process and exit. The matcher is pure (an injected process list); everything else touches real

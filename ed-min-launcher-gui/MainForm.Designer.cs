@@ -28,9 +28,9 @@
         /// </summary>
         private void InitializeComponent()
         {
-            System.Windows.Forms.Label lable_profile;
+            System.Windows.Forms.Label label_profile;
             System.Windows.Forms.GroupBox groupBox_conf_general_gui;
-            System.Windows.Forms.Label label1;
+            System.Windows.Forms.Label label_launch_delay;
             System.Windows.Forms.Label label_color_mode;
             System.Windows.Forms.GroupBox groupBox_conf_general_launcher;
             System.Windows.Forms.Label label_exe;
@@ -78,10 +78,10 @@
             this.button_config_cmdr_delete = new System.Windows.Forms.Button();
             this.tabPage_config_bindings = new System.Windows.Forms.TabPage();
             this.tabPage_config_graphics = new System.Windows.Forms.TabPage();
-            lable_profile = new System.Windows.Forms.Label();
+            label_profile = new System.Windows.Forms.Label();
             groupBox_conf_general_gui = new System.Windows.Forms.GroupBox();
             label_color_mode = new System.Windows.Forms.Label();
-            label1 = new System.Windows.Forms.Label();
+            label_launch_delay = new System.Windows.Forms.Label();
             groupBox_conf_general_launcher = new System.Windows.Forms.GroupBox();
             label_exe = new System.Windows.Forms.Label();
             groupBox_conf_general_gui.SuspendLayout();
@@ -102,16 +102,16 @@
             this.tabPage_config_graphics.SuspendLayout();
             this.SuspendLayout();
             // 
-            // lable_profile
+            // label_profile
             // 
-            lable_profile.AutoSize = true;
-            lable_profile.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            lable_profile.ForeColor = System.Drawing.SystemColors.ControlText;
-            lable_profile.Location = new System.Drawing.Point(3, 21);
-            lable_profile.Name = "lable_profile";
-            lable_profile.Size = new System.Drawing.Size(73, 17);
-            lable_profile.TabIndex = 8;
-            lable_profile.Text = "PROFILE";
+            label_profile.AutoSize = true;
+            label_profile.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            label_profile.ForeColor = System.Drawing.SystemColors.ControlText;
+            label_profile.Location = new System.Drawing.Point(3, 21);
+            label_profile.Name = "label_profile";
+            label_profile.Size = new System.Drawing.Size(73, 17);
+            label_profile.TabIndex = 8;
+            label_profile.Text = "PROFILE";
             // 
             // groupBox_conf_general_gui
             // 
@@ -120,7 +120,7 @@
             groupBox_conf_general_gui.Controls.Add(this.button_conf_general_gui_open_logs);
             groupBox_conf_general_gui.Controls.Add(label_color_mode);
             groupBox_conf_general_gui.Controls.Add(this.comboBox_conf_general_gui_color_mode);
-            groupBox_conf_general_gui.Controls.Add(label1);
+            groupBox_conf_general_gui.Controls.Add(label_launch_delay);
             groupBox_conf_general_gui.Controls.Add(this.numericUpDown_conf_general_gui_launch_delay);
             groupBox_conf_general_gui.Controls.Add(this.checkBox_conf_general_gui_autoclose);
             groupBox_conf_general_gui.Controls.Add(this.checkBox_conf_general_gui_autolaunch);
@@ -131,14 +131,14 @@
             groupBox_conf_general_gui.TabStop = false;
             groupBox_conf_general_gui.Text = "GUI";
             // 
-            // label1
+            // label_launch_delay
             // 
-            label1.AutoSize = true;
-            label1.Location = new System.Drawing.Point(56, 65);
-            label1.Name = "label1";
-            label1.Size = new System.Drawing.Size(171, 13);
-            label1.TabIndex = 3;
-            label1.Text = "Auto launch/close delay (seconds)";
+            label_launch_delay.AutoSize = true;
+            label_launch_delay.Location = new System.Drawing.Point(56, 65);
+            label_launch_delay.Name = "label_launch_delay";
+            label_launch_delay.Size = new System.Drawing.Size(171, 13);
+            label_launch_delay.TabIndex = 3;
+            label_launch_delay.Text = "Auto launch/close delay (seconds)";
             // 
             // label_color_mode
             // 
@@ -403,7 +403,7 @@
             // 
             this.splitContainer1.Panel2.Controls.Add(this.button_launch);
             this.splitContainer1.Panel2.Controls.Add(this.label_server_status);
-            this.splitContainer1.Panel2.Controls.Add(lable_profile);
+            this.splitContainer1.Panel2.Controls.Add(label_profile);
             this.splitContainer1.Panel2.Controls.Add(this.listBox_profiles);
             this.splitContainer1.Panel2.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.splitContainer1.RightToLeft = System.Windows.Forms.RightToLeft.No;
@@ -600,7 +600,7 @@
             this.tabPage_config_cmdrs.Padding = new System.Windows.Forms.Padding(3);
             this.tabPage_config_cmdrs.Size = new System.Drawing.Size(797, 523);
             this.tabPage_config_cmdrs.TabIndex = 2;
-            this.tabPage_config_cmdrs.Text = "CMDR\'s";
+            this.tabPage_config_cmdrs.Text = "CMDRs";
             this.tabPage_config_cmdrs.UseVisualStyleBackColor = true;
             // 
             // listBox_config_cmdr
@@ -663,7 +663,7 @@
             this.Name = "MainForm";
             this.Text = "ED Advanced Launcher";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainForm_FormClosing);
-            this.Load += new System.EventHandler(this.Form1_Load);
+            this.Load += new System.EventHandler(this.MainForm_Load);
             groupBox_conf_general_gui.ResumeLayout(false);
             groupBox_conf_general_gui.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.numericUpDown_conf_general_gui_launch_delay)).EndInit();

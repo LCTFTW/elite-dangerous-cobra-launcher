@@ -33,14 +33,14 @@
             System.Windows.Forms.GroupBox groupBox_general;
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(EditProfile));
             this.textBox_name = new System.Windows.Forms.TextBox();
-            this.label1 = new System.Windows.Forms.Label();
+            this.label_game = new System.Windows.Forms.Label();
             this.comboBox_cmdr = new System.Windows.Forms.ComboBox();
             this.comboBox_game = new System.Windows.Forms.ComboBox();
             this.checkBox_vr = new System.Windows.Forms.CheckBox();
             this.button_save = new System.Windows.Forms.Button();
             this.checkBox_auto_restart = new System.Windows.Forms.CheckBox();
             this.numericUpDown_restart_delay = new System.Windows.Forms.NumericUpDown();
-            this.label2 = new System.Windows.Forms.Label();
+            this.label_restart_delay = new System.Windows.Forms.Label();
             this.checkBox_steam = new System.Windows.Forms.CheckBox();
             this.label_extra_args = new System.Windows.Forms.Label();
             this.textBox_extra_args = new System.Windows.Forms.TextBox();
@@ -51,9 +51,9 @@
             label_name = new System.Windows.Forms.Label();
             label_cmdr = new System.Windows.Forms.Label();
             groupBox_general = new System.Windows.Forms.GroupBox();
-            this.groupBox_lauch_options = new System.Windows.Forms.GroupBox();
+            this.groupBox_launch_options = new System.Windows.Forms.GroupBox();
             groupBox_general.SuspendLayout();
-            this.groupBox_lauch_options.SuspendLayout();
+            this.groupBox_launch_options.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.numericUpDown_restart_delay)).BeginInit();
             this.SuspendLayout();
             // 
@@ -79,7 +79,7 @@
             // 
             groupBox_general.Controls.Add(label_cmdr);
             groupBox_general.Controls.Add(this.textBox_name);
-            groupBox_general.Controls.Add(this.label1);
+            groupBox_general.Controls.Add(this.label_game);
             groupBox_general.Controls.Add(this.comboBox_cmdr);
             groupBox_general.Controls.Add(this.comboBox_game);
             groupBox_general.Controls.Add(label_name);
@@ -97,14 +97,14 @@
             this.textBox_name.Size = new System.Drawing.Size(512, 20);
             this.textBox_name.TabIndex = 1;
             // 
-            // label1
+            // label_game
             // 
-            this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(6, 75);
-            this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(35, 13);
-            this.label1.TabIndex = 5;
-            this.label1.Text = "Game";
+            this.label_game.AutoSize = true;
+            this.label_game.Location = new System.Drawing.Point(6, 75);
+            this.label_game.Name = "label_game";
+            this.label_game.Size = new System.Drawing.Size(35, 13);
+            this.label_game.TabIndex = 5;
+            this.label_game.Text = "Game";
             // 
             // comboBox_cmdr
             // 
@@ -132,25 +132,25 @@
             this.comboBox_game.Size = new System.Drawing.Size(512, 21);
             this.comboBox_game.TabIndex = 4;
             // 
-            // groupBox_lauch_options
+            // groupBox_launch_options
             // 
-            this.groupBox_lauch_options.Controls.Add(this.comboBox_graphics);
-            this.groupBox_lauch_options.Controls.Add(this.label_graphics);
-            this.groupBox_lauch_options.Controls.Add(this.comboBox_bindings);
-            this.groupBox_lauch_options.Controls.Add(this.label_bindings);
-            this.groupBox_lauch_options.Controls.Add(this.textBox_extra_args);
-            this.groupBox_lauch_options.Controls.Add(this.label_extra_args);
-            this.groupBox_lauch_options.Controls.Add(this.checkBox_steam);
-            this.groupBox_lauch_options.Controls.Add(this.label2);
-            this.groupBox_lauch_options.Controls.Add(this.numericUpDown_restart_delay);
-            this.groupBox_lauch_options.Controls.Add(this.checkBox_auto_restart);
-            this.groupBox_lauch_options.Controls.Add(this.checkBox_vr);
-            this.groupBox_lauch_options.Location = new System.Drawing.Point(12, 118);
-            this.groupBox_lauch_options.Name = "groupBox_lauch_options";
-            this.groupBox_lauch_options.Size = new System.Drawing.Size(595, 204);
-            this.groupBox_lauch_options.TabIndex = 5;
-            this.groupBox_lauch_options.TabStop = false;
-            this.groupBox_lauch_options.Text = "Launch options";
+            this.groupBox_launch_options.Controls.Add(this.comboBox_graphics);
+            this.groupBox_launch_options.Controls.Add(this.label_graphics);
+            this.groupBox_launch_options.Controls.Add(this.comboBox_bindings);
+            this.groupBox_launch_options.Controls.Add(this.label_bindings);
+            this.groupBox_launch_options.Controls.Add(this.textBox_extra_args);
+            this.groupBox_launch_options.Controls.Add(this.label_extra_args);
+            this.groupBox_launch_options.Controls.Add(this.checkBox_steam);
+            this.groupBox_launch_options.Controls.Add(this.label_restart_delay);
+            this.groupBox_launch_options.Controls.Add(this.numericUpDown_restart_delay);
+            this.groupBox_launch_options.Controls.Add(this.checkBox_auto_restart);
+            this.groupBox_launch_options.Controls.Add(this.checkBox_vr);
+            this.groupBox_launch_options.Location = new System.Drawing.Point(12, 118);
+            this.groupBox_launch_options.Name = "groupBox_launch_options";
+            this.groupBox_launch_options.Size = new System.Drawing.Size(595, 204);
+            this.groupBox_launch_options.TabIndex = 5;
+            this.groupBox_launch_options.TabStop = false;
+            this.groupBox_launch_options.Text = "Launch options";
             // 
             // checkBox_vr
             // 
@@ -189,14 +189,14 @@
             this.numericUpDown_restart_delay.Size = new System.Drawing.Size(47, 20);
             this.numericUpDown_restart_delay.TabIndex = 2;
             // 
-            // label2
+            // label_restart_delay
             // 
-            this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(59, 67);
-            this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(118, 13);
-            this.label2.TabIndex = 3;
-            this.label2.Text = "Restart delay (seconds)";
+            this.label_restart_delay.AutoSize = true;
+            this.label_restart_delay.Location = new System.Drawing.Point(59, 67);
+            this.label_restart_delay.Name = "label_restart_delay";
+            this.label_restart_delay.Size = new System.Drawing.Size(118, 13);
+            this.label_restart_delay.TabIndex = 3;
+            this.label_restart_delay.Text = "Restart delay (seconds)";
             // 
             // checkBox_steam
             // 
@@ -266,7 +266,7 @@
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(619, 360);
             this.Controls.Add(this.button_save);
-            this.Controls.Add(this.groupBox_lauch_options);
+            this.Controls.Add(this.groupBox_launch_options);
             this.Controls.Add(groupBox_general);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
@@ -277,8 +277,8 @@
             this.Text = "Profile editor";
             groupBox_general.ResumeLayout(false);
             groupBox_general.PerformLayout();
-            this.groupBox_lauch_options.ResumeLayout(false);
-            this.groupBox_lauch_options.PerformLayout();
+            this.groupBox_launch_options.ResumeLayout(false);
+            this.groupBox_launch_options.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.numericUpDown_restart_delay)).EndInit();
             this.ResumeLayout(false);
 
@@ -291,8 +291,8 @@
         private System.Windows.Forms.CheckBox checkBox_vr;
         private System.Windows.Forms.Button button_save;
         private System.Windows.Forms.ComboBox comboBox_game;
-        private System.Windows.Forms.Label label1;
-        private System.Windows.Forms.Label label2;
+        private System.Windows.Forms.Label label_game;
+        private System.Windows.Forms.Label label_restart_delay;
         private System.Windows.Forms.NumericUpDown numericUpDown_restart_delay;
         private System.Windows.Forms.CheckBox checkBox_auto_restart;
         private System.Windows.Forms.CheckBox checkBox_steam;
@@ -302,6 +302,6 @@
         private System.Windows.Forms.ComboBox comboBox_bindings;
         private System.Windows.Forms.Label label_graphics;
         private System.Windows.Forms.ComboBox comboBox_graphics;
-        private System.Windows.Forms.GroupBox groupBox_lauch_options;
+        private System.Windows.Forms.GroupBox groupBox_launch_options;
     }
 }

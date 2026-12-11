@@ -120,7 +120,7 @@
         private OptionSetsPage newOptionsPage(TabPage page, OptionsSwapRunner runner, string noun, string example, string info) =>
             new(page, runner, this.store, log, noun, example, info);
 
-        private async void Form1_Load(object sender, EventArgs e)
+        private async void MainForm_Load(object sender, EventArgs e)
         {
             refreshUiData();
             if (this.startupNote != null)

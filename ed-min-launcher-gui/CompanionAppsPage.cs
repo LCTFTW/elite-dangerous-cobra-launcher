@@ -268,7 +268,6 @@ internal sealed class CompanionAppsPage
                 _ = RefreshStatusAsync(force: true);
             }
         }
-
     }
 
     /// <summary>Kill is only clickable while the selected app's last status says it runs.</summary>

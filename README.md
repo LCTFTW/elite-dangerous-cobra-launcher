@@ -31,7 +31,7 @@ To check a download, compare `Get-FileHash <zip>` in PowerShell with `SHA256SUMS
 
 ## Quick start
 1. **Configuration → General:** check the game folder (usually found for you) and install min-ed-launcher with **Install selected version**.
-2. **Configuration → CMDR's:** add one CMDR per Frontier account. The *alias* is min-ed-launcher's name for that account's login.
+2. **Configuration → CMDRs:** add one CMDR per Frontier account. The *alias* is min-ed-launcher's name for that account's login.
 3. **Log in once per CMDR**, outside this launcher: open a command prompt in the game folder and run `MinEdLauncher.exe /frontier <alias> /dryrun`, then enter your email, password and the code Frontier sends you. min-ed-launcher remembers the login.
 4. **Configuration → Profiles:** add a profile (CMDR, game version, options), select it and press **LAUNCH**.
 

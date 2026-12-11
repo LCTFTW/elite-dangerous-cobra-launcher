@@ -113,11 +113,9 @@
                 setState(LaunchState.Closing);
                 await endCompanionLaunchAsync();
 
-
                 AppConfig config = this.store.Config;
                 if (config.AutoClose)
                 {
-                    setState(LaunchState.Closing);
                     if (!await countdownAsync("Closing in", config.AutoRunDelay, token))
                     {
                         log("Auto-close cancelled.");
