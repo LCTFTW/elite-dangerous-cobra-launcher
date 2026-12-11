@@ -2,12 +2,6 @@
 
 Remove entries when they're fixed. The plan step that fixes each one is in brackets.
 
-## "Start for this launch" can start an app twice (found in the 2026-12-11 review) [v0.8 step 14]
-Unlike Start and Kill, the button isn't disabled while it runs, so two quick clicks can both pass the "already running" check.
-
-## The companion list leaks icon bitmaps (found in the 2026-12-11 review) [v0.8 step 14]
-`CompanionAppsPage.RefreshList` adds a new bitmap per app to the image list and never disposes it (the image list keeps its own copy), so each refresh leaves GDI objects behind until garbage collection.
-
 ## Countdown can fall back to one number after another (found in the v0.3 review)
 `MainForm.countdownAsync` updates the number in place through `replaceConsoleTail`, which only works if the countdown is still the last text in the console. `LauncherProcess.RunAsync` stops waiting for output 2 s after min-ed-launcher exits, but the output pumps keep running, and `appendConsole` posts with `BeginInvoke`. Output that arrives late lands after the countdown line, and the countdown then appends ` 29s 28s …` instead. Cosmetic only. Possible fix: wait for the pumps before counting down, or start the countdown on a fresh line when the tail doesn't match.
 

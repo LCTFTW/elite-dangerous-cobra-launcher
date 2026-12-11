@@ -155,7 +155,7 @@ Part 2 (each step adds its section P smoke items and removes its `docs/known-bug
 ~~11. Secondary windows never use the Steam login (`SteamLaunch.Variables`, tests).~~
 ~~12. The log file always masks login tokens.~~
 ~~13. The restore check runs off the UI thread.~~
-14. Companion apps: "Start for this launch" once; dispose the list icons.
+~~14. Companion apps: "Start for this launch" once; dispose the list icons.~~
 15. Legacy names and leftovers (designer names, "CMDRs", duplicate `setState`, blank lines).
 16. Shared helpers `Ui` and `Paths` (`PathsTests`).
 17. `AppFolders` and the per-build main-window lock (`AppFoldersTests`).

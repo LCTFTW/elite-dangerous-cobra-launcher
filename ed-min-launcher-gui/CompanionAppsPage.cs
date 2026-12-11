@@ -21,6 +21,8 @@ internal sealed class CompanionAppsPage
     private readonly Button edupButton;
     private readonly ListView list;
     private readonly Button startForLaunch;
+    private bool launchActive;
+    private bool startingForLaunch;
     private readonly Button kill;
     private readonly ImageList icons = new() { ImageSize = new Size(16, 16), ColorDepth = ColorDepth.Depth32Bit };
     private readonly System.Windows.Forms.Timer statusTimer = new() { Interval = (int)StatusInterval.TotalMilliseconds };
@@ -123,11 +125,18 @@ internal sealed class CompanionAppsPage
     /// <summary>Starts an app as part of the running launch ("Start for this launch"). Set by the launch code.</summary>
     public Func<CompanionApp, Task>? StartForLaunch { get; set; }
 
-    /// <summary>Whether a launch is in progress: enables "Start for this launch".</summary>
+    /// <summary>Whether a launch is in progress: enables "Start for this launch" (unless it's busy starting one).</summary>
     public bool LaunchActive
     {
-        get => this.startForLaunch.Enabled;
-        set => this.startForLaunch.Enabled = value;
+        get => this.launchActive;
+        set
+        {
+            this.launchActive = value;
+            if (!this.startingForLaunch)
+            {
+                this.startForLaunch.Enabled = value;
+            }
+        }
     }
 
     private bool closing => this.page.IsDisposed || this.page.Disposing;
@@ -298,7 +307,9 @@ internal sealed class CompanionAppsPage
             image = new Bitmap(16, 16);
         }
 
+        // The image list keeps its own copy.
         this.icons.Images.Add(image);
+        image.Dispose();
         return this.icons.Images.Count - 1;
     }
 
@@ -504,10 +515,19 @@ internal sealed class CompanionAppsPage
             return;
         }
 
-        if (StartForLaunch != null)
+        if (StartForLaunch is { } start)
         {
-            await StartForLaunch(app);
-            await RefreshStatusAsync(force: true);
+            // Disabled while it runs, like Start and Kill, so a second click can't pass the "already running" check too.
+            this.startingForLaunch = true;
+            await whileDisabled(this.startForLaunch, async () =>
+            {
+                await start(app);
+                await RefreshStatusAsync(force: true);
+            }, () =>
+            {
+                this.startingForLaunch = false;
+                this.startForLaunch.Enabled = this.launchActive;
+            });
         }
     }
 
