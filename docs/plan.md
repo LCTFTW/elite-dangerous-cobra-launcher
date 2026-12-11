@@ -159,7 +159,7 @@ Part 2 (each step adds its section P smoke items and removes its `docs/known-bug
 ~~15. Legacy names and leftovers (designer names, "CMDRs", duplicate `setState`, blank lines).~~
 ~~16. Shared helpers `Ui` and `Paths` (`PathsTests`).~~
 ~~17. `AppFolders` and the per-build main-window lock (`AppFoldersTests`).~~
-18. Every delete asks first; deleting a used CMDR clears its profiles (`AppStoreTests`).
+~~18. Every delete asks first; deleting a used CMDR clears its profiles (`AppStoreTests`).~~
 19. Input checks for CMDRs and profile names (`InputRulesTests`).
 20. Profile right-click menu, double-click to edit, clone (`AppStoreTests`).
 21. LAUNCH shows dry run; auto-launch waits at least 5 s; auto-restart text.

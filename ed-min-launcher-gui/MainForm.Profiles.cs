@@ -85,24 +85,24 @@
                 return;
             }
 
-            IReadOnlyList<string> usedBy = [];
-            bool deleted = false;
-            if (!trySave("Delete CMDR", () => deleted = this.store.TryDeleteCmdr(index.Value, out usedBy)))
+            Cmdr? cmdr = this.store.GetCmdr(index);
+            if (cmdr == null)
             {
                 return;
             }
 
-            if (!deleted)
+            IReadOnlyList<string> usedBy = this.store.ProfilesUsingCmdr(cmdr.Index);
+            string nl = Environment.NewLine + Environment.NewLine;
+            string question = "Delete CMDR " + cmdr.Username + " [" + cmdr.Alias + "]? This can't be undone."
+                + (usedBy.Count > 0 ? nl + "These profiles will have no CMDR until you pick one in Edit: " + string.Join(", ", usedBy) + "." : "")
+                + nl + "min-ed-launcher's stored login for this alias stays.";
+            if (!Ui.Confirm(this, question, "Delete CMDR"))
             {
-                if (usedBy.Count > 0)
-                {
-                    MessageBox.Show("CMDR is used by profiles: " + string.Join(", ", usedBy) + ". Remove or edit those profiles first.",
-                        "Can't delete CMDR", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-
                 return;
             }
 
+            // DeleteCmdr saves the profiles first, then the CMDRs: refresh either way, the first save may have worked.
+            trySave("Delete CMDR", () => this.store.DeleteCmdr(cmdr.Index));
             refreshLists();
         }
 
@@ -159,15 +159,20 @@
 
         private void button_config_profiles_delete_Click(object sender, EventArgs e)
         {
-            int? id = this.listBox_config_profiles.SelectedValue as int?;
-            if (id == null)
+            Profile? profile = this.store.GetProfile(this.listBox_config_profiles.SelectedValue as int?);
+            if (profile == null)
             {
                 Ui.Info(this, "Select a profile first.", "Delete profile");
                 return;
             }
 
+            if (!Ui.Confirm(this, "Delete profile " + profile.Name + "? This can't be undone.", "Delete profile"))
+            {
+                return;
+            }
+
             // DeleteProfile saves the profiles, then may clear lastProfileId: refresh either way, the first save may have worked.
-            trySave("Delete profile", () => this.store.DeleteProfile(id.Value));
+            trySave("Delete profile", () => this.store.DeleteProfile(profile.Id));
             refreshLists();
         }
     }

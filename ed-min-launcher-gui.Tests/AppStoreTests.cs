@@ -366,7 +366,7 @@ public sealed class AppStoreTests : IDisposable
         store.TryAddCmdr("a", "a");
         store.TryAddCmdr("b", "b");
         store.TryAddCmdr("c", "c");
-        Assert.True(store.TryDeleteCmdr(1, out _));
+        Assert.True(store.DeleteCmdr(1));
 
         store.TryAddCmdr("d", "d");
 
@@ -455,27 +455,76 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
-    public void DeleteCmdr_UsedByProfiles_IsRefused_AndNamesThem()
+    public void DeleteCmdr_UsedByProfiles_ClearsTheirCmdr_AlsoOnDisk()
     {
         var store = new AppStore(dir.Path);
         store.TryAddCmdr("a", "a");
-        store.AddProfile(new Profile { Name = "One", CmdrIndex = 0 });
+        store.TryAddCmdr("b", "b");
+        store.AddProfile(new Profile { Name = "One", CmdrIndex = 0, Vr = true });
         store.AddProfile(new Profile { Name = "Two", CmdrIndex = 0 });
-        store.AddProfile(new Profile { Name = "Other", CmdrIndex = 5 });
+        store.AddProfile(new Profile { Name = "Other", CmdrIndex = 1 });
+        Assert.Equal(["One", "Two"], store.ProfilesUsingCmdr(0));
 
-        Assert.False(store.TryDeleteCmdr(0, out IReadOnlyList<string> usedBy));
+        Assert.True(store.DeleteCmdr(0));
 
-        Assert.Equal(["One", "Two"], usedBy);
+        foreach (AppStore s in new[] { store, new AppStore(dir.Path) })
+        {
+            Assert.Equal([1], s.Cmdrs.Select(c => c.Index));
+            Assert.Equal([null, null, 1], s.Profiles.Select(p => p.CmdrIndex));
+            Assert.True(s.Profiles[0].Vr);
+            Assert.Empty(s.ProfilesUsingCmdr(0));
+        }
+    }
+
+    [Fact]
+    public void DeleteCmdr_Unused_KeepsTheProfiles()
+    {
+        var store = new AppStore(dir.Path);
+        store.TryAddCmdr("a", "a");
+        store.TryAddCmdr("b", "b");
+        store.AddProfile(new Profile { Name = "One", CmdrIndex = 1 });
+
+        Assert.True(store.DeleteCmdr(0));
+
+        Assert.Equal([1], store.Cmdrs.Select(c => c.Index));
+        Assert.Equal([1], store.Profiles.Select(p => p.CmdrIndex));
+    }
+
+    [Fact]
+    public void DeleteCmdr_Missing_ReturnsFalse()
+    {
+        var store = new AppStore(dir.Path);
+        store.TryAddCmdr("a", "a");
+
+        Assert.False(store.DeleteCmdr(7));
         Assert.Single(store.Cmdrs);
     }
 
     [Fact]
-    public void DeleteCmdr_Missing_ReturnsFalseWithEmptyUsedBy()
+    public void DeleteCmdr_TheHighest_ACmdrAddedAfterwards_DoesntAttachToTheClearedProfiles()
     {
         var store = new AppStore(dir.Path);
+        store.TryAddCmdr("a", "a");
+        store.TryAddCmdr("b", "b");
+        store.AddProfile(new Profile { Name = "One", CmdrIndex = 1 });
+        store.DeleteCmdr(1);
 
-        Assert.False(store.TryDeleteCmdr(7, out IReadOnlyList<string> usedBy));
-        Assert.Empty(usedBy);
+        store.TryAddCmdr("c", "c");
+
+        Assert.Equal(1, store.Cmdrs[^1].Index);
+        Assert.Null(store.Profiles[0].CmdrIndex);
+    }
+
+    [Fact]
+    public void AddCmdr_SkipsAnIndexAProfileStillPointsAt()
+    {
+        var store = new AppStore(dir.Path);
+        store.TryAddCmdr("a", "a");
+        store.AddProfile(new Profile { Name = "Dangling", CmdrIndex = 3 });
+
+        store.TryAddCmdr("b", "b");
+
+        Assert.Equal([0, 4], store.Cmdrs.Select(c => c.Index));
     }
 
     [Fact]
@@ -486,7 +535,7 @@ public sealed class AppStoreTests : IDisposable
         store.UpdateConfig(c => c with { AutoRun = true });
         store.TryAddCmdr("a", "a");
         store.TryAddCmdr("b", "b");
-        store.TryDeleteCmdr(1, out _);
+        store.DeleteCmdr(1);
         Profile p = store.AddProfile(new Profile { Name = "x" });
         store.UpdateProfile(p with { Name = "y" });
         store.DeleteProfile(p.Id);

@@ -397,9 +397,7 @@ internal sealed class CompanionAppsPage
 
         IReadOnlyList<string> usedBy = this.store.ProfilesUsingCompanion(app.Id);
         string uses = usedBy.Count == 0 ? "No profile uses it." : "It's ticked in " + usedBy.Count + " profile(s): " + string.Join(", ", usedBy) + ".";
-        DialogResult answer = MessageBox.Show(Ui.OwnerOf(this.page), "Remove " + app.Name + " from the list? " + uses + " The program itself isn't touched.",
-            title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-        if (answer == DialogResult.Yes)
+        if (Ui.Confirm(this.page, "Remove " + app.Name + " from the list? " + uses + " The program itself isn't touched. This can't be undone.", title))
         {
             Ui.TrySave(this.page, title, () => this.store.RemoveCompanion(app.Id));
             RefreshList();

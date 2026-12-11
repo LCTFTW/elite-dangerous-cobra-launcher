@@ -208,9 +208,7 @@ internal sealed class OptionSetsPage
             return;
         }
 
-        DialogResult answer = MessageBox.Show(Ui.OwnerOf(this.page), "Delete " + this.noun + " set " + set + "? Its backups stay in " + Swap.BackupsFolder + ".",
-            title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-        if (answer != DialogResult.Yes)
+        if (!Ui.Confirm(this.page, "Delete " + this.noun + " set " + set + "? Its backups stay in " + Swap.BackupsFolder + ". This can't be undone.", title))
         {
             return;
         }

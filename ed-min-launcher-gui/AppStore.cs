@@ -93,21 +93,35 @@ internal sealed class AppStore
             return false;
         }
 
-        var cmdr = new Cmdr { Index = NextId(cmdrs.Select(c => c.Index)), Username = username, Alias = alias };
+        // Never an index a profile still points at (a settings file edited by hand, or an older version's delete):
+        // that profile would silently launch on the new account.
+        IEnumerable<int> taken = cmdrs.Select(c => c.Index).Concat(profiles.Where(p => p.CmdrIndex is not null).Select(p => p.CmdrIndex!.Value));
+        var cmdr = new Cmdr { Index = NextId(taken), Username = username, Alias = alias };
         SaveCmdrs([.. cmdrs, cmdr]);
         return true;
     }
 
+    /// <summary>Names of the profiles that use CMDR <paramref name="index"/>.</summary>
+    public IReadOnlyList<string> ProfilesUsingCmdr(int index) => [.. profiles.Where(p => p.CmdrIndex == index).Select(p => p.Name)];
+
     /// <summary>
-    /// Deletes the CMDR unless a profile uses it. On refusal <paramref name="usedBy"/> holds those profiles' names.
-    /// Returns false with an empty <paramref name="usedBy"/> if there is no such CMDR.
+    /// Deletes the CMDR; the profiles that use it get no CMDR (v0.8, owner 2026-12-11). Returns false if there is no
+    /// such CMDR.
     /// </summary>
-    public bool TryDeleteCmdr(int index, out IReadOnlyList<string> usedBy)
+    /// <remarks>
+    /// The profiles are saved first: the next CMDR added can get this index back, and a profile still pointing at it
+    /// would launch on that account. If the CMDR save then fails, the CMDR is still there and its profiles have none.
+    /// </remarks>
+    public bool DeleteCmdr(int index)
     {
-        usedBy = [.. profiles.Where(p => p.CmdrIndex == index).Select(p => p.Name)];
-        if (usedBy.Count > 0 || GetCmdr(index) is null)
+        if (GetCmdr(index) is null)
         {
             return false;
+        }
+
+        if (ProfilesUsingCmdr(index).Count > 0)
+        {
+            SaveProfiles([.. profiles.Select(p => p.CmdrIndex == index ? p with { CmdrIndex = null } : p)]);
         }
 
         SaveCmdrs([.. cmdrs.Where(c => c.Index != index)]);
