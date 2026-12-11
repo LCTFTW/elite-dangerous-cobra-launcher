@@ -15,9 +15,10 @@
             string username = textBox_cmdr_username.Text.Trim();
             string alias = textBox_cmdr_alias.Text.Trim();
 
-            if (username.Length == 0 || alias.Length == 0)
+            string? problem = InputRules.Cmdr(username, alias, store.Cmdrs.Select(c => c.Alias));
+            if (problem != null)
             {
-                MessageBox.Show("Please fill all text boxes...", "Error");
+                Ui.Info(this, problem, this.Text);
                 return;
             }
 
@@ -35,8 +36,8 @@
 
             if (!added)
             {
-                MessageBox.Show($"A CMDR with the alias '{alias}' already exists.", "Duplicate alias",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                // InputRules checked this already; the store refuses a duplicate too.
+                Ui.Info(this, "A CMDR with the alias '" + alias + "' already exists.", this.Text);
                 return;
             }
 

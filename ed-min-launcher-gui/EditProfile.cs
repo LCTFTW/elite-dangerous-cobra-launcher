@@ -227,9 +227,11 @@
         private void button_save_Click(object? sender, EventArgs e)
         {
             string name = this.textBox_name.Text.Trim();
-            if (name.Length == 0)
+            IEnumerable<string> otherNames = this.store.Profiles.Where(p => p.Id != this.existing?.Id).Select(p => p.Name);
+            string? problem = InputRules.ProfileName(name, this.existing?.Name, otherNames);
+            if (problem != null)
             {
-                MessageBox.Show("Enter a profile name.", this.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Ui.Info(this, problem, this.Text);
                 return;
             }
 
