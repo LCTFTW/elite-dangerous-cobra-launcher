@@ -252,7 +252,7 @@ namespace ed_min_launcher_gui
             Profile? profile = this.store.GetProfile(this.companionLaunchProfileId);
             if (profile == null)
             {
-                showInfo("No launch is running.", "Start for this launch");
+                Ui.Info(this, "No launch is running.", "Start for this launch");
                 return;
             }
 

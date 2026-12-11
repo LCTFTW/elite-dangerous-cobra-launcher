@@ -508,7 +508,7 @@ internal sealed class OptionsSwap
         {
             SwapStateFile? state = ReadState();
             if (state != null && set != null && string.Equals(state.Set, set, StringComparison.OrdinalIgnoreCase)
-                && Directory.Exists(state.Snapshot) && IsUnder(state.Snapshot, BackupsFolder))
+                && Directory.Exists(state.Snapshot) && Paths.IsUnder(state.Snapshot, BackupsFolder))
             {
                 if (!Directory.Exists(SetFolder(set)))
                 {
@@ -618,17 +618,13 @@ internal sealed class OptionsSwap
     private void dropState(bool keepSnapshot)
     {
         SwapStateFile? state = ReadState();
-        if (!keepSnapshot && state != null && Directory.Exists(state.Snapshot) && IsUnder(state.Snapshot, BackupsFolder))
+        if (!keepSnapshot && state != null && Directory.Exists(state.Snapshot) && Paths.IsUnder(state.Snapshot, BackupsFolder))
         {
             Directory.Delete(state.Snapshot, recursive: true);
         }
 
         File.Delete(StateFile);
     }
-
-    private static bool IsUnder(string path, string folder) =>
-        Path.GetFullPath(path).StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar,
-            StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// The link's target if it is a set of this launcher's other build (<c>ed-min-launcher-gui</c> vs <c>-dev</c>),

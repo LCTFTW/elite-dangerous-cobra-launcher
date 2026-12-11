@@ -79,7 +79,7 @@
             var mainForm = new MainForm(store, startedBySteam, startup.Secondary, startupNote);
             mainForm.Text += " " + AppVersion.Current + (startup.Secondary ? " [Secondary]" : "");
             // The old folder is a normal setup too (a failed copy, see above), not a dev one.
-            if (!IsSameFolder(store.FolderPath, AppStore.DefaultFolder()) && !IsSameFolder(store.FolderPath, AppStore.MinEdLauncherFolder()))
+            if (!Paths.Same(store.FolderPath, AppStore.DefaultFolder()) && !Paths.Same(store.FolderPath, AppStore.MinEdLauncherFolder()))
             {
                 mainForm.Text += " [DEV: " + store.FolderPath + "]";
             }
@@ -99,10 +99,6 @@
             return AppStore.DefaultFolder();
 #endif
         }
-
-        private static bool IsSameFolder(string a, string b) =>
-            string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)),
-                Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)), StringComparison.OrdinalIgnoreCase);
 
         private static void ShowStartupError(string message) =>
             MessageBox.Show(message, "ED Advanced Launcher: can't start", MessageBoxButtons.OK, MessageBoxIcon.Error);

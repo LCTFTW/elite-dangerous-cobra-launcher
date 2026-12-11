@@ -81,7 +81,7 @@
             int? index = this.listBox_config_cmdr.SelectedValue as int?;
             if (index == null)
             {
-                showInfo("Select a CMDR first.", "Delete CMDR");
+                Ui.Info(this, "Select a CMDR first.", "Delete CMDR");
                 return;
             }
 
@@ -127,7 +127,7 @@
             Profile? profile = this.store.GetProfile(this.listBox_config_profiles.SelectedValue as int?);
             if (profile == null)
             {
-                showInfo("Select a profile first.", "Edit profile");
+                Ui.Info(this, "Select a profile first.", "Edit profile");
                 return;
             }
 
@@ -146,7 +146,7 @@
         {
             if (this.listBox_config_profiles.SelectedValue is not int id)
             {
-                showInfo("Select a profile first.", down ? "Move profile down" : "Move profile up");
+                Ui.Info(this, "Select a profile first.", down ? "Move profile down" : "Move profile up");
                 return;
             }
 
@@ -162,7 +162,7 @@
             int? id = this.listBox_config_profiles.SelectedValue as int?;
             if (id == null)
             {
-                showInfo("Select a profile first.", "Delete profile");
+                Ui.Info(this, "Select a profile first.", "Delete profile");
                 return;
             }
 

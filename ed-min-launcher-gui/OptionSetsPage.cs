@@ -50,13 +50,13 @@ internal sealed class OptionSetsPage
         // Placed straight on the page: a FlowLayoutPanel starts at 200x100 and doesn't shrink, so it hid row 2 and the label.
         Font font = page.Font;
         Button[] row1 = CodeLayout.PlaceRow(6, 6, font, factor, 100,
-            newButton("Save current " + noun + " as...", save_Click),
-            newButton("Load into game...", load_Click),
-            newButton("Rename...", rename_Click));
+            Ui.NewButton("Save current " + noun + " as...", save_Click),
+            Ui.NewButton("Load into game...", load_Click),
+            Ui.NewButton("Rename...", rename_Click));
         Button[] row2 = CodeLayout.PlaceRow(6, 35, font, factor, 100,
-            newButton("Open sets folder", openSets_Click),
-            newButton("Open game folder", openGame_Click));
-        Button[] delete = CodeLayout.PlaceRow(6, 6, font, factor, 121, newButton("Delete selected", delete_Click));
+            Ui.NewButton("Open sets folder", openSets_Click),
+            Ui.NewButton("Open game folder", openGame_Click));
+        Button[] delete = CodeLayout.PlaceRow(6, 6, font, factor, 121, Ui.NewButton("Delete selected", delete_Click));
         CodeLayout.AlignRight(width - 6, delete);
 
         var label = new Label
@@ -137,7 +137,7 @@ internal sealed class OptionSetsPage
     private async void save_Click(object? sender, EventArgs e)
     {
         string title = "Save current " + this.noun;
-        string? name = NamePrompt.Ask(owner(), title, "Name for the new set (for example " + this.exampleNames + "):", "", n => this.sets.CheckName(n));
+        string? name = NamePrompt.Ask(Ui.OwnerOf(this.page), title, "Name for the new set (for example " + this.exampleNames + "):", "", n => this.sets.CheckName(n));
         if (name == null)
         {
             return;
@@ -156,11 +156,11 @@ internal sealed class OptionSetsPage
         string? set = selectedSet();
         if (set == null)
         {
-            info("Select a set first.", title);
+            Ui.Info(this.page, "Select a set first.", title);
             return;
         }
 
-        string? name = NamePrompt.Ask(owner(), title, "New name for " + set + ":", set, n => this.sets.CheckName(n, renaming: set));
+        string? name = NamePrompt.Ask(Ui.OwnerOf(this.page), title, "New name for " + set + ":", set, n => this.sets.CheckName(n, renaming: set));
         if (name == null || name == set)
         {
             return;
@@ -181,7 +181,7 @@ internal sealed class OptionSetsPage
         {
             // The profiles still name the old set, so the folder goes back too.
             string? back = await busy(title, () => this.sets.Rename(renamed, set), quiet: true);
-            warn(ex.Message + (back != null
+            Ui.Warn(this.page, ex.Message + (back != null
                 ? " Set " + set + " keeps its old name."
                 : " The set is now called " + renamed + ", but profiles still use " + set + ": rename it back by hand."), title);
             RefreshList(back ?? renamed);
@@ -197,18 +197,18 @@ internal sealed class OptionSetsPage
         string? set = selectedSet();
         if (set == null)
         {
-            info("Select a set first.", title);
+            Ui.Info(this.page, "Select a set first.", title);
             return;
         }
 
         IReadOnlyList<string> usedBy = this.store.ProfilesUsingSet(Kind, set);
         if (usedBy.Count > 0)
         {
-            info("Set " + set + " is used by profiles: " + string.Join(", ", usedBy) + ". Pick another set in those profiles first.", title);
+            Ui.Info(this.page, "Set " + set + " is used by profiles: " + string.Join(", ", usedBy) + ". Pick another set in those profiles first.", title);
             return;
         }
 
-        DialogResult answer = MessageBox.Show(owner(), "Delete " + this.noun + " set " + set + "? Its backups stay in " + Swap.BackupsFolder + ".",
+        DialogResult answer = MessageBox.Show(Ui.OwnerOf(this.page), "Delete " + this.noun + " set " + set + "? Its backups stay in " + Swap.BackupsFolder + ".",
             title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
         if (answer != DialogResult.Yes)
         {
@@ -229,11 +229,11 @@ internal sealed class OptionSetsPage
         string? set = selectedSet();
         if (set == null)
         {
-            info("Select a set first.", title);
+            Ui.Info(this.page, "Select a set first.", title);
             return;
         }
 
-        DialogResult answer = MessageBox.Show(owner(),
+        DialogResult answer = MessageBox.Show(Ui.OwnerOf(this.page),
             "Replace the game's own " + this.noun + " with set " + set + "? This is for good, also for profiles set to \"Don't switch\" "
             + "and for launches outside this launcher. The current " + this.noun + " are backed up to " + Swap.GameBackupsFolder + " first.",
             title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
@@ -250,7 +250,7 @@ internal sealed class OptionSetsPage
 
         string done = "Loaded " + this.noun + " set " + set + " into the game. The game's previous " + this.noun + " are in " + backup + ".";
         this.log(done);
-        info(done, title);
+        Ui.Info(this.page, done, title);
     }
 
     /// <summary>The folder with all sets, not the selected one (owner, 2026-12-08).</summary>
@@ -263,11 +263,11 @@ internal sealed class OptionSetsPage
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            info("Couldn't create " + folder + ": " + ex.Message, "Open sets folder");
+            Ui.Info(this.page, "Couldn't create " + folder + ": " + ex.Message, "Open sets folder");
             return;
         }
 
-        openInExplorer(folder);
+        Ui.OpenInExplorer(folder);
     }
 
     /// <summary>The game's own folder (e.g. Options\Bindings). Never created here: that folder is the game's.</summary>
@@ -276,7 +276,7 @@ internal sealed class OptionSetsPage
         string folder = Swap.GameFolder;
         if (!Directory.Exists(folder))
         {
-            info("The game's " + this.noun + " folder doesn't exist yet: " + folder
+            Ui.Info(this.page, "The game's " + this.noun + " folder doesn't exist yet: " + folder
                 + Environment.NewLine + "Elite creates it once you change a setting in game.", "Open game folder");
             return;
         }
@@ -287,14 +287,7 @@ internal sealed class OptionSetsPage
             this.log(Kind.FolderName + " set " + linked + " is linked in for the running game, so the game folder shows that set's files.");
         }
 
-        openInExplorer(folder);
-    }
-
-    private static void openInExplorer(string folder)
-    {
-        var psi = new ProcessStartInfo("explorer.exe");
-        psi.ArgumentList.Add(folder);
-        using Process? explorer = Process.Start(psi);
+        Ui.OpenInExplorer(folder);
     }
 
     /// <summary>
@@ -312,7 +305,7 @@ internal sealed class OptionSetsPage
         {
             if (!quiet && !this.closing)
             {
-                warn(ex.Message, title);
+                Ui.Warn(this.page, ex.Message, title);
             }
 
             return null;
@@ -324,20 +317,5 @@ internal sealed class OptionSetsPage
                 this.page.Enabled = true;
             }
         }
-    }
-
-    private IWin32Window owner() => (IWin32Window?)this.page.FindForm() ?? this.page;
-
-    private void info(string text, string title) =>
-        MessageBox.Show(owner(), text, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-    private void warn(string text, string title) =>
-        MessageBox.Show(owner(), text, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-
-    private static Button newButton(string text, EventHandler click)
-    {
-        var button = new Button { Text = text, UseVisualStyleBackColor = true };
-        button.Click += click;
-        return button;
     }
 }

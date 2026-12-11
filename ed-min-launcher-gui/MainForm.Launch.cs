@@ -14,7 +14,7 @@
             Profile? selectedProfile = this.store.GetProfile(this.listBox_profiles.SelectedValue as int?);
             if (selectedProfile == null)
             {
-                showInfo("Select a profile first.", "Launch");
+                Ui.Info(this, "Select a profile first.", "Launch");
                 return;
             }
 
@@ -148,7 +148,7 @@
                         + "Set it as the launch option of Elite Dangerous in Steam (see the README) and start the game from Steam."
                     : "Profile '" + profile.Name + "' has no CMDR. Edit the profile and choose one.";
                 log(why);
-                showInfo(why, "Launch");
+                Ui.Info(this, why, "Launch");
                 return RunOutcome.Failed;
             }
 
@@ -246,7 +246,7 @@
                     : "Profile '" + profile.Name + "' (alias " + alias + ") isn't logged in. "
                     + "Run min-ed-launcher once manually with /frontier " + alias + " to log in, then launch again.";
                 log(message);
-                showInfo(message, "Login required");
+                Ui.Info(this, message, "Login required");
                 return RunOutcome.LoginRequired;
             }
 

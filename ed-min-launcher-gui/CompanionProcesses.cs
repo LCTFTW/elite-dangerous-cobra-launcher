@@ -34,7 +34,7 @@ internal static class CompanionProcesses
     {
         sure = [];
         var all = new List<ProcessEntry>();
-        string? full = TryFullPath(exePath);
+        string? full = Paths.TryFull(exePath);
         if (full is null)
         {
             return all;
@@ -50,7 +50,7 @@ internal static class CompanionProcesses
                     all.Add(p);
                 }
             }
-            else if (string.Equals(TryFullPath(p.Path), full, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(Paths.TryFull(p.Path), full, StringComparison.OrdinalIgnoreCase))
             {
                 all.Add(p);
                 sure.Add(p);
@@ -394,18 +394,6 @@ internal static class CompanionProcesses
         catch (InvalidOperationException)
         {
             // Already exited.
-        }
-    }
-
-    private static string? TryFullPath(string path)
-    {
-        try
-        {
-            return string.IsNullOrWhiteSpace(path) ? null : System.IO.Path.GetFullPath(path.Trim());
-        }
-        catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
-        {
-            return null;
         }
     }
 
