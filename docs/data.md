@@ -21,7 +21,7 @@ All files are owned by the GUI, and their field names are fixed (existing user f
 | `autoRun` | bool | false |
 | `autoClose` | bool | false |
 | `lastProfileId` | int? | null |
-| `autoRunDelay` | int (seconds) | 5 |
+| `autoRunDelay` | int (seconds): the auto-launch countdown (at least 5 from v0.8, `LaunchDelay`) and the auto-close countdown (as is) | 5 |
 | `colorMode` | string: `system`, `light` or `dark` (v0.3) | `"system"`; case-insensitive, unknown values mean system |
 | `hideTokens` | bool (v0.3): mask login tokens in the console | **true** (also when missing) |
 | `logToFile` | bool (v0.4): append the console to `launcher_gui_logs\console.log` next to the exe | false |

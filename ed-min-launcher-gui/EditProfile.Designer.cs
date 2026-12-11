@@ -179,7 +179,7 @@
             this.checkBox_auto_restart.Name = "checkBox_auto_restart";
             this.checkBox_auto_restart.Size = new System.Drawing.Size(149, 17);
             this.checkBox_auto_restart.TabIndex = 1;
-            this.checkBox_auto_restart.Text = "Automatically restart game";
+            this.checkBox_auto_restart.Text = "Restart the game whenever it closes (cancel in the countdown)";
             this.checkBox_auto_restart.UseVisualStyleBackColor = true;
             // 
             // numericUpDown_restart_delay

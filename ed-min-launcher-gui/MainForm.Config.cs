@@ -63,6 +63,7 @@ namespace ed_min_launcher_gui
             this.refreshingConfig = false;
             this.comboBox_conf_general_gui_color_mode.SelectedIndex = ColorModes.All.ToList().IndexOf(ColorModes.Normalize(launcherConfig.ColorMode));
             updateInstalledLabel();
+            showLaunchButtonText();
         }
 
         /// <summary>One entry in the version dropdown; <see cref="Release"/> is null when nothing can be installed.</summary>
@@ -314,6 +315,7 @@ namespace ed_min_launcher_gui
         private void checkBox_conf_general_launcher_dryrun_CheckedChanged(object sender, EventArgs e)
         {
             trySaveSetting(() => this.store.UpdateConfig(c => c with { DryRun = checkBox_conf_general_launcher_dryrun.Checked }));
+            showLaunchButtonText();
         }
 
         private void textBox_conf_general_launcher_exe_Leave(object sender, EventArgs e)

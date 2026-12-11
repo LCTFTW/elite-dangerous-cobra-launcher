@@ -162,7 +162,7 @@ Part 2 (each step adds its section P smoke items and removes its `docs/known-bug
 ~~18. Every delete asks first; deleting a used CMDR clears its profiles (`AppStoreTests`).~~
 ~~19. Input checks for CMDRs and profile names (`InputRulesTests`).~~
 ~~20. Profile right-click menu, double-click to edit, clone (`AppStoreTests`).~~
-21. LAUNCH shows dry run; auto-launch waits at least 5 s; auto-restart text.
+~~21. LAUNCH shows dry run; auto-launch waits at least 5 s; auto-restart text.~~
 22. Server status every 5 minutes.
 23. Console keeps the selection and follows only at the end.
 24. README features, `docs/architecture.md` check, human-todo list for section P.

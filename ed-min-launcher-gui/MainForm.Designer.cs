@@ -139,7 +139,7 @@
             label_launch_delay.Name = "label_launch_delay";
             label_launch_delay.Size = new System.Drawing.Size(171, 13);
             label_launch_delay.TabIndex = 3;
-            label_launch_delay.Text = "Auto launch/close delay (seconds)";
+            label_launch_delay.Text = "Auto launch/close delay (seconds; auto launch waits at least 5)";
             // 
             // label_color_mode
             // 

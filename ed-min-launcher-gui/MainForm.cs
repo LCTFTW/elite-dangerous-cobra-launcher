@@ -185,7 +185,7 @@
                     return;
                 }
 
-                await runLaunchAsync(lastProfile.Id, launcherConfig.AutoRunDelay);
+                await runLaunchAsync(lastProfile.Id, LaunchDelay.AutoLaunch(launcherConfig.AutoRunDelay));
             }
         }
 

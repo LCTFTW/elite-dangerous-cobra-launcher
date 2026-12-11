@@ -24,9 +24,16 @@
         private void setState(LaunchState state)
         {
             this.launchState = state;
+            showLaunchButtonText();
+        }
+
+        /// <summary>LAUNCH, "LAUNCH (DRY RUN)" while dry run is on (v0.8), or CANCEL during a launch.</summary>
+        private void showLaunchButtonText()
+        {
             if (!this.IsDisposed)
             {
-                this.button_launch.Text = state == LaunchState.Idle ? "LAUNCH" : "CANCEL";
+                this.button_launch.Text = this.launchState != LaunchState.Idle ? "CANCEL"
+                    : this.store.Config.DryRun ? "LAUNCH (DRY RUN)" : "LAUNCH";
             }
         }
 
