@@ -88,6 +88,11 @@ internal sealed class OptionsSwapRunner
     /// When the GUI closes. Normally the wait has already restored the game's folder. If not and Elite has closed,
     /// do it now; if Elite still runs, the next start of the GUI finishes it.
     /// </summary>
+    /// <remarks>
+    /// If the restore wait is putting the folder back at this moment (on the thread pool since v0.8), this blocks until
+    /// it's done. That's on purpose: the process ends after the window closes, and a copy cut off halfway would leave
+    /// the game's folder or a set incomplete. It takes as long as copying one set.
+    /// </remarks>
     public void RecoverOnClose()
     {
         this.restoreCts?.Cancel();

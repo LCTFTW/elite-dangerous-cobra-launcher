@@ -44,6 +44,8 @@ public sealed class InputRulesTests
     // Unchanged names may stay duplicates (older files).
     [InlineData("Main", "Main", new[] { "Main" }, null)]
     [InlineData(" Main ", "Main", new[] { "main" }, null)]
+    // A saved name with spaces around it (edited by hand) is unchanged when the dialog saves it trimmed.
+    [InlineData("Main", "Main ", new[] { "main" }, null)]
     // A case-only rename is a change: it must not match another profile.
     [InlineData("MAIN", "Main", new[] { "main" }, "Another profile is already called 'MAIN'.")]
     public void ProfileName(string name, string? current, string[] others, string? message) =>

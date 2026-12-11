@@ -21,7 +21,8 @@ public sealed class AppFoldersTests
     [Fact]
     public void ReleaseMutexName_IsUnchanged()
     {
-        // The v0.7/v0.8.0 name for the Release folder: changing it would let an older and a newer main window run together unwarned.
+        // The Release lock since v0.8 (v0.7 keyed its lock on min-ed-launcher's folder, which Release builds hold too): changing
+        // it would let main windows of different v0.8+ versions run together unwarned.
         Assert.Equal(@"Local\ed-min-launcher-gui-7672816361B89D3C100BB7C20A939376", MainWindowLock.MutexName(AppFolders.Release(Local)));
     }
 

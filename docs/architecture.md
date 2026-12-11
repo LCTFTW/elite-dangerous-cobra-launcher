@@ -13,7 +13,7 @@ All code is in `ed-min-launcher-gui/`, namespace `ed_min_launcher_gui`. There ar
 | `MainForm.Config.cs` | General tab: settings handlers, game folder detection and Browse, min-ed-launcher versions and install |
 | `MainForm.Designer.cs` | Designer code: every control except the Bindings and Graphics tabs' contents |
 | `OptionSetsPage.cs` | The Bindings and Graphics tabs' contents (built in code): the set list and its buttons |
-| `MainWindowLock.cs` | The named mutex per build that main windows take (v0.7; keyed on `AppFolders.Ours()` from v0.8, so `--data-dir` doesn't dodge it); a second main window warns |
+| `MainWindowLock.cs` | The named mutex per build that main windows take (v0.7; keyed on `AppFolders.Ours()` from v0.8, so `--data-dir` doesn't dodge it; Release builds also hold v0.7's lock, keyed on min-ed-launcher's folder, so v0.7 and v0.8 windows warn about each other); a second main window warns |
 | `AppFolders.cs` | The folder names (`ed-min-launcher-gui`, `-dev`, `min-ed-launcher`, `launcher_gui_logs`) and their paths, with a `localAppData` parameter for tests (v0.8) |
 | `StartupArgs.cs` | Command-line arguments (v0.7): `--data-dir <folder>` and `--secondary`; anything else is ignored |
 | `CodeLayout.cs` | The rule for controls built in code (v0.7): 100% layout scaled by the factor a designer control got, button rows, overlap checks for tests |

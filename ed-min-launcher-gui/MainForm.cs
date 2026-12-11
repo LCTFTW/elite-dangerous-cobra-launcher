@@ -283,6 +283,8 @@
                 return;   // the swaps are the main window's
             }
 
+            // This can wait for a restore that is copying a set right now (see RecoverOnClose): show that the window is busy.
+            Cursor.Current = Cursors.WaitCursor;
             foreach (OptionsSwapRunner runner in this.swapRunners)
             {
                 runner.RecoverOnClose();

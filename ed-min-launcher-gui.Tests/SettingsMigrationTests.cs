@@ -94,4 +94,49 @@ public sealed class SettingsMigrationTests : IDisposable
         // The next start succeeds.
         Assert.True(SettingsMigration.CopyFromOldFolder(newFolder, oldDir.Path).Copied);
     }
+
+    [Fact]
+    public void AnIncompleteCopy_IsRedoneOnTheNextStart()
+    {
+        // A copy that failed and couldn't clean up: the marker and one stale file are left in the new folder.
+        oldDir.Write(AppStore.SettingsFile, "{\"autoRun\": true}");
+        oldDir.Write(AppStore.ProfilesFile, "[]");
+        Directory.CreateDirectory(newFolder);
+        File.WriteAllText(Path.Combine(newFolder, AppStore.SettingsFile), "stale");
+        File.WriteAllText(Path.Combine(newFolder, SettingsMigration.MarkerFile), "");
+        Assert.True(SettingsMigration.IsPending(newFolder, oldDir.Path));
+
+        SettingsMigration.Result result = SettingsMigration.CopyFromOldFolder(newFolder, oldDir.Path);
+
+        Assert.True(result.Copied);
+        Assert.Equal("{\"autoRun\": true}", File.ReadAllText(Path.Combine(newFolder, AppStore.SettingsFile)));
+        Assert.Equal("[]", File.ReadAllText(Path.Combine(newFolder, AppStore.ProfilesFile)));
+        Assert.False(File.Exists(Path.Combine(newFolder, SettingsMigration.MarkerFile)));
+        Assert.False(SettingsMigration.IsPending(newFolder, oldDir.Path));
+    }
+
+    [Fact]
+    public void AMarkerWithoutOldFiles_IsDropped_AndTheNewFolderKept()
+    {
+        Directory.CreateDirectory(newFolder);
+        File.WriteAllText(Path.Combine(newFolder, AppStore.ProfilesFile), "[]");
+        File.WriteAllText(Path.Combine(newFolder, SettingsMigration.MarkerFile), "");
+
+        SettingsMigration.Result result = SettingsMigration.CopyFromOldFolder(newFolder, oldDir.Path);
+
+        Assert.Null(result.Message);
+        Assert.Equal([AppStore.ProfilesFile], Directory.GetFiles(newFolder).Select(f => Path.GetFileName(f)!));
+    }
+
+    [Fact]
+    public void IsPending_OnlyBeforeTheFirstCopy()
+    {
+        Assert.False(SettingsMigration.IsPending(newFolder, oldDir.Path));   // nothing anywhere
+
+        oldDir.Write(AppStore.CmdrsFile, "[]");
+        Assert.True(SettingsMigration.IsPending(newFolder, oldDir.Path));
+
+        SettingsMigration.CopyFromOldFolder(newFolder, oldDir.Path);
+        Assert.False(SettingsMigration.IsPending(newFolder, oldDir.Path));
+    }
 }

@@ -49,7 +49,8 @@ internal static class InputRules
 
     /// <summary>
     /// A profile's name: not empty, and a new or changed name must not match another profile's (case-insensitive).
-    /// An unchanged name is fine even if another profile has it too (files from before v0.8 can have duplicates).
+    /// An unchanged name (trimmed, as the dialog saves it) is fine even if another profile has it too (files from before
+    /// v0.8, or edited by hand, can have duplicates).
     /// </summary>
     /// <param name="currentName">The profile's saved name, or null for a new profile.</param>
     /// <param name="otherNames">The names of all other profiles.</param>
@@ -61,7 +62,7 @@ internal static class InputRules
             return "Enter a profile name.";
         }
 
-        if (name != currentName && otherNames.Any(n => string.Equals(n.Trim(), name, StringComparison.OrdinalIgnoreCase)))
+        if (name != currentName?.Trim() && otherNames.Any(n => string.Equals(n.Trim(), name, StringComparison.OrdinalIgnoreCase)))
         {
             return "Another profile is already called '" + name + "'.";
         }
