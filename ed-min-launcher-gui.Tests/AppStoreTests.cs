@@ -405,6 +405,55 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void AddProfile_AfterId_GoesRightAfterIt_WithANewId_AlsoOnDisk()
+    {
+        var store = new AppStore(dir.Path);
+        Profile a = store.AddProfile(new Profile { Name = "a" });
+        store.AddProfile(new Profile { Name = "b" });
+        store.AddProfile(new Profile { Name = "c" });
+
+        Profile copy = store.AddProfile(a with { Name = "a (copy)", Vr = true }, afterId: a.Id);
+
+        Assert.Equal(3, copy.Id);
+        Assert.True(copy.Vr);
+        Assert.Equal(["a", "a (copy)", "b", "c"], store.Profiles.Select(p => p.Name));
+        Assert.Equal(["a", "a (copy)", "b", "c"], new AppStore(dir.Path).Profiles.Select(p => p.Name));
+        Assert.Equal(a, store.GetProfile(a.Id));
+    }
+
+    [Fact]
+    public void AddProfile_AfterTheLast_OrAMissingId_GoesAtTheEnd()
+    {
+        var store = new AppStore(dir.Path);
+        store.AddProfile(new Profile { Name = "a" });
+        Profile b = store.AddProfile(new Profile { Name = "b" });
+
+        store.AddProfile(new Profile { Name = "after b" }, afterId: b.Id);
+        store.AddProfile(new Profile { Name = "after 42" }, afterId: 42);
+
+        Assert.Equal(["a", "b", "after b", "after 42"], store.Profiles.Select(p => p.Name));
+    }
+
+    [Fact]
+    public void AddProfile_AfterId_StillSkipsTheLastLaunchedId()
+    {
+        var store = new AppStore(dir.Path);
+        Profile a = store.AddProfile(new Profile { Name = "a" });
+        store.UpdateConfig(c => c with { LastProfileId = 7 });
+
+        Profile copy = store.AddProfile(a with { Name = "copy" }, afterId: a.Id);
+
+        Assert.Equal(8, copy.Id);
+    }
+
+    [Theory]
+    [InlineData("Main", new string[0], "Main (copy)")]
+    [InlineData("Main", new[] { "Main", "main (COPY)" }, "Main (copy 2)")]
+    [InlineData(" Main ", new[] { "Main (copy)", "Main (copy 2)", "Main (copy 4)" }, "Main (copy 3)")]
+    public void CopyName_FirstFreeName(string name, string[] taken, string expected) =>
+        Assert.Equal(expected, AppStore.CopyName(name, taken));
+
+    [Fact]
     public void DeleteProfile_AnotherOne_KeepsTheLastLaunched()
     {
         var store = new AppStore(dir.Path);

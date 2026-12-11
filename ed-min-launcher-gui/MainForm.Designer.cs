@@ -67,6 +67,7 @@
             this.label_open_secondary = new System.Windows.Forms.Label();
             this.tabPage_config_profiles = new System.Windows.Forms.TabPage();
             this.button_config_profiles_edit = new System.Windows.Forms.Button();
+            this.button_config_profiles_clone = new System.Windows.Forms.Button();
             this.button_config_profiles_up = new System.Windows.Forms.Button();
             this.button_config_profiles_down = new System.Windows.Forms.Button();
             this.listBox_config_profiles = new System.Windows.Forms.ListBox();
@@ -518,6 +519,7 @@
             // 
             this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_down);
             this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_up);
+            this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_clone);
             this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_edit);
             this.tabPage_config_profiles.Controls.Add(this.listBox_config_profiles);
             this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_add);
@@ -540,13 +542,23 @@
             this.button_config_profiles_edit.UseVisualStyleBackColor = true;
             this.button_config_profiles_edit.Click += new System.EventHandler(this.button_config_profiles_edit_Click);
             // 
+            // button_config_profiles_clone
+            // 
+            this.button_config_profiles_clone.Location = new System.Drawing.Point(214, 5);
+            this.button_config_profiles_clone.Name = "button_config_profiles_clone";
+            this.button_config_profiles_clone.Size = new System.Drawing.Size(75, 23);
+            this.button_config_profiles_clone.TabIndex = 7;
+            this.button_config_profiles_clone.Text = "Clone";
+            this.button_config_profiles_clone.UseVisualStyleBackColor = true;
+            this.button_config_profiles_clone.Click += new System.EventHandler(this.button_config_profiles_clone_Click);
+            // 
             // button_config_profiles_up
             // 
             this.button_config_profiles_up.AccessibleName = "Move profile up";
-            this.button_config_profiles_up.Location = new System.Drawing.Point(214, 5);
+            this.button_config_profiles_up.Location = new System.Drawing.Point(295, 5);
             this.button_config_profiles_up.Name = "button_config_profiles_up";
             this.button_config_profiles_up.Size = new System.Drawing.Size(27, 23);
-            this.button_config_profiles_up.TabIndex = 7;
+            this.button_config_profiles_up.TabIndex = 8;
             this.button_config_profiles_up.Text = "▲";
             this.button_config_profiles_up.UseVisualStyleBackColor = true;
             this.button_config_profiles_up.Click += new System.EventHandler(this.button_config_profiles_up_Click);
@@ -554,10 +566,10 @@
             // button_config_profiles_down
             // 
             this.button_config_profiles_down.AccessibleName = "Move profile down";
-            this.button_config_profiles_down.Location = new System.Drawing.Point(243, 5);
+            this.button_config_profiles_down.Location = new System.Drawing.Point(324, 5);
             this.button_config_profiles_down.Name = "button_config_profiles_down";
             this.button_config_profiles_down.Size = new System.Drawing.Size(27, 23);
-            this.button_config_profiles_down.TabIndex = 8;
+            this.button_config_profiles_down.TabIndex = 9;
             this.button_config_profiles_down.Text = "▼";
             this.button_config_profiles_down.UseVisualStyleBackColor = true;
             this.button_config_profiles_down.Click += new System.EventHandler(this.button_config_profiles_down_Click);
@@ -715,6 +727,7 @@
         private System.Windows.Forms.Button button_config_profiles_add;
         private System.Windows.Forms.Button button_config_profiles_delete;
         private System.Windows.Forms.Button button_config_profiles_edit;
+        private System.Windows.Forms.Button button_config_profiles_clone;
         private System.Windows.Forms.Button button_config_profiles_up;
         private System.Windows.Forms.Button button_config_profiles_down;
         private System.Windows.Forms.Button button_open_config;

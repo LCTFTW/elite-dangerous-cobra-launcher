@@ -5,7 +5,7 @@ A Windows launcher for Elite Dangerous with profiles, bindings and graphics sets
 > **About this project:** much of the code was written with AI assistance (Claude). Everything sensitive (the Frontier login, your credentials, authenticating and starting the game) is done by min-ed-launcher, a well-maintained community project. This launcher never stores your password or login tokens.
 
 ## Features
-- **Flexible profiles:** as many as you like, each combining a CMDR with a game version (Odyssey, Horizons, Horizons legacy), VR or flat, bindings and graphics sets, companion apps and auto-restart.
+- **Flexible profiles:** as many as you like, each combining a CMDR with a game version (Odyssey, Horizons, Horizons legacy), VR or flat, bindings and graphics sets, companion apps and auto-restart. Clone a profile to make a variant; right-click one in the list to launch, edit or clone it.
 - **One-click launch** with min-ed-launcher's live output and Cancel at any point. Optionally auto-launch your last profile and close when the game exits.
 - **Bindings sets:** each profile can use its own controls, for example HOTAS for one CMDR and keyboard for another.
 - **Graphics sets:** the same for graphics settings, including resolution, monitor, and VR or flat.

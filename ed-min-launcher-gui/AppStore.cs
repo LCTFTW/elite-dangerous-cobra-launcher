@@ -128,12 +128,15 @@ internal sealed class AppStore
         return true;
     }
 
-    /// <summary>Adds the profile with the next free id (its own <see cref="Profile.Id"/> is ignored) and returns it.</summary>
+    /// <summary>
+    /// Adds the profile with the next free id (its own <see cref="Profile.Id"/> is ignored) and returns it: at the end,
+    /// or right after profile <paramref name="afterId"/> if that exists (a clone, v0.8).
+    /// </summary>
     /// <remarks>
     /// Never reuses the last launched profile's id, even if that profile is gone (a settings file from before v0.7, or
     /// a failed save): the new profile would become the auto-launch target.
     /// </remarks>
-    public Profile AddProfile(Profile profile)
+    public Profile AddProfile(Profile profile, int? afterId = null)
     {
         IEnumerable<int> taken = profiles.Select(p => p.Id);
         if (Config.LastProfileId is int last)
@@ -142,8 +145,27 @@ internal sealed class AppStore
         }
 
         Profile added = profile with { Id = NextId(taken) };
-        SaveProfiles([.. profiles, added]);
+        List<Profile> next = [.. profiles];
+        int after = afterId is null ? -1 : next.FindIndex(p => p.Id == afterId);
+        next.Insert(after >= 0 ? after + 1 : next.Count, added);
+        SaveProfiles(next);
         return added;
+    }
+
+    /// <summary>
+    /// The name for a copy of profile <paramref name="name"/>: "<c>name (copy)</c>", then "<c>(copy 2)</c>" and so on,
+    /// the first that no name in <paramref name="taken"/> has (case-insensitive).
+    /// </summary>
+    public static string CopyName(string name, IEnumerable<string> taken)
+    {
+        var names = new HashSet<string>(taken.Select(n => n.Trim()), StringComparer.OrdinalIgnoreCase);
+        string candidate = name.Trim() + " (copy)";
+        for (int i = 2; names.Contains(candidate); i++)
+        {
+            candidate = name.Trim() + " (copy " + i + ")";
+        }
+
+        return candidate;
     }
 
     /// <summary>Replaces the profile with the same id.</summary>
