@@ -47,7 +47,7 @@ Tick "Use Steam login when started from Steam" in a profile to log in with your 
 ## What it changes on your PC
 - Its settings (`gui_*.json`), bindings and graphics sets, and their backups, all in `%LOCALAPPDATA%\ed-min-launcher-gui`. Settings from earlier versions (in min-ed-launcher's folder) are copied over on the first start and left in place there. It never changes min-ed-launcher's own files.
 - While a profile with a set is running, the game's `Options\Bindings` or `Options\Graphics` folder is a link to that set; the game's own folder comes back after the game closes.
-- Network: only GitHub's API (to list and download min-ed-launcher releases) and `ed-server-status.orerve.net` (server status). Logins go through min-ed-launcher to Frontier, not through this launcher.
+- Network: only GitHub's API (to list and download min-ed-launcher releases) and `ed-server-status.orerve.net` (server status, every 5 minutes while the window is open). Logins go through min-ed-launcher to Frontier, not through this launcher.
 
 To uninstall, delete the exe, and those folders if you want your settings gone too.
 

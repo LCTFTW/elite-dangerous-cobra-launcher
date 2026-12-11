@@ -190,17 +190,49 @@
         }
 
         /// <summary>Fetches and shows the server status. False if the window closed meanwhile.</summary>
+        /// <remarks>
+        /// After the first fetch, a timer fetches again every 5 minutes (v0.8), skipping a tick while a fetch still runs.
+        /// It's a WinForms timer: ticks run on the UI thread and stop with the window.
+        /// </remarks>
         private async Task<bool> showServerStatusAsync()
         {
-            string server_status = "SERVER STATUS: " + await FrontierApi.GetServerStatusAsync();
+            this.fetchingServerStatus = true;
+            string server_status;
+            try
+            {
+                server_status = "SERVER STATUS: " + await FrontierApi.GetServerStatusAsync();
+            }
+            finally
+            {
+                this.fetchingServerStatus = false;
+            }
+
             if (windowClosing)
             {
                 return false;
             }
 
             this.label_server_status.Text = server_status;
+            if (this.serverStatusTimer == null)
+            {
+                this.serverStatusTimer = new System.Windows.Forms.Timer { Interval = (int)ServerStatusInterval.TotalMilliseconds };
+                this.serverStatusTimer.Tick += async (_, _) =>
+                {
+                    if (!this.fetchingServerStatus && !windowClosing)
+                    {
+                        await showServerStatusAsync();
+                    }
+                };
+                this.FormClosed += (_, _) => this.serverStatusTimer.Dispose();
+                this.serverStatusTimer.Start();
+            }
+
             return true;
         }
+
+        private static readonly TimeSpan ServerStatusInterval = TimeSpan.FromMinutes(5);
+        private System.Windows.Forms.Timer? serverStatusTimer;
+        private bool fetchingServerStatus;
 
         /// <summary>True once the window is closing (past the confirmation) or closed: work after an <c>await</c> stops then.</summary>
         private bool windowClosing => this.formClosingConfirmed || this.IsDisposed || this.Disposing;
