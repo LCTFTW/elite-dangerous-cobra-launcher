@@ -40,7 +40,7 @@ In Steam: Elite Dangerous → Properties → Launch Options, with your path:
 ```
 "E:\SteamLibrary\steamapps\common\Elite Dangerous\elite-dangerous-advanced-launcher.exe" %command%
 ```
-Tick "Use Steam login when started from Steam" in a profile to log in with your Steam account (and get the Steam overlay).
+Tick "Use Steam login when started from Steam" in a profile to log in with your Steam account (and get the Steam overlay). Only the window Steam started uses it; secondary windows use the profile's CMDR.
 
 **Upgrading from `ed-min-launcher-gui.exe`** (the old name): replace the exe and update the launch option. Your settings and sets carry over.
 

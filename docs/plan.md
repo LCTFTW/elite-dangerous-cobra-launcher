@@ -152,7 +152,7 @@ User-facing only, short: no development history, no dev-only details (Debug buil
 
 Part 2 (each step adds its section P smoke items and removes its `docs/known-bugs.md` entry):
 
-11. Secondary windows never use the Steam login (`SteamLaunch.Variables`, tests).
+~~11. Secondary windows never use the Steam login (`SteamLaunch.Variables`, tests).~~
 12. The log file always masks login tokens.
 13. The restore check runs off the UI thread.
 14. Companion apps: "Start for this launch" once; dispose the list icons.

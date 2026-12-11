@@ -143,7 +143,9 @@
             List<string>? args = LaunchArgs.Build(config, profile, this.store.GetCmdr(profile.CmdrIndex), this.startedBySteam);
             if (args == null)
             {
-                string why = profile.SteamAccount
+                string why = profile.SteamAccount && this.secondary
+                    ? "Steam account profiles launch only from a main window started by Steam."
+                    : profile.SteamAccount
                     ? "Profile '" + profile.Name + "' uses the Steam account, which only works when Steam starts this launcher. "
                         + "Set it as the launch option of Elite Dangerous in Steam (see the README) and start the game from Steam."
                     : "Profile '" + profile.Name + "' has no CMDR. Edit the profile and choose one.";

@@ -26,7 +26,6 @@ internal static class CompanionProcesses
     private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan KillWaitTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan OutputDrainTimeout = TimeSpan.FromSeconds(2);
-    private static readonly string[] SteamVariables = ["SteamAppId", "SteamGameId"];
 
     /// <summary>
     /// The processes that are <paramref name="exePath"/>: same full path (case-insensitive), or, when a process's path
@@ -270,10 +269,7 @@ internal static class CompanionProcesses
         error = null;
         ProcessStartInfo psi = NewStartInfo(app.Path, args);
         psi.UseShellExecute = false;
-        foreach (string key in psi.Environment.Keys.Where(k => SteamVariables.Contains(k, StringComparer.OrdinalIgnoreCase)).ToList())
-        {
-            psi.Environment.Remove(key);
-        }
+        SteamLaunch.RemoveVariables(psi.Environment);
 
         if (redirect)
         {

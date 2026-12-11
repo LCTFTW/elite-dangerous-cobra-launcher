@@ -2,9 +2,6 @@
 
 Remove entries when they're fixed. The plan step that fixes each one is in brackets.
 
-## A secondary window can log in through Steam (found in the 2026-12-11 review) [v0.8 step 11]
-`button_open_secondary_Click` starts the child with the whole environment, so a main window started by Steam passes `SteamAppId`/`SteamGameId` on and the secondary window thinks Steam started it too. A profile with "Use Steam login when started from Steam" then launches there with `/steam`: the Steam account's CMDR, not the profile's.
-
 ## The log file can hold login tokens (found in the 2026-12-11 review) [v0.8 step 12]
 Tokens are masked where the output is read (`LauncherProcess`), so the log file gets whatever the console shows. With "Hide login tokens" off and the log file on, tokens are written to `console.log`, which contradicts the README.
 

@@ -80,6 +80,7 @@ The GUI starts companion apps around a launch (`CompanionProcesses`, `docs/plan.
 - A profile with `steamCompatible` launched while started by Steam: `/autorun /autoquit waitForExit /steam [/dryrun] [/vr] [/<product>]`. The CMDR isn't needed. In every other case the profile launches with `/frontier <alias>` as before, silently.
 - The console says at startup which case applies, and each "Starting ..." line ends with `(Steam login)` or `(Frontier login)`.
 - A **Steam account** profile (v0.4, `steamAccount`) always uses `/steam` and has no CMDR. Started any other way, the launch stops with a message to start the launcher from Steam; there is no Frontier fallback.
+- **Secondary windows (v0.8)** never count as started by Steam: `Program` ignores the variables there, and "Open secondary window" and companion apps start without them (`SteamLaunch.RemoveVariables`). Steam-login profiles use their CMDR there; a Steam account profile refuses with "Steam account profiles launch only from a main window started by Steam."
 - The login guard is unchanged: if a Steam-mode run hits a Frontier prompt, the usual "log in manually" message appears.
 
 ## Download

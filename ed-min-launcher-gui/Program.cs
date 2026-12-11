@@ -74,7 +74,8 @@
                 MessageBox.Show(MainWindowLock.Warning, "ED Advanced Launcher: already open", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
-            bool startedBySteam = SteamLaunch.IsStartedBySteam(Environment.GetEnvironmentVariables());
+            // A secondary window never uses the Steam login, even if it was started with the Steam variables (v0.8).
+            bool startedBySteam = !startup.Secondary && SteamLaunch.IsStartedBySteam(Environment.GetEnvironmentVariables());
             var mainForm = new MainForm(store, startedBySteam, startup.Secondary, startupNote);
             mainForm.Text += " " + AppVersion.Current + (startup.Secondary ? " [Secondary]" : "");
             // The old folder is a normal setup too (a failed copy, see above), not a dev one.

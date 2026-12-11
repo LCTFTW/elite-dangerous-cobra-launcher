@@ -153,3 +153,7 @@ Use a Release exe (the release zip or `build-release.ps1`), not a Debug build: D
 - [ ] Configuration → Install a min-ed-launcher version: the download works (GitHub accepts the new User-Agent).
 - [ ] Release workflow: push a tag `v0.8.0-rc1` to the dev repo. The Release action passes, and a draft prerelease "ED Advanced Launcher v0.8.0-rc1" has both zips and `SHA256SUMS.txt`; `Get-FileHash` of a downloaded zip matches its line. Delete the draft and the tag afterwards. (The attestation is checked on the first public release: `gh attestation verify <zip> --repo LCTFTW/elite-dangerous-advanced-launcher`.)
 - [ ] CI: the CI action is green on the pushed branch.
+
+## P. Review fixes (v0.8)
+Debug build is fine unless an item says otherwise.
+- [ ] (step 11) Start the launcher from Steam (launch option), then Configuration → General → Open secondary window. The secondary window does **not** say "Started by Steam". A dry run there of a profile with "Use Steam login when started from Steam" shows `/frontier <alias>` and `(Frontier login)`; a Steam account profile refuses with "Steam account profiles launch only from a main window started by Steam." The same profiles in the main window still show `/steam`.

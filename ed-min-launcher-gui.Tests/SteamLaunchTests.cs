@@ -47,4 +47,20 @@ public sealed class SteamLaunchTests
     {
         Assert.True(SteamLaunch.IsStartedBySteam(Env(("SteamAppId", "0"), ("SteamGameId", "359320"))));
     }
+
+    [Fact]
+    public void RemoveVariables_RemovesBothInAnyCasing_KeepsTheRest()
+    {
+        var env = new Dictionary<string, string?>
+        {
+            ["PATH"] = @"C:\Windows",
+            ["steamappid"] = "359320",
+            ["STEAMGAMEID"] = "359320",
+            ["SteamClientLaunch"] = "1",
+        };
+
+        SteamLaunch.RemoveVariables(env);
+
+        Assert.Equal(["PATH", "SteamClientLaunch"], env.Keys.Order());
+    }
 }
