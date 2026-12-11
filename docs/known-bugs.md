@@ -2,9 +2,6 @@
 
 Remove entries when they're fixed. The plan step that fixes each one is in brackets.
 
-## The log file can hold login tokens (found in the 2026-12-11 review) [v0.8 step 12]
-Tokens are masked where the output is read (`LauncherProcess`), so the log file gets whatever the console shows. With "Hide login tokens" off and the log file on, tokens are written to `console.log`, which contradicts the README.
-
 ## The restore check can block the UI thread (found in the 2026-12-11 review) [v0.8 step 13]
 `OptionsSwap.RestoreWhenGameClosedAsync` runs its first `recover()` before its first `await`, on the caller's (UI) thread: the process lookup, the folder comparison and, when the original is missing, a folder copy.
 

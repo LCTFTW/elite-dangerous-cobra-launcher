@@ -46,6 +46,7 @@ min-ed-launcher prints the game's full command line in a dry run (`App.fs`: a ta
 - Watchdog mode: `/MachineToken <t> … /AuthToken <t>`.
 - Epic: `"ConfigureEpic <refresh token> <sId> <dId>"`.
 With `hideTokens` on (default), `TokenMasker` replaces those values with `[hidden]`, per stream, in whole lines (an unfinished line waits for its line end, `\n` or `\r`, a login prompt or the end of the stream; `\r` counts so a progress line rewritten in place still shows). A quote between the keyword and its value (`"/AuthToken" "<t>"`) is allowed too.
+The **log file is always masked** (v0.8): `LauncherProcess` runs a `TokenMasker` per stream whatever the setting (`LauncherOutput`) and hands the form two texts, the console's (raw as it arrives when `hideTokens` is off) and the log's (masked whole lines). The form writes both in one UI-thread call.
 
 ## Companion apps (v0.6)
 The GUI starts companion apps around a launch (`CompanionProcesses`, `docs/plan.md`). They are separate from min-ed-launcher's own `processes` setting, which the GUI never reads or writes.

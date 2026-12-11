@@ -170,7 +170,7 @@
             this.checkBox_conf_general_gui_hide_tokens.Name = "checkBox_conf_general_gui_hide_tokens";
             this.checkBox_conf_general_gui_hide_tokens.Size = new System.Drawing.Size(190, 17);
             this.checkBox_conf_general_gui_hide_tokens.TabIndex = 6;
-            this.checkBox_conf_general_gui_hide_tokens.Text = "Hide login tokens in the console";
+            this.checkBox_conf_general_gui_hide_tokens.Text = "Hide login tokens in the console (the log file always hides them)";
             this.checkBox_conf_general_gui_hide_tokens.UseVisualStyleBackColor = true;
             this.checkBox_conf_general_gui_hide_tokens.CheckedChanged += new System.EventHandler(this.checkBox_conf_general_gui_hide_tokens_CheckedChanged);
             // 

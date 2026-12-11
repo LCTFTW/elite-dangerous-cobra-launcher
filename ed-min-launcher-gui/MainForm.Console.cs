@@ -13,11 +13,18 @@ namespace ed_min_launcher_gui
         /// time it's shown it scrolls again. Otherwise showing it leaves the view, and any selection, alone.
         /// </summary>
         private bool consoleScrollPending;
-        /// <summary>Appends launcher output. Called from background threads.</summary>
-        private void appendConsole(string text) => appendConsole(text, toLogFile: true);
+        /// <summary>Appends text to the console and the log file. Called from background threads.</summary>
+        private void appendConsole(string text) => appendConsole(text, text);
 
         /// <param name="toLogFile">False for text the log file gets in another form (the countdown).</param>
-        private void appendConsole(string text, bool toLogFile)
+        private void appendConsole(string text, bool toLogFile) => appendConsole(text, toLogFile ? text : "");
+
+        /// <summary>
+        /// Appends <paramref name="text"/> to the console and <paramref name="logText"/> to the log file, in one
+        /// UI-thread call so their order with the GUI's own lines holds (min-ed-launcher's output: the log's is always
+        /// masked, see <see cref="LauncherOutput"/>). Called from background threads.
+        /// </summary>
+        private void appendConsole(string text, string logText)
         {
             if (this.IsDisposed || this.Disposing)
             {
@@ -28,7 +35,7 @@ namespace ed_min_launcher_gui
             {
                 try
                 {
-                    this.BeginInvoke(() => appendConsole(text, toLogFile));
+                    this.BeginInvoke(() => appendConsole(text, logText));
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException)
                 {
@@ -38,12 +45,18 @@ namespace ed_min_launcher_gui
                 return;
             }
 
+            if (logText.Length > 0)
+            {
+                writeLogFile(logText);
+            }
+
+            if (text.Length == 0)
+            {
+                return;
+            }
+
             RichTextBox console = this.richTextBox_console;
             console.AppendText(text);
-            if (toLogFile)
-            {
-                writeLogFile(text);
-            }
 
             if (console.TextLength > ConsoleMaxChars)
             {
