@@ -17,6 +17,9 @@
 
         private LaunchState launchState = LaunchState.Idle;
 
+        /// <summary>The launch button's text during a countdown ("CANCEL CLOSE (5s)"), or null.</summary>
+        private string? buttonCountdown;
+
         /// <summary>Set by the first launch; auto-launch at startup is skipped when the user got there first.</summary>
         private bool launchedSinceStart;
 

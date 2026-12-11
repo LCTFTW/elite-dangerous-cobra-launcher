@@ -27,13 +27,22 @@
             showLaunchButtonText();
         }
 
-        /// <summary>LAUNCH, "LAUNCH (DRY RUN)" while dry run is on (v0.8), or CANCEL during a launch.</summary>
+        private void showButtonCountdown(string button, int seconds)
+        {
+            this.buttonCountdown = button + " (" + seconds + "s)";
+            showLaunchButtonText();
+        }
+
+        /// <summary>
+        /// LAUNCH, "LAUNCH (DRY RUN)" while dry run is on (v0.8), or CANCEL during a launch; during a countdown what it
+        /// cancels and the seconds left (v0.8), e.g. "CANCEL CLOSE (5s)".
+        /// </summary>
         private void showLaunchButtonText()
         {
             if (!this.IsDisposed)
             {
-                this.button_launch.Text = this.launchState != LaunchState.Idle ? "CANCEL"
-                    : this.store.Config.DryRun ? "LAUNCH (DRY RUN)" : "LAUNCH";
+                this.button_launch.Text = this.launchState == LaunchState.Idle ? (this.store.Config.DryRun ? "LAUNCH (DRY RUN)" : "LAUNCH")
+                    : this.buttonCountdown ?? "CANCEL";
             }
         }
 
@@ -78,7 +87,7 @@
                 {
                     setState(LaunchState.CountingDown);
                     string name = this.store.GetProfile(profileId)?.Name ?? "?";
-                    if (!await countdownAsync("Launching profile " + name + " in", startDelay, token))
+                    if (!await countdownAsync("Launching profile " + name + " in", "CANCEL LAUNCH", startDelay, token))
                     {
                         log("Launch cancelled.");
                         return;
@@ -106,7 +115,7 @@
                     }
 
                     setState(LaunchState.Restarting);
-                    if (!await countdownAsync("Restarting in", profile.RestartDelay, token))
+                    if (!await countdownAsync("Restarting in", "CANCEL RESTART", profile.RestartDelay, token))
                     {
                         log("Restart cancelled.");
                         return;
@@ -123,7 +132,7 @@
                 AppConfig config = this.store.Config;
                 if (config.AutoClose)
                 {
-                    if (!await countdownAsync("Closing in", config.AutoRunDelay, token))
+                    if (!await countdownAsync("Closing in", "CANCEL CLOSE", config.AutoRunDelay, token))
                     {
                         log("Auto-close cancelled.");
                         return;
@@ -269,13 +278,15 @@
         }
 
         /// <summary>
-        /// Counts down in the console on one line, updating the number in place. False if cancelled. The log file
-        /// gets one line at the end, with where the count stopped.
+        /// Counts down in the console on one line, updating the number in place, and on the launch button
+        /// (<paramref name="button"/> and the seconds left). False if cancelled. The log file gets one line at the end,
+        /// with where the count stopped.
         /// </summary>
-        private async Task<bool> countdownAsync(string label, int seconds, CancellationToken token)
+        private async Task<bool> countdownAsync(string label, string button, int seconds, CancellationToken token)
         {
             string shown = seconds + "s";
             appendConsole(Environment.NewLine + label + " " + shown, toLogFile: false);
+            showButtonCountdown(button, seconds);
             bool finished = false;
             try
             {
@@ -283,6 +294,7 @@
                 {
                     await Task.Delay(1000, token);
                     shown = replaceConsoleTail(shown, (remaining - 1) + "s");
+                    showButtonCountdown(button, remaining - 1);
                 }
 
                 finished = true;
@@ -294,6 +306,8 @@
             }
             finally
             {
+                this.buttonCountdown = null;
+                showLaunchButtonText();
                 if (!this.IsDisposed && !this.Disposing)
                 {
                     writeLogFile(Environment.NewLine + label + " " + seconds + "s" + (finished ? "" : ", cancelled at " + shown));
