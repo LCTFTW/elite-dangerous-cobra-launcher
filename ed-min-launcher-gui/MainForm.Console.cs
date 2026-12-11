@@ -8,11 +8,38 @@ namespace ed_min_launcher_gui
         private const int SB_VERT = 1;
         private const uint SIF_ALL = 0x17;
 
+        private const int EM_GETFIRSTVISIBLELINE = 0x00CE;
+        private const int EM_LINESCROLL = 0x00B6;
+        private const int EM_GETSCROLLPOS = 0x04DD;
+        private const int EM_SETSCROLLPOS = 0x04DE;
+
         /// <summary>
         /// Set when the console scrolled to the end while hidden (another tab shown), which may not have worked: the next
         /// time it's shown it scrolls again. Otherwise showing it leaves the view, and any selection, alone.
         /// </summary>
         private bool consoleScrollPending;
+
+        /// <summary>
+        /// Whether new output scrolls the console (v0.8): true while the view is at the end. Kept up to date by the
+        /// user's scrolling, so it still holds while the console is hidden.
+        /// </summary>
+        private bool consoleFollowing = true;
+
+        /// <summary>True while <see cref="changeConsole"/> runs: its own scrolling isn't the user's.</summary>
+        private bool consoleChanging;
+
+        /// <summary>Hooks the console's scroll event: scrolling to the end resumes following, scrolling up stops it.</summary>
+        private void initConsoleFollowing()
+        {
+            this.richTextBox_console.VScroll += (_, _) =>
+            {
+                if (!this.consoleChanging && this.richTextBox_console.Visible)
+                {
+                    this.consoleFollowing = consoleShowsEnd();
+                }
+            };
+        }
+
         /// <summary>Appends text to the console and the log file. Called from background threads.</summary>
         private void appendConsole(string text) => appendConsole(text, text);
 
@@ -55,50 +82,118 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            RichTextBox console = this.richTextBox_console;
-            console.AppendText(text);
-
-            if (console.TextLength > ConsoleMaxChars)
+            changeConsole(console =>
             {
-                // Trim from the top, at a line start, keeping the newest ConsoleTrimToChars characters.
-                string all = console.Text;
-                int cut = all.Length - ConsoleTrimToChars;
-                int lineStart = all.IndexOf('\n', cut);
-                console.Text = all.Substring(lineStart >= 0 ? lineStart + 1 : cut);
-            }
+                console.AppendText(text);
 
-            scrollConsoleToEnd();
+                // Trim from the top, at a line start, keeping about the newest ConsoleTrimToChars characters.
+                int cut = console.TextLength > ConsoleMaxChars ? ConsoleText.TrimCut(console.Text, ConsoleMaxChars, ConsoleTrimToChars) : 0;
+                if (cut > 0)
+                {
+                    console.Select(0, cut);
+                    console.SelectedText = "";
+                }
+
+                return cut;
+            });
         }
 
         /// <summary>
-        /// Puts the caret at the end and scrolls so the last line sits at the bottom. ScrollToCaret alone is unreliable
-        /// here: on a hidden tab, or after the font changed (zoom), it can leave the newest lines below the visible area.
+        /// Changes the console text (UI thread only) without disturbing the user (v0.8): the selection keeps its text (a
+        /// caret at the end stays at the end), and the view follows the new end only if it showed the end before;
+        /// scrolled up, it stays on the same lines. <paramref name="edit"/> returns how many characters it cut from the top.
+        /// </summary>
+        private void changeConsole(Func<RichTextBox, int> edit)
+        {
+            RichTextBox console = this.richTextBox_console;
+            bool follow = consoleAtEnd();
+            int start = console.SelectionStart;
+            int selected = console.SelectionLength;
+            bool caretAtEnd = selected == 0 && start >= console.TextLength;
+            bool handle = console.IsHandleCreated;
+            var scroll = new POINT(0, 0);
+            int firstVisible = 0;
+            if (handle)
+            {
+                SendMessage(console.Handle, EM_GETSCROLLPOS, 0, ref scroll);
+                firstVisible = console.GetCharIndexFromPosition(new Point(1, 1));
+                SendMessage(console.Handle, WM_SETREDRAW, 0, 0);
+            }
+
+            this.consoleChanging = true;
+            try
+            {
+                int cut = edit(console);
+                (int newStart, int newLength) = ConsoleText.Selection(start, selected, caretAtEnd, cut, console.TextLength);
+                console.Select(newStart, newLength);
+                if (follow)
+                {
+                    scrollConsoleToEnd();
+                }
+                else if (handle && cut == 0)
+                {
+                    SendMessage(console.Handle, EM_SETSCROLLPOS, 0, ref scroll);
+                }
+                else if (handle)
+                {
+                    // The trim moved every line up: show the same first line as before, if it's still there.
+                    int line = console.GetLineFromCharIndex(Math.Max(0, firstVisible - cut));
+                    int now = (int)SendMessage(console.Handle, EM_GETFIRSTVISIBLELINE, 0, 0);
+                    SendMessage(console.Handle, EM_LINESCROLL, 0, line - now);
+                }
+            }
+            finally
+            {
+                this.consoleChanging = false;
+                if (handle)
+                {
+                    SendMessage(console.Handle, WM_SETREDRAW, 1, 0);
+                    console.Invalidate();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Scrolls so the last line sits at the bottom, leaving the selection alone (v0.8). As before v0.8, a caret at
+        /// the end is also scrolled to; ScrollToCaret alone is unreliable on a hidden tab or after the font changed (zoom),
+        /// hence the WM_VSCROLL.
         /// </summary>
         private void scrollConsoleToEnd()
         {
             RichTextBox console = this.richTextBox_console;
-            console.SelectionStart = console.TextLength;
-            console.ScrollToCaret();
+            if (console.SelectionLength == 0 && console.SelectionStart >= console.TextLength)
+            {
+                console.ScrollToCaret();
+            }
+
             if (console.IsHandleCreated)
             {
                 SendMessage(console.Handle, WM_VSCROLL, SB_BOTTOM, 0);
             }
 
             this.consoleScrollPending = !console.Visible;
+            this.consoleFollowing = true;
         }
 
         /// <summary>
-        /// Whether the console shows its last line (within one line), so a relayout should keep it there. While hidden:
-        /// whether a scroll to the end is pending.
+        /// Whether the console shows its last line (within one line), so new output and a relayout keep it there. While
+        /// hidden: whether it showed the end when it was last visible.
         /// </summary>
         private bool consoleAtEnd()
         {
             RichTextBox console = this.richTextBox_console;
             if (!console.Visible)
             {
-                return this.consoleScrollPending;
+                return this.consoleFollowing;
             }
 
+            return consoleShowsEnd();
+        }
+
+        /// <summary>The visible console's scroll position: true at the end, or without a scroll bar.</summary>
+        private bool consoleShowsEnd()
+        {
+            RichTextBox console = this.richTextBox_console;
             if (!console.IsHandleCreated)
             {
                 return true;
@@ -138,6 +233,9 @@ namespace ed_min_launcher_gui
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetScrollInfo(IntPtr hwnd, int bar, ref SCROLLINFO info);
 
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, ref POINT lParam);
+
         /// <summary>
         /// Replaces <paramref name="previous"/> at the end of the console with <paramref name="text"/> (UI thread only).
         /// If something else was appended since, appends <paramref name="text"/> instead. Returns <paramref name="text"/>.
@@ -152,18 +250,27 @@ namespace ed_min_launcher_gui
 
             RichTextBox console = this.richTextBox_console;
             int start = console.TextLength - previous.Length;
+            bool replaced = false;
             if (start >= 0)
             {
-                console.Select(start, previous.Length);
-                if (console.SelectedText == previous)
+                changeConsole(c =>
                 {
-                    console.SelectedText = text;
-                    scrollConsoleToEnd();
-                    return text;
-                }
+                    c.Select(start, previous.Length);
+                    if (c.SelectedText == previous)
+                    {
+                        c.SelectedText = text;
+                        replaced = true;
+                    }
+
+                    return 0;
+                });
             }
 
-            appendConsole(" " + text, toLogFile: false);
+            if (!replaced)
+            {
+                appendConsole(" " + text, toLogFile: false);
+            }
+
             return text;
         }
 

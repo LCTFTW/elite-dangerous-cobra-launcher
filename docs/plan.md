@@ -164,7 +164,7 @@ Part 2 (each step adds its section P smoke items and removes its `docs/known-bug
 ~~20. Profile right-click menu, double-click to edit, clone (`AppStoreTests`).~~
 ~~21. LAUNCH shows dry run; auto-launch waits at least 5 s; auto-restart text.~~
 ~~22. Server status every 5 minutes.~~
-23. Console keeps the selection and follows only at the end.
+~~23. Console keeps the selection and follows only at the end.~~
 24. README features, `docs/architecture.md` check, human-todo list for section P.
 ## Done when
 - Build with 0 warnings, format clean, all tests pass; CI green on the dev repo.

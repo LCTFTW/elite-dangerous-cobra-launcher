@@ -8,7 +8,7 @@ All code is in `ed-min-launcher-gui/`, namespace `ed_min_launcher_gui`. There ar
 |---|---|
 | `MainForm.cs` | Fields, constructor, Load (recovery, game folder, server status and its 5-minute refresh timer (v0.8), auto-launch), Closing, `trySave` |
 | `MainForm.Launch.cs` | LAUNCH button, `runLaunchAsync` (countdown, runs, restarts, auto-close), `runOnceAsync` (sets swapped around a run), `startAndWaitAsync` (the min-ed-launcher process) |
-| `MainForm.Console.cs` | `appendConsole`, `replaceConsoleTail`, `log`, the log file |
+| `MainForm.Console.cs` | `appendConsole`, `replaceConsoleTail`, `log`, the log file. From v0.8 every change goes through `changeConsole`, which keeps the selection and follows the end only while the view is there (`ConsoleText` has the arithmetic) |
 | `MainForm.Profiles.cs` | CMDRs and Profiles tabs, `refreshLists`/`bindList`, profile order |
 | `MainForm.Config.cs` | General tab: settings handlers, game folder detection and Browse, min-ed-launcher versions and install |
 | `MainForm.Designer.cs` | Designer code: every control except the Bindings and Graphics tabs' contents |

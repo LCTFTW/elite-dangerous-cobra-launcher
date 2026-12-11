@@ -101,6 +101,7 @@
             }
 
             initProfileMenu();
+            initConsoleFollowing();
 
             this.Activated += MainForm_Activated;
             this.FormClosed += (_, _) => this.consoleLog.Close();
