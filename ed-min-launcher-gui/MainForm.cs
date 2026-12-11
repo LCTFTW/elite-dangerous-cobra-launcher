@@ -115,7 +115,7 @@
         }
 
         private OptionsSwapRunner newSwapRunner(OptionsKind kind) =>
-            new(new OptionsSwap(kind, OptionsSwap.DefaultOptionsFolder(), OptionsSwap.DefaultOurFolder(), OptionsSwap.IsEliteRunning) { Warn = log }, log);
+            new(new OptionsSwap(kind, OptionsSwap.DefaultOptionsFolder(), AppFolders.Ours(), OptionsSwap.IsEliteRunning) { Warn = log }, log);
 
         private OptionSetsPage newOptionsPage(TabPage page, OptionsSwapRunner runner, string noun, string example, string info) =>
             new(page, runner, this.store, log, noun, example, info);

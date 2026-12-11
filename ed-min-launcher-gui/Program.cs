@@ -2,9 +2,6 @@
 {
     internal static class Program
     {
-        /// <summary>Debug builds keep their gui_*.json here, away from the real ones (owner decision, v0.2).</summary>
-        private const string DevFolderName = "ed-min-launcher-gui-dev";
-
         [STAThread]
         static void Main(string[] args)
         {
@@ -35,11 +32,11 @@
             // v0.8: the settings moved out of min-ed-launcher's folder. Copy them over once; a secondary window writes nothing.
             if (startup.DataDir == null && !startup.Secondary)
             {
-                SettingsMigration.Result moved = SettingsMigration.CopyFromOldFolder(folder, AppStore.MinEdLauncherFolder());
+                SettingsMigration.Result moved = SettingsMigration.CopyFromOldFolder(folder, AppFolders.MinEdLauncher());
                 startupNote = moved.Message;
                 if (moved.Failed)
                 {
-                    folder = AppStore.MinEdLauncherFolder();
+                    folder = AppFolders.MinEdLauncher();
                 }
             }
 #endif
@@ -68,7 +65,7 @@
 
             // Main windows only, held until the window closes. Two main windows still open, after a warning (v0.7).
             bool alreadyOpen = false;
-            using Mutex? mainWindowLock = startup.Secondary ? null : MainWindowLock.Take(store.FolderPath, out alreadyOpen);
+            using Mutex? mainWindowLock = startup.Secondary ? null : MainWindowLock.Take(AppFolders.Ours(), out alreadyOpen);
             if (alreadyOpen)
             {
                 MessageBox.Show(MainWindowLock.Warning, "ED Advanced Launcher: already open", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -79,7 +76,7 @@
             var mainForm = new MainForm(store, startedBySteam, startup.Secondary, startupNote);
             mainForm.Text += " " + AppVersion.Current + (startup.Secondary ? " [Secondary]" : "");
             // The old folder is a normal setup too (a failed copy, see above), not a dev one.
-            if (!Paths.Same(store.FolderPath, AppStore.DefaultFolder()) && !Paths.Same(store.FolderPath, AppStore.MinEdLauncherFolder()))
+            if (!Paths.Same(store.FolderPath, AppFolders.Release()) && !Paths.Same(store.FolderPath, AppFolders.MinEdLauncher()))
             {
                 mainForm.Text += " [DEV: " + store.FolderPath + "]";
             }
@@ -93,11 +90,7 @@
         /// </summary>
         private static string DefaultDataFolder()
         {
-#if DEBUG
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DevFolderName);
-#else
-            return AppStore.DefaultFolder();
-#endif
+            return AppFolders.Ours();
         }
 
         private static void ShowStartupError(string message) =>

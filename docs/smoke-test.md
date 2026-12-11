@@ -139,7 +139,7 @@ Debug build is fine (both windows use the dev folder). Needs two CMDRs that are 
 - [ ] A profile with a bindings or graphics set, launched in the secondary window: the console says the set isn't switched in; `Options\Bindings` stays a normal folder (no link). A profile with companion apps: none start from the secondary window.
 - [ ] Auto-restart and auto-close (if the profile or settings use them) work in the secondary window as in the main one.
 - [ ] Close the secondary windows (one while it runs a launch: it asks first). Afterwards the `gui_*.json` dates and the `Options` folders are unchanged by them, and no log file was written by them (check `launcher_gui_logs` with "Write the console to a log file" on).
-- [ ] Close the main window and start the exe twice normally: the second start warns that another window is open with these settings and suggests "Open secondary window"; after OK it opens normally.
+- [ ] Close the main window and start the exe twice normally: the second start warns that another main window is already open and suggests "Open secondary window"; after OK it opens normally.
 
 ## O. Public release (v0.8)
 Use a Release exe (the release zip or `build-release.ps1`), not a Debug build: Debug keeps its own `-dev` folder.
@@ -162,3 +162,4 @@ Debug build is fine unless an item says otherwise.
 - [ ] (step 14) During a dry run with companion apps on, select a parallel app that isn't running and double-click "Start for this launch" quickly: it starts once (one process, one console line); the button is greyed while it starts and comes back while the launch still runs. After the launch ends it stays greyed. The app list still shows each app's icon after several refreshes (switch tabs, add and remove an app).
 - [ ] (step 15) The Configuration tab reads "CMDRs". The main window, Add CMDR and Add/Edit profile look and behave as before (labels, the launch options box, auto-close after a dry run with "Auto close" on).
 - [ ] (step 16) Messages still appear over the main window: Companion apps → Edit... with nothing selected; Bindings → Open folder (Explorer opens the folder); Companion apps → Add ED-UP is offered only when ED-UP isn't in the list yet.
+- [ ] (step 17) With one main window open, start the exe again with `--data-dir <some empty folder>`: it warns "Another ED Advanced Launcher main window is already open..." and opens after OK. A Debug and a Release exe open together without the warning. Debug build with "Write the console to a log file" on and the exe folder read-only (or the log folder blocked): the log goes to `%LOCALAPPDATA%\ed-min-launcher-gui-dev\launcher_gui_logs`, not the Release folder. "Install a min-ed-launcher version" still works.

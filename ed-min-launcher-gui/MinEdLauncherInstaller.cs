@@ -123,7 +123,7 @@ internal static class MinEdLauncherInstaller
     /// </summary>
     public static async Task<string> InstallAsync(MinEdRelease release, string gameDir, IProgress<string> progress, CancellationToken cancellationToken)
     {
-        string tempDir = Path.Combine(Path.GetTempPath(), "ed-min-launcher-gui-" + Guid.NewGuid().ToString("N"));
+        string tempDir = Path.Combine(Path.GetTempPath(), AppFolders.ReleaseName + "-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
 
         try

@@ -52,7 +52,7 @@
         private void refreshCmdrList()
         {
             // Logins are min-ed-launcher's, so always look in its real folder, even with a dev data folder.
-            string minEdLauncherFolder = AppStore.MinEdLauncherFolder();
+            string minEdLauncherFolder = AppFolders.MinEdLauncher();
             List<KeyValuePair<int?, string>> cmdrs = this.store.Cmdrs
                 .Select(c => new KeyValuePair<int?, string>(
                     c.Index, LoginStatus.Label(cmdrText(c), LoginStatus.HasStoredLogin(minEdLauncherFolder, c.Alias))))

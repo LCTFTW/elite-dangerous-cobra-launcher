@@ -83,7 +83,7 @@ internal sealed class OptionsSwap
     private int generation;
 
     /// <param name="optionsFolder">The game's <c>Options</c> folder (<see cref="DefaultOptionsFolder"/>).</param>
-    /// <param name="ourFolder">The GUI's own folder for sets, backups and the state file (<see cref="DefaultOurFolder"/>).</param>
+    /// <param name="ourFolder">The GUI's own folder for sets, backups and the state file (<see cref="AppFolders.Ours()"/>).</param>
     /// <param name="isGameRunning">Whether any Elite game runs (<see cref="IsEliteRunning"/>; tests fake it).</param>
     /// <param name="now">Local time for backup names; tests fix it.</param>
     /// <summary>Told about problems that don't fail the operation (such as old backups that couldn't be deleted).</summary>
@@ -198,15 +198,6 @@ internal sealed class OptionsSwap
     /// <summary>%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Options</summary>
     public static string DefaultOptionsFolder() => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Frontier Developments", "Elite Dangerous", "Options");
-
-    /// <summary>%LOCALAPPDATA%\ed-min-launcher-gui, or ...-gui-dev in Debug builds so dev sets never mix with real ones.</summary>
-    public static string DefaultOurFolder() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-#if DEBUG
-        "ed-min-launcher-gui-dev");
-#else
-        "ed-min-launcher-gui");
-#endif
 
     public static bool IsEliteRunning()
     {
@@ -642,7 +633,7 @@ internal sealed class OptionsSwap
         string? root = sets == null ? null : Path.GetDirectoryName(sets);
         bool other = sets != null && root != null
             && string.Equals(Path.GetFileName(sets), Kind.OurName, StringComparison.OrdinalIgnoreCase)
-            && Path.GetFileName(root).StartsWith("ed-min-launcher-gui", StringComparison.OrdinalIgnoreCase);
+            && Path.GetFileName(root).StartsWith(AppFolders.ReleaseName, StringComparison.OrdinalIgnoreCase);
         return other ? target : null;
     }
 

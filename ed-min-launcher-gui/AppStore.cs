@@ -34,7 +34,7 @@ internal sealed class AppStore
     private List<Profile> profiles;
     private List<CompanionApp> companions;
 
-    public AppStore() : this(DefaultFolder()) { }
+    public AppStore() : this(AppFolders.Release()) { }
 
     /// <param name="readOnly">
     /// For a secondary window (v0.7): changes stay in memory and no file is ever written, renamed or created, not even
@@ -53,20 +53,6 @@ internal sealed class AppStore
 
     /// <summary>All four files, in load order.</summary>
     public static readonly IReadOnlyList<string> Files = [SettingsFile, CmdrsFile, ProfilesFile, CompanionsFile];
-
-    /// <summary>
-    /// %LOCALAPPDATA%\ed-min-launcher-gui: the launcher's own folder (also its sets and backups). Release builds keep the
-    /// settings here from v0.8 on.
-    /// </summary>
-    public static string DefaultFolder() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ed-min-launcher-gui");
-
-    /// <summary>
-    /// %LOCALAPPDATA%\min-ed-launcher: min-ed-launcher's own folder (its settings and stored logins). The settings lived
-    /// here up to v0.7. Never write there.
-    /// </summary>
-    public static string MinEdLauncherFolder() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "min-ed-launcher");
 
     public string FolderPath { get; }
 

@@ -1,12 +1,12 @@
 # Data
 
-Folder (v0.8 on): `%LOCALAPPDATA%\ed-min-launcher-gui` (`AppStore.DefaultFolder()`), the launcher's own folder, which also holds the bindings and graphics sets and their backups.
+Folder (v0.8 on): `%LOCALAPPDATA%\ed-min-launcher-gui` (`AppFolders.Release()`), the launcher's own folder, which also holds the bindings and graphics sets and their backups.
 
-Up to v0.7 the files lived in `%LOCALAPPDATA%\min-ed-launcher` (`AppStore.MinEdLauncherFolder()`), **min-ed-launcher's own config folder**. Its `settings.json` and credential files live there and are **not ours** (hard invariant: never write or delete them). v0.1 wrongly created `settings.json` with `[]` when it was missing; v0.2 stopped that.
+Up to v0.7 the files lived in `%LOCALAPPDATA%\min-ed-launcher` (`AppFolders.MinEdLauncher()`), **min-ed-launcher's own config folder**. Its `settings.json` and credential files live there and are **not ours** (hard invariant: never write or delete them). v0.1 wrongly created `settings.json` with `[]` when it was missing; v0.2 stopped that.
 
 **One-time copy (v0.8, `SettingsMigration`):** a Release main window started without `--data-dir` copies the four files from the old folder when none of them is in the new one. It reads them by name only, copies to `<file>.migrating` and then renames, and never changes the old folder (so v0.7 still starts from it; the old copies just go stale). A failed copy leaves the new folder without them; that run uses the old folder and the next start tries again. The console says what happened. The login check (`LoginStatus`) still looks in min-ed-launcher's folder.
 
-**Dev folder:** Debug builds keep the `gui_*.json` files in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` instead, and any build takes `--data-dir <folder>` (title bar shows `[DEV: <folder>]`). min-ed-launcher itself still uses its own folder, so logins are shared. Arguments are parsed by `StartupArgs`.
+**Dev folder:** Debug builds (`AppFolders.Ours()`) keep the `gui_*.json` files, sets and fallback log folder in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` instead, and any build takes `--data-dir <folder>` (title bar shows `[DEV: <folder>]`). min-ed-launcher itself still uses its own folder, so logins are shared. Arguments are parsed by `StartupArgs`.
 
 **Read-only store (v0.7):** a secondary window (`--secondary`) opens its `AppStore` read-only. Changes apply in memory only; no `gui_*.json`, `.tmp` or `.bak` file is written, renamed or created, and a missing folder isn't created. An unreadable file is reported but left as it is (defaults for that window).
 
@@ -31,7 +31,7 @@ All files are owned by the GUI, and their field names are fixed (existing user f
 
 v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.1 can't read a v0.3 file; v0.2 ignores `colorMode` and `hideTokens`). v0.2 must tolerate extra and missing keys.
 
-**Console log (v0.4):** not in this folder. `launcher_gui_logs\console.log` sits next to the exe (fallback `%LOCALAPPDATA%\ed-min-launcher-gui\launcher_gui_logs` when that can't be written), rolled over to `console.old.log` at 5 MB. It holds exactly what the console showed, so it only has login tokens masked if `hideTokens` was on.
+**Console log (v0.4):** not in this folder. `launcher_gui_logs\console.log` sits next to the exe (fallback `AppFolders.LogsFallback()`: `%LOCALAPPDATA%\ed-min-launcher-gui\launcher_gui_logs`, `-dev` in Debug builds from v0.8, when that can't be written), rolled over to `console.old.log` at 5 MB. It holds what the console showed, except that min-ed-launcher's login tokens are always masked (v0.8, whatever `hideTokens` says).
 
 ### `gui_cmdrs.json`: array
 `{ "index": int?, "username": string, "alias": string }`. `alias` is the min-ed-launcher `/frontier` profile name, and `username` is only shown in the UI.
