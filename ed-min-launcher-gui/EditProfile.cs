@@ -11,8 +11,14 @@
 
         private readonly AppStore store;
 
-        // null when adding a new profile.
+        /// <summary>The profile being edited; null when adding a new profile or a clone.</summary>
         private readonly Profile? existing;
+
+        /// <summary>The profile the form starts from: the edited one, or the original of a clone. Null for a new profile.</summary>
+        private readonly Profile? source;
+
+        /// <summary>The original of a clone, which the copy is added after; else null.</summary>
+        private readonly Profile? cloneOf;
 
         internal const string SteamAccountText = "Steam account";
 
@@ -38,14 +44,22 @@
 
         /// <param name="bindingsSets">The bindings sets that exist now (<see cref="OptionSets.List"/>).</param>
         /// <param name="graphicsSets">The graphics sets that exist now.</param>
+        /// <param name="profile">The profile to edit, or to copy with <paramref name="clone"/>; null for a new one.</param>
+        /// <param name="clone">Add a copy of <paramref name="profile"/> right after it (v0.8), with every setting copied.</param>
         internal EditProfile(AppStore store, IReadOnlyList<KeyValuePair<int?, string>> cmdrs, IReadOnlyList<string> bindingsSets,
-            IReadOnlyList<string> graphicsSets, Profile? profile = null)
+            IReadOnlyList<string> graphicsSets, Profile? profile = null, bool clone = false)
         {
             this.store = store;
-            this.existing = profile;
+            this.source = profile;
+            this.cloneOf = clone ? profile : null;
+            this.existing = clone ? null : profile;
             profile ??= new Profile();
 
             InitializeComponent();
+            if (this.cloneOf != null)
+            {
+                this.Text = "Clone profile";
+            }
 
             // The CMDRs, then "Steam account" (owner, 2026-12-09): without any CMDR, it's the only choice and the default.
             List<KeyValuePair<int?, string>> accounts = [.. cmdrs, new(null, SteamAccountText)];
@@ -62,13 +76,13 @@
             {
                 this.comboBox_cmdr.SelectedIndex = cmdrIndex;
             }
-            else if (this.existing != null)
+            else if (this.source != null)
             {
                 // The profile's CMDR is gone: make the user pick one rather than silently using the first.
                 this.comboBox_cmdr.SelectedIndex = -1;
             }
 
-            this.textBox_name.Text = profile.Name;
+            this.textBox_name.Text = this.cloneOf != null ? AppStore.CopyName(profile.Name, store.Profiles.Select(p => p.Name)) : profile.Name;
 
             this.comboBox_game.DisplayMember = "Value";
             this.comboBox_game.ValueMember = "Key";
@@ -78,7 +92,7 @@
             {
                 this.comboBox_game.SelectedIndex = productIndex;
             }
-            else if (this.existing != null)
+            else if (this.source != null)
             {
                 // No product (or an unknown one): keep it empty so Save writes null back instead of "edo".
                 this.comboBox_game.SelectedIndex = -1;
@@ -129,7 +143,7 @@
             browse.Click += browseProductDir_Click;
 
             IReadOnlyList<CompanionApp> apps = this.store.Companions;
-            bool isNew = this.existing == null;
+            bool isNew = this.source == null;
             this.checkedListBox_companions.DisplayMember = nameof(CompanionApp.Name);
             foreach (CompanionApp app in apps)
             {
@@ -160,7 +174,7 @@
 
             // Windows may already have scaled the designer's controls for the display (it had in the v0.6 smoke test), so
             // the group's 100% layout is scaled by the factor they got, and placed below them (docs/gotchas.md).
-            Control launchOptions = this.groupBox_lauch_options;
+            Control launchOptions = this.groupBox_launch_options;
             float factor = CodeLayout.Factor(launchOptions.Width, DesignedGroupWidth);
             CodeLayout.Scale(factor, [group]);
             int gap = this.button_save.Top - launchOptions.Bottom;
@@ -224,12 +238,17 @@
             box.SelectedIndex = Math.Min(Math.Max(0, items.FindIndex(i => string.Equals(i.Key, current, StringComparison.OrdinalIgnoreCase))), box.Items.Count - 1);
         }
 
+        /// <summary>The profile as saved (a new one has its id), or null if the dialog was cancelled.</summary>
+        internal Profile? Saved { get; private set; }
+
         private void button_save_Click(object? sender, EventArgs e)
         {
             string name = this.textBox_name.Text.Trim();
-            if (name.Length == 0)
+            IEnumerable<string> otherNames = this.store.Profiles.Where(p => p.Id != this.existing?.Id).Select(p => p.Name);
+            string? problem = InputRules.ProfileName(name, this.existing?.Name, otherNames);
+            if (problem != null)
             {
-                MessageBox.Show("Enter a profile name.", this.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Ui.Info(this, problem, this.Text);
                 return;
             }
 
@@ -241,7 +260,7 @@
                 return;
             }
 
-            Profile edited = (this.existing ?? new Profile()) with
+            Profile edited = (this.source ?? new Profile()) with
             {
                 Name = name,
                 CmdrIndex = steamAccount ? null : cmdrIndex,
@@ -263,11 +282,12 @@
             {
                 if (this.existing == null)
                 {
-                    this.store.AddProfile(edited);
+                    Saved = this.store.AddProfile(edited, this.cloneOf?.Id);
                 }
                 else
                 {
                     this.store.UpdateProfile(edited);
+                    Saved = edited;
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -6,7 +6,7 @@ namespace ed_min_launcher_gui
     public partial class MainForm
     {
         /// <summary>
-        /// Fills in an empty game folder from the Steam/Epic/Frontier install, off the UI thread
+        /// Fills in an empty game folder from the Steam/Frontier install, off the UI thread
         /// (it reads the registry and every Steam library).
         /// </summary>
         private async Task detectGameDirAsync()
@@ -63,6 +63,7 @@ namespace ed_min_launcher_gui
             this.refreshingConfig = false;
             this.comboBox_conf_general_gui_color_mode.SelectedIndex = ColorModes.All.ToList().IndexOf(ColorModes.Normalize(launcherConfig.ColorMode));
             updateInstalledLabel();
+            showLaunchButtonText();
         }
 
         /// <summary>One entry in the version dropdown; <see cref="Release"/> is null when nothing can be installed.</summary>
@@ -89,7 +90,6 @@ namespace ed_min_launcher_gui
             {
                 showConsole();
             }
-
         }
 
         private async void button_refresh_versions_Click(object sender, EventArgs e)
@@ -179,7 +179,7 @@ namespace ed_min_launcher_gui
 
             if (this.launchState != LaunchState.Idle)
             {
-                showInfo("Stop the current launch first.", title);
+                Ui.Info(this, "Stop the current launch first.", title);
                 return;
             }
 
@@ -191,7 +191,7 @@ namespace ed_min_launcher_gui
             string gameDir = this.store.Config.GameDir;
             if (gameDir.Length == 0 || !Directory.Exists(gameDir))
             {
-                showInfo("Set the Elite Dangerous folder first.", title);
+                Ui.Info(this, "Set the Elite Dangerous folder first.", title);
                 return;
             }
 
@@ -208,7 +208,7 @@ namespace ed_min_launcher_gui
             MinEdRelease? release = (this.comboBox_minlauncher_version.SelectedItem as VersionChoice)?.Release;
             if (release == null)
             {
-                showInfo("No min-ed-launcher release is available. Check your connection and press Refresh.", title);
+                Ui.Info(this, "No min-ed-launcher release is available. Check your connection and press Refresh.", title);
                 return;
             }
 
@@ -241,7 +241,7 @@ namespace ed_min_launcher_gui
 
                 trySaveSetting(() => this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = MinEdLauncherInstaller.ExeName }));
                 refreshConfigControls();
-                showInfo("Installed min-ed-launcher " + release.Tag + ".", title);
+                Ui.Info(this, "Installed min-ed-launcher " + release.Tag + ".", title);
             }
             catch (OperationCanceledException) when (cts.IsCancellationRequested)
             {
@@ -268,7 +268,7 @@ namespace ed_min_launcher_gui
 
         private void button_open_config_Click(object sender, EventArgs e)
         {
-            openInExplorer(this.store.FolderPath);
+            Ui.OpenInExplorer(this.store.FolderPath);
         }
 
         private void button_open_gamedir_Click(object sender, EventArgs e)
@@ -277,13 +277,13 @@ namespace ed_min_launcher_gui
             string gameDir = this.store.Config.GameDir;
             if (gameDir.Length == 0 || !Directory.Exists(gameDir))
             {
-                showInfo(gameDir.Length == 0
+                Ui.Info(this, gameDir.Length == 0
                     ? "Set the Elite Dangerous folder first."
                     : "The Elite Dangerous folder doesn't exist: " + gameDir, "Open game folder");
                 return;
             }
 
-            openInExplorer(gameDir);
+            Ui.OpenInExplorer(gameDir);
         }
 
         private void checkBox_conf_general_gui_hide_tokens_CheckedChanged(object? sender, EventArgs e)
@@ -305,23 +305,17 @@ namespace ed_min_launcher_gui
             string? folder = this.consoleLog.FolderToShow();
             if (folder == null)
             {
-                showInfo("No log folder could be created next to the exe or in your local app data.", "Open log folder");
+                Ui.Info(this, "No log folder could be created next to the exe or in your local app data.", "Open log folder");
                 return;
             }
 
-            openInExplorer(folder);
-        }
-
-        private static void openInExplorer(string folder)
-        {
-            var psi = new ProcessStartInfo("explorer.exe");
-            psi.ArgumentList.Add(folder);
-            using Process? explorer = Process.Start(psi);
+            Ui.OpenInExplorer(folder);
         }
 
         private void checkBox_conf_general_launcher_dryrun_CheckedChanged(object sender, EventArgs e)
         {
             trySaveSetting(() => this.store.UpdateConfig(c => c with { DryRun = checkBox_conf_general_launcher_dryrun.Checked }));
+            showLaunchButtonText();
         }
 
         private void textBox_conf_general_launcher_exe_Leave(object sender, EventArgs e)

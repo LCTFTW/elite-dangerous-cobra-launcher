@@ -52,7 +52,7 @@
         private void refreshCmdrList()
         {
             // Logins are min-ed-launcher's, so always look in its real folder, even with a dev data folder.
-            string minEdLauncherFolder = AppStore.DefaultFolder();
+            string minEdLauncherFolder = AppFolders.MinEdLauncher();
             List<KeyValuePair<int?, string>> cmdrs = this.store.Cmdrs
                 .Select(c => new KeyValuePair<int?, string>(
                     c.Index, LoginStatus.Label(cmdrText(c), LoginStatus.HasStoredLogin(minEdLauncherFolder, c.Alias))))
@@ -81,28 +81,28 @@
             int? index = this.listBox_config_cmdr.SelectedValue as int?;
             if (index == null)
             {
-                showInfo("Select a CMDR first.", "Delete CMDR");
+                Ui.Info(this, "Select a CMDR first.", "Delete CMDR");
                 return;
             }
 
-            IReadOnlyList<string> usedBy = [];
-            bool deleted = false;
-            if (!trySave("Delete CMDR", () => deleted = this.store.TryDeleteCmdr(index.Value, out usedBy)))
+            Cmdr? cmdr = this.store.GetCmdr(index);
+            if (cmdr == null)
             {
                 return;
             }
 
-            if (!deleted)
+            IReadOnlyList<string> usedBy = this.store.ProfilesUsingCmdr(cmdr.Index);
+            string nl = Environment.NewLine + Environment.NewLine;
+            string question = "Delete CMDR " + cmdr.Username + " [" + cmdr.Alias + "]? This can't be undone."
+                + (usedBy.Count > 0 ? nl + "These profiles will have no CMDR until you pick one in Edit: " + string.Join(", ", usedBy) + "." : "")
+                + nl + "min-ed-launcher's stored login for this alias stays.";
+            if (!Ui.Confirm(this, question, "Delete CMDR"))
             {
-                if (usedBy.Count > 0)
-                {
-                    MessageBox.Show("CMDR is used by profiles: " + string.Join(", ", usedBy) + ". Remove or edit those profiles first.",
-                        "Can't delete CMDR", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-
                 return;
             }
 
+            // DeleteCmdr saves the profiles first, then the CMDRs: refresh either way, the first save may have worked.
+            trySave("Delete CMDR", () => this.store.DeleteCmdr(cmdr.Index));
             refreshLists();
         }
 
@@ -114,27 +114,91 @@
             refreshLists();
         }
 
-        private void button_config_profiles_add_Click(object sender, EventArgs e)
-        {
-            using Form profileForm = new EditProfile(this.store, getCommanders(), this.bindingsPage.ListSets(), this.graphicsPage.ListSets());
-            FormZoom.ZoomDialog(profileForm, Zoom);
-            profileForm.ShowDialog(this);
-            refreshLists();
-        }
+        private void button_config_profiles_add_Click(object sender, EventArgs e) => showProfileEditor(null, clone: false, null);
 
-        private void button_config_profiles_edit_Click(object sender, EventArgs e)
+        private void button_config_profiles_edit_Click(object? sender, EventArgs e) => editOrClone(this.listBox_config_profiles, clone: false);
+
+        private void button_config_profiles_clone_Click(object? sender, EventArgs e) => editOrClone(this.listBox_config_profiles, clone: true);
+
+        /// <summary>Edits or clones the profile selected in <paramref name="list"/>.</summary>
+        private void editOrClone(ListBox list, bool clone)
         {
-            Profile? profile = this.store.GetProfile(this.listBox_config_profiles.SelectedValue as int?);
+            Profile? profile = this.store.GetProfile(list.SelectedValue as int?);
             if (profile == null)
             {
-                showInfo("Select a profile first.", "Edit profile");
+                Ui.Info(this, "Select a profile first.", clone ? "Clone profile" : "Edit profile");
                 return;
             }
 
-            using Form profileForm = new EditProfile(this.store, getCommanders(), this.bindingsPage.ListSets(), this.graphicsPage.ListSets(), profile);
+            showProfileEditor(profile, clone, list);
+        }
+
+        /// <summary>
+        /// The profile editor: a new profile (<paramref name="profile"/> null), an edit, or a clone added after the
+        /// original. A saved clone is selected in <paramref name="selectIn"/>, the list it was started from.
+        /// </summary>
+        private void showProfileEditor(Profile? profile, bool clone, ListBox? selectIn)
+        {
+            using var profileForm = new EditProfile(this.store, getCommanders(), this.bindingsPage.ListSets(), this.graphicsPage.ListSets(), profile, clone);
             FormZoom.ZoomDialog(profileForm, Zoom);
             profileForm.ShowDialog(this);
             refreshLists();
+            if (clone && profileForm.Saved is Profile copy && selectIn != null)
+            {
+                selectIn.SelectedValue = (int?)copy.Id;
+            }
+        }
+
+        /// <summary>
+        /// The launch tab's profile list (v0.8): a right-click menu (Launch, Edit..., Clone...) and double-click to edit.
+        /// A secondary window has only Launch and no double-click: it has no Configuration tab. The Configuration list
+        /// gets double-click to edit too.
+        /// </summary>
+        private void initProfileMenu()
+        {
+            var launch = new ToolStripMenuItem("Launch", null, (_, _) => button_launch_Click(this.button_launch, EventArgs.Empty));
+            var edit = new ToolStripMenuItem("Edit...", null, (_, _) => editOrClone(this.listBox_profiles, clone: false));
+            var clone = new ToolStripMenuItem("Clone...", null, (_, _) => editOrClone(this.listBox_profiles, clone: true));
+            var menu = new ContextMenuStrip();
+            menu.Items.Add(launch);
+            if (!this.secondary)
+            {
+                menu.Items.AddRange([edit, clone]);
+            }
+
+            menu.Opening += (_, e) =>
+            {
+                // Only over an item, which gets selected first (so the menu acts on what the user clicked).
+                int index = this.listBox_profiles.IndexFromPoint(this.listBox_profiles.PointToClient(Cursor.Position));
+                if (index < 0)
+                {
+                    e.Cancel = true;
+                    return;
+                }
+
+                this.listBox_profiles.SelectedIndex = index;
+                menu.Font = this.listBox_profiles.Font;   // follows the window zoom
+                launch.Enabled = this.button_launch.Enabled && this.launchState == LaunchState.Idle;
+                edit.Enabled = this.button_config_profiles_edit.Enabled;
+                clone.Enabled = this.button_config_profiles_clone.Enabled;
+            };
+            this.listBox_profiles.ContextMenuStrip = menu;
+            this.Disposed += (_, _) => menu.Dispose();
+            if (this.secondary)
+            {
+                return;
+            }
+
+            this.listBox_profiles.MouseDoubleClick += (_, e) => editOnDoubleClick(this.listBox_profiles, e);
+            this.listBox_config_profiles.MouseDoubleClick += (_, e) => editOnDoubleClick(this.listBox_config_profiles, e);
+        }
+
+        private void editOnDoubleClick(ListBox list, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left && list.IndexFromPoint(e.Location) >= 0 && this.button_config_profiles_edit.Enabled)
+            {
+                editOrClone(list, clone: false);
+            }
         }
 
         private void button_config_profiles_up_Click(object? sender, EventArgs e) => moveSelectedProfile(down: false);
@@ -146,7 +210,7 @@
         {
             if (this.listBox_config_profiles.SelectedValue is not int id)
             {
-                showInfo("Select a profile first.", down ? "Move profile down" : "Move profile up");
+                Ui.Info(this, "Select a profile first.", down ? "Move profile down" : "Move profile up");
                 return;
             }
 
@@ -159,15 +223,20 @@
 
         private void button_config_profiles_delete_Click(object sender, EventArgs e)
         {
-            int? id = this.listBox_config_profiles.SelectedValue as int?;
-            if (id == null)
+            Profile? profile = this.store.GetProfile(this.listBox_config_profiles.SelectedValue as int?);
+            if (profile == null)
             {
-                showInfo("Select a profile first.", "Delete profile");
+                Ui.Info(this, "Select a profile first.", "Delete profile");
+                return;
+            }
+
+            if (!Ui.Confirm(this, "Delete profile " + profile.Name + "? This can't be undone.", "Delete profile"))
+            {
                 return;
             }
 
             // DeleteProfile saves the profiles, then may clear lastProfileId: refresh either way, the first save may have worked.
-            trySave("Delete profile", () => this.store.DeleteProfile(id.Value));
+            trySave("Delete profile", () => this.store.DeleteProfile(profile.Id));
             refreshLists();
         }
     }

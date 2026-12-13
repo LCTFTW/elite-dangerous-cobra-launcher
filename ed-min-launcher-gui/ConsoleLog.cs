@@ -14,7 +14,7 @@ namespace ed_min_launcher_gui;
 /// </summary>
 internal sealed class ConsoleLog : IDisposable
 {
-    public const string FolderName = "launcher_gui_logs";
+    public const string FolderName = AppFolders.LogsName;
     public const string FileName = "console.log";
     public const string OldFileName = "console.old.log";
     public const long DefaultMaxBytes = 5L * 1024 * 1024;
@@ -40,11 +40,11 @@ internal sealed class ConsoleLog : IDisposable
         this.maxBytes = maxBytes;
     }
 
-    /// <summary>The exe folder's <c>launcher_gui_logs</c>, then <c>%LOCALAPPDATA%\ed-min-launcher-gui\launcher_gui_logs</c>.</summary>
+    /// <summary>The exe folder's <c>launcher_gui_logs</c>, then <see cref="AppFolders.LogsFallback()"/> (this build's folder: <c>-dev</c> in Debug).</summary>
     public static IReadOnlyList<string> DefaultFolders() =>
     [
         Path.Combine(AppContext.BaseDirectory, FolderName),
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ed-min-launcher-gui", FolderName),
+        AppFolders.LogsFallback(),
     ];
 
     /// <summary>The folder the log is written to, once it has been opened.</summary>

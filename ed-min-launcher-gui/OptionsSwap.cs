@@ -83,7 +83,7 @@ internal sealed class OptionsSwap
     private int generation;
 
     /// <param name="optionsFolder">The game's <c>Options</c> folder (<see cref="DefaultOptionsFolder"/>).</param>
-    /// <param name="ourFolder">The GUI's own folder for sets, backups and the state file (<see cref="DefaultOurFolder"/>).</param>
+    /// <param name="ourFolder">The GUI's own folder for sets, backups and the state file (<see cref="AppFolders.Ours()"/>).</param>
     /// <param name="isGameRunning">Whether any Elite game runs (<see cref="IsEliteRunning"/>; tests fake it).</param>
     /// <param name="now">Local time for backup names; tests fix it.</param>
     /// <summary>Told about problems that don't fail the operation (such as old backups that couldn't be deleted).</summary>
@@ -198,15 +198,6 @@ internal sealed class OptionsSwap
     /// <summary>%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Options</summary>
     public static string DefaultOptionsFolder() => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Frontier Developments", "Elite Dangerous", "Options");
-
-    /// <summary>%LOCALAPPDATA%\ed-min-launcher-gui, or ...-gui-dev in Debug builds so dev sets never mix with real ones.</summary>
-    public static string DefaultOurFolder() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-#if DEBUG
-        "ed-min-launcher-gui-dev");
-#else
-        "ed-min-launcher-gui");
-#endif
 
     public static bool IsEliteRunning()
     {
@@ -385,8 +376,10 @@ internal sealed class OptionsSwap
     /// <summary>
     /// Waits until no Elite game runs, then puts the game's own folder back (keeping a backup if the game
     /// changed the set). Does nothing if another swap started in the meantime; that one gets its own wait.
+    /// Runs on the thread pool, the first check included (it can copy a folder); <paramref name="log"/> must work
+    /// from any thread.
     /// </summary>
-    public async Task RestoreWhenGameClosedAsync(TimeSpan poll, Action<string> log, CancellationToken token)
+    public Task RestoreWhenGameClosedAsync(TimeSpan poll, Action<string> log, CancellationToken token)
     {
         int startedFor;
         lock (this.gate)
@@ -394,6 +387,11 @@ internal sealed class OptionsSwap
             startedFor = this.generation;
         }
 
+        return Task.Run(() => waitAndRestoreAsync(startedFor, poll, log, token));
+    }
+
+    private async Task waitAndRestoreAsync(int startedFor, TimeSpan poll, Action<string> log, CancellationToken token)
+    {
         bool toldWaiting = false;
         while (true)
         {
@@ -501,7 +499,7 @@ internal sealed class OptionsSwap
         {
             SwapStateFile? state = ReadState();
             if (state != null && set != null && string.Equals(state.Set, set, StringComparison.OrdinalIgnoreCase)
-                && Directory.Exists(state.Snapshot) && IsUnder(state.Snapshot, BackupsFolder))
+                && Directory.Exists(state.Snapshot) && Paths.IsUnder(state.Snapshot, BackupsFolder))
             {
                 if (!Directory.Exists(SetFolder(set)))
                 {
@@ -611,17 +609,13 @@ internal sealed class OptionsSwap
     private void dropState(bool keepSnapshot)
     {
         SwapStateFile? state = ReadState();
-        if (!keepSnapshot && state != null && Directory.Exists(state.Snapshot) && IsUnder(state.Snapshot, BackupsFolder))
+        if (!keepSnapshot && state != null && Directory.Exists(state.Snapshot) && Paths.IsUnder(state.Snapshot, BackupsFolder))
         {
             Directory.Delete(state.Snapshot, recursive: true);
         }
 
         File.Delete(StateFile);
     }
-
-    private static bool IsUnder(string path, string folder) =>
-        Path.GetFullPath(path).StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar,
-            StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// The link's target if it is a set of this launcher's other build (<c>ed-min-launcher-gui</c> vs <c>-dev</c>),
@@ -639,7 +633,7 @@ internal sealed class OptionsSwap
         string? root = sets == null ? null : Path.GetDirectoryName(sets);
         bool other = sets != null && root != null
             && string.Equals(Path.GetFileName(sets), Kind.OurName, StringComparison.OrdinalIgnoreCase)
-            && Path.GetFileName(root).StartsWith("ed-min-launcher-gui", StringComparison.OrdinalIgnoreCase);
+            && Path.GetFileName(root).StartsWith(AppFolders.ReleaseName, StringComparison.OrdinalIgnoreCase);
         return other ? target : null;
     }
 

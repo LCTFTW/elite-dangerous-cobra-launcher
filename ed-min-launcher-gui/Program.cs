@@ -2,9 +2,6 @@
 {
     internal static class Program
     {
-        /// <summary>Debug builds keep their gui_*.json here, away from the real ones (owner decision, v0.2).</summary>
-        private const string DevFolderName = "ed-min-launcher-gui-dev";
-
         [STAThread]
         static void Main(string[] args)
         {
@@ -29,7 +26,49 @@
                 return;
             }
 
+            // Main windows only, held until the window closes. Two main windows still open, after a warning (v0.7). Taken
+            // before the settings copy below, so two windows started at once never copy at the same time (v0.8).
+            bool alreadyOpen = false;
+            using Mutex? mainWindowLock = startup.Secondary ? null : MainWindowLock.Take(AppFolders.Ours(), out alreadyOpen);
+            bool ourBuildOpen = alreadyOpen;
+#if !DEBUG
+            // v0.7 keyed its lock on its settings folder, min-ed-launcher's: hold that one too, so a v0.7 and a v0.8 main
+            // window warn about each other (both switch the same sets).
+            bool legacyOpen = false;
+            using Mutex? legacyLock = startup.Secondary ? null : MainWindowLock.Take(AppFolders.MinEdLauncher(), out legacyOpen);
+            alreadyOpen |= legacyOpen;
+#endif
+
             string folder = startup.DataDir ?? DefaultDataFolder();
+            string? startupNote = null;
+#if !DEBUG
+            // v0.8: the settings moved out of min-ed-launcher's folder. Copy them over once; a secondary window writes
+            // nothing. A second main window leaves the copy to the first. If the first is this version, it may be copying
+            // right now: wait for it, so both use the new folder (saves into the old one would be lost once it's done).
+            // If the copy isn't done (it failed, or the other window is v0.7), use the old folder like the first one.
+            if (startup.DataDir == null && !startup.Secondary)
+            {
+                if (alreadyOpen)
+                {
+                    bool done = ourBuildOpen
+                        ? SettingsMigration.WaitUntilDone(folder, AppFolders.MinEdLauncher(), TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(100))
+                        : !SettingsMigration.IsPending(folder, AppFolders.MinEdLauncher());
+                    if (!done)
+                    {
+                        folder = AppFolders.MinEdLauncher();
+                    }
+                }
+                else
+                {
+                    SettingsMigration.Result moved = SettingsMigration.CopyFromOldFolder(folder, AppFolders.MinEdLauncher());
+                    startupNote = moved.Message;
+                    if (moved.Failed)
+                    {
+                        folder = AppFolders.MinEdLauncher();
+                    }
+                }
+            }
+#endif
 
             AppStore store;
             try
@@ -50,21 +89,20 @@
             if (store.LoadMessages.Count > 0)
             {
                 MessageBox.Show(string.Join(Environment.NewLine + Environment.NewLine, store.LoadMessages),
-                    "ed-min-launcher-gui: settings repaired", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "ED Advanced Launcher: settings repaired", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
-            // Main windows only, held until the window closes. Two main windows still open, after a warning (v0.7).
-            bool alreadyOpen = false;
-            using Mutex? mainWindowLock = startup.Secondary ? null : MainWindowLock.Take(store.FolderPath, out alreadyOpen);
             if (alreadyOpen)
             {
-                MessageBox.Show(MainWindowLock.Warning, "ed-min-launcher-gui: already open", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(MainWindowLock.Warning, "ED Advanced Launcher: already open", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
-            bool startedBySteam = SteamLaunch.IsStartedBySteam(Environment.GetEnvironmentVariables());
-            var mainForm = new MainForm(store, startedBySteam, startup.Secondary);
+            // A secondary window never uses the Steam login, even if it was started with the Steam variables (v0.8).
+            bool startedBySteam = !startup.Secondary && SteamLaunch.IsStartedBySteam(Environment.GetEnvironmentVariables());
+            var mainForm = new MainForm(store, startedBySteam, startup.Secondary, startupNote);
             mainForm.Text += " " + AppVersion.Current + (startup.Secondary ? " [Secondary]" : "");
-            if (!IsSameFolder(store.FolderPath, AppStore.DefaultFolder()))
+            // The old folder is a normal setup too (a failed copy, see above), not a dev one.
+            if (!Paths.Same(store.FolderPath, AppFolders.Release()) && !Paths.Same(store.FolderPath, AppFolders.MinEdLauncher()))
             {
                 mainForm.Text += " [DEV: " + store.FolderPath + "]";
             }
@@ -74,23 +112,15 @@
 
         /// <summary>
         /// The folder for the GUI's own gui_*.json files without <c>--data-dir</c>: the dev folder in Debug builds, else
-        /// min-ed-launcher's folder.
+        /// the launcher's own folder (min-ed-launcher's folder up to v0.7).
         /// </summary>
         private static string DefaultDataFolder()
         {
-#if DEBUG
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DevFolderName);
-#else
-            return AppStore.DefaultFolder();
-#endif
+            return AppFolders.Ours();
         }
 
-        private static bool IsSameFolder(string a, string b) =>
-            string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)),
-                Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)), StringComparison.OrdinalIgnoreCase);
-
         private static void ShowStartupError(string message) =>
-            MessageBox.Show(message, "ed-min-launcher-gui: can't start", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(message, "ED Advanced Launcher: can't start", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
         private static void ShowError(Exception? ex)
         {
@@ -98,7 +128,7 @@
             System.Diagnostics.Trace.WriteLine(ex);
             MessageBox.Show(
                 ex?.Message ?? "Unknown error.",
-                "ed-min-launcher-gui: unexpected error",
+                "ED Advanced Launcher: unexpected error",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
         }

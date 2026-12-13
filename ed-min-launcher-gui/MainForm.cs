@@ -17,6 +17,9 @@
 
         private LaunchState launchState = LaunchState.Idle;
 
+        /// <summary>The launch button's text during a countdown ("CANCEL CLOSE (5s)"), or null.</summary>
+        private string? buttonCountdown;
+
         /// <summary>Set by the first launch; auto-launch at startup is skipped when the user got there first.</summary>
         private bool launchedSinceStart;
 
@@ -60,13 +63,18 @@
         private readonly TabPage tabPage_companions;
         private readonly CompanionAppsPage companionsPage;
 
+        /// <summary>A line for the console at startup, such as the v0.8 settings copy (see <see cref="SettingsMigration"/>).</summary>
+        private readonly string? startupNote;
+
         /// <param name="secondary">A secondary window (<c>--secondary</c>): give it a read-only store.</param>
-        internal MainForm(AppStore store, bool startedBySteam, bool secondary = false)
+        /// <param name="startupNote">Logged to the console when the window loads.</param>
+        internal MainForm(AppStore store, bool startedBySteam, bool secondary = false, string? startupNote = null)
         {
             // Set before InitializeComponent: designer-set values can fire the config handlers.
             this.store = store;
             this.startedBySteam = startedBySteam;
             this.secondary = secondary;
+            this.startupNote = startupNote;
 
             InitializeComponent();
             this.bindingsSwap = newSwapRunner(OptionsKind.Bindings);
@@ -95,6 +103,9 @@
                 enterSecondaryMode();
             }
 
+            initProfileMenu();
+            initConsoleFollowing();
+
             this.Activated += MainForm_Activated;
             this.FormClosed += (_, _) => this.consoleLog.Close();
 
@@ -110,14 +121,18 @@
         }
 
         private OptionsSwapRunner newSwapRunner(OptionsKind kind) =>
-            new(new OptionsSwap(kind, OptionsSwap.DefaultOptionsFolder(), OptionsSwap.DefaultOurFolder(), OptionsSwap.IsEliteRunning) { Warn = log }, log);
+            new(new OptionsSwap(kind, OptionsSwap.DefaultOptionsFolder(), AppFolders.Ours(), OptionsSwap.IsEliteRunning) { Warn = log }, log);
 
         private OptionSetsPage newOptionsPage(TabPage page, OptionsSwapRunner runner, string noun, string example, string info) =>
             new(page, runner, this.store, log, noun, example, info);
 
-        private async void Form1_Load(object sender, EventArgs e)
+        private async void MainForm_Load(object sender, EventArgs e)
         {
             refreshUiData();
+            if (this.startupNote != null)
+            {
+                log(this.startupNote);
+            }
             if (this.startedBySteam)
             {
                 log("Started by Steam: profiles marked for Steam login will use it.");
@@ -174,22 +189,54 @@
                     return;
                 }
 
-                await runLaunchAsync(lastProfile.Id, launcherConfig.AutoRunDelay);
+                await runLaunchAsync(lastProfile.Id, LaunchDelay.AutoLaunch(launcherConfig.AutoRunDelay));
             }
         }
 
         /// <summary>Fetches and shows the server status. False if the window closed meanwhile.</summary>
+        /// <remarks>
+        /// After the first fetch, a timer fetches again every 5 minutes (v0.8), skipping a tick while a fetch still runs.
+        /// It's a WinForms timer: ticks run on the UI thread and stop with the window.
+        /// </remarks>
         private async Task<bool> showServerStatusAsync()
         {
-            string server_status = "SERVER STATUS: " + await FrontierApi.GetServerStatusAsync();
+            this.fetchingServerStatus = true;
+            string server_status;
+            try
+            {
+                server_status = "SERVER STATUS: " + await FrontierApi.GetServerStatusAsync();
+            }
+            finally
+            {
+                this.fetchingServerStatus = false;
+            }
+
             if (windowClosing)
             {
                 return false;
             }
 
             this.label_server_status.Text = server_status;
+            if (this.serverStatusTimer == null)
+            {
+                this.serverStatusTimer = new System.Windows.Forms.Timer { Interval = (int)ServerStatusInterval.TotalMilliseconds };
+                this.serverStatusTimer.Tick += async (_, _) =>
+                {
+                    if (!this.fetchingServerStatus && !windowClosing)
+                    {
+                        await showServerStatusAsync();
+                    }
+                };
+                this.FormClosed += (_, _) => this.serverStatusTimer.Dispose();
+                this.serverStatusTimer.Start();
+            }
+
             return true;
         }
+
+        private static readonly TimeSpan ServerStatusInterval = TimeSpan.FromMinutes(5);
+        private System.Windows.Forms.Timer? serverStatusTimer;
+        private bool fetchingServerStatus;
 
         /// <summary>True once the window is closing (past the confirmation) or closed: work after an <c>await</c> stops then.</summary>
         private bool windowClosing => this.formClosingConfirmed || this.IsDisposed || this.Disposing;
@@ -204,7 +251,7 @@
                 DialogResult answer = MessageBox.Show(
                     "min-ed-launcher is still running. Closing stops it (a game that has already started keeps running)."
                     + (this.companionsStarted.Count > 0 ? " Companion apps started by the launch keep running." : "") + " Close anyway?",
-                    "Close ed-min-launcher-gui", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                    "Close ED Advanced Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
 
                 if (answer != DialogResult.Yes)
                 {
@@ -239,6 +286,8 @@
                 return;   // the swaps are the main window's
             }
 
+            // This can wait for a restore that is copying a set right now (see RecoverOnClose): show that the window is busy.
+            Cursor.Current = Cursors.WaitCursor;
             foreach (OptionsSwapRunner runner in this.swapRunners)
             {
                 runner.RecoverOnClose();
@@ -260,34 +309,8 @@
             }
         }
 
-        private static void showInfo(string message, string title)
-        {
-            MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
-        }
-
-        /// <summary>
-        /// Runs a store change. If saving fails (file locked, no access, disk full), the store keeps its old state:
-        /// tell the user, run <paramref name="revert"/> so the controls show the stored values again, and return false.
-        /// </summary>
-        private bool trySave(string title, Action change, Action? revert = null)
-        {
-            try
-            {
-                change();
-                return true;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                log(ex.Message);
-                if (!this.IsDisposed)
-                {
-                    MessageBox.Show(this, ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    revert?.Invoke();
-                }
-
-                return false;
-            }
-        }
+        /// <summary><see cref="Ui.TrySave"/> on this window, with the error in the console too.</summary>
+        private bool trySave(string title, Action change, Action? revert = null) => Ui.TrySave(this, title, change, revert, log);
 
         /// <summary><see cref="trySave"/> for a General tab setting: on failure the controls show the stored settings again.</summary>
         private bool trySaveSetting(Action change) => trySave("Save settings", change, refreshConfigControls);

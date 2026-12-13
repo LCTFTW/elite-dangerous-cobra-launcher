@@ -6,8 +6,8 @@ namespace ed_min_launcher_gui;
 
 /// <summary>
 /// The GUI's own data: gui_settings.json, gui_cmdrs.json, gui_profiles.json and gui_companions.json. Loaded once, kept in memory,
-/// and each file is saved atomically when it changes. Never reads or writes min-ed-launcher's own files,
-/// which live in the same folder. Use from the UI thread only.
+/// and each file is saved atomically when it changes. Never reads or writes min-ed-launcher's own files (up to v0.7
+/// these files lived in min-ed-launcher's folder, see <see cref="SettingsMigration"/>). Use from the UI thread only.
 /// </summary>
 internal sealed class AppStore
 {
@@ -34,7 +34,7 @@ internal sealed class AppStore
     private List<Profile> profiles;
     private List<CompanionApp> companions;
 
-    public AppStore() : this(DefaultFolder()) { }
+    public AppStore() : this(AppFolders.Release()) { }
 
     /// <param name="readOnly">
     /// For a secondary window (v0.7): changes stay in memory and no file is ever written, renamed or created, not even
@@ -51,9 +51,8 @@ internal sealed class AppStore
         companions = Load(CompanionsFile, n => ToList<CompanionApp>(n, CompanionsFile, "id", a => a.Id, (a, i) => a with { Id = i }), () => []);
     }
 
-    /// <summary>%LOCALAPPDATA%\min-ed-launcher. Shared with min-ed-launcher: only gui_*.json are ours.</summary>
-    public static string DefaultFolder() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "min-ed-launcher");
+    /// <summary>All four files, in load order.</summary>
+    public static readonly IReadOnlyList<string> Files = [SettingsFile, CmdrsFile, ProfilesFile, CompanionsFile];
 
     public string FolderPath { get; }
 
@@ -94,33 +93,50 @@ internal sealed class AppStore
             return false;
         }
 
-        var cmdr = new Cmdr { Index = NextId(cmdrs.Select(c => c.Index)), Username = username, Alias = alias };
+        // Never an index a profile still points at (a settings file edited by hand, or an older version's delete):
+        // that profile would silently launch on the new account.
+        IEnumerable<int> taken = cmdrs.Select(c => c.Index).Concat(profiles.Where(p => p.CmdrIndex is not null).Select(p => p.CmdrIndex!.Value));
+        var cmdr = new Cmdr { Index = NextId(taken), Username = username, Alias = alias };
         SaveCmdrs([.. cmdrs, cmdr]);
         return true;
     }
 
+    /// <summary>Names of the profiles that use CMDR <paramref name="index"/>.</summary>
+    public IReadOnlyList<string> ProfilesUsingCmdr(int index) => [.. profiles.Where(p => p.CmdrIndex == index).Select(p => p.Name)];
+
     /// <summary>
-    /// Deletes the CMDR unless a profile uses it. On refusal <paramref name="usedBy"/> holds those profiles' names.
-    /// Returns false with an empty <paramref name="usedBy"/> if there is no such CMDR.
+    /// Deletes the CMDR; the profiles that use it get no CMDR (v0.8, owner 2026-12-11). Returns false if there is no
+    /// such CMDR.
     /// </summary>
-    public bool TryDeleteCmdr(int index, out IReadOnlyList<string> usedBy)
+    /// <remarks>
+    /// The profiles are saved first: the next CMDR added can get this index back, and a profile still pointing at it
+    /// would launch on that account. If the CMDR save then fails, the CMDR is still there and its profiles have none.
+    /// </remarks>
+    public bool DeleteCmdr(int index)
     {
-        usedBy = [.. profiles.Where(p => p.CmdrIndex == index).Select(p => p.Name)];
-        if (usedBy.Count > 0 || GetCmdr(index) is null)
+        if (GetCmdr(index) is null)
         {
             return false;
+        }
+
+        if (ProfilesUsingCmdr(index).Count > 0)
+        {
+            SaveProfiles([.. profiles.Select(p => p.CmdrIndex == index ? p with { CmdrIndex = null } : p)]);
         }
 
         SaveCmdrs([.. cmdrs.Where(c => c.Index != index)]);
         return true;
     }
 
-    /// <summary>Adds the profile with the next free id (its own <see cref="Profile.Id"/> is ignored) and returns it.</summary>
+    /// <summary>
+    /// Adds the profile with the next free id (its own <see cref="Profile.Id"/> is ignored) and returns it: at the end,
+    /// or right after profile <paramref name="afterId"/> if that exists (a clone, v0.8).
+    /// </summary>
     /// <remarks>
     /// Never reuses the last launched profile's id, even if that profile is gone (a settings file from before v0.7, or
     /// a failed save): the new profile would become the auto-launch target.
     /// </remarks>
-    public Profile AddProfile(Profile profile)
+    public Profile AddProfile(Profile profile, int? afterId = null)
     {
         IEnumerable<int> taken = profiles.Select(p => p.Id);
         if (Config.LastProfileId is int last)
@@ -129,8 +145,27 @@ internal sealed class AppStore
         }
 
         Profile added = profile with { Id = NextId(taken) };
-        SaveProfiles([.. profiles, added]);
+        List<Profile> next = [.. profiles];
+        int after = afterId is null ? -1 : next.FindIndex(p => p.Id == afterId);
+        next.Insert(after >= 0 ? after + 1 : next.Count, added);
+        SaveProfiles(next);
         return added;
+    }
+
+    /// <summary>
+    /// The name for a copy of profile <paramref name="name"/>: "<c>name (copy)</c>", then "<c>(copy 2)</c>" and so on,
+    /// the first that no name in <paramref name="taken"/> has (case-insensitive).
+    /// </summary>
+    public static string CopyName(string name, IEnumerable<string> taken)
+    {
+        var names = new HashSet<string>(taken.Select(n => n.Trim()), StringComparer.OrdinalIgnoreCase);
+        string candidate = name.Trim() + " (copy)";
+        for (int i = 2; names.Contains(candidate); i++)
+        {
+            candidate = name.Trim() + " (copy " + i + ")";
+        }
+
+        return candidate;
     }
 
     /// <summary>Replaces the profile with the same id.</summary>
@@ -221,6 +256,24 @@ internal sealed class AppStore
     /// <summary>Names of the profiles that have companion app <paramref name="id"/> ticked.</summary>
     public IReadOnlyList<string> ProfilesUsingCompanion(int id) =>
         [.. profiles.Where(p => p.CompanionAppIds.Contains(id)).Select(p => p.Name)];
+
+    /// <summary>
+    /// Ticks companion app <paramref name="appId"/> in the profiles <paramref name="profileIds"/> and switches companion
+    /// apps on for them (v0.8, after Add). Ids that don't exist are ignored; nothing is saved when nothing changes.
+    /// </summary>
+    public void AddCompanionToProfiles(int appId, IEnumerable<int> profileIds)
+    {
+        var ids = new HashSet<int>(profileIds);
+        List<Profile> next = [.. profiles.Select(p => !ids.Contains(p.Id) ? p : p with
+        {
+            CompanionApps = true,
+            CompanionAppIds = p.CompanionAppIds.Contains(appId) ? p.CompanionAppIds : [.. p.CompanionAppIds, appId],
+        })];
+        if (!next.SequenceEqual(profiles))
+        {
+            SaveProfiles(next);
+        }
+    }
 
     /// <summary>
     /// Removes the app and unticks it in every profile. Profiles are saved first, so a later app that gets the same

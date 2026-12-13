@@ -34,6 +34,29 @@ internal static class WindowZoom
     public static Size ClientSizeAt(Size baseClient, double zoom) =>
         new(Round(baseClient.Width * zoom), Round(baseClient.Height * zoom));
 
+    /// <summary>
+    /// The client size at zoom 1 for a window designed at <paramref name="designed"/> with autoscale dimensions
+    /// <paramref name="designedDims"/>, now scaled to <paramref name="currentDims"/>. Windows caps a window at about the
+    /// screen's size, so at high display scaling the scaled <paramref name="client"/> can come out shorter than the
+    /// layout its controls were scaled to (v0.8 test build: 1440p at high scaling cut off the bottom). Each side is the
+    /// client's, unless the design needs more than 2 pixels more (WinForms truncates where this rounds).
+    /// </summary>
+    public static Size UncappedBase(Size client, Size designed, SizeF designedDims, SizeF currentDims)
+    {
+        int width = Round(designed.Width * currentDims.Width / designedDims.Width);
+        int height = Round(designed.Height * currentDims.Height / designedDims.Height);
+        return new Size(width > client.Width + 2 ? width : client.Width, height > client.Height + 2 ? height : client.Height);
+    }
+
+    /// <summary>
+    /// A dialog's client size at zoom 1 when its controls reach <paramref name="contentRight"/> and
+    /// <paramref name="contentBottom"/>: the client's, or, on a side where the controls stick out (Windows capped the
+    /// window, see <see cref="UncappedBase"/>), the controls' extent plus <paramref name="margin"/>.
+    /// </summary>
+    public static Size ContentBase(Size client, int contentRight, int contentBottom, int margin) => new(
+        contentRight > client.Width ? contentRight + margin : client.Width,
+        contentBottom > client.Height ? contentBottom + margin : client.Height);
+
     /// <summary>The largest zoom at which the whole window (client area plus frame) fits the working area.</summary>
     public static double FitZoom(Size baseClient, Size nonClient, Rectangle workArea)
     {

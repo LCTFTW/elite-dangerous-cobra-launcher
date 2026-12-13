@@ -7,6 +7,9 @@ internal static class SteamLaunch
 {
     public const string EliteDangerousAppId = "359320";
 
+    /// <summary>The variables Steam sets on what it starts, which min-ed-launcher reads for its Steam login.</summary>
+    public static readonly string[] Variables = ["SteamAppId", "SteamGameId"];
+
     /// <summary>
     /// True when <c>SteamAppId</c> or <c>SteamGameId</c> is Elite Dangerous' app id. Steam sets these on whatever
     /// the game's launch options run, and min-ed-launcher inherits them for its Steam login.
@@ -17,7 +20,7 @@ internal static class SteamLaunch
         foreach (DictionaryEntry entry in environment)
         {
             if (entry.Key is string name
-                && (name.Equals("SteamAppId", StringComparison.OrdinalIgnoreCase) || name.Equals("SteamGameId", StringComparison.OrdinalIgnoreCase))
+                && IsVariable(name)
                 && entry.Value is string value
                 && value.Trim() == EliteDangerousAppId)
             {
@@ -27,4 +30,26 @@ internal static class SteamLaunch
 
         return false;
     }
+
+    /// <summary>
+    /// Removes every variable Steam sets (any casing) from a child's environment, so what it starts never logs in
+    /// through Steam and isn't taken for the game by Steam: companion apps, and secondary windows
+    /// (docs/decisions/v0.8.md). That's <see cref="Variables"/> and the rest of Steam's: every name starting with
+    /// <c>Steam</c> (<c>SteamOverlayGameId</c>, <c>SteamClientLaunch</c>, <c>SteamEnv</c>, ...) and Steam's Vulkan overlay
+    /// layer switches (<c>ENABLE_VK_LAYER_VALVE_...</c>). Without them, Steam can put its overlay on a companion app
+    /// (Odyssey Materials Helper, v0.8 testing).
+    /// </summary>
+    public static void RemoveVariables(IDictionary<string, string?> environment)
+    {
+        foreach (string key in environment.Keys.Where(IsSteamSet).ToList())
+        {
+            environment.Remove(key);
+        }
+    }
+
+    private static bool IsVariable(string name) => Variables.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    private static bool IsSteamSet(string name) =>
+        name.StartsWith("Steam", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("ENABLE_VK_LAYER_VALVE_", StringComparison.OrdinalIgnoreCase);
 }

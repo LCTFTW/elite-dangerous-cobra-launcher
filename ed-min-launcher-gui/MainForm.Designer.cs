@@ -28,9 +28,9 @@
         /// </summary>
         private void InitializeComponent()
         {
-            System.Windows.Forms.Label lable_profile;
+            System.Windows.Forms.Label label_profile;
             System.Windows.Forms.GroupBox groupBox_conf_general_gui;
-            System.Windows.Forms.Label label1;
+            System.Windows.Forms.Label label_launch_delay;
             System.Windows.Forms.Label label_color_mode;
             System.Windows.Forms.GroupBox groupBox_conf_general_launcher;
             System.Windows.Forms.Label label_exe;
@@ -67,6 +67,7 @@
             this.label_open_secondary = new System.Windows.Forms.Label();
             this.tabPage_config_profiles = new System.Windows.Forms.TabPage();
             this.button_config_profiles_edit = new System.Windows.Forms.Button();
+            this.button_config_profiles_clone = new System.Windows.Forms.Button();
             this.button_config_profiles_up = new System.Windows.Forms.Button();
             this.button_config_profiles_down = new System.Windows.Forms.Button();
             this.listBox_config_profiles = new System.Windows.Forms.ListBox();
@@ -78,10 +79,10 @@
             this.button_config_cmdr_delete = new System.Windows.Forms.Button();
             this.tabPage_config_bindings = new System.Windows.Forms.TabPage();
             this.tabPage_config_graphics = new System.Windows.Forms.TabPage();
-            lable_profile = new System.Windows.Forms.Label();
+            label_profile = new System.Windows.Forms.Label();
             groupBox_conf_general_gui = new System.Windows.Forms.GroupBox();
             label_color_mode = new System.Windows.Forms.Label();
-            label1 = new System.Windows.Forms.Label();
+            label_launch_delay = new System.Windows.Forms.Label();
             groupBox_conf_general_launcher = new System.Windows.Forms.GroupBox();
             label_exe = new System.Windows.Forms.Label();
             groupBox_conf_general_gui.SuspendLayout();
@@ -102,16 +103,16 @@
             this.tabPage_config_graphics.SuspendLayout();
             this.SuspendLayout();
             // 
-            // lable_profile
+            // label_profile
             // 
-            lable_profile.AutoSize = true;
-            lable_profile.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            lable_profile.ForeColor = System.Drawing.SystemColors.ControlText;
-            lable_profile.Location = new System.Drawing.Point(3, 21);
-            lable_profile.Name = "lable_profile";
-            lable_profile.Size = new System.Drawing.Size(73, 17);
-            lable_profile.TabIndex = 8;
-            lable_profile.Text = "PROFILE";
+            label_profile.AutoSize = true;
+            label_profile.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            label_profile.ForeColor = System.Drawing.SystemColors.ControlText;
+            label_profile.Location = new System.Drawing.Point(3, 21);
+            label_profile.Name = "label_profile";
+            label_profile.Size = new System.Drawing.Size(73, 17);
+            label_profile.TabIndex = 8;
+            label_profile.Text = "PROFILE";
             // 
             // groupBox_conf_general_gui
             // 
@@ -120,7 +121,7 @@
             groupBox_conf_general_gui.Controls.Add(this.button_conf_general_gui_open_logs);
             groupBox_conf_general_gui.Controls.Add(label_color_mode);
             groupBox_conf_general_gui.Controls.Add(this.comboBox_conf_general_gui_color_mode);
-            groupBox_conf_general_gui.Controls.Add(label1);
+            groupBox_conf_general_gui.Controls.Add(label_launch_delay);
             groupBox_conf_general_gui.Controls.Add(this.numericUpDown_conf_general_gui_launch_delay);
             groupBox_conf_general_gui.Controls.Add(this.checkBox_conf_general_gui_autoclose);
             groupBox_conf_general_gui.Controls.Add(this.checkBox_conf_general_gui_autolaunch);
@@ -131,14 +132,14 @@
             groupBox_conf_general_gui.TabStop = false;
             groupBox_conf_general_gui.Text = "GUI";
             // 
-            // label1
+            // label_launch_delay
             // 
-            label1.AutoSize = true;
-            label1.Location = new System.Drawing.Point(56, 65);
-            label1.Name = "label1";
-            label1.Size = new System.Drawing.Size(171, 13);
-            label1.TabIndex = 3;
-            label1.Text = "Auto launch/close delay (seconds)";
+            label_launch_delay.AutoSize = true;
+            label_launch_delay.Location = new System.Drawing.Point(56, 65);
+            label_launch_delay.Name = "label_launch_delay";
+            label_launch_delay.Size = new System.Drawing.Size(171, 13);
+            label_launch_delay.TabIndex = 3;
+            label_launch_delay.Text = "Auto launch/close delay (seconds; auto launch waits at least 5)";
             // 
             // label_color_mode
             // 
@@ -170,7 +171,7 @@
             this.checkBox_conf_general_gui_hide_tokens.Name = "checkBox_conf_general_gui_hide_tokens";
             this.checkBox_conf_general_gui_hide_tokens.Size = new System.Drawing.Size(190, 17);
             this.checkBox_conf_general_gui_hide_tokens.TabIndex = 6;
-            this.checkBox_conf_general_gui_hide_tokens.Text = "Hide login tokens in the console";
+            this.checkBox_conf_general_gui_hide_tokens.Text = "Hide login tokens in the console (the log file always hides them)";
             this.checkBox_conf_general_gui_hide_tokens.UseVisualStyleBackColor = true;
             this.checkBox_conf_general_gui_hide_tokens.CheckedChanged += new System.EventHandler(this.checkBox_conf_general_gui_hide_tokens_CheckedChanged);
             // 
@@ -403,7 +404,7 @@
             // 
             this.splitContainer1.Panel2.Controls.Add(this.button_launch);
             this.splitContainer1.Panel2.Controls.Add(this.label_server_status);
-            this.splitContainer1.Panel2.Controls.Add(lable_profile);
+            this.splitContainer1.Panel2.Controls.Add(label_profile);
             this.splitContainer1.Panel2.Controls.Add(this.listBox_profiles);
             this.splitContainer1.Panel2.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.splitContainer1.RightToLeft = System.Windows.Forms.RightToLeft.No;
@@ -518,6 +519,7 @@
             // 
             this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_down);
             this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_up);
+            this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_clone);
             this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_edit);
             this.tabPage_config_profiles.Controls.Add(this.listBox_config_profiles);
             this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_add);
@@ -540,13 +542,23 @@
             this.button_config_profiles_edit.UseVisualStyleBackColor = true;
             this.button_config_profiles_edit.Click += new System.EventHandler(this.button_config_profiles_edit_Click);
             // 
+            // button_config_profiles_clone
+            // 
+            this.button_config_profiles_clone.Location = new System.Drawing.Point(214, 5);
+            this.button_config_profiles_clone.Name = "button_config_profiles_clone";
+            this.button_config_profiles_clone.Size = new System.Drawing.Size(75, 23);
+            this.button_config_profiles_clone.TabIndex = 7;
+            this.button_config_profiles_clone.Text = "Clone";
+            this.button_config_profiles_clone.UseVisualStyleBackColor = true;
+            this.button_config_profiles_clone.Click += new System.EventHandler(this.button_config_profiles_clone_Click);
+            // 
             // button_config_profiles_up
             // 
             this.button_config_profiles_up.AccessibleName = "Move profile up";
-            this.button_config_profiles_up.Location = new System.Drawing.Point(214, 5);
+            this.button_config_profiles_up.Location = new System.Drawing.Point(295, 5);
             this.button_config_profiles_up.Name = "button_config_profiles_up";
             this.button_config_profiles_up.Size = new System.Drawing.Size(27, 23);
-            this.button_config_profiles_up.TabIndex = 7;
+            this.button_config_profiles_up.TabIndex = 8;
             this.button_config_profiles_up.Text = "▲";
             this.button_config_profiles_up.UseVisualStyleBackColor = true;
             this.button_config_profiles_up.Click += new System.EventHandler(this.button_config_profiles_up_Click);
@@ -554,10 +566,10 @@
             // button_config_profiles_down
             // 
             this.button_config_profiles_down.AccessibleName = "Move profile down";
-            this.button_config_profiles_down.Location = new System.Drawing.Point(243, 5);
+            this.button_config_profiles_down.Location = new System.Drawing.Point(324, 5);
             this.button_config_profiles_down.Name = "button_config_profiles_down";
             this.button_config_profiles_down.Size = new System.Drawing.Size(27, 23);
-            this.button_config_profiles_down.TabIndex = 8;
+            this.button_config_profiles_down.TabIndex = 9;
             this.button_config_profiles_down.Text = "▼";
             this.button_config_profiles_down.UseVisualStyleBackColor = true;
             this.button_config_profiles_down.Click += new System.EventHandler(this.button_config_profiles_down_Click);
@@ -600,7 +612,7 @@
             this.tabPage_config_cmdrs.Padding = new System.Windows.Forms.Padding(3);
             this.tabPage_config_cmdrs.Size = new System.Drawing.Size(797, 523);
             this.tabPage_config_cmdrs.TabIndex = 2;
-            this.tabPage_config_cmdrs.Text = "CMDR\'s";
+            this.tabPage_config_cmdrs.Text = "CMDRs";
             this.tabPage_config_cmdrs.UseVisualStyleBackColor = true;
             // 
             // listBox_config_cmdr
@@ -661,9 +673,9 @@
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.MaximizeBox = false;
             this.Name = "MainForm";
-            this.Text = "ED Launcher";
+            this.Text = "ED Advanced Launcher";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainForm_FormClosing);
-            this.Load += new System.EventHandler(this.Form1_Load);
+            this.Load += new System.EventHandler(this.MainForm_Load);
             groupBox_conf_general_gui.ResumeLayout(false);
             groupBox_conf_general_gui.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.numericUpDown_conf_general_gui_launch_delay)).EndInit();
@@ -715,6 +727,7 @@
         private System.Windows.Forms.Button button_config_profiles_add;
         private System.Windows.Forms.Button button_config_profiles_delete;
         private System.Windows.Forms.Button button_config_profiles_edit;
+        private System.Windows.Forms.Button button_config_profiles_clone;
         private System.Windows.Forms.Button button_config_profiles_up;
         private System.Windows.Forms.Button button_config_profiles_down;
         private System.Windows.Forms.Button button_open_config;

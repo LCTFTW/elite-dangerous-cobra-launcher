@@ -14,7 +14,7 @@
             Profile? selectedProfile = this.store.GetProfile(this.listBox_profiles.SelectedValue as int?);
             if (selectedProfile == null)
             {
-                showInfo("Select a profile first.", "Launch");
+                Ui.Info(this, "Select a profile first.", "Launch");
                 return;
             }
 
@@ -24,9 +24,25 @@
         private void setState(LaunchState state)
         {
             this.launchState = state;
+            showLaunchButtonText();
+        }
+
+        private void showButtonCountdown(string button, int seconds)
+        {
+            this.buttonCountdown = button + " (" + seconds + "s)";
+            showLaunchButtonText();
+        }
+
+        /// <summary>
+        /// LAUNCH, "LAUNCH (DRY RUN)" while dry run is on (v0.8), or CANCEL during a launch; during a countdown what it
+        /// cancels and the seconds left (v0.8), e.g. "CANCEL CLOSE (5s)".
+        /// </summary>
+        private void showLaunchButtonText()
+        {
             if (!this.IsDisposed)
             {
-                this.button_launch.Text = state == LaunchState.Idle ? "LAUNCH" : "CANCEL";
+                this.button_launch.Text = this.launchState == LaunchState.Idle ? (this.store.Config.DryRun ? "LAUNCH (DRY RUN)" : "LAUNCH")
+                    : this.buttonCountdown ?? "CANCEL";
             }
         }
 
@@ -71,7 +87,7 @@
                 {
                     setState(LaunchState.CountingDown);
                     string name = this.store.GetProfile(profileId)?.Name ?? "?";
-                    if (!await countdownAsync("Launching profile " + name + " in", startDelay, token))
+                    if (!await countdownAsync("Launching profile " + name + " in", "CANCEL LAUNCH", startDelay, token))
                     {
                         log("Launch cancelled.");
                         return;
@@ -99,7 +115,7 @@
                     }
 
                     setState(LaunchState.Restarting);
-                    if (!await countdownAsync("Restarting in", profile.RestartDelay, token))
+                    if (!await countdownAsync("Restarting in", "CANCEL RESTART", profile.RestartDelay, token))
                     {
                         log("Restart cancelled.");
                         return;
@@ -113,12 +129,10 @@
                 setState(LaunchState.Closing);
                 await endCompanionLaunchAsync();
 
-
                 AppConfig config = this.store.Config;
                 if (config.AutoClose)
                 {
-                    setState(LaunchState.Closing);
-                    if (!await countdownAsync("Closing in", config.AutoRunDelay, token))
+                    if (!await countdownAsync("Closing in", "CANCEL CLOSE", config.AutoRunDelay, token))
                     {
                         log("Auto-close cancelled.");
                         return;
@@ -143,12 +157,14 @@
             List<string>? args = LaunchArgs.Build(config, profile, this.store.GetCmdr(profile.CmdrIndex), this.startedBySteam);
             if (args == null)
             {
-                string why = profile.SteamAccount
+                string why = profile.SteamAccount && this.secondary
+                    ? "Steam account profiles launch only from a main window started by Steam."
+                    : profile.SteamAccount
                     ? "Profile '" + profile.Name + "' uses the Steam account, which only works when Steam starts this launcher. "
                         + "Set it as the launch option of Elite Dangerous in Steam (see the README) and start the game from Steam."
                     : "Profile '" + profile.Name + "' has no CMDR. Edit the profile and choose one.";
                 log(why);
-                showInfo(why, "Launch");
+                Ui.Info(this, why, "Launch");
                 return RunOutcome.Failed;
             }
 
@@ -246,7 +262,7 @@
                     : "Profile '" + profile.Name + "' (alias " + alias + ") isn't logged in. "
                     + "Run min-ed-launcher once manually with /frontier " + alias + " to log in, then launch again.";
                 log(message);
-                showInfo(message, "Login required");
+                Ui.Info(this, message, "Login required");
                 return RunOutcome.LoginRequired;
             }
 
@@ -262,13 +278,15 @@
         }
 
         /// <summary>
-        /// Counts down in the console on one line, updating the number in place. False if cancelled. The log file
-        /// gets one line at the end, with where the count stopped.
+        /// Counts down in the console on one line, updating the number in place, and on the launch button
+        /// (<paramref name="button"/> and the seconds left). False if cancelled. The log file gets one line at the end,
+        /// with where the count stopped.
         /// </summary>
-        private async Task<bool> countdownAsync(string label, int seconds, CancellationToken token)
+        private async Task<bool> countdownAsync(string label, string button, int seconds, CancellationToken token)
         {
             string shown = seconds + "s";
             appendConsole(Environment.NewLine + label + " " + shown, toLogFile: false);
+            showButtonCountdown(button, seconds);
             bool finished = false;
             try
             {
@@ -276,6 +294,7 @@
                 {
                     await Task.Delay(1000, token);
                     shown = replaceConsoleTail(shown, (remaining - 1) + "s");
+                    showButtonCountdown(button, remaining - 1);
                 }
 
                 finished = true;
@@ -287,6 +306,8 @@
             }
             finally
             {
+                this.buttonCountdown = null;
+                showLaunchButtonText();
                 if (!this.IsDisposed && !this.Disposing)
                 {
                     writeLogFile(Environment.NewLine + label + " " + seconds + "s" + (finished ? "" : ", cancelled at " + shown));

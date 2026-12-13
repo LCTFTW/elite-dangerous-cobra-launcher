@@ -1,8 +1,12 @@
 # Data
 
-Folder: `%LOCALAPPDATA%\min-ed-launcher`. This is **min-ed-launcher's own config folder**. Its `settings.json` and credential files live here too and are **not ours** (hard invariant: never write or delete them). v0.1 wrongly creates `settings.json` with `[]` when it's missing. v0.2 stops that.
+Folder (v0.8 on): `%LOCALAPPDATA%\ed-min-launcher-gui` (`AppFolders.Release()`), the launcher's own folder, which also holds the bindings and graphics sets and their backups.
 
-**Dev folder:** Debug builds keep the `gui_*.json` files in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` instead, and any build takes `--data-dir <folder>` (title bar shows `[DEV: <folder>]`). min-ed-launcher itself still uses its own folder, so logins are shared. Arguments are parsed by `StartupArgs`.
+Up to v0.7 the files lived in `%LOCALAPPDATA%\min-ed-launcher` (`AppFolders.MinEdLauncher()`), **min-ed-launcher's own config folder**. Its `settings.json` and credential files live there and are **not ours** (hard invariant: never write or delete them). v0.1 wrongly created `settings.json` with `[]` when it was missing; v0.2 stopped that.
+
+**One-time copy (v0.8, `SettingsMigration`):** a Release main window started without `--data-dir` copies the four files from the old folder when none of them is in the new one. It reads them by name only, copies to `<file>.migrating` and then renames, and never changes the old folder (so v0.7 still starts from it; the old copies just go stale). While a copy is incomplete, a marker file `gui_migration.pending` sits in the new folder (made before the first file, deleted after the last). A failed copy deletes what it wrote and the marker; if it can't, the marker stays and the next start copies again over the leftovers. Either way that run uses the old folder and the next start tries again. The main-window lock is taken before the copy: a second main window doesn't copy, and uses the old folder while the copy is pending. The console says what happened. The login check (`LoginStatus`) still looks in min-ed-launcher's folder.
+
+**Dev folder:** Debug builds (`AppFolders.Ours()`) keep the `gui_*.json` files, sets and fallback log folder in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` instead, and any build takes `--data-dir <folder>` (title bar shows `[DEV: <folder>]`). min-ed-launcher itself still uses its own folder, so logins are shared. Arguments are parsed by `StartupArgs`.
 
 **Read-only store (v0.7):** a secondary window (`--secondary`) opens its `AppStore` read-only. Changes apply in memory only; no `gui_*.json`, `.tmp` or `.bak` file is written, renamed or created, and a missing folder isn't created. An unreadable file is reported but left as it is (defaults for that window).
 
@@ -17,7 +21,7 @@ All files are owned by the GUI, and their field names are fixed (existing user f
 | `autoRun` | bool | false |
 | `autoClose` | bool | false |
 | `lastProfileId` | int? | null |
-| `autoRunDelay` | int (seconds) | 5 |
+| `autoRunDelay` | int (seconds): the auto-launch countdown (at least 5 from v0.8, `LaunchDelay`) and the auto-close countdown (as is) | 5 |
 | `colorMode` | string: `system`, `light` or `dark` (v0.3) | `"system"`; case-insensitive, unknown values mean system |
 | `hideTokens` | bool (v0.3): mask login tokens in the console | **true** (also when missing) |
 | `logToFile` | bool (v0.4): append the console to `launcher_gui_logs\console.log` next to the exe | false |
@@ -27,7 +31,7 @@ All files are owned by the GUI, and their field names are fixed (existing user f
 
 v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.1 can't read a v0.3 file; v0.2 ignores `colorMode` and `hideTokens`). v0.2 must tolerate extra and missing keys.
 
-**Console log (v0.4):** not in this folder. `launcher_gui_logs\console.log` sits next to the exe (fallback `%LOCALAPPDATA%\ed-min-launcher-gui\launcher_gui_logs` when that can't be written), rolled over to `console.old.log` at 5 MB. It holds exactly what the console showed, so it only has login tokens masked if `hideTokens` was on.
+**Console log (v0.4):** not in this folder. `launcher_gui_logs\console.log` sits next to the exe (fallback `AppFolders.LogsFallback()`: `%LOCALAPPDATA%\ed-min-launcher-gui\launcher_gui_logs`, `-dev` in Debug builds from v0.8, when that can't be written), rolled over to `console.old.log` at 5 MB. It holds what the console showed, except that min-ed-launcher's login tokens are always masked (v0.8, whatever `hideTokens` says).
 
 ### `gui_cmdrs.json`: array
 `{ "index": int?, "username": string, "alias": string }`. `alias` is the min-ed-launcher `/frontier` profile name, and `username` is only shown in the UI.
@@ -69,6 +73,6 @@ Graphics sets work the same way with `graphics` in place of `bindings` (`graphic
 While a set is linked in, the game's `Options\Bindings` is a junction to the set and the game's own folder is `Options\Bindings.edgui-original`. See `docs/architecture.md`.
 
 ### IDs
-v0.1 assigns `Count` as the new id/index, which collides after a delete. v0.2 uses `max+1`. From v0.7, deleting the profile `lastProfileId` points at clears it, and a new profile never gets the id `lastProfileId` still holds (older files can name a deleted profile), so a new profile can't become the auto-launch target by accident.
+v0.1 assigns `Count` as the new id/index, which collides after a delete. v0.2 uses `max+1`. From v0.7, deleting the profile `lastProfileId` points at clears it, and a new profile never gets the id `lastProfileId` still holds (older files can name a deleted profile), so a new profile can't become the auto-launch target by accident. From v0.8, deleting a CMDR that profiles use sets their `CmdrIndex` to null (profiles saved first, then CMDRs), and a new CMDR never gets an index a profile still points at.
 
 Saves write `<file>.<process id>.tmp` and then replace the file (v0.7; before, `<file>.tmp`), so two windows on the same folder never share a temp file.

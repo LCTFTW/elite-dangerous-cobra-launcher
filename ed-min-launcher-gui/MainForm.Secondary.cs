@@ -70,6 +70,8 @@ namespace ed_min_launcher_gui
             psi.ArgumentList.Add(StartupArgs.SecondaryOption);
             psi.ArgumentList.Add(StartupArgs.DataDirOption);
             psi.ArgumentList.Add(this.store.FolderPath);
+            // A secondary window never logs in through Steam: only the main window Steam started does (v0.8).
+            SteamLaunch.RemoveVariables(psi.Environment);
             try
             {
                 using Process? started = Process.Start(psi);

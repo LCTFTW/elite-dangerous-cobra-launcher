@@ -20,7 +20,7 @@ internal sealed class LauncherProcess
     private readonly bool hideTokens;
     private int loginRequired;
 
-    /// <param name="hideTokens">Mask login tokens in <see cref="Output"/> (see <see cref="TokenMasker"/>).</param>
+    /// <param name="hideTokens">Mask login tokens in the console's text too (see <see cref="LauncherOutput"/>).</param>
     public LauncherProcess(string exePath, IReadOnlyList<string> arguments, bool hideTokens)
     {
         this.hideTokens = hideTokens;
@@ -29,10 +29,11 @@ internal sealed class LauncherProcess
     }
 
     /// <summary>
-    /// A chunk of stdout or stderr text, as it arrives (not split into lines). With hideTokens, whole lines only,
-    /// masked; an unfinished line (such as a login prompt) follows when the stream ends.
+    /// A chunk of stdout or stderr text: the console's (as it arrives; with hideTokens, whole lines only, masked) and
+    /// the log file's (always whole lines, masked). An unfinished line (such as a login prompt) follows when the
+    /// stream ends. Either text can be "".
     /// </summary>
-    public event Action<string>? Output;
+    public event Action<string, string>? Output;
 
     /// <summary>True once min-ed-launcher asked for a login; the process has been killed.</summary>
     public bool WasLoginRequired => Volatile.Read(ref this.loginRequired) == 1;
@@ -81,7 +82,7 @@ internal sealed class LauncherProcess
     {
         var buffer = new char[4096];
         var matcher = new LoginPromptMatcher();
-        TokenMasker? masker = this.hideTokens ? new TokenMasker() : null;
+        var output = new LauncherOutput(this.hideTokens);
 
         try
         {
@@ -89,12 +90,12 @@ internal sealed class LauncherProcess
             while ((read = await reader.ReadAsync(buffer.AsMemory()).ConfigureAwait(false)) > 0)
             {
                 string chunk = new string(buffer, 0, read);
-                Emit(masker is null ? chunk : masker.Feed(chunk));
+                Emit(output.Feed(chunk));
 
                 if (matcher.Feed(chunk))
                 {
                     // Show the held-back prompt now (prompts carry no tokens).
-                    Emit(masker?.Flush() ?? "");
+                    Emit(output.Flush());
                     if (Interlocked.Exchange(ref this.loginRequired, 1) == 0)
                     {
                         Kill(process);
@@ -107,14 +108,14 @@ internal sealed class LauncherProcess
             // The pipe broke or was closed after the process was killed: the output ends here.
         }
 
-        Emit(masker?.Flush() ?? "");
+        Emit(output.Flush());
     }
 
-    private void Emit(string text)
+    private void Emit((string Console, string Log) text)
     {
-        if (text.Length > 0)
+        if (text.Console.Length > 0 || text.Log.Length > 0)
         {
-            Output?.Invoke(text);
+            Output?.Invoke(text.Console, text.Log);
         }
     }
 

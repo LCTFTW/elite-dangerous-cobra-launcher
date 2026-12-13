@@ -10,3 +10,6 @@ The GUI closed once without an error during the v0.6 smoke test. There's no trac
 
 ## Launch log hides argument boundaries (found in the v0.3 review)
 The `Starting (…) with:` line joins the arguments with spaces, so extra arguments `/novr "a b"` show as `/novr a b`, the same as three arguments. min-ed-launcher gets the right arguments (`ArgumentList`); only the log is ambiguous. Possible fix: quote arguments that are empty or contain whitespace when logging them.
+
+## Log file order around held-back launcher text (found in the v0.8 review)
+With "Hide login tokens" off, the console shows min-ed-launcher's text as it arrives, but the log file gets each launcher line only once it's complete (`LauncherOutput`: the log is always masked, and masking needs whole lines). A GUI line written meanwhile (a countdown, a companion start) lands before that launcher text in `console.log`. The console is right; only the log's order differs. Possible fix: flush the held-back text into the log before each GUI line, which needs the output threads and the UI thread to agree on order.

@@ -113,7 +113,13 @@ namespace ed_min_launcher_gui
         private async Task startTrackedAsync(CompanionApp app, List<string> args)
         {
             log("Starting " + app.Name + describeArgs(args) + ".");
-            bool started = await Task.Run(() => CompanionProcesses.StartParallel(app, args, appendConsole));
+            ProcessNode? root = null;
+            bool started = await Task.Run(() => CompanionProcesses.StartParallel(app, args, appendConsole, out root));
+            if (root is ProcessNode node)
+            {
+                this.companionsPage.Tracker.Track(app.Path, node);
+            }
+
             if (started && !app.IsPreLaunch && app.KillOnQuit)
             {
                 this.companionsStarted.Add(app.Path);
@@ -123,7 +129,8 @@ namespace ed_min_launcher_gui
         /// <summary>
         /// The arguments to start <paramref name="app"/> with, or null (logged) when it's skipped: missing exe, a folder token
         /// without a value, or already running (then it's left alone, and never closed by this launch unless an earlier
-        /// launch started it).
+        /// launch started it). Running includes an app the GUI started through a launcher stub (<see cref="CompanionTracker"/>),
+        /// so a restart doesn't start it a second time.
         /// </summary>
         private async Task<List<string>?> prepareCompanionAsync(CompanionApp app, Profile profile)
         {
@@ -139,7 +146,7 @@ namespace ed_min_launcher_gui
                 return null;
             }
 
-            if (await Task.Run(() => CompanionProcesses.IsRunning(app.Path, CompanionProcesses.Snapshot())))
+            if (await this.companionsPage.Tracker.IsRunningAsync(app.Path))
             {
                 log(app.Name + " is already running, left alone.");
                 return null;
@@ -217,7 +224,8 @@ namespace ed_min_launcher_gui
 
                     string name = this.store.Companions.FirstOrDefault(a => string.Equals(a.Path, path, StringComparison.OrdinalIgnoreCase))?.Name
                         ?? Path.GetFileNameWithoutExtension(path);
-                    CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(path, name, appendConsole));
+                    List<ProcessNode> tracked = this.companionsPage.Tracker.For(path);
+                    CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(path, name, appendConsole, tracked));
                     if (result.Left > 0)
                     {
                         log(name + " couldn't be closed: " + result.Left + " process(es) still running.");
@@ -226,7 +234,6 @@ namespace ed_min_launcher_gui
                     {
                         log("Closed " + name + ".");
                     }
-
                 }
 
                 _ = this.companionsPage.RefreshStatusAsync();
@@ -239,7 +246,6 @@ namespace ed_min_launcher_gui
             {
                 this.companionClosingApps = false;
                 if (this.companionCloseCts == cts)
-
                 {
                     this.companionCloseCts = null;
                 }
@@ -254,7 +260,7 @@ namespace ed_min_launcher_gui
             Profile? profile = this.store.GetProfile(this.companionLaunchProfileId);
             if (profile == null)
             {
-                showInfo("No launch is running.", "Start for this launch");
+                Ui.Info(this, "No launch is running.", "Start for this launch");
                 return;
             }
 

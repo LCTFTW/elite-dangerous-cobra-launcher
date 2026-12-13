@@ -21,6 +21,8 @@ internal sealed class CompanionAppsPage
     private readonly Button edupButton;
     private readonly ListView list;
     private readonly Button startForLaunch;
+    private bool launchActive;
+    private bool startingForLaunch;
     private readonly Button kill;
     private readonly ImageList icons = new() { ImageSize = new Size(16, 16), ColorDepth = ColorDepth.Depth32Bit };
     private readonly System.Windows.Forms.Timer statusTimer = new() { Interval = (int)StatusInterval.TotalMilliseconds };
@@ -58,23 +60,23 @@ internal sealed class CompanionAppsPage
         this.enabled.CheckedChanged += enabled_CheckedChanged;
 
         this.edupLabel = new Label { Location = new Point(9, 37), Size = new Size(width - 130, 15), AutoEllipsis = true, Visible = false };
-        this.edupButton = newButton("Add ED-UP", addEdup_Click);
+        this.edupButton = Ui.NewButton("Add ED-UP", addEdup_Click);
         this.edupButton.Location = new Point(width - 6 - 110, 32);
         this.edupButton.Size = new Size(110, 23);
         this.edupButton.Visible = false;
 
         // 75 wide at least, like the designer's buttons: at 90 the two rows nearly touched and read as one (v0.7).
         Button[] row = CodeLayout.PlaceRow(6, 62, font, scale, 75,
-            newButton("Add...", add_Click),
-            newButton("Edit...", edit_Click),
-            newButton("Remove", remove_Click),
-            newButton("Move up", (_, _) => move(down: false)),
-            newButton("Move down", (_, _) => move(down: true)));
-        this.startForLaunch = newButton("Start for this launch", startForLaunch_Click);
+            Ui.NewButton("Add...", add_Click),
+            Ui.NewButton("Edit...", edit_Click),
+            Ui.NewButton("Remove", remove_Click),
+            Ui.NewButton("Move up", (_, _) => move(down: false)),
+            Ui.NewButton("Move down", (_, _) => move(down: true)));
+        this.startForLaunch = Ui.NewButton("Start for this launch", startForLaunch_Click);
         this.startForLaunch.Enabled = false;
-        this.kill = newButton("Kill", kill_Click);
+        this.kill = Ui.NewButton("Kill", kill_Click);
         this.kill.Enabled = false;
-        Button[] actions = CodeLayout.PlaceRow(6, 62, font, scale, 75, newButton("Start", start_Click), this.startForLaunch, this.kill);
+        Button[] actions = CodeLayout.PlaceRow(6, 62, font, scale, 75, Ui.NewButton("Start", start_Click), this.startForLaunch, this.kill);
         CodeLayout.AlignRight(width - 6, actions);
 
         var info = new Label
@@ -113,9 +115,13 @@ internal sealed class CompanionAppsPage
         {
             this.statusTimer.Dispose();
             this.icons.Dispose();
+            this.Tracker.Stop();
             this.manualRuns.Dispose();
         };
     }
+
+    /// <summary>The processes behind the apps the GUI started, launcher stubs' apps included (v0.8).</summary>
+    public CompanionTracker Tracker { get; } = new();
 
     /// <summary>Whether the launch started this exe path (status "Running (started by launch)"). Set by the launch code.</summary>
     public Func<string, bool> StartedByLaunch { get; set; } = _ => false;
@@ -123,11 +129,18 @@ internal sealed class CompanionAppsPage
     /// <summary>Starts an app as part of the running launch ("Start for this launch"). Set by the launch code.</summary>
     public Func<CompanionApp, Task>? StartForLaunch { get; set; }
 
-    /// <summary>Whether a launch is in progress: enables "Start for this launch".</summary>
+    /// <summary>Whether a launch is in progress: enables "Start for this launch" (unless it's busy starting one).</summary>
     public bool LaunchActive
     {
-        get => this.startForLaunch.Enabled;
-        set => this.startForLaunch.Enabled = value;
+        get => this.launchActive;
+        set
+        {
+            this.launchActive = value;
+            if (!this.startingForLaunch)
+            {
+                this.startForLaunch.Enabled = value;
+            }
+        }
     }
 
     private bool closing => this.page.IsDisposed || this.page.Disposing;
@@ -157,7 +170,7 @@ internal sealed class CompanionAppsPage
         }
 
         this.edupPath = EdupDetector.Find();
-        bool offerEdup = this.edupPath != null && !this.store.Companions.Any(a => samePath(a.Path, this.edupPath));
+        bool offerEdup = this.edupPath != null && !this.store.Companions.Any(a => Paths.Same(a.Path, this.edupPath));
         this.edupLabel.Text = offerEdup ? "ED-UP found: " + this.edupPath : "";
         this.edupLabel.Visible = offerEdup;
         this.edupButton.Visible = offerEdup;
@@ -217,13 +230,15 @@ internal sealed class CompanionAppsPage
         try
         {
             List<CompanionApp> apps = [.. this.store.Companions];
+            Dictionary<string, List<ProcessNode>> tracked = this.Tracker.All();
             Dictionary<int, string> statuses = await Task.Run(() =>
             {
                 List<ProcessEntry> processes = CompanionProcesses.Snapshot();
                 return apps.ToDictionary(a => a.Id, a =>
                     !File.Exists(a.Path) ? "Missing exe"
-                    : !CompanionProcesses.IsRunning(a.Path, processes) ? "Not running"
-                    : "Running");
+                    : CompanionProcesses.IsRunning(a.Path, processes)
+                        || (tracked.TryGetValue(a.Path, out List<ProcessNode>? nodes) && CompanionTracker.AnyAlive(nodes)) ? "Running"
+                    : "Not running");
             });
 
             if (this.closing)
@@ -259,7 +274,6 @@ internal sealed class CompanionAppsPage
                 _ = RefreshStatusAsync(force: true);
             }
         }
-
     }
 
     /// <summary>Kill is only clickable while the selected app's last status says it runs.</summary>
@@ -271,16 +285,18 @@ internal sealed class CompanionAppsPage
         this.page.Parent is TabControl tabs && tabs.SelectedTab == this.page
         && this.page.FindForm() is Form form && form.WindowState != FormWindowState.Minimized;
 
-    private static bool samePath(string a, string b)
+    /// <summary>
+    /// Adds <paramref name="image"/> to <paramref name="list"/>, disposes it and returns its index. The list copies an
+    /// image only once its handle exists; before that it keeps the caller's image and copies it when the handle is made
+    /// (when the list view first shows), so the handle is created first. Disposing without it broke the list (v0.8 test
+    /// build: "Parameter is not valid" when the handle was made, then a NullReferenceException in the status refresh).
+    /// </summary>
+    internal static int AddCopy(ImageList list, Image image)
     {
-        try
-        {
-            return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
-        }
-        catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
-        {
-            return false;
-        }
+        _ = list.Handle;
+        list.Images.Add(image);
+        image.Dispose();
+        return list.Images.Count - 1;
     }
 
     /// <summary>Adds the exe's icon (a blank one if it can't be read) and returns its index.</summary>
@@ -298,15 +314,11 @@ internal sealed class CompanionAppsPage
             image = new Bitmap(16, 16);
         }
 
-        this.icons.Images.Add(image);
-        return this.icons.Images.Count - 1;
+        return AddCopy(this.icons, image);
     }
 
     private CompanionApp? selectedApp() =>
         this.list.SelectedItems.Count > 0 && this.list.SelectedItems[0].Tag is int id ? this.store.GetCompanion(id) : null;
-
-    /// <summary>The window, or the page itself once it has left the window (while closing), so a message box never gets null.</summary>
-    private IWin32Window owner() => (IWin32Window?)this.page.FindForm() ?? this.page;
 
     /// <summary>
     /// Runs a button's work with the button disabled, so it can't be clicked twice while the work awaits. Afterwards
@@ -336,7 +348,7 @@ internal sealed class CompanionAppsPage
         }
 
         bool on = this.enabled.Checked;
-        if (!save("Companion apps", () => this.store.UpdateConfig(c => c with { CompanionAppsEnabled = on })))
+        if (!Ui.TrySave(this.page, "Companion apps", () => this.store.UpdateConfig(c => c with { CompanionAppsEnabled = on })))
         {
             // Not saved: show the stored value again.
             this.refreshingControls = true;
@@ -347,12 +359,13 @@ internal sealed class CompanionAppsPage
 
     private void add_Click(object? sender, EventArgs e)
     {
-        CompanionApp? app = EditCompanionApp.Ask(owner(), null, isNew: true);
+        CompanionApp? app = EditCompanionApp.Ask(Ui.OwnerOf(this.page), null, isNew: true);
         if (app != null)
         {
             CompanionApp? added = null;
-            save("Add companion app", () => added = this.store.AddCompanion(app));
+            Ui.TrySave(this.page, "Add companion app", () => added = this.store.AddCompanion(app));
             RefreshList(added?.Id);
+            offerProfiles(added);
         }
     }
 
@@ -364,12 +377,28 @@ internal sealed class CompanionAppsPage
         }
 
         // Shown in the dialog first, so the user sees what the hook does and can change it.
-        CompanionApp? app = EditCompanionApp.Ask(owner(), EdupDetector.NewApp(this.edupPath), isNew: true);
+        CompanionApp? app = EditCompanionApp.Ask(Ui.OwnerOf(this.page), EdupDetector.NewApp(this.edupPath), isNew: true);
         if (app != null)
         {
             CompanionApp? added = null;
-            save("Add ED-UP", () => added = this.store.AddCompanion(app));
+            Ui.TrySave(this.page, "Add ED-UP", () => added = this.store.AddCompanion(app));
             RefreshList(added?.Id);
+            offerProfiles(added);
+        }
+    }
+
+    /// <summary>After an Add (v0.8): asks which profiles should use the new app, and ticks it there.</summary>
+    private void offerProfiles(CompanionApp? added)
+    {
+        if (added == null || this.store.Profiles.Count == 0)
+        {
+            return;
+        }
+
+        List<int> ids = ChooseProfiles.Ask(Ui.OwnerOf(this.page), added.Name, this.store.Profiles);
+        if (ids.Count > 0 && Ui.TrySave(this.page, "Add to profiles", () => this.store.AddCompanionToProfiles(added.Id, ids)))
+        {
+            this.log(added.Name + " added to " + ids.Count + " profile(s).");
         }
     }
 
@@ -378,14 +407,14 @@ internal sealed class CompanionAppsPage
         CompanionApp? app = selectedApp();
         if (app == null)
         {
-            info("Select an app first.", "Edit companion app");
+            Ui.Info(this.page, "Select an app first.", "Edit companion app");
             return;
         }
 
-        CompanionApp? edited = EditCompanionApp.Ask(owner(), app, isNew: false);
+        CompanionApp? edited = EditCompanionApp.Ask(Ui.OwnerOf(this.page), app, isNew: false);
         if (edited != null)
         {
-            save("Edit companion app", () => this.store.UpdateCompanion(edited));
+            Ui.TrySave(this.page, "Edit companion app", () => this.store.UpdateCompanion(edited));
             RefreshList();
         }
     }
@@ -396,17 +425,15 @@ internal sealed class CompanionAppsPage
         CompanionApp? app = selectedApp();
         if (app == null)
         {
-            info("Select an app first.", title);
+            Ui.Info(this.page, "Select an app first.", title);
             return;
         }
 
         IReadOnlyList<string> usedBy = this.store.ProfilesUsingCompanion(app.Id);
         string uses = usedBy.Count == 0 ? "No profile uses it." : "It's ticked in " + usedBy.Count + " profile(s): " + string.Join(", ", usedBy) + ".";
-        DialogResult answer = MessageBox.Show(owner(), "Remove " + app.Name + " from the list? " + uses + " The program itself isn't touched.",
-            title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-        if (answer == DialogResult.Yes)
+        if (Ui.Confirm(this.page, "Remove " + app.Name + " from the list? " + uses + " The program itself isn't touched. This can't be undone.", title))
         {
-            save(title, () => this.store.RemoveCompanion(app.Id));
+            Ui.TrySave(this.page, title, () => this.store.RemoveCompanion(app.Id));
             RefreshList();
         }
     }
@@ -416,12 +443,12 @@ internal sealed class CompanionAppsPage
         CompanionApp? app = selectedApp();
         if (app == null)
         {
-            info("Select an app first.", "Move companion app");
+            Ui.Info(this.page, "Select an app first.", "Move companion app");
             return;
         }
 
         bool moved = false;
-        save("Move companion app", () => moved = this.store.MoveCompanion(app.Id, down));
+        Ui.TrySave(this.page, "Move companion app", () => moved = this.store.MoveCompanion(app.Id, down));
         if (moved)
         {
             RefreshList(app.Id);
@@ -443,17 +470,17 @@ internal sealed class CompanionAppsPage
         CompanionApp? app = selectedApp();
         if (app == null)
         {
-            info("Select an app first.", title);
+            Ui.Info(this.page, "Select an app first.", title);
             return;
         }
 
         if (!File.Exists(app.Path))
         {
-            info("The program doesn't exist: " + app.Path, title);
+            Ui.Info(this.page, "The program doesn't exist: " + app.Path, title);
             return;
         }
 
-        bool running = await Task.Run(() => CompanionProcesses.IsRunning(app.Path, CompanionProcesses.Snapshot()));
+        bool running = await this.Tracker.IsRunningAsync(app.Path);
         if (this.closing)
         {
             return;
@@ -461,14 +488,14 @@ internal sealed class CompanionAppsPage
 
         if (running)
         {
-            info(app.Name + " is already running.", title);
+            Ui.Info(this.page, app.Name + " is already running.", title);
             return;
         }
 
         Profile? profile = this.currentProfile();
         if (!CompanionArgs.TryBuildFor(app, this.store.Config.GameDir, profile, out List<string> args, out string reason))
         {
-            info(app.Name + " wasn't started: " + reason + (profile == null ? " (no profile selected)." : "."), title);
+            Ui.Info(this.page, app.Name + " wasn't started: " + reason + (profile == null ? " (no profile selected)." : "."), title);
             return;
         }
 
@@ -488,7 +515,12 @@ internal sealed class CompanionAppsPage
         }
         else
         {
-            await Task.Run(() => CompanionProcesses.StartParallel(app, args, appendRaw));
+            ProcessNode? root = null;
+            await Task.Run(() => CompanionProcesses.StartParallel(app, args, appendRaw, out root));
+            if (root is ProcessNode started && !this.closing)
+            {
+                this.Tracker.Track(app.Path, started);
+            }
         }
 
         await RefreshStatusAsync(force: true);
@@ -500,14 +532,23 @@ internal sealed class CompanionAppsPage
         CompanionApp? app = selectedApp();
         if (app == null)
         {
-            info("Select an app first.", "Start for this launch");
+            Ui.Info(this.page, "Select an app first.", "Start for this launch");
             return;
         }
 
-        if (StartForLaunch != null)
+        if (StartForLaunch is { } start)
         {
-            await StartForLaunch(app);
-            await RefreshStatusAsync(force: true);
+            // Disabled while it runs, like Start and Kill, so a second click can't pass the "already running" check too.
+            this.startingForLaunch = true;
+            await whileDisabled(this.startForLaunch, async () =>
+            {
+                await start(app);
+                await RefreshStatusAsync(force: true);
+            }, () =>
+            {
+                this.startingForLaunch = false;
+                this.startForLaunch.Enabled = this.launchActive;
+            });
         }
     }
 
@@ -519,20 +560,21 @@ internal sealed class CompanionAppsPage
         CompanionApp? app = selectedApp();
         if (app == null)
         {
-            info("Select an app first.", title);
+            Ui.Info(this.page, "Select an app first.", title);
             return;
         }
 
-        DialogResult answer = MessageBox.Show(owner(),
-            "Close every running " + app.Name + " (" + app.Path + ")? Each gets 5 seconds to close, then it's ended. "
-            + "This includes instances you started yourself.",
+        DialogResult answer = MessageBox.Show(Ui.OwnerOf(this.page),
+            "Close every running " + app.Name + " (" + app.Path + "), and the programs it started from here? Each gets 5 seconds "
+            + "to close, then it's ended. This includes instances you started yourself.",
             title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
         if (answer != DialogResult.Yes)
         {
             return;
         }
 
-        CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(app.Path, app.Name, appendRaw));
+        List<ProcessNode> tracked = this.Tracker.For(app.Path);
+        CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(app.Path, app.Name, appendRaw, tracked));
         if (this.closing)
         {
             return;
@@ -546,33 +588,4 @@ internal sealed class CompanionAppsPage
     }
 
     private void appendRaw(string text) => this.appendConsole(text);
-
-    /// <summary>Runs a store change; a failed save is shown as a warning. False if it failed (nothing changed then).</summary>
-    private bool save(string title, Action change)
-    {
-        try
-        {
-            change();
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            MessageBox.Show(owner(), ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return false;
-        }
-    }
-
-    private void info(string message, string title) =>
-        MessageBox.Show(owner(), message, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-    private static Button newButton(string text, EventHandler click)
-    {
-        var button = new Button
-        {
-            Text = text,
-            UseVisualStyleBackColor = true,
-        };
-        button.Click += click;
-        return button;
-    }
 }

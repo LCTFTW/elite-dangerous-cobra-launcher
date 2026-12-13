@@ -2,7 +2,7 @@
 
 Covers what the unit tests can't: UI, processes and real installs. Turn on **Dry run** unless an item says otherwise. Note results in the current devlog or tell Claude.
 
-Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-launcher-gui.exe`): it keeps its data in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` (title shows `[DEV: ...]`), so your real CMDRs and profiles aren't touched. Section A is the exception: it checks the real files, so use the Release build there, after backing up the three `gui_*.json` files. min-ed-launcher's logins are shared in both cases.
+Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\elite-dangerous-advanced-launcher.exe`): it keeps its data in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` (title shows `[DEV: ...]`), so your real CMDRs and profiles aren't touched. Section A is the exception: it checks the real files, so use the Release build there, after backing up the three `gui_*.json` files. min-ed-launcher's logins are shared in both cases.
 
 ## A. Data safety
 - [ ] Record the hash of `%LOCALAPPDATA%\min-ed-launcher\settings.json` (`Get-FileHash`). Use the app for a while, close it, and check that the hash hasn't changed.
@@ -51,7 +51,7 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\ed-min-l
 - [ ] (v0.7) With auto-launch on, close the window right after starting it, before the server status shows: no launch starts and no error box.
 
 ## H. Steam login (v0.3)
-Steam launch options: `"<path>\ed-min-launcher-gui.exe" %command%`.
+Steam launch options: `"<path>\elite-dangerous-advanced-launcher.exe" %command%`.
 - [ ] The profile editor has "Use Steam login when started from Steam"; it saves and reloads.
 - [ ] Started from a desktop shortcut: the console says nothing about Steam, and a Steam-compatible profile's dry run shows `/frontier <alias>` and `(Frontier login)`.
 - [ ] Started from Steam: the console says "Started by Steam". A Steam-compatible profile's dry run shows `/steam` and `(Steam login)`, and min-ed-launcher logs in via Steam. A profile without the flag still shows `/frontier <alias>`.
@@ -61,8 +61,8 @@ Steam launch options: `"<path>\ed-min-launcher-gui.exe" %command%`.
 
 ## I. Release exes (v0.4)
 Build with `build-release.ps1`, then copy each exe on its own into an empty folder (a PC without the .NET 10 Desktop Runtime is best for the standalone one).
-- [ ] `standalone\ed-min-launcher-gui.exe` starts, and the title shows `ED Launcher v<version>` (no `+` hash).
-- [ ] `needs-dotnet10\ed-min-launcher-gui.exe` starts where the runtime is installed. Without it, Windows shows the "install .NET" message instead of crashing.
+- [ ] `standalone\elite-dangerous-advanced-launcher.exe` starts, and the title shows `ED Advanced Launcher v<version>` (no `+` hash).
+- [ ] `needs-dotnet10\elite-dangerous-advanced-launcher.exe` starts where the runtime is installed. Without it, Windows shows the "install .NET" message instead of crashing.
 - [ ] Both show your real profiles and CMDRs (the real settings folder, no `[DEV: ...]` in the title).
 
 ## J. Bindings sets (v0.4)
@@ -120,7 +120,7 @@ Debug build is fine. Close the GUI between items that restart it.
 - [ ] Drag each edge and each corner: the window keeps its shape, the contents zoom while you drag, and any flicker doesn't bother you.
 - [ ] Shrink as far as it goes: it stops at 75%, text still readable. Grow: it stops when the window fills the screen (taskbar not covered).
 - [ ] Shrink, grow and go back to the start size several times: the layout doesn't drift (gaps and alignment as before).
-- [ ] Every tab (Console; Configuration: General, Profiles, CMDR's, Bindings, Graphics) at about 75% and about 150%: nothing clipped or overlapping that isn't also at 100%. Once in light and once in dark mode. The console text zooms too. With the console full enough to scroll: zoom in and out, and switch to another tab and back while output arrives. The newest line stays visible at the bottom each time. With no output arriving: select some console text, switch to another tab and back (the selection stays); scroll up and zoom (the view isn't jumped to the end).
+- [ ] Every tab (Console; Configuration: General, Profiles, CMDRs, Bindings, Graphics) at about 75% and about 150%: nothing clipped or overlapping that isn't also at 100%. Once in light and once in dark mode. The console text zooms too. With the console full enough to scroll: zoom in and out, and switch to another tab and back while output arrives. The newest line stays visible at the bottom each time. With no output arriving: select some console text, switch to another tab and back (the selection stays); scroll up and zoom (the view isn't jumped to the end).
 
 - [ ] The maximize button is disabled; double-clicking the title bar does nothing.
 - [ ] Close and start again: same size and position.
@@ -133,10 +133,53 @@ Debug build is fine. Close the GUI between items that restart it.
 
 ## N. Secondary windows (v0.7)
 Debug build is fine (both windows use the dev folder). Needs two CMDRs that are logged in. Before starting, note the "Date modified" of every `gui_*.json` in the data folder and of `Options\Bindings` and `Options\Graphics`.
-- [ ] Configuration → General → **Open secondary window**: a second window opens, titled `ED Launcher v<version> [Secondary]` (plus `[DEV: …]` in Debug). It has only the Console tab next to the profile list, LAUNCH and the server status; no Configuration or Companion apps tab. The console says it only launches. It doesn't open exactly on top of the main window.
+- [ ] Configuration → General → **Open secondary window**: a second window opens, titled `ED Advanced Launcher v<version> [Secondary]` (plus `[DEV: …]` in Debug). It has only the Console tab next to the profile list, LAUNCH and the server status; no Configuration or Companion apps tab. The console says it only launches. It doesn't open exactly on top of the main window.
 - [ ] Click it again: a third window opens the same way.
 - [ ] With **Dry run** on: launch one CMDR's profile in the main window and another CMDR's profile in a secondary window. Both run; each console shows only its own output.
 - [ ] A profile with a bindings or graphics set, launched in the secondary window: the console says the set isn't switched in; `Options\Bindings` stays a normal folder (no link). A profile with companion apps: none start from the secondary window.
 - [ ] Auto-restart and auto-close (if the profile or settings use them) work in the secondary window as in the main one.
 - [ ] Close the secondary windows (one while it runs a launch: it asks first). Afterwards the `gui_*.json` dates and the `Options` folders are unchanged by them, and no log file was written by them (check `launcher_gui_logs` with "Write the console to a log file" on).
-- [ ] Close the main window and start the exe twice normally: the second start warns that another window is open with these settings and suggests "Open secondary window"; after OK it opens normally.
+- [ ] Close the main window and start the exe twice normally: the second start warns that another main window is already open and suggests "Open secondary window"; after OK it opens normally.
+
+## O. Public release (v0.8)
+Use a Release exe (the release zip or `build-release.ps1`), not a Debug build: Debug keeps its own `-dev` folder.
+- [ ] Settings move: before the first start, note the dates of the four `gui_*.json` files in `%LOCALAPPDATA%\min-ed-launcher`. Start v0.8: the console says the settings were copied, and the profiles, CMDRs, companion apps and settings are all there. `%LOCALAPPDATA%\ed-min-launcher-gui` now has the four files; the old ones are unchanged (same dates), and so are min-ed-launcher's own files there.
+- [ ] Restart v0.8: no copy message. Change a setting, restart: it's kept (read from the new folder).
+- [ ] The CMDR list still shows "(not logged in)" only for CMDRs without a stored login.
+- [ ] The old v0.7 exe still starts with the old settings (without the change you just made).
+- [ ] Rename: the exe is `elite-dangerous-advanced-launcher.exe`, the title says `ED Advanced Launcher v0.8.0`, and the boxes say ED Advanced Launcher (start it twice: "already open"; close during a launch: "Close ED Advanced Launcher").
+- [ ] Bindings and graphics sets from v0.7 are all listed, and a dry run with a set switches it in and out as before.
+- [ ] Steam launch option with the new name (`"<path>\elite-dangerous-advanced-launcher.exe" %command%`): "Started by Steam", and a Steam-compatible profile's dry run shows `/steam`.
+- [ ] Configuration → Install a min-ed-launcher version: the download works (GitHub accepts the new User-Agent).
+- [ ] Release workflow: push a tag `v0.8.0-rc1` to the dev repo. The Release action passes, and a draft prerelease "ED Advanced Launcher v0.8.0-rc1" has both zips and `SHA256SUMS.txt`; `Get-FileHash` of a downloaded zip matches its line. Delete the draft and the tag afterwards. (The attestation is checked on the first public release: `gh attestation verify <zip> --repo LCTFTW/elite-dangerous-advanced-launcher`.)
+- [ ] CI: the CI action is green on the pushed branch.
+
+## P. Review fixes (v0.8)
+Debug build is fine unless an item says otherwise.
+- [ ] (step 11) Start the launcher from Steam (launch option), then Configuration → General → Open secondary window. The secondary window does **not** say "Started by Steam". A dry run there of a profile with "Use Steam login when started from Steam" shows `/frontier <alias>` and `(Frontier login)`; a Steam account profile refuses with "Steam account profiles launch only from a main window started by Steam." The same profiles in the main window still show `/steam`.
+- [ ] (step 12) General → "Hide login tokens in the console (the log file always hides them)" **off**, "Write the console to a log file" on. A dry run: the console shows the tokens; the new lines in `console.log` show `[hidden]` in their place, and the rest of the output (and its order with the GUI's own lines) matches the console. With the setting on, both show `[hidden]`.
+- [ ] (step 13) A dry run of a profile with a bindings set: after it ends, the console says the game's own bindings are back (as before), and the window stays responsive meanwhile (drag it, switch tabs).
+- [ ] (step 14) During a dry run with companion apps on, select a parallel app that isn't running and double-click "Start for this launch" quickly: it starts once (one process, one console line); the button is greyed while it starts and comes back while the launch still runs. After the launch ends it stays greyed. The app list still shows each app's icon after several refreshes (switch tabs, add and remove an app).
+- [ ] (step 15) The Configuration tab reads "CMDRs". The main window, Add CMDR and Add/Edit profile look and behave as before (labels, the launch options box, auto-close after a dry run with "Auto close" on).
+- [ ] (step 16) Messages still appear over the main window: Companion apps → Edit... with nothing selected; Bindings → Open folder (Explorer opens the folder); Companion apps → Add ED-UP is offered only when ED-UP isn't in the list yet.
+- [ ] (step 17) With one main window open, start the exe again with `--data-dir <some empty folder>`: it warns "Another ED Advanced Launcher main window is already open..." and opens after OK. A Debug and a Release exe open together without the warning. Debug build with "Write the console to a log file" on and the exe folder read-only (or the log folder blocked): the log goes to `%LOCALAPPDATA%\ed-min-launcher-gui-dev\launcher_gui_logs`, not the Release folder. "Install a min-ed-launcher version" still works.
+- [ ] (step 18) Every delete asks first, with No as the default (Enter or Esc cancels): Configuration → Profiles → Delete ("Delete profile <name>? This can't be undone."), Bindings/Graphics → Delete, Companion apps → Remove (both end with "This can't be undone."). No deletes nothing.
+- [ ] (step 18) Delete a CMDR that two profiles use: the question names both profiles and says the stored login stays. Yes: the CMDR is gone; both profiles show no CMDR in Edit, and launching one says it has no CMDR. Pick a CMDR in Edit: it launches again. Add a new CMDR: the two profiles still have none. Add the deleted alias back as a CMDR: it isn't marked "(not logged in)" (min-ed-launcher kept its login).
+- [ ] (step 19) Add CMDR refuses, with a short message titled "Add CMDR": an empty name or alias (spaces only too), an alias with a space, with `\ / : * ? " < > |`, `.` or `..`, and an alias that exists in another casing. A valid one is added. Add/Edit profile refuses an empty name and a name another profile has (any casing); saving an existing profile with its name unchanged still works, also when another profile has the same name.
+- [ ] (step 20) Launch tab: right-click a profile → Launch, Edit..., Clone...; the clicked profile gets selected first. Right-click below the last profile: no menu. Launch starts it (greyed during a launch); Edit opens the editor on it; double-click a profile opens Edit too. The menu text follows the window zoom.
+- [ ] (step 20) Clone (menu, or Configuration → Profiles → Clone, next to Edit; the ▲▼ buttons sit right of it, nothing overlaps at 100% and 150% scaling): the editor is titled "Clone profile", named "<name> (copy)", every setting copied (CMDR, game, VR, sets, companion apps, product folder, extra arguments). Save: it appears right after the original and is selected. Clone again: "(copy 2)". Cancel adds nothing. Double-click in Configuration → Profiles opens Edit.
+- [ ] (step 20) Secondary window: the right-click menu shows only Launch; double-click does nothing.
+- [ ] (step 21) Dry run on: the big button reads "LAUNCH (DRY RUN)" at once; off: "LAUNCH". During a launch it reads CANCEL either way, and goes back to the right text afterwards. With dry run on at startup, it reads "LAUNCH (DRY RUN)" from the start.
+- [ ] (step 21) General: delay set to 0, "Auto launch last profile" on (dry run): the start countdown runs 5 seconds; with 8 it runs 8. Auto-close after the run uses the setting as is (0 closes at once). The label reads "Auto launch/close delay (seconds; auto launch waits at least 5)" and doesn't touch the checkboxes to its right, at 100% and 150% scaling. The profile editor's checkbox reads "Restart the game whenever it closes (cancel in the countdown)".
+- [ ] (step 22) Leave the window open for over 5 minutes: the server status is fetched again (with a network monitor, or by unplugging the network before the 5 minutes are up: it changes to the unknown status). Also in a secondary window. Closing the window stops it (no errors).
+- [ ] (step 23) During a dry run with steady output (or an auto-close countdown): select some console text. The selection stays while output arrives and while the countdown ticks (copy it to check), and the view keeps following the end. Scroll up a little: the view stays put while output arrives; scroll back to the bottom: it follows again. Same after switching to another tab and back, and after zooming. With a console over 200k characters (long runs), the trim keeps the scrolled-up view on the same lines.
+- [ ] (review fix) Companion apps with at least one app: start the launcher, open the Companion apps tab: icons and the Status column show, no error.
+- [ ] (review fix) With a v0.7 main window open, start the v0.8 Release exe: the "already open" warning shows (and the other way round).
+- [ ] (high scaling fix) On a 1440p screen at 175% or more (or 1080p at 125% or more): the main window opens fully on screen with the profile list and LAUNCH visible; Configuration → Profiles → Edit... opens the profile editor with Save visible. Restarting keeps it so.
+- [ ] (companion stub fix) Add Odyssey Materials Helper by its **launcher** exe, "close when the game quits" on, ticked in a profile. Dry run (or a real launch): ODMH starts; the Status column shows it running while the launcher has exited. A restart of the profile doesn't start a second ODMH. When the run ends (game closed), ODMH is closed. Kill on it closes it too. An app you started yourself outside the launcher is still left alone at the launch.
+- [ ] (button countdown) The big button counts down with the console: "CANCEL LAUNCH (5s)" for auto launch, "CANCEL RESTART (…s)" before an auto-restart, "CANCEL CLOSE (…s)" for auto-close; clicking it cancels that step, and it reads CANCEL or LAUNCH again afterwards.
+- [ ] (add to profiles) Companion apps → Add... (and Add ED-UP), Save: an "Add to profiles" window lists every profile, unticked. Tick two, "Add to profiles": both profiles' editors show the app ticked and companion apps on; the console says "added to 2 profile(s)". "Tick all" ticks all (again: unticks). "Not now" or Esc changes nothing. With no profiles the window doesn't appear. Text not cut off at 100% and 150%.
+- [ ] (review 2, companion children) With no browser open, start an app that opens a browser at start (EDMC logging in, or any app that opens a web page), from the Companion apps tab or a launch. After 2 minutes, close the app but keep the browser: its Status turns "Not running" within the next refresh, Start starts it again, and the next launch starts it instead of saying "already running". Kill on it and the end of a launch leave the browser open. The ODMH launcher-stub item above still passes.
+- [ ] (review 2, settings copy) Upgrade test (old folder with settings, new folder empty or removed): double-click the v0.8 Release exe twice quickly. Both windows show the same profiles; the second shows the "already open" warning. Change something in the second window, close both, start once: the change is there. The second window's title has no `[DEV: …]`.
+- [ ] (review 2, console) Scroll the console up with Ctrl+Home (or Page Up), switch to another tab during a dry run with output, come back: the view is where you left it. At the end before switching, it has followed the output.
+- [ ] (review 2, Steam overlay) Start the launcher from Steam, launch with Odyssey Materials Helper ticked (and once with Start on the Companion apps tab): ODMH has no Steam overlay (no "Shift+Tab" notice, `tasklist /m GameOverlayRenderer64.dll` doesn't list its processes, e.g. `javaw.exe`), and Steam shows only Elite Dangerous as running. The game still has the overlay with a Steam-account profile.

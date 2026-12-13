@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: min-ed-launcher issues
+    url: https://github.com/rfvgyhn/min-ed-launcher/issues
+    about: Problems with logging in, authenticating or starting the game itself.
+  - name: Security problem
+    url: https://github.com/LCTFTW/elite-dangerous-advanced-launcher/security/advisories/new
+    about: Report security issues privately, not as a public issue.

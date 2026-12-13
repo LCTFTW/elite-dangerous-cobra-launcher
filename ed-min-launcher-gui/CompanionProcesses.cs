@@ -11,7 +11,6 @@ internal readonly record struct ProcessEntry(int Id, string? Path, string Name);
 /// <summary>What <see cref="CompanionProcesses.CloseAllAsync"/> did: instances found, and how many of them still run.</summary>
 internal readonly record struct CloseResult(int Found, int Left);
 
-
 /// <summary>
 /// Finds, starts and closes companion apps. An app is identified by its exe path, not a PID: many apps are stubs
 /// that start the real process and exit. The matcher is pure (an injected process list); everything else touches real
@@ -26,7 +25,6 @@ internal static class CompanionProcesses
     private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan KillWaitTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan OutputDrainTimeout = TimeSpan.FromSeconds(2);
-    private static readonly string[] SteamVariables = ["SteamAppId", "SteamGameId"];
 
     /// <summary>
     /// The processes that are <paramref name="exePath"/>: same full path (case-insensitive), or, when a process's path
@@ -36,7 +34,7 @@ internal static class CompanionProcesses
     {
         sure = [];
         var all = new List<ProcessEntry>();
-        string? full = TryFullPath(exePath);
+        string? full = Paths.TryFull(exePath);
         if (full is null)
         {
             return all;
@@ -52,7 +50,7 @@ internal static class CompanionProcesses
                     all.Add(p);
                 }
             }
-            else if (string.Equals(TryFullPath(p.Path), full, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(Paths.TryFull(p.Path), full, StringComparison.OrdinalIgnoreCase))
             {
                 all.Add(p);
                 sure.Add(p);
@@ -90,14 +88,31 @@ internal static class CompanionProcesses
 
     /// <summary>
     /// Starts a parallel app and leaves it running. Returns false, after logging why, if it couldn't be started.
+    /// <paramref name="root"/> is the started process for <see cref="CompanionTracker"/>, or null when Windows gave none.
     /// </summary>
-    public static bool StartParallel(CompanionApp app, IReadOnlyList<string> args, Action<string> log)
+    public static bool StartParallel(CompanionApp app, IReadOnlyList<string> args, Action<string> log, out ProcessNode? root)
     {
+        root = null;
+        // Taken before the start: a stub that has already exited when its time is read still gets a time its children
+        // are newer than.
+        long before = ProcessTree.Now();
         using Process? process = Start(app, args, redirect: false, log, out string? error);
         if (error != null)
         {
             log($"{app.Name}: couldn't start it: {error}" + Environment.NewLine);
             return false;
+        }
+
+        try
+        {
+            if (process != null)
+            {
+                root = new ProcessNode(process.Id, ProcessTree.CreatedOf(process.Id) ?? before);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // No id to follow.
         }
 
         return true;
@@ -171,9 +186,10 @@ internal static class CompanionProcesses
     /// Closes every instance of <paramref name="exePath"/> whose path could be read: asks each to close
     /// (<c>CloseMainWindow</c>), waits up to 5 s, then kills the process trees left. Instances whose path couldn't be
     /// read are left alone (they may be another exe with the same name) and logged. Returns how many were found, and how
-    /// many of those still run afterwards (a kill that was refused).
+    /// many of those still run afterwards (a kill that was refused). The <paramref name="tracked"/> processes the GUI
+    /// started for it (<see cref="CompanionTracker"/>: an app a launcher stub started) that still run are closed with them.
     /// </summary>
-    public static async Task<CloseResult> CloseAllAsync(string exePath, string name, Action<string> log)
+    public static async Task<CloseResult> CloseAllAsync(string exePath, string name, Action<string> log, IReadOnlyCollection<ProcessNode>? tracked = null)
     {
         int unsure = Matching(exePath, Snapshot(), out List<ProcessEntry> sure).Count - sure.Count;
         if (unsure > 0)
@@ -181,12 +197,14 @@ internal static class CompanionProcesses
             log($"{name}: {unsure} instance(s) couldn't be checked (probably running as administrator) and were left alone." + Environment.NewLine);
         }
 
+        var ids = new HashSet<int>(sure.Select(e => e.Id));
+        ids.UnionWith(ProcessTree.Alive(tracked ?? [], ProcessTree.CreatedOf).Select(n => n.Id));
         var processes = new List<Process>();
-        foreach (ProcessEntry entry in sure)
+        foreach (int id in ids)
         {
             try
             {
-                processes.Add(Process.GetProcessById(entry.Id));
+                processes.Add(Process.GetProcessById(id));
             }
             catch (ArgumentException)
             {
@@ -234,7 +252,7 @@ internal static class CompanionProcesses
                 // Counted below.
             }
 
-            return new CloseResult(sure.Count, processes.Count(p => !HasExited(p)));
+            return new CloseResult(ids.Count, processes.Count(p => !HasExited(p)));
         }
         finally
         {
@@ -270,10 +288,7 @@ internal static class CompanionProcesses
         error = null;
         ProcessStartInfo psi = NewStartInfo(app.Path, args);
         psi.UseShellExecute = false;
-        foreach (string key in psi.Environment.Keys.Where(k => SteamVariables.Contains(k, StringComparer.OrdinalIgnoreCase)).ToList())
-        {
-            psi.Environment.Remove(key);
-        }
+        SteamLaunch.RemoveVariables(psi.Environment);
 
         if (redirect)
         {
@@ -399,18 +414,6 @@ internal static class CompanionProcesses
         catch (InvalidOperationException)
         {
             // Already exited.
-        }
-    }
-
-    private static string? TryFullPath(string path)
-    {
-        try
-        {
-            return string.IsNullOrWhiteSpace(path) ? null : System.IO.Path.GetFullPath(path.Trim());
-        }
-        catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
-        {
-            return null;
         }
     }
 
