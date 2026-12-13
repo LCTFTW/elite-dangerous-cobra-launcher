@@ -2,6 +2,21 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.8: public release (2026-12-13)
+Branch `v0.8-public-release`. Decisions: `docs/decisions/v0.8.md`. Devlog: `docs/devlog/v0.8.md`.
+- **Renamed for users to ED Advanced Launcher:** exe `elite-dangerous-advanced-launcher.exe`, window title, dialogs, release zips. Internal names (data folders, mutex, namespace, project) stay `ed-min-launcher-gui`.
+- **Public repo files:** MIT license and package metadata, a short user-facing README with screenshots and a Limitations section (tested with min-ed-launcher 0.14.0), `CONTRIBUTING.md`, `SECURITY.md`, issue forms. Owner notes moved to the git-ignored `docs/private/`.
+- **CI:** `ci.yml` (Release build with warnings as errors, format, tests on every push) and `release.yml` (draft release from a `v*` tag: version check, both zips, `SHA256SUMS.txt`, provenance attestation on the public repo). `global.json` pins SDK 10 with roll-forward.
+- **Settings moved** to `%LOCALAPPDATA%\ed-min-launcher-gui`, copied once from min-ed-launcher's folder (a marker redoes an incomplete copy; the old files stay for v0.7). The main-window lock is per build, also holds v0.7's lock name, and is taken before the copy; a second window waits for the first one's copy.
+- **Epic detection removed** (Steam, then Frontier; any folder can still be browsed to).
+- **Review fixes (part 2):** secondary windows never use the Steam login; the log file always masks login tokens; the restore check runs off the UI thread; "Start for this launch" once per click; shared `Ui`, `Paths` and `AppFolders` helpers; legacy designer names gone, the tab reads "CMDRs".
+- **UX:** every delete asks first, and deleting a used CMDR clears it from its profiles; input checks for CMDR aliases and profile names; a right-click menu on the profile list (Launch, Edit, Clone), double-click to edit, Clone; "LAUNCH (DRY RUN)"; auto-launch waits at least 5 s; the launch button counts down; server status every 5 minutes; the console keeps the selection and follows only at the end.
+- **Companion apps:** apps started through a launcher stub (Odyssey Materials Helper) are tracked by process and closed with the launch; only a stub's children count as the app; after Add, "Add to profiles" ticks the new app in chosen profiles; companion apps and secondary windows get none of Steam's variables (the overlay appeared on ODMH).
+- **High display scaling:** windows that Windows capped at the screen height shrink to fit instead of being cut off.
+- Two high-effort code reviews; every finding fixed except the log file's line order (`docs/known-bugs.md`).
+- Merged before the extensive smoke test (sections O and P, the release-candidate checks): the owner asked to merge after the `-rc` release build worked (2026-12-13). Those items stay open in `docs/private/human-todo.md`.
+- 474 unit tests.
+
 ## v0.7: hardening and secondary windows (2026-12-10)
 Branch `v0.7-hardening`. Decisions: `docs/decisions/v0.7.md`. Devlog: `docs/devlog/v0.7.md`.
 - **Secondary windows** for a second account at once: "Open secondary window" (Configuration → General) starts the exe with `--secondary --data-dir <folder>`. The window shows only profiles, LAUNCH, server status and the console; the title ends in `[Secondary]`. It never writes settings, never swaps bindings or graphics sets (the console says so), starts no companion apps, writes no log file and doesn't auto-run. Several may run at once.
