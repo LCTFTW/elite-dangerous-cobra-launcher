@@ -139,4 +139,31 @@ public sealed class SettingsMigrationTests : IDisposable
         SettingsMigration.CopyFromOldFolder(newFolder, oldDir.Path);
         Assert.False(SettingsMigration.IsPending(newFolder, oldDir.Path));
     }
+
+    [Fact]
+    public void WaitUntilDone_TrueAtOnce_WhenNothingIsPending()
+    {
+        Assert.True(SettingsMigration.WaitUntilDone(newFolder, oldDir.Path, TimeSpan.Zero, TimeSpan.FromMilliseconds(10)));
+    }
+
+    [Fact]
+    public void WaitUntilDone_False_WhenTheCopyDoesntFinishInTime()
+    {
+        oldDir.Write(AppStore.CmdrsFile, "[]");
+
+        Assert.False(SettingsMigration.WaitUntilDone(newFolder, oldDir.Path, TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(10)));
+    }
+
+    [Fact]
+    public async Task WaitUntilDone_True_OnceTheFirstWindowHasCopied()
+    {
+        // The second main window waits while the first one copies.
+        oldDir.Write(AppStore.CmdrsFile, "[]");
+        Task<bool> waiting = Task.Run(() => SettingsMigration.WaitUntilDone(newFolder, oldDir.Path, TimeSpan.FromSeconds(10), TimeSpan.FromMilliseconds(10)), TestContext.Current.CancellationToken);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+
+        SettingsMigration.CopyFromOldFolder(newFolder, oldDir.Path);
+
+        Assert.True(await waiting);
+    }
 }

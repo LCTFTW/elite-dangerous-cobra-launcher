@@ -54,6 +54,19 @@ public sealed class ProcessTreeTests
     }
 
     [Fact]
+    public void ParentIdHeldByAnUnreadableProcess_ItsChildrenAreNotFound()
+    {
+        // The stub's id 10 is in the list again, but its creation time can't be read: it may be a reuse by another
+        // user's process, so 20 (newer than the stub) isn't taken.
+        var created = new Dictionary<int, long> { [20] = 600 };
+        ProcessLink[] processes = [new(10, 4), new(20, 10)];
+
+        List<ProcessNode> result = ProcessTree.Follow([Stub], processes, Lookup(created));
+
+        Assert.Equal([Stub], result);
+    }
+
+    [Fact]
     public void AlreadyTracked_IsNotAddedTwice()
     {
         var created = new Dictionary<int, long> { [10] = 100, [20] = 150 };

@@ -32,16 +32,24 @@ internal static class SteamLaunch
     }
 
     /// <summary>
-    /// Removes the Steam variables (any casing) from a child's environment, so what it starts never logs in
-    /// through Steam: companion apps, and secondary windows (docs/decisions/v0.8.md).
+    /// Removes every variable Steam sets (any casing) from a child's environment, so what it starts never logs in
+    /// through Steam and isn't taken for the game by Steam: companion apps, and secondary windows
+    /// (docs/decisions/v0.8.md). That's <see cref="Variables"/> and the rest of Steam's: every name starting with
+    /// <c>Steam</c> (<c>SteamOverlayGameId</c>, <c>SteamClientLaunch</c>, <c>SteamEnv</c>, ...) and Steam's Vulkan overlay
+    /// layer switches (<c>ENABLE_VK_LAYER_VALVE_...</c>). Without them, Steam can put its overlay on a companion app
+    /// (Odyssey Materials Helper, v0.8 testing).
     /// </summary>
     public static void RemoveVariables(IDictionary<string, string?> environment)
     {
-        foreach (string key in environment.Keys.Where(IsVariable).ToList())
+        foreach (string key in environment.Keys.Where(IsSteamSet).ToList())
         {
             environment.Remove(key);
         }
     }
 
     private static bool IsVariable(string name) => Variables.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    private static bool IsSteamSet(string name) =>
+        name.StartsWith("Steam", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("ENABLE_VK_LAYER_VALVE_", StringComparison.OrdinalIgnoreCase);
 }

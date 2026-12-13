@@ -22,19 +22,28 @@ internal static class ProcessTree
     /// <summary>
     /// <paramref name="tracked"/> plus every process started by one of them, and by those in turn. A child counts only if
     /// it was created at or after its parent (a process whose parent id is a reused id is older than the reuse), and, when
-    /// the parent's id now belongs to a newer process, before that process.
+    /// the parent's id now belongs to a newer process, before that process. When the parent's id belongs to a running
+    /// process whose creation time can't be read (another user's, protected), it can't be told apart from a reuse, so
+    /// its children aren't taken (v0.8 review).
     /// </summary>
     /// <param name="createdOf">A process's creation time, or null when it's gone or can't be read.</param>
     public static List<ProcessNode> Follow(IReadOnlyList<ProcessNode> tracked, IEnumerable<ProcessLink> processes, Func<int, long?> createdOf)
     {
         var result = new List<ProcessNode>(tracked);
         var ids = new HashSet<int>(tracked.Select(n => n.Id));
-        ILookup<int, ProcessLink> byParent = processes.ToLookup(p => p.ParentId);
+        List<ProcessLink> all = [.. processes];
+        var running = new HashSet<int>(all.Select(p => p.Id));
+        ILookup<int, ProcessLink> byParent = all.ToLookup(p => p.ParentId);
         var queue = new Queue<ProcessNode>(tracked);
         while (queue.Count > 0)
         {
             ProcessNode parent = queue.Dequeue();
             long? now = createdOf(parent.Id);
+            if (now is null && running.Contains(parent.Id))
+            {
+                continue;
+            }
+
             long reusedAt = now is long n && n != parent.Created ? n : long.MaxValue;
             foreach (ProcessLink child in byParent[parent.Id])
             {

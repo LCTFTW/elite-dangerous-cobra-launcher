@@ -49,18 +49,22 @@ public sealed class SteamLaunchTests
     }
 
     [Fact]
-    public void RemoveVariables_RemovesBothInAnyCasing_KeepsTheRest()
+    public void RemoveVariables_RemovesEverySteamVariableInAnyCasing_KeepsTheRest()
     {
         var env = new Dictionary<string, string?>
         {
             ["PATH"] = @"C:\Windows",
             ["steamappid"] = "359320",
             ["STEAMGAMEID"] = "359320",
+            ["SteamOverlayGameId"] = "359320",
             ["SteamClientLaunch"] = "1",
+            ["SteamEnv"] = "1",
+            ["ENABLE_VK_LAYER_VALVE_steam_overlay_1"] = "1",
+            ["TEMP"] = @"C:\Temp",
         };
 
         SteamLaunch.RemoveVariables(env);
 
-        Assert.Equal(["PATH", "SteamClientLaunch"], env.Keys.Order());
+        Assert.Equal(["PATH", "TEMP"], env.Keys.Order());
     }
 }

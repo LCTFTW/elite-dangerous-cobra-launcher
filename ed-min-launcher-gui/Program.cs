@@ -30,6 +30,7 @@
             // before the settings copy below, so two windows started at once never copy at the same time (v0.8).
             bool alreadyOpen = false;
             using Mutex? mainWindowLock = startup.Secondary ? null : MainWindowLock.Take(AppFolders.Ours(), out alreadyOpen);
+            bool ourBuildOpen = alreadyOpen;
 #if !DEBUG
             // v0.7 keyed its lock on its settings folder, min-ed-launcher's: hold that one too, so a v0.7 and a v0.8 main
             // window warn about each other (both switch the same sets).
@@ -42,12 +43,17 @@
             string? startupNote = null;
 #if !DEBUG
             // v0.8: the settings moved out of min-ed-launcher's folder. Copy them over once; a secondary window writes
-            // nothing. A second main window leaves the copy to the first and uses the old folder while it's not done.
+            // nothing. A second main window leaves the copy to the first. If the first is this version, it may be copying
+            // right now: wait for it, so both use the new folder (saves into the old one would be lost once it's done).
+            // If the copy isn't done (it failed, or the other window is v0.7), use the old folder like the first one.
             if (startup.DataDir == null && !startup.Secondary)
             {
                 if (alreadyOpen)
                 {
-                    if (SettingsMigration.IsPending(folder, AppFolders.MinEdLauncher()))
+                    bool done = ourBuildOpen
+                        ? SettingsMigration.WaitUntilDone(folder, AppFolders.MinEdLauncher(), TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(100))
+                        : !SettingsMigration.IsPending(folder, AppFolders.MinEdLauncher());
+                    if (!done)
                     {
                         folder = AppFolders.MinEdLauncher();
                     }

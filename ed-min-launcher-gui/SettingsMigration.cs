@@ -33,6 +33,27 @@ internal static class SettingsMigration
         File.Exists(Path.Combine(newFolder, MarkerFile))
         || (!AppStore.Files.Any(f => File.Exists(Path.Combine(newFolder, f))) && AppStore.Files.Any(f => File.Exists(Path.Combine(oldFolder, f))));
 
+    /// <summary>
+    /// Waits up to <paramref name="timeout"/> for <see cref="IsPending"/> to clear, checking every
+    /// <paramref name="poll"/>; true once it has. For a second main window while the first copies (v0.8 review): it then
+    /// uses the new folder too, instead of saving into the old one, which is no longer read once the copy is done.
+    /// </summary>
+    public static bool WaitUntilDone(string newFolder, string oldFolder, TimeSpan timeout, TimeSpan poll)
+    {
+        DateTime end = DateTime.UtcNow + timeout;
+        while (IsPending(newFolder, oldFolder))
+        {
+            if (DateTime.UtcNow >= end)
+            {
+                return false;
+            }
+
+            Thread.Sleep(poll);
+        }
+
+        return true;
+    }
+
     public static Result CopyFromOldFolder(string newFolder, string oldFolder)
     {
         string marker = Path.Combine(newFolder, MarkerFile);

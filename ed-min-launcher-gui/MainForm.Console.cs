@@ -38,6 +38,16 @@ namespace ed_min_launcher_gui
                     this.consoleFollowing = consoleShowsEnd();
                 }
             };
+
+            // VScroll misses scrolling that doesn't go through the scroll bar or the wheel (Ctrl+Home, Page Up, a selection
+            // dragged upwards): read the position as the console tab is left, while it's still shown (v0.8 review).
+            this.tabControl1.Deselecting += (_, e) =>
+            {
+                if (e.TabPage == this.tabPage_console && this.richTextBox_console.Visible)
+                {
+                    this.consoleFollowing = consoleShowsEnd();
+                }
+            };
         }
 
         /// <summary>Appends text to the console and the log file. Called from background threads.</summary>
