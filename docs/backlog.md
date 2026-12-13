@@ -64,5 +64,5 @@ v0.8 took the license, rename, repo files, CI, release workflow and README (`doc
 ## News tab (owner, 2026-12-09)
 A tab with Elite news, like the official launcher. The page the official launcher loads (`https://hosting.zaonce.net/launcher/elite/en.html`, checked 2026-12-09) has no news: an old Drupal page in IE9 mode with a background image, links (account, support, forums, store, manual) and "For news, see https://www.elitedangerous.com/news". Real news comes from Frontier's CMS JSON:API, per community notes (unofficial, test before relying on them): `https://cms.zaonce.net/en-GB/jsonapi/node/news_article` and `.../galnet_article`. Idea: a native list (title, date, summary; click opens the browser), fetched async like the server status, no embedded browser (WebView2 would be a NuGet package and needs a decision; the built-in `WebBrowser` is IE-based).
 
-## README screenshots and polish (owner, 2026-12-10)
-Proper screenshots (dark mode, a demo `--data-dir`) and making the README look nice. v0.8's README is text only.
+## README polish (owner, 2026-12-10)
+v0.8 got four screenshots (owner's, 2026-12-13, `docs/images/`). Later: retake them when the UI changes (without the mouse pointer), and make the README look nicer.

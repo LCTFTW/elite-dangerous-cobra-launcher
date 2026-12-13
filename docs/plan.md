@@ -76,7 +76,7 @@ User-facing only, short: no development history, no dev-only details (Debug buil
 - Starting from Steam (new exe name; upgrading from `ed-min-launcher-gui.exe`: replace the exe and update the launch option, settings carry over).
 - What it changes on your PC: its own `gui_*.json` files, the sets folder, the links in the game's `Options` folder while a set is in use; network: only api.github.com and ed-server-status.orerve.net.
 - Building (two lines), bug reports (issue forms), credits (min-ed-launcher by rfvgyhn), license, trademark line ("Elite Dangerous is a trademark of Frontier Developments plc. This project is not affiliated with or endorsed by Frontier.").
-- Absolute links (the README goes into the zip). Screenshots and visual polish later (backlog).
+- Absolute links (the README goes into the zip). Four screenshots (owner, 2026-12-13): one under the intro, three in a Screenshots section after Features, in `docs/images/`. Visual polish later (backlog).
 - `CLAUDE.md` gets the rule: a new or changed user-facing feature updates the README's feature overview in the same version.
 
 ## Part 2: review fixes (owner, 2026-12-11)
@@ -172,5 +172,5 @@ Part 2 (each step adds its section P smoke items and removes its `docs/known-bug
 - No last name or personal email anywhere in the tree or history.
 - Smoke test, by the owner: new section O (the renamed exe starts, finds the existing `gui_*.json`, the sets and their links still work, the title and dialogs say ED Advanced Launcher, a Steam launch option with the new name works), plus the release-candidate test from the backlog: the full A–G; both exes in Windows Sandbox (no runtime, first start, no game); a standard user account; a username with a space or non-ASCII characters; upgrade from the current `gui_*.json`; high DPI. The deferred v0.7 smoke test can be folded into this.
 - The owner approves the README.
-- Screenshots and README polish are a later backlog item, not a v0.8 condition.
+- README polish is a later backlog item, not a v0.8 condition. The screenshots are in (2026-12-13).
 - Part 2: steps 11–24 struck through; the five review bugs gone from `docs/known-bugs.md`; smoke section P passed by the owner (secondary window from a Steam start, log file with "Hide login tokens" off, every delete, CMDR delete with profiles, input checks, profile menu, double-click and clone, LAUNCH (DRY RUN), auto-launch countdown with delay 0, server status after 5 minutes, console selection and scroll-back, two main windows with `--data-dir`, Debug logs in `-dev`, a double-click on "Start for this launch").

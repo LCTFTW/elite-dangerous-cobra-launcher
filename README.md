@@ -2,6 +2,8 @@
 
 A Windows launcher for Elite Dangerous with profiles, bindings and graphics sets, and companion apps. It's a graphical front end for [min-ed-launcher](https://github.com/rfvgyhn/min-ed-launcher), the community command-line launcher: you set up your CMDRs and profiles once, then start any of them with one click.
 
+![The launcher with the profile editor open](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-advanced-launcher/main/docs/images/profile-editor.png)
+
 > **About this project:** much of the code was written with AI assistance (Claude). Everything sensitive (the Frontier login, your credentials, authenticating and starting the game) is done by min-ed-launcher, a well-maintained community project. This launcher never stores your password or login tokens.
 
 ## Features
@@ -13,6 +15,19 @@ A Windows launcher for Elite Dangerous with profiles, bindings and graphics sets
 - **Several accounts at once:** secondary windows launch another CMDR alongside the first.
 - **Setup help:** finds the game (Steam or Frontier) and installs min-ed-launcher for you.
 - **Resizable window** that zooms its whole layout, and a dry-run mode for testing.
+
+## Screenshots
+**Bindings sets**, and which profiles use each one:
+
+![Bindings sets](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-advanced-launcher/main/docs/images/bindings-sets.png)
+
+**Companion apps**, started and closed with a launch:
+
+![Companion apps](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-advanced-launcher/main/docs/images/companion-apps.png)
+
+**General settings:** game folder, min-ed-launcher install, auto launch and close:
+
+![General settings](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-advanced-launcher/main/docs/images/general-settings.png)
 
 ## Requirements
 - Windows 10 or 11 (64-bit).
