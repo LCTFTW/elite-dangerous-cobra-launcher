@@ -32,13 +32,14 @@ A Windows launcher for Elite Dangerous with profiles, bindings and graphics sets
 ## Requirements
 - Windows 10 or 11 (64-bit).
 - Elite Dangerous from Steam or Frontier.
+- min-ed-launcher, which the launcher installs for you. Tested with min-ed-launcher 0.14.0.
 
 ## Download
 Get the latest zip from [Releases](https://github.com/LCTFTW/elite-dangerous-advanced-launcher/releases):
 - **`…-standalone.zip`**: runs as is. Take this one if unsure.
 - **`…-needs-dotnet10.zip`**: much smaller, but needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
 
-It's a single exe with no installer: put it in a folder of your own, or in the game folder if you want to start it from Steam. To update, replace the exe.
+It's a single exe with no installer: put it in a folder of your own (the game folder works well if you start it from Steam). To update, replace the exe.
 
 To check a download, compare `Get-FileHash <zip>` in PowerShell with `SHA256SUMS.txt` on the release, or run `gh attestation verify <zip> --repo LCTFTW/elite-dangerous-advanced-launcher` to confirm it was built by this repo's GitHub workflow.
 
@@ -65,6 +66,11 @@ Tick "Use Steam login when started from Steam" in a profile to log in with your 
 - Network: only GitHub's API (to list and download min-ed-launcher releases) and `ed-server-status.orerve.net` (server status, every 5 minutes while the window is open). Logins go through min-ed-launcher to Frontier, not through this launcher.
 
 To uninstall, delete the exe, and those folders if you want your settings gone too.
+
+## Limitations
+- **Steam overlay:** only profiles that use the Steam login, started from Steam, get it. Profiles that log in with a Frontier account (alt accounts) have no overlay: the game loads it only with a Steam login.
+- **Logging in** to a Frontier account happens in min-ed-launcher, once per CMDR (see Quick start).
+- **Epic Games:** no Epic login, and the game folder isn't found automatically.
 
 ## Building
 Needs the .NET 10 SDK or newer: `dotnet build ed-min-launcher-gui.sln -c Release`. Developer notes are in [CONTRIBUTING.md](https://github.com/LCTFTW/elite-dangerous-advanced-launcher/blob/main/CONTRIBUTING.md).
