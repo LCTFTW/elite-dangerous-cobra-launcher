@@ -3,9 +3,9 @@
 Not in scope until moved into `docs/plan.md` during a version's design phase. Newest ideas at the bottom.
 
 ## In-GUI Frontier login
-**Next version (owner, 2026-12-11):** a "Log in…" button on the CMDRs tab that opens `MinEdLauncher.exe /frontier <alias> /dryrun` in its own visible console window (nothing redirected), so the user logs in there and the GUI never sees credentials. The "Login required" message points to it. Check first that `/dryrun` stops after the login, and how the window closes.
+The console-window "Log in…" button moved to v0.8.1 (`docs/plan.md`).
 
-The full version, needing its own decision: a credential + 2FA dialog that writes to min-ed-launcher's stdin.
+**v0.9 (owner, 2026-12-14, `docs/decisions/v0.8.1.md`):** login dialogs for when min-ed-launcher asks for credentials, and a separate dialog for the 2FA code. They only pass what the user types to min-ed-launcher; nothing is stored or logged. An "Open min-ed-launcher's login externally" button keeps the console-window way. Changes the `CLAUDE.md` credentials rule and the README's security note when it's built.
 - First check how min-ed-launcher reads the password. If it uses `Console.ReadKey`/masked input, redirected stdin won't work. Fallback: start it once in a visible console window (`UseShellExecute=true`, no redirect) so the user logs in there.
 - Lessons from v0.1's failed attempt: show the dialog on the UI thread, write real input + `\n` and flush, and detect prompts on partial lines (no newline). Never log the password.
 
@@ -50,6 +50,11 @@ Unsigned exes get a SmartScreen "unknown publisher" warning; the README explains
 
 ## Update checks (owner, 2026-12-08: when the repo is public)
 Tell the user when a newer GUI or min-ed-launcher release is out. The GUI already lists min-ed-launcher releases for the download.
+
+**v0.9 (owner, 2026-12-14): installer and auto-update.** Leaning to Velopack (per-user install, updates from GitHub Releases, adds the .NET runtime if missing) with the needs-dotnet10 build; Inno Setup plus our own updater is the alternative. Needs the NuGet decision. To settle in the design: never update during a launch or while the game runs; an on/off setting; at most one check a day; the portable zips only say "update available"; the installed exe's fixed path for the Steam launch option; Velopack's package id must not be `ed-min-launcher-gui` (its uninstall deletes its own folder under `%LOCALAPPDATA%`, which would take the settings with it); code signing before or with it.
+
+## Known apps as data (owner, 2026-12-14: v0.9)
+Detect more installed companion apps than ED-UP from a JSON list shipped with the launcher: paths to check (Program Files, AppData, registry, Steam), default arguments and mode, "close when the game quits", and the real exe behind a launcher stub (closes it by path instead of following processes). Used by the first-start setup (v0.8.1) and the Companion apps tab.
 
 ## LaunchCoordinator (v0.7 decision B1)
 Move the whole launch (companion apps, swaps, min-ed-launcher runs, restart and auto-close) out of `MainForm` into a class without UI. Only worth it once the fake min-ed-launcher exists to test it with. v0.7 moved only the swap lifecycle out (`OptionsSwapRunner`). The 2026-12-11 review named it the largest piece of untested logic left; the owner keeps it for later.
