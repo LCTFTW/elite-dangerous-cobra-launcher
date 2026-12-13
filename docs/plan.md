@@ -6,7 +6,7 @@ Branch `v0.8.1-first-start`. Decisions: `docs/decisions/v0.8.1.md`. Devlog: `doc
 - A setup dialog on the first start: folders, min-ed-launcher, the first account, ED-UP, the first profile.
 - "Log in…": min-ed-launcher's login in its own console window, from the setup and from the CMDRs tab.
 - The Steam launch option, ready to copy, in the setup and on the General tab (Steam installs only).
-- "Run setup again" on the General tab. README Quick start follows.
+- `--setup` launch argument to show the setup again (no button). README Quick start follows.
 
 ## Non-scope
 - Login dialogs, known-apps JSON, installer and auto-update (v0.9, `docs/backlog.md`).
@@ -19,7 +19,7 @@ Branch `v0.8.1-first-start`. Decisions: `docs/decisions/v0.8.1.md`. Devlog: `doc
 - **The login console:** start `MinEdLauncher.exe` with `UseShellExecute = false`, no redirection and `CreateNoWindow = false`. A GUI process has no console, so Windows gives the child its own window. Arguments through `ArgumentList` (`/frontier`, alias, `/dryrun`), working folder = the game folder, Steam variables removed (`SteamLaunch.RemoveVariables`). `/dryrun` keeps the window open until the user closes it (accepted, decision 2026-12-14). Don't wait for it.
 - **First start** = in `Program`, after the settings copy: a main window, and none of `AppStore.Files` exist in the folder before the store loads. Debug's `-dev` folder and `--data-dir` count too (an empty dev folder shows the setup, which is how to test it). Never for a secondary window.
 - **Never block the UI thread:** detection reads the registry and Steam libraries, and the install downloads. Run both off the UI thread like `detectGameDirAsync` and `button_install_Click` do; reuse their code rather than copying it (extract a method if needed).
-- **Saves go through `trySave`.** Each page saves when the user goes past it (game folder, CMDR, app). Cancel keeps what was saved so far and creates no profile. Running the setup again adds; it never deletes or overwrites.
+- **Saves go through `trySave`.** Each page saves when the user goes past it (game folder, CMDR, app). Cancel keeps what was saved so far and creates no profile. Running the setup again (`--setup`) adds; it never deletes or overwrites.
 - **Controls built in code** follow `CodeLayout` (`docs/gotchas.md`). Check every page with the `render-preview` skill at 100% and 150%.
 - Claude never runs the app or `MinEdLauncher.exe`. The login window and the install are smoke items.
 
@@ -50,20 +50,20 @@ Pure parts, tested (`SetupWizardTests`, no UI): which pages show (Steam choice o
 
 ### When it shows
 - First start (see "For the builder"): after `MainForm` loads and the startup work (swap recovery, game detection) is done; auto-run is skipped that start.
-- General tab: **Run setup again** (main window only).
+- `--setup` on the command line: `StartupArgs` gets a `Setup` flag (any case, any order, like `--secondary`). Shows the setup on that start even with existing settings, auto-run skipped. Ignored in a secondary window. No button anywhere; the README mentions it once.
 
 ### README
-Quick start: "On the first start a setup walks you through it", with the four steps kept short for "Run setup again". The Steam section mentions the copy box on the General tab. Features: the setup and the Log in button.
+Quick start: "On the first start a setup walks you through it", with the four steps kept short, and one line: "To run it again, start the launcher with `--setup`." The Steam section mentions the copy box on the General tab. Features: the setup and the Log in button.
 
 ## Steps
 1. Set version 0.8.1 and this plan's heading.
 2. `SteamLaunch.IsSteamInstall` / `LaunchOption` and the General tab's launch option row (tests, smoke Q).
 3. `MinEdLauncherLogin` and the CMDRs tab's Log in… button; the login message points to it (tests, smoke Q).
 4. The setup's pure logic (`SetupWizardTests`).
-5. The setup dialog, its trigger in `Program`/`MainForm` and Run setup again (render-preview, smoke Q).
+5. The setup dialog, its trigger in `Program`/`MainForm` and the `--setup` argument (tests for `StartupArgs`, render-preview, smoke Q).
 6. README, `docs/architecture.md`, `docs/launcher.md`, smoke section Q, human-todo.
 
 ## Done when
 - Build with 0 warnings, format clean, all tests pass, CI green.
-- Smoke section **Q. First-start setup (v0.8.1)** passed by the owner: a fresh start with an empty `--data-dir` (Steam and Frontier choices), the install from the setup, Log in… from the setup and the CMDRs tab, the launch option copy pasted into Steam and working, ED-UP offered and ticked, Cancel half-way, Run setup again, an upgrade start (existing settings) that shows no setup.
+- Smoke section **Q. First-start setup (v0.8.1)** passed by the owner: a fresh start with an empty `--data-dir` (Steam and Frontier choices), the install from the setup, Log in… from the setup and the CMDRs tab, the launch option copy pasted into Steam and working, ED-UP offered and ticked, Cancel half-way, `--setup` on existing settings (adds, deletes nothing), an upgrade start (existing settings) that shows no setup.
 - README updated and approved.
