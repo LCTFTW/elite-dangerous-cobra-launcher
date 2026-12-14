@@ -44,7 +44,7 @@ One dialog, pages with **Back**, **Next** (**Finish** on the last) and **Cancel*
    - **Frontier account:** CMDR name and alias (`InputRules.Cmdr`), a short line on what an alias is, then **Log in…** (after the CMDR is saved). The page notes the login happens in min-ed-launcher's window.
    - **Steam account** (shown only for a Steam install): the launch option text and **Copy**, with "Paste this into Elite Dangerous → Properties → Launch Options in Steam, then start the game from Steam."
 4. **Companion apps:** "ED-UP found: <path>. Add it as an update before each launch?" (ticked) when `EdupDetector.Find()` finds it and it isn't in the list yet; else "No companion apps found. You can add them under Companion apps." 
-5. **Done:** what will be created ("Profile <name>: <CMDR or Steam account>, Odyssey, ED-UP"). **Finish** adds the profile (name: the CMDR name, or "Steam"; unique via `AppStore.CopyName` rules if taken; product `edo`, VR off, sets "Don't switch", companion apps on with ED-UP ticked if added), selects it, closes the setup and opens its editor.
+5. **Done:** what will be created ("Profile <name>: <CMDR or Steam account>, Odyssey, ED-UP"). **Finish** adds the profile (name: the CMDR name, or "Steam"; unique via `AppStore.CopyName` rules if taken; product `edo`, VR off, sets "Don't switch", companion apps on, with ED-UP ticked if added (owner, 2026-12-14: on even without ED-UP)), selects it, closes the setup and opens its editor.
 
 Pure parts in `FirstStartSetup`, tested (`SetupWizardTests`, no UI): which pages show (Steam choice only for a Steam install), the game folder checks on a temp folder, the profile built from the answers, the first-start check on temp folders.
 

@@ -67,8 +67,8 @@ internal static class FirstStartSetup
 
     /// <summary>
     /// The first profile: named after the CMDR, or <see cref="SteamProfileName"/>, unique among <paramref name="takenNames"/>
-    /// (<see cref="AppStore.CopyName"/> when taken); Odyssey, VR off, sets "Don't switch"; companion apps on with
-    /// <paramref name="companionAppId"/> ticked when given.
+    /// (<see cref="AppStore.CopyName"/> when taken); Odyssey, VR off, sets "Don't switch"; companion apps on (owner,
+    /// 2026-12-14: apps added later only need ticking), with <paramref name="companionAppId"/> ticked when given.
     /// </summary>
     /// <param name="cmdr">The CMDR for <see cref="SetupAccount.Frontier"/>; ignored for Steam.</param>
     public static Profile BuildProfile(SetupAccount account, Cmdr? cmdr, int? companionAppId, IEnumerable<string> takenNames)
@@ -94,7 +94,7 @@ internal static class FirstStartSetup
             SteamAccount = steam,
             // As the profile editor saves a Steam account profile (v0.4): v0.3 uses Steam for it too.
             SteamCompatible = steam,
-            CompanionApps = companionAppId != null,
+            CompanionApps = true,
             CompanionAppIds = companionAppId is int id ? [id] : [],
         };
     }

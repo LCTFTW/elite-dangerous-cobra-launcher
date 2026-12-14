@@ -86,7 +86,7 @@ public sealed class SetupWizardTests : IDisposable
     }
 
     [Fact]
-    public void BuildProfile_Frontier_UsesTheCmdr_OdysseyNoSets()
+    public void BuildProfile_Frontier_UsesTheCmdr_OdysseyNoSets_CompanionAppsOn()
     {
         var cmdr = new Cmdr { Index = 4, Username = " Jameson ", Alias = "main" };
 
@@ -100,7 +100,7 @@ public sealed class SetupWizardTests : IDisposable
         Assert.False(profile.SteamCompatible);
         Assert.Equal("", profile.BindingsSet);
         Assert.Equal("", profile.GraphicsSet);
-        Assert.False(profile.CompanionApps);
+        Assert.True(profile.CompanionApps);
         Assert.Empty(profile.CompanionAppIds);
     }
 
