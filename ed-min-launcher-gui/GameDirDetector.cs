@@ -20,15 +20,23 @@ internal static class GameDirDetector
     public static string? Detect()
     {
         string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-        string?[] steamRootCandidates =
-        [
-            Try(() => Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string),
-            Try(() => Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath", null) as string),
-            Path.Combine(programFilesX86, "Steam"),
-        ];
-
-        return Detect(steamRootCandidates, programFilesX86);
+        return Detect(SteamRootCandidates(programFilesX86), programFilesX86);
     }
+
+    /// <summary>The Steam library roots on this machine (the Steam folder first), or none. Reads the registry (v0.9).</summary>
+    public static IReadOnlyList<string> SteamLibraryRoots() =>
+        SteamLibraryRoots(SteamRootCandidates(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)));
+
+    /// <summary>The same with the Steam root candidates passed in (tests).</summary>
+    internal static IReadOnlyList<string> SteamLibraryRoots(IEnumerable<string?> steamRootCandidates) =>
+        SteamRoot(steamRootCandidates) is string root ? SteamLibraries(root) : [];
+
+    private static string?[] SteamRootCandidates(string programFilesX86) =>
+    [
+        Try(() => Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string),
+        Try(() => Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath", null) as string),
+        Path.Combine(programFilesX86, "Steam"),
+    ];
 
     /// <summary>
     /// The same search with the machine's locations passed in: Steam root candidates in order (null or blank

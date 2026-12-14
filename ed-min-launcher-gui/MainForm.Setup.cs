@@ -17,7 +17,7 @@ namespace ed_min_launcher_gui
             log("First-start setup. To run it again later, start the launcher with " + StartupArgs.SetupOption + ".");
             Profile? created;
             using (var setup = new SetupWizard(this.store, Environment.ProcessPath, log, openLogin,
-                       MinEdLauncherInstaller.GetReleasesAsync, OptionsSwap.DefaultOptionsFolder(), EdupDetector.Find()))
+                       MinEdLauncherInstaller.GetReleasesAsync, OptionsSwap.DefaultOptionsFolder(), KnownApps.DetectReal()))
             {
                 FormZoom.ZoomDialog(setup, Zoom);
                 setup.ShowDialog(this);

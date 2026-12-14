@@ -146,6 +146,11 @@
             {
                 log(this.startupNote);
             }
+            // v0.9: a missing or broken known-apps.json only means no apps are found; say so once.
+            if (KnownApps.Real.Problem is string knownAppsProblem)
+            {
+                log(knownAppsProblem);
+            }
             if (this.startedBySteam)
             {
                 log("Started by Steam: profiles marked for Steam login will use it.");

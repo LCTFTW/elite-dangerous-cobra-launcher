@@ -68,7 +68,7 @@ The GUI starts companion apps around a launch (`CompanionProcesses`, `docs/plan.
 - **Offline:** the update is skipped and the install uses the last downloaded release (exit 0), or exits 5 if there is none.
 - **Elevation:** its manifest is `asInvoker`; on this path it does **not** elevate itself. A game folder that needs admin (Program Files, which includes many Steam libraries) gives exit 3 and "Run the same command from an elevated prompt". The GUI doesn't elevate it either (no error 740); the exit code is logged and the launch carries on.
 - **Output:** it's a GUI-subsystem exe that attaches to the parent's console (`AttachConsole`) and writes there. Our GUI has no console. When it finds no console, its update report goes to a **message box** that blocks until dismissed (the pre-launch wait waits with it), and install output is dropped. Unverified whether redirected pipes count as a console for it: smoke M checks what shows up.
-- **Location:** `%LOCALAPPDATA%\EDUP\launcher\ed-up-launcher.exe` (its code and wiki); older installs `EDVR` (its design doc; a migration exists in its code, unread). `EdupDetector` checks both.
+- **Location:** `%LOCALAPPDATA%\EDUP\launcher\ed-up-launcher.exe` (its code and wiki); older installs `EDVR` (its design doc; a migration exists in its code, unread). ED-UP's entry in `known-apps.json` checks both (v0.9; `EdupDetector` before).
 
 ## Steam overlay (investigated 2026-12-08)
 - The overlay DLL (`GameOverlayRenderer64.dll`) is loaded by the **game itself**, when it starts the Steam API. With a Steam login, `tasklist /m GameOverlayRenderer64.dll` lists only `EliteDangerous64.exe`, not `cmd` or `MinEdLauncher`. So Steam doesn't load it from outside, and the GUI in the chain is not the problem.

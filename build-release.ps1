@@ -1,6 +1,6 @@
 # Builds the two release exes and a zip of each into dist\<version>\ (see docs/plan.md, v0.4):
 #   dist\<version>\<flavour>\cobra-launcher.exe   (same file name every version, to update by replacing it; v0.8.2 renamed it)
-#   dist\<version>\cobra-launcher-<version>-<flavour>.zip   (the exe and README.md)
+#   dist\<version>\cobra-launcher-<version>-<flavour>.zip   (the exe, known-apps.json and README.md)
 # Flavours:
 #   standalone:      self-contained single exe, no .NET needed (big)
 #   needs-dotnet10:  framework-dependent single exe, needs the .NET 10 Desktop Runtime (small)
@@ -41,6 +41,8 @@ foreach ($build in $builds) {
     $out = Join-Path $dist $name
     New-Item -ItemType Directory -Force $out | Out-Null
     Copy-Item (Join-Path $publish 'cobra-launcher.exe') $out
+    # v0.9: the known companion apps, read from next to the exe (kept out of the single-file bundle).
+    Copy-Item (Join-Path $publish 'known-apps.json') $out
     Copy-Item (Join-Path $root 'README.md') $out
     Compress-Archive -Path (Join-Path $out '*') -DestinationPath (Join-Path $dist "cobra-launcher-$version-$name.zip")
     Remove-Item (Join-Path $out 'README.md')

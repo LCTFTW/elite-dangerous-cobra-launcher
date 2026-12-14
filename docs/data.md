@@ -60,6 +60,14 @@ v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.
 - `defaultOn` (default false): pre-ticked in profiles that switch companion apps on.
 - Older versions don't read this file and ignore the new profile and settings fields.
 
+### `known-apps.json` (v0.9): next to the exe, not in this folder
+Shipped with the launcher (install folder, both zips; `CopyToPublishDirectory`, kept out of the single-file bundle). Read once per run by `KnownApps`; the launcher never writes it. Used by the setup and the Companion apps tab to offer installed apps.
+`{ "version": 1, "apps": [ { "id": string, "name": string, "paths": [string], "args": string, "mode": string, "defaultOn": bool, "killOnQuit": bool } ] }`
+- `paths`: tried in order, the first that exists wins. Tokens (case-insensitive): `{localAppData}`, `{appData}`, `{programFiles}`, `{programFilesX86}`, `{steamLibraries}` (each Steam library's `steamapps\common`). Unknown tokens and relative paths are skipped.
+- `args`, `mode`, `defaultOn`, `killOnQuit`: copied into the new `gui_companions.json` entry, with the same defaults (`parallel`, false, true).
+- Comments and trailing commas are allowed. Entries without an id, a name or a path are skipped. A missing or broken file, or a `version` above 1, gives no apps and one console line at start.
+- v0.9 lists ED-UP only (EDUP, else EDVR, under `%LOCALAPPDATA%`); more apps in v0.9.1.
+
 ### Bindings and graphics sets (v0.4): not in this folder
 `%LOCALAPPDATA%\ed-min-launcher-gui\` (Debug builds: `ed-min-launcher-gui-dev\`):
 - `bindings\<set>\`: one folder per set, a copy of the game's `Options\Bindings` (without `*.backup` and `*.log`).

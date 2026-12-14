@@ -16,7 +16,7 @@ internal sealed class SetupWizard : Form
     private readonly Action<Cmdr, Control> openLogin;
     private readonly Func<CancellationToken, Task<IReadOnlyList<MinEdRelease>>> getReleases;
     private readonly string optionsFolder;
-    private readonly string? edupPath;
+    private readonly IReadOnlyList<DetectedApp> knownApps;
     private readonly CancellationTokenSource closing = new();
 
     private readonly Panel[] pages;
@@ -48,8 +48,8 @@ internal sealed class SetupWizard : Form
     private Cmdr? cmdr;
 
     // Companion apps
-    private readonly CheckBox edup;
-    private readonly Label edupFound;
+    private readonly CheckedListBox apps;
+    private readonly Label appsNote;
     private readonly Label noApps;
 
     // Done
@@ -59,16 +59,16 @@ internal sealed class SetupWizard : Form
     /// <param name="openLogin">Opens min-ed-launcher's login window for a saved CMDR (the main window's Log in...), messages over the given window.</param>
     /// <param name="getReleases">The min-ed-launcher release list (GitHub).</param>
     /// <param name="optionsFolder">The game's settings folder, for its check.</param>
-    /// <param name="edupPath">ED-UP's launcher if found, else null.</param>
+    /// <param name="knownApps">The known companion apps found on this PC (<see cref="KnownApps.DetectReal"/>), v0.9; ED-UP only before.</param>
     public SetupWizard(AppStore store, string? exePath, Action<string> log, Action<Cmdr, Control> openLogin,
-        Func<CancellationToken, Task<IReadOnlyList<MinEdRelease>>> getReleases, string optionsFolder, string? edupPath)
+        Func<CancellationToken, Task<IReadOnlyList<MinEdRelease>>> getReleases, string optionsFolder, IReadOnlyList<DetectedApp> knownApps)
     {
         this.store = store;
         this.log = log;
         this.openLogin = openLogin;
         this.getReleases = getReleases;
         this.optionsFolder = optionsFolder;
-        this.edupPath = edupPath;
+        this.knownApps = knownApps;
 
         // The dialog pattern for forms built in code (docs/gotchas.md): controls first, autoscale settings after them.
         SuspendLayout();
@@ -145,8 +145,14 @@ internal sealed class SetupWizard : Form
             [this.frontier, this.steam, this.frontierPanel, this.steamPanel]);
 
         // Page 4: companion apps.
-        this.edup = new CheckBox { Location = new Point(0, 64), Size = new Size(PageWidth, 20), Checked = true, TabIndex = 0 };
-        this.edupFound = new Label { Location = new Point(17, 88), Size = new Size(PageWidth - 17, 32) };
+        // v0.9: every known app found (known-apps.json), ticked; ED-UP only before.
+        this.apps = new CheckedListBox { Location = new Point(0, 64), Size = new Size(PageWidth, 84), CheckOnClick = true, IntegralHeight = false, HorizontalScrollbar = true, TabIndex = 0 };
+        this.appsNote = new Label
+        {
+            Text = "Ticked apps are added under Companion apps and used by this profile. Pre-launch apps run before each launch.",
+            Location = new Point(0, 154),
+            Size = new Size(PageWidth, 32),
+        };
         this.noApps = new Label
         {
             Text = "No companion apps found. You can add apps (EDMC, EDDiscovery, ...) under the Companion apps tab.",
@@ -154,7 +160,11 @@ internal sealed class SetupWizard : Form
             Size = new Size(PageWidth, 32),
         };
         Panel appsPage = newPage("Companion apps", "Programs that run with the game. This launcher can start and close them for each launch.",
-            [this.edup, this.edupFound, this.noApps]);
+            [this.apps, this.appsNote, this.noApps]);
+        foreach (DetectedApp app in knownApps)
+        {
+            this.apps.Items.Add(new AppItem(app), isChecked: true);
+        }
 
         // Page 5: done.
         this.summary = new Label { Location = new Point(0, 64), Size = new Size(PageWidth, 36) };
@@ -533,36 +543,65 @@ internal sealed class SetupWizard : Form
 
     // --- Companion apps ---
 
-    private CompanionApp? existingEdup =>
-        this.edupPath == null ? null : this.store.Companions.FirstOrDefault(a => Paths.Same(a.Path, this.edupPath));
+    /// <summary>A found app in the list; the text says whether Companion apps has it already.</summary>
+    private sealed record AppItem(DetectedApp App, bool Added = false)
+    {
+        public override string ToString() =>
+            App.App.Name + (App.ToCompanion().IsPreLaunch ? " (before each launch)" : " (with the game)")
+            + (Added ? ", already in Companion apps" : "") + ": " + App.Path;
+    }
+
+    private CompanionApp? existing(DetectedApp app) =>
+        this.store.Companions.FirstOrDefault(a => Paths.Same(a.Path, app.Path));
+
+    private IEnumerable<DetectedApp> tickedApps =>
+        this.apps.CheckedItems.Cast<AppItem>().Select(i => i.App);
 
     private void showApps()
     {
-        this.edup.Visible = this.edupPath != null;
-        this.edupFound.Visible = this.edupPath != null;
-        this.noApps.Visible = this.edupPath == null;
-        this.edup.Text = this.existingEdup != null
-            ? "Run ED-UP before each launch of this profile (it's already in Companion apps)"
-            : "Add ED-UP as an update before each launch";
-        this.edupFound.Text = "ED-UP (ED Unofficial Patch) found: " + this.edupPath;
+        bool any = this.knownApps.Count > 0;
+        this.apps.Visible = any;
+        this.appsNote.Visible = any;
+        this.noApps.Visible = !any;
+
+        // Rebuilt for the "already in Companion apps" text (Back after Next adds them); ticks are kept.
+        var ticked = tickedApps.ToHashSet();
+        this.apps.BeginUpdate();
+        try
+        {
+            this.apps.Items.Clear();
+            foreach (DetectedApp app in this.knownApps)
+            {
+                this.apps.Items.Add(new AppItem(app, existing(app) != null), ticked.Contains(app));
+            }
+        }
+        finally
+        {
+            this.apps.EndUpdate();
+        }
     }
 
     private bool saveApps()
     {
-        if (this.edupPath == null || !this.edup.Checked || this.existingEdup != null)
+        foreach (DetectedApp app in tickedApps.Where(a => existing(a) == null).ToList())
         {
-            return true;
+            if (!Ui.TrySave(this, Title, () => this.store.AddCompanion(app.ToCompanion()), log: this.log))
+            {
+                return false;
+            }
         }
 
-        return Ui.TrySave(this, Title, () => this.store.AddCompanion(EdupDetector.NewApp(this.edupPath)), log: this.log);
+        return true;
     }
 
-    private int? edupId => this.edup.Visible && this.edup.Checked ? this.existingEdup?.Id : null;
+    /// <summary>The ticked apps' ids in Companion apps (after <see cref="saveApps"/> added them).</summary>
+    private List<int> tickedIds =>
+        this.apps.Visible ? [.. tickedApps.Select(existing).OfType<CompanionApp>().Select(c => c.Id)] : [];
 
     // --- Done ---
 
     private Profile newProfile() =>
-        FirstStartSetup.BuildProfile(this.account, this.account == SetupAccount.Frontier ? this.cmdr : null, this.edupId, this.store.Profiles.Select(p => p.Name));
+        FirstStartSetup.BuildProfile(this.account, this.account == SetupAccount.Frontier ? this.cmdr : null, this.tickedIds, this.store.Profiles.Select(p => p.Name));
 
     private void showSummary()
     {
@@ -572,7 +611,9 @@ internal sealed class SetupWizard : Form
             return;
         }
 
-        this.summary.Text = FirstStartSetup.Summary(newProfile(), this.cmdr, this.edupId != null);
+        Profile profile = newProfile();
+        this.summary.Text = FirstStartSetup.Summary(profile, this.cmdr,
+            [.. this.store.Companions.Where(c => profile.CompanionAppIds.Contains(c.Id)).Select(c => c.Name)]);
     }
 
     private bool finish()

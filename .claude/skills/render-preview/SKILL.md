@@ -17,7 +17,8 @@ launches, no real data.
 - **No real machine state**, the same rule as the unit tests: a temp data folder for `AppStore`, made-up paths, no
   registry, Steam, Program Files or `%LOCALAPPDATA%` lookups, no started processes. Before rendering a class, read its
   constructor and refresh methods for anything that reaches the machine (for example `CompanionAppsPage.RefreshList`
-  calls `EdupDetector.Find()`, which reads the real `%LOCALAPPDATA%`). If it does, add a parameterised overload
+  calls `KnownApps.DetectReal()` unless you pass `detectApps`, and that reads the real `%LOCALAPPDATA%`, Program
+  Files and the Steam registry keys; the setup takes the found apps as a parameter). If it does, add a parameterised overload
   first or render something else, and say so to the owner.
 - **Nothing on the owner's screen.** Don't call `Show()`. Create the handle and draw without showing (below). If a
   form really must be shown, set `StartPosition = Manual`, the off-screen `Location`, `ShowInTaskbar = false` and

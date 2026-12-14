@@ -32,4 +32,9 @@
     <InternalsVisibleTo Include="ed-min-launcher-gui.Tests" />
   </ItemGroup>
 
+  <!-- v0.9: the known companion apps, read from next to the exe (KnownApps). Kept out of the single-file bundle. -->
+  <ItemGroup>
+    <None Update="known-apps.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
 </Project>
