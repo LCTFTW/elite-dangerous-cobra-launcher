@@ -13,7 +13,7 @@ A Windows launcher for Elite Dangerous with profiles, bindings and graphics sets
 - **Graphics sets:** the same for graphics settings, including resolution, monitor, and VR or flat.
 - **Companion apps:** start EDMC, VoiceAttack, an ED-UP update and similar with a launch, and close them when the game quits.
 - **Several accounts at once:** secondary windows launch another CMDR alongside the first.
-- **Setup help:** finds the game (Steam or Frontier) and installs min-ed-launcher for you.
+- **Setup help:** a first-start setup finds the game (Steam or Frontier), installs min-ed-launcher, adds your first CMDR or the Steam account and ED-UP, and creates your first profile. **Log in...** opens min-ed-launcher's login for a CMDR.
 - **Resizable window** that zooms its whole layout, and a dry-run mode for testing.
 
 ## Screenshots
@@ -46,13 +46,14 @@ To check a download, compare `Get-FileHash <zip>` in PowerShell with `SHA256SUMS
 **Windows SmartScreen:** the exe isn't signed, so the first start may show "Windows protected your PC". Click **More info**, then **Run anyway**.
 
 ## Quick start
+On the first start a setup walks you through it: the game folder, min-ed-launcher, your first account and profile. To run it again later, start the launcher with `--setup`. By hand, or for more accounts:
 1. **Configuration → General:** check the game folder (usually found for you) and install min-ed-launcher with **Install selected version**.
 2. **Configuration → CMDRs:** add one CMDR per Frontier account. The *alias* is min-ed-launcher's name for that account's login.
-3. **Log in once per CMDR**, outside this launcher: open a command prompt in the game folder and run `MinEdLauncher.exe /frontier <alias> /dryrun`, then enter your email, password and the code Frontier sends you. min-ed-launcher remembers the login.
+3. **Log in once per CMDR:** select it and press **Log in...**. min-ed-launcher opens in its own window; enter your email, password and the code Frontier sends you there, then close it. min-ed-launcher remembers the login; this launcher never sees it.
 4. **Configuration → Profiles:** add a profile (CMDR, game version, options), select it and press **LAUNCH**.
 
 ## Starting from Steam
-In Steam: Elite Dangerous → Properties → Launch Options, with your path:
+In Steam: Elite Dangerous → Properties → Launch Options. With the game in a Steam library, Configuration → General shows the line to paste, with a Copy button. It looks like this, with your path:
 ```
 "E:\SteamLibrary\steamapps\common\Elite Dangerous\elite-dangerous-advanced-launcher.exe" %command%
 ```
@@ -69,7 +70,7 @@ To uninstall, delete the exe, and those folders if you want your settings gone t
 
 ## Limitations
 - **Steam overlay:** only profiles that use the Steam login, started from Steam, get it. Profiles that log in with a Frontier account (alt accounts) have no overlay: the game loads it only with a Steam login.
-- **Logging in** to a Frontier account happens in min-ed-launcher, once per CMDR (see Quick start).
+- **Logging in** to a Frontier account happens in min-ed-launcher's own window, once per CMDR (**Log in...**, see Quick start).
 - **Epic Games:** no Epic login, and the game folder isn't found automatically.
 
 ## Building
