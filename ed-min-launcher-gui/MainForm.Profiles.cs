@@ -114,6 +114,56 @@
             refreshLists();
         }
 
+        /// <summary>Opens min-ed-launcher's login for the selected CMDR in its own window (v0.8.1, <see cref="MinEdLauncherLogin"/>).</summary>
+        private void button_config_cmdr_login_Click(object? sender, EventArgs e)
+        {
+            Cmdr? cmdr = this.store.GetCmdr(this.listBox_config_cmdr.SelectedValue as int?);
+            if (cmdr == null)
+            {
+                Ui.Info(this, "Select a CMDR first.", "Log in");
+                return;
+            }
+
+            openLogin(cmdr);
+        }
+
+        /// <summary>
+        /// Explains, then opens min-ed-launcher's login for <paramref name="cmdr"/> in its own window. Not during a launch:
+        /// both would use the same login. The CMDR list shows the new status when the window is activated again.
+        /// </summary>
+        private void openLogin(Cmdr cmdr)
+        {
+            string title = "Log in CMDR " + cmdr.Username;
+            if (this.launchState != LaunchState.Idle)
+            {
+                Ui.Info(this, "Stop the current launch first.", title);
+                return;
+            }
+
+            AppConfig config = this.store.Config;
+            string exe = config.MinEdLauncherExecutable.Length > 0 ? config.MinEdLauncherExecutable : MinEdLauncherInstaller.ExeName;
+            string exePath = config.GameDir.Length > 0 ? Path.Combine(config.GameDir, exe) : exe;
+            if (MinEdLauncherLogin.Problem(config.GameDir, exePath, cmdr.Alias) is string problem)
+            {
+                Ui.Info(this, problem, title);
+                return;
+            }
+
+            if (MessageBox.Show(this, MinEdLauncherLogin.Explanation, title, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK)
+            {
+                return;
+            }
+
+            if (MinEdLauncherLogin.Start(config.GameDir, exePath, cmdr.Alias) is string error)
+            {
+                log(error);
+                Ui.Warn(this, error, title);
+                return;
+            }
+
+            log("Opened min-ed-launcher's login for alias " + cmdr.Alias + " in its own window.");
+        }
+
         private void button_config_profiles_add_Click(object sender, EventArgs e) => showProfileEditor(null, clone: false, null);
 
         private void button_config_profiles_edit_Click(object? sender, EventArgs e) => editOrClone(this.listBox_config_profiles, clone: false);
