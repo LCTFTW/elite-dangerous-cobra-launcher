@@ -1,0 +1,224 @@
+using System.Globalization;
+using System.Text.Json;
+using Velopack;
+
+namespace ed_min_launcher_gui;
+
+/// <summary>A newer Cobra Launcher: its version and, for a zip build, the release page to open.</summary>
+internal sealed record LauncherUpdate(string Version, string? PageUrl, UpdateInfo? Installed);
+
+/// <summary>What one check found. Each part is null when there's nothing newer; an error replaces a part that failed.</summary>
+internal sealed record UpdateResult(LauncherUpdate? Launcher, string? LauncherError, MinEdRelease? MinEd, string? MinEdInstalled, string? MinEdError)
+{
+    /// <summary>True when the Cobra Launcher check worked (it moves <c>lastUpdateCheck</c>).</summary>
+    public bool LauncherChecked => LauncherError == null;
+}
+
+/// <summary>
+/// The update checks (v0.9): Cobra Launcher (Velopack when installed, else GitHub's latest release of the public repo)
+/// and min-ed-launcher (the newest compatible release against the installed one). The rules are pure and tested; the
+/// network parts are thin.
+/// </summary>
+internal static class UpdateCheck
+{
+    /// <summary>How often the start-up check runs.</summary>
+    public static readonly TimeSpan Interval = TimeSpan.FromHours(24);
+
+    private const string LatestUrl = "https://api.github.com/repos/LCTFTW/elite-dangerous-cobra-launcher/releases/latest";
+
+    /// <summary>True when the last successful check is missing, at least <see cref="Interval"/> old, or in the future (a changed clock).</summary>
+    public static bool IsDue(DateTimeOffset? lastCheck, DateTimeOffset now) =>
+        lastCheck is not { } last || now - last >= Interval || last > now + TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// A version as (major, minor, patch, pre-release): "0.9", "v0.9.1", "0.9.1-rc1", "0.9.1+abc" (build metadata is
+    /// ignored). Null for anything else, including an empty string (dev builds).
+    /// </summary>
+    public static (int Major, int Minor, int Patch, string Pre)? Parse(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        string s = text.Trim().TrimStart('v', 'V');
+        int plus = s.IndexOf('+');
+        if (plus >= 0)
+        {
+            s = s[..plus];
+        }
+
+        string pre = "";
+        int dash = s.IndexOf('-');
+        if (dash >= 0)
+        {
+            pre = s[(dash + 1)..];
+            s = s[..dash];
+            if (pre.Length == 0)
+            {
+                return null;
+            }
+        }
+
+        string[] parts = s.Split('.');
+        if (parts.Length is < 2 or > 3)
+        {
+            return null;
+        }
+
+        var numbers = new int[3];
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (!int.TryParse(parts[i], NumberStyles.None, CultureInfo.InvariantCulture, out numbers[i]))
+            {
+                return null;
+            }
+        }
+
+        return (numbers[0], numbers[1], numbers[2], pre);
+    }
+
+    /// <summary>
+    /// True if <paramref name="candidate"/> is a newer version than <paramref name="current"/>. A pre-release is older
+    /// than the same version without one; two pre-releases compare as text. False when either can't be read.
+    /// </summary>
+    public static bool IsNewer(string? current, string? candidate)
+    {
+        if (Parse(current) is not { } a || Parse(candidate) is not { } b)
+        {
+            return false;
+        }
+
+        int byNumber = (b.Major, b.Minor, b.Patch).CompareTo((a.Major, a.Minor, a.Patch));
+        if (byNumber != 0)
+        {
+            return byNumber > 0;
+        }
+
+        if (a.Pre.Length == 0 || b.Pre.Length == 0)
+        {
+            return a.Pre.Length > 0 && b.Pre.Length == 0;
+        }
+
+        return string.CompareOrdinal(b.Pre, a.Pre) > 0;
+    }
+
+    /// <summary>GitHub's <c>releases/latest</c> answer: the tag and the release page. Throws <see cref="JsonException"/> on a bad answer.</summary>
+    public static (string Tag, string PageUrl) ParseLatestRelease(string json)
+    {
+        using JsonDocument doc = JsonDocument.Parse(json);
+        JsonElement root = doc.RootElement;
+        string tag = root.TryGetProperty("tag_name", out JsonElement t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "" : "";
+        string url = root.TryGetProperty("html_url", out JsonElement u) && u.ValueKind == JsonValueKind.String ? u.GetString() ?? "" : "";
+        if (tag.Length == 0 || !url.StartsWith(AppInstall.RepoUrl + "/releases/", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new JsonException("GitHub's answer has no release tag or page.");
+        }
+
+        return (tag, url);
+    }
+
+    /// <summary>
+    /// The newest compatible min-ed-launcher release if it's newer than <paramref name="installed"/> (its file version),
+    /// else null. Null too when it isn't installed or its version can't be read (the setup and Install cover that).
+    /// </summary>
+    public static MinEdRelease? NewerMinEd(string? installed, IReadOnlyList<MinEdRelease> releases)
+    {
+        if (installed == null || !Version.TryParse(installed.Trim().TrimStart('v', 'V'), out Version? have)
+            || MinEdLauncherInstaller.DefaultRelease(releases) is not { } best)
+        {
+            return null;
+        }
+
+        return Normalize(best.Version) > Normalize(have) ? best : null;
+    }
+
+    /// <summary>The console lines for what a check found (none when there's nothing to say and the check wasn't asked for).</summary>
+    public static IReadOnlyList<string> Messages(UpdateResult result, bool installed, bool manual)
+    {
+        var lines = new List<string>();
+        if (result.Launcher is { } l)
+        {
+            lines.Add(AppTitle.Name + " " + l.Version + " is available: Configuration → General → "
+                + (installed ? "Update." : "Download page."));
+        }
+        else if (result.LauncherError is { } le)
+        {
+            lines.Add("Couldn't check for " + AppTitle.Name + " updates: " + le);
+        }
+        else if (manual)
+        {
+            lines.Add(AppTitle.Name + " is up to date.");
+        }
+
+        if (result.MinEd is { } m)
+        {
+            lines.Add("min-ed-launcher " + m.VersionText + " is available (you have " + result.MinEdInstalled
+                + "): Configuration → General → Install.");
+        }
+        else if (result.MinEdError is { } me)
+        {
+            lines.Add("Couldn't check for min-ed-launcher updates: " + me);
+        }
+
+        return lines;
+    }
+
+    /// <summary>
+    /// Runs both checks. Never throws for network or format errors: they end up in the result. <paramref name="minEdExe"/>
+    /// is the configured MinEdLauncher.exe (null or missing: no min-ed-launcher check).
+    /// </summary>
+    public static async Task<UpdateResult> RunAsync(string? minEdExe, CancellationToken cancellationToken)
+    {
+        LauncherUpdate? launcher = null;
+        string? launcherError = null;
+        try
+        {
+            launcher = AppInstall.IsInstalled ? await CheckInstalledAsync().ConfigureAwait(false) : await CheckZipAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) // A background check: any failure (network, GitHub, Velopack) is one console line, never a crash.
+        {
+            launcherError = ex is OperationCanceledException && !cancellationToken.IsCancellationRequested ? "GitHub didn't answer in time." : ex.Message;
+        }
+
+        MinEdRelease? minEd = null;
+        string? minEdError = null;
+        string? installed = minEdExe == null ? null : MinEdLauncherInstaller.InstalledVersion(minEdExe);
+        if (installed != null)
+        {
+            try
+            {
+                minEd = NewerMinEd(installed, await MinEdLauncherInstaller.GetReleasesAsync(cancellationToken).ConfigureAwait(false));
+            }
+            catch (Exception ex) // As above.
+            {
+                minEdError = ex is OperationCanceledException && !cancellationToken.IsCancellationRequested ? "GitHub didn't answer in time." : ex.Message;
+            }
+        }
+
+        return new UpdateResult(launcher, launcherError, minEd, installed, minEdError);
+    }
+
+    private static async Task<LauncherUpdate?> CheckInstalledAsync()
+    {
+        UpdateInfo? info = await AppInstall.Updates.CheckForUpdatesAsync().ConfigureAwait(false);
+        return info == null || info.IsDowngrade ? null : new LauncherUpdate(info.TargetFullRelease.Version.ToString(), null, info);
+    }
+
+    private static async Task<LauncherUpdate?> CheckZipAsync(CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        using HttpResponseMessage response = await GitHubHttp.Client.GetAsync(LatestUrl, timeout.Token).ConfigureAwait(false);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null; // No published release yet.
+        }
+
+        MinEdLauncherInstaller.ThrowIfFailed(response);
+        (string tag, string page) = ParseLatestRelease(await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false));
+        return IsNewer(AppVersion.Current, tag) ? new LauncherUpdate(tag.TrimStart('v', 'V'), page, null) : null;
+    }
+
+    private static Version Normalize(Version v) => new(v.Major, v.Minor, Math.Max(v.Build, 0), Math.Max(v.Revision, 0));
+}

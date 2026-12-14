@@ -28,10 +28,12 @@ All files are owned by the GUI, and their field names are fixed (existing user f
 | `windowZoom` | double (v0.5): main window zoom, 1.0 = the designed layout at the current Windows scale | 1.0; used clamped to 0.75–4.0 and to what fits the screen (fitting wins); the file isn't rewritten on load |
 | `windowLeft`, `windowTop` | int? (v0.5): main window position in screen pixels, saved on close | null = Windows' default position; also used when the saved position is no longer on a screen |
 | `companionAppsEnabled` | bool (v0.6): the Companion apps tab's global switch | false. Adding an app to an **empty** list switches it on (saved); adding to a non-empty list never changes it |
+| `checkForUpdates` | bool (v0.9): check for Cobra Launcher and min-ed-launcher updates at start, at most once a day | **true** (also when missing) |
+| `lastUpdateCheck` | DateTimeOffset? (v0.9): when the last Cobra Launcher check worked; only the start-up check reads it | null = never; a time in the future counts as due |
 
 v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.1 can't read a v0.3 file; v0.2 ignores `colorMode` and `hideTokens`). v0.2 must tolerate extra and missing keys.
 
-**Console log (v0.4):** not in this folder. `launcher_gui_logs\console.log` sits next to the exe (fallback `AppFolders.LogsFallback()`: `%LOCALAPPDATA%\ed-min-launcher-gui\launcher_gui_logs`, `-dev` in Debug builds from v0.8, when that can't be written), rolled over to `console.old.log` at 5 MB. It holds what the console showed, except that min-ed-launcher's login tokens are always masked (v0.8, whatever `hideTokens` says).
+**Console log (v0.4):** not in this folder. `launcher_gui_logs\console.log` sits next to the exe (an installed copy, v0.9: always the fallback, as updates replace the exe's folder; fallback `AppFolders.LogsFallback()`: `%LOCALAPPDATA%\ed-min-launcher-gui\launcher_gui_logs`, `-dev` in Debug builds from v0.8, when that can't be written), rolled over to `console.old.log` at 5 MB. It holds what the console showed, except that min-ed-launcher's login tokens are always masked (v0.8, whatever `hideTokens` says).
 
 ### `gui_cmdrs.json`: array
 `{ "index": int?, "username": string, "alias": string }`. `alias` is the min-ed-launcher `/frontier` profile name, and `username` is only shown in the UI.

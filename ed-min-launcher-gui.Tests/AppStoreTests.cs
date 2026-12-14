@@ -299,6 +299,24 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void UpdateFields_DefaultWhenMissing_AndRoundTrip()
+    {
+        // v0.8.2 and older files have neither field: checks are on, never checked.
+        dir.Write(AppStore.SettingsFile, """{ "dryRun": true }""");
+        var store = new AppStore(dir.Path);
+        Assert.True(store.Config.CheckForUpdates);
+        Assert.Null(store.Config.LastUpdateCheck);
+
+        var when = new DateTimeOffset(2026, 12, 15, 9, 30, 0, TimeSpan.FromHours(1));
+        store.UpdateConfig(c => c with { CheckForUpdates = false, LastUpdateCheck = when });
+
+        var reloaded = new AppStore(dir.Path);
+        Assert.False(reloaded.Config.CheckForUpdates);
+        Assert.Equal(when, reloaded.Config.LastUpdateCheck);
+        Assert.True(reloaded.Config.DryRun);
+    }
+
+    [Fact]
     public void LogToFile_DefaultsToFalse_AndRoundTrips()
     {
         dir.Write(AppStore.SettingsFile, """{ "dryRun": true }""");

@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -41,19 +40,11 @@ internal static class MinEdLauncherInstaller
 
     private const string ReleasesUrl = "https://api.github.com/repos/rfvgyhn/min-ed-launcher/releases?per_page=100";
 
-    private static readonly HttpClient Client = CreateClient();
+    // No overall timeout: the zip download can take a while. The release list uses its own token timeout.
+    private static HttpClient Client => GitHubHttp.Client;
 
     /// <summary>The zip download fails when no data arrives for this long.</summary>
     private static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(30);
-
-    private static HttpClient CreateClient()
-    {
-        // No overall timeout: the zip download can take a while. The release list uses its own token timeout.
-        var client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("cobra-launcher", AppVersion.Current.TrimStart('v') is { Length: > 0 } v ? v : "dev"));
-        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-        return client;
-    }
 
     // Read through a field so the checks below don't trip "expression is always constant" warnings.
     private static readonly string? Compatible = CompatibleVersion;
