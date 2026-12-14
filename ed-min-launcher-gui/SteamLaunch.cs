@@ -47,6 +47,31 @@ internal static class SteamLaunch
         }
     }
 
+    /// <summary>
+    /// True when <paramref name="gameDir"/> is in a Steam library: its path has a <c>steamapps</c> folder followed by
+    /// <c>common</c> (any case, either slash). Only the path is checked, nothing on disk.
+    /// </summary>
+    public static bool IsSteamInstall(string gameDir)
+    {
+        string[] parts = gameDir.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < parts.Length - 1; i++)
+        {
+            if (parts[i].Equals("steamapps", StringComparison.OrdinalIgnoreCase)
+                && parts[i + 1].Equals("common", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// The text for Elite Dangerous' Launch Options in Steam that starts this GUI instead of the game's launcher:
+    /// <c>"&lt;exePath&gt;" %command%</c>. Steam replaces <c>%command%</c> with its own command line, which the GUI ignores.
+    /// </summary>
+    public static string LaunchOption(string exePath) => "\"" + exePath + "\" %command%";
+
     private static bool IsVariable(string name) => Variables.Contains(name, StringComparer.OrdinalIgnoreCase);
 
     private static bool IsSteamSet(string name) =>

@@ -67,4 +67,30 @@ public sealed class SteamLaunchTests
 
         Assert.Equal(["PATH", "TEMP"], env.Keys.Order());
     }
+
+    [Theory]
+    [InlineData(@"C:\Program Files (x86)\Steam\steamapps\common\Elite Dangerous")]
+    [InlineData(@"D:\SteamLibrary\SteamApps\Common\Elite Dangerous\")]
+    [InlineData(@"E:/games/steamapps/common/Elite Dangerous")]
+    public void SteamLibraryFolders_AreSteamInstalls(string gameDir)
+    {
+        Assert.True(SteamLaunch.IsSteamInstall(gameDir));
+    }
+
+    [Theory]
+    [InlineData(@"C:\Program Files (x86)\Frontier\EDLaunch")]
+    [InlineData(@"D:\steamapps\Elite Dangerous")]
+    [InlineData(@"D:\common\steamapps")]
+    [InlineData(@"D:\mysteamapps\common\Elite Dangerous")]
+    [InlineData("")]
+    public void OtherFolders_AreNotSteamInstalls(string gameDir)
+    {
+        Assert.False(SteamLaunch.IsSteamInstall(gameDir));
+    }
+
+    [Fact]
+    public void LaunchOption_QuotesThePath_ThenCommand()
+    {
+        Assert.Equal(@"""C:\Tools\ED Launcher\launcher.exe"" %command%", SteamLaunch.LaunchOption(@"C:\Tools\ED Launcher\launcher.exe"));
+    }
 }

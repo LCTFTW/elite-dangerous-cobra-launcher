@@ -10,7 +10,7 @@ All code is in `ed-min-launcher-gui/`, namespace `ed_min_launcher_gui`. There ar
 | `MainForm.Launch.cs` | LAUNCH button, `runLaunchAsync` (countdown, runs, restarts, auto-close), `runOnceAsync` (sets swapped around a run), `startAndWaitAsync` (the min-ed-launcher process) |
 | `MainForm.Console.cs` | `appendConsole`, `replaceConsoleTail`, `log`, the log file. From v0.8 every change goes through `changeConsole`, which keeps the selection and follows the end only while the view is there (`ConsoleText` has the arithmetic) |
 | `MainForm.Profiles.cs` | CMDRs and Profiles tabs, `refreshLists`/`bindList`, profile order |
-| `MainForm.Config.cs` | General tab: settings handlers, game folder detection and Browse, min-ed-launcher versions and install |
+| `MainForm.Config.cs` | General tab: settings handlers, game folder detection and Browse, min-ed-launcher versions and install, the Steam launch option box (`SteamLaunchGroup`, v0.8.1) |
 | `MainForm.Designer.cs` | Designer code: every control except the Bindings and Graphics tabs' contents |
 | `OptionSetsPage.cs` | The Bindings and Graphics tabs' contents (built in code): the set list and its buttons |
 | `MainWindowLock.cs` | The named mutex per build that main windows take (v0.7; keyed on `AppFolders.Ours()` from v0.8, so `--data-dir` doesn't dodge it; Release builds also hold v0.7's lock, keyed on min-ed-launcher's folder, so v0.7 and v0.8 windows warn about each other); a second main window warns |

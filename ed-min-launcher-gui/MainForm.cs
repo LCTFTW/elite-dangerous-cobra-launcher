@@ -63,6 +63,9 @@
         private readonly TabPage tabPage_companions;
         private readonly CompanionAppsPage companionsPage;
 
+        /// <summary>The General tab's Steam launch option box (v0.8.1).</summary>
+        private readonly SteamLaunchGroup steamLaunchGroup;
+
         /// <summary>A line for the console at startup, such as the v0.8 settings copy (see <see cref="SettingsMigration"/>).</summary>
         private readonly string? startupNote;
 
@@ -95,6 +98,7 @@
                 UseVisualStyleBackColor = true,
             };
             this.tabControl1.TabPages.Insert(1, this.tabPage_companions);
+            this.steamLaunchGroup = new SteamLaunchGroup(this.tabPage_config_general, Environment.ProcessPath, log);
             this.companionsPage = new CompanionAppsPage(this.tabPage_companions, this.store, log, appendConsole,
                 () => this.store.GetProfile(this.listBox_profiles.SelectedValue as int?));
             initCompanions();
