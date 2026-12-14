@@ -60,7 +60,7 @@ Quick start: "On the first start a setup walks you through it", with the four st
 ~~2. `SteamLaunch.IsSteamInstall` / `LaunchOption` and the General tab's launch option row (tests, smoke Q).~~
 ~~3. `MinEdLauncherLogin` and the CMDRs tab's Log in… button; the login message points to it (tests, smoke Q).~~
 ~~4. The setup's pure logic (`SetupWizardTests`).~~ (`FirstStartSetup`)
-5. The setup dialog, its trigger in `Program`/`MainForm` and the `--setup` argument (tests for `StartupArgs`, render-preview, smoke Q).
+~~5. The setup dialog, its trigger in `Program`/`MainForm` and the `--setup` argument (tests for `StartupArgs`, render-preview, smoke Q).~~
 6. README, `docs/architecture.md`, `docs/launcher.md`, smoke section Q, human-todo.
 
 ## Done when

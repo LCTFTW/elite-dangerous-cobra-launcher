@@ -70,6 +70,10 @@
             }
 #endif
 
+            // v0.8.1: the setup shows on a fresh start (no settings files, checked before the store loads and after the
+            // copy above, so upgrades never see it) or with --setup. Never in a secondary window.
+            bool showSetup = !startup.Secondary && (startup.Setup || FirstStartSetup.IsFirstStart(folder));
+
             AppStore store;
             try
             {
@@ -99,7 +103,7 @@
 
             // A secondary window never uses the Steam login, even if it was started with the Steam variables (v0.8).
             bool startedBySteam = !startup.Secondary && SteamLaunch.IsStartedBySteam(Environment.GetEnvironmentVariables());
-            var mainForm = new MainForm(store, startedBySteam, startup.Secondary, startupNote);
+            var mainForm = new MainForm(store, startedBySteam, startup.Secondary, startupNote, showSetup);
             mainForm.Text += " " + AppVersion.Current + (startup.Secondary ? " [Secondary]" : "");
             // The old folder is a normal setup too (a failed copy, see above), not a dev one.
             if (!Paths.Same(store.FolderPath, AppFolders.Release()) && !Paths.Same(store.FolderPath, AppFolders.MinEdLauncher()))

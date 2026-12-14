@@ -124,19 +124,20 @@
                 return;
             }
 
-            openLogin(cmdr);
+            openLogin(cmdr, this);
         }
 
         /// <summary>
         /// Explains, then opens min-ed-launcher's login for <paramref name="cmdr"/> in its own window. Not during a launch:
         /// both would use the same login. The CMDR list shows the new status when the window is activated again.
         /// </summary>
-        private void openLogin(Cmdr cmdr)
+        /// <param name="near">The window the messages show over: this one, or the setup.</param>
+        private void openLogin(Cmdr cmdr, Control near)
         {
             string title = "Log in CMDR " + cmdr.Username;
             if (this.launchState != LaunchState.Idle)
             {
-                Ui.Info(this, "Stop the current launch first.", title);
+                Ui.Info(near, "Stop the current launch first.", title);
                 return;
             }
 
@@ -145,11 +146,11 @@
             string exePath = config.GameDir.Length > 0 ? Path.Combine(config.GameDir, exe) : exe;
             if (MinEdLauncherLogin.Problem(config.GameDir, exePath, cmdr.Alias) is string problem)
             {
-                Ui.Info(this, problem, title);
+                Ui.Info(near, problem, title);
                 return;
             }
 
-            if (MessageBox.Show(this, MinEdLauncherLogin.Explanation, title, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK)
+            if (MessageBox.Show(Ui.OwnerOf(near), MinEdLauncherLogin.Explanation, title, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK)
             {
                 return;
             }
@@ -157,7 +158,7 @@
             if (MinEdLauncherLogin.Start(config.GameDir, exePath, cmdr.Alias) is string error)
             {
                 log(error);
-                Ui.Warn(this, error, title);
+                Ui.Warn(near, error, title);
                 return;
             }
 
