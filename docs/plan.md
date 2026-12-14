@@ -46,7 +46,7 @@ One dialog, pages with **Back**, **Next** (**Finish** on the last) and **Cancel*
 4. **Companion apps:** "ED-UP found: <path>. Add it as an update before each launch?" (ticked) when `EdupDetector.Find()` finds it and it isn't in the list yet; else "No companion apps found. You can add them under Companion apps." 
 5. **Done:** what will be created ("Profile <name>: <CMDR or Steam account>, Odyssey, ED-UP"). **Finish** adds the profile (name: the CMDR name, or "Steam"; unique via `AppStore.CopyName` rules if taken; product `edo`, VR off, sets "Don't switch", companion apps on with ED-UP ticked if added), selects it, closes the setup and opens its editor.
 
-Pure parts, tested (`SetupWizardTests`, no UI): which pages show (Steam choice only for a Steam install), the game folder checks on a temp folder, the profile built from the answers, the first-start check on temp folders.
+Pure parts in `FirstStartSetup`, tested (`SetupWizardTests`, no UI): which pages show (Steam choice only for a Steam install), the game folder checks on a temp folder, the profile built from the answers, the first-start check on temp folders.
 
 ### When it shows
 - First start (see "For the builder"): after `MainForm` loads and the startup work (swap recovery, game detection) is done; auto-run is skipped that start.
@@ -59,7 +59,7 @@ Quick start: "On the first start a setup walks you through it", with the four st
 ~~1. Set version 0.8.1 and this plan's heading.~~
 ~~2. `SteamLaunch.IsSteamInstall` / `LaunchOption` and the General tab's launch option row (tests, smoke Q).~~
 ~~3. `MinEdLauncherLogin` and the CMDRs tab's Log in… button; the login message points to it (tests, smoke Q).~~
-4. The setup's pure logic (`SetupWizardTests`).
+~~4. The setup's pure logic (`SetupWizardTests`).~~ (`FirstStartSetup`)
 5. The setup dialog, its trigger in `Program`/`MainForm` and the `--setup` argument (tests for `StartupArgs`, render-preview, smoke Q).
 6. README, `docs/architecture.md`, `docs/launcher.md`, smoke section Q, human-todo.
 
