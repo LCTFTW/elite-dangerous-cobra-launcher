@@ -1,6 +1,6 @@
 # Plan: v0.8.1 first-start setup
 
-Branch `v0.8.1-first-start`. Decisions: `docs/decisions/v0.8.1.md`. Devlog: `docs/devlog/v0.8.1.md`. Not approved yet.
+Branch `v0.8.1-first-start`. Decisions: `docs/decisions/v0.8.1.md`. Devlog: `docs/devlog/v0.8.1.md`. Approved by the owner 2026-12-14.
 
 ## Scope
 - A setup dialog on the first start: folders, min-ed-launcher, the first account, ED-UP, the first profile.
@@ -56,7 +56,7 @@ Pure parts, tested (`SetupWizardTests`, no UI): which pages show (Steam choice o
 Quick start: "On the first start a setup walks you through it", with the four steps kept short, and one line: "To run it again, start the launcher with `--setup`." The Steam section mentions the copy box on the General tab. Features: the setup and the Log in button.
 
 ## Steps
-1. Set version 0.8.1 and this plan's heading.
+~~1. Set version 0.8.1 and this plan's heading.~~
 2. `SteamLaunch.IsSteamInstall` / `LaunchOption` and the General tab's launch option row (tests, smoke Q).
 3. `MinEdLauncherLogin` and the CMDRs tab's Log in… button; the login message points to it (tests, smoke Q).
 4. The setup's pure logic (`SetupWizardTests`).
