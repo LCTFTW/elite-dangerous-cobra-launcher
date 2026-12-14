@@ -16,7 +16,7 @@
     <Description>A launcher GUI for min-ed-launcher (Elite Dangerous)</Description>
     <Authors>LCTFTW</Authors>
     <Copyright>Copyright © 2024–2026 LCTFTW</Copyright>
-    <RepositoryUrl>https://github.com/LCTFTW/elite-dangerous-advanced-launcher</RepositoryUrl>
+    <RepositoryUrl>https://github.com/LCTFTW/elite-dangerous-cobra-launcher</RepositoryUrl>
   </PropertyGroup>
 
   <!-- MainForm is split by area into partial files; show them under MainForm.cs in Solution Explorer. -->

@@ -1,8 +1,8 @@
-# ED Advanced Launcher
+# Cobra Launcher for Elite Dangerous
 
-A Windows launcher for Elite Dangerous with profiles, bindings and graphics sets, and companion apps. It's a graphical front end for [min-ed-launcher](https://github.com/rfvgyhn/min-ed-launcher), the community command-line launcher: you set up your CMDRs and profiles once, then start any of them with one click.
+Cobra Launcher is a Windows launcher for Elite Dangerous with profiles, bindings and graphics sets, and companion apps. It's a graphical front end for [min-ed-launcher](https://github.com/rfvgyhn/min-ed-launcher), the community command-line launcher: you set up your CMDRs and profiles once, then start any of them with one click.
 
-![The launcher with the profile editor open](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-advanced-launcher/main/docs/images/profile-editor.png)
+![The launcher with the profile editor open](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-cobra-launcher/main/docs/images/profile-editor.png)
 
 > **About this project:** much of the code was written with AI assistance (Claude). Everything sensitive (the Frontier login, your credentials, authenticating and starting the game) is done by min-ed-launcher, a well-maintained community project. This launcher never stores your password or login tokens.
 
@@ -19,15 +19,15 @@ A Windows launcher for Elite Dangerous with profiles, bindings and graphics sets
 ## Screenshots
 **Bindings sets**, and which profiles use each one:
 
-![Bindings sets](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-advanced-launcher/main/docs/images/bindings-sets.png)
+![Bindings sets](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-cobra-launcher/main/docs/images/bindings-sets.png)
 
 **Companion apps**, started and closed with a launch:
 
-![Companion apps](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-advanced-launcher/main/docs/images/companion-apps.png)
+![Companion apps](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-cobra-launcher/main/docs/images/companion-apps.png)
 
 **General settings:** game folder, min-ed-launcher install, auto launch and close:
 
-![General settings](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-advanced-launcher/main/docs/images/general-settings.png)
+![General settings](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-cobra-launcher/main/docs/images/general-settings.png)
 
 ## Requirements
 - Windows 10 or 11 (64-bit).
@@ -35,13 +35,13 @@ A Windows launcher for Elite Dangerous with profiles, bindings and graphics sets
 - min-ed-launcher, which the launcher installs for you. Tested with min-ed-launcher 0.14.0.
 
 ## Download
-Get the latest zip from [Releases](https://github.com/LCTFTW/elite-dangerous-advanced-launcher/releases):
+Get the latest zip from [Releases](https://github.com/LCTFTW/elite-dangerous-cobra-launcher/releases):
 - **`…-standalone.zip`**: runs as is. Take this one if unsure.
 - **`…-needs-dotnet10.zip`**: much smaller, but needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
 
 It's a single exe with no installer: put it in a folder of your own (the game folder works well if you start it from Steam). To update, replace the exe.
 
-To check a download, compare `Get-FileHash <zip>` in PowerShell with `SHA256SUMS.txt` on the release, or run `gh attestation verify <zip> --repo LCTFTW/elite-dangerous-advanced-launcher` to confirm it was built by this repo's GitHub workflow.
+To check a download, compare `Get-FileHash <zip>` in PowerShell with `SHA256SUMS.txt` on the release, or run `gh attestation verify <zip> --repo LCTFTW/elite-dangerous-cobra-launcher` to confirm it was built by this repo's GitHub workflow.
 
 **Windows SmartScreen:** the exe isn't signed, so the first start may show "Windows protected your PC". Click **More info**, then **Run anyway**.
 
@@ -55,11 +55,11 @@ On the first start a setup walks you through it: the game folder, min-ed-launche
 ## Starting from Steam
 In Steam: Elite Dangerous → Properties → Launch Options. With the game in a Steam library, Configuration → General shows the line to paste, with a Copy button. It looks like this, with your path:
 ```
-"E:\SteamLibrary\steamapps\common\Elite Dangerous\elite-dangerous-advanced-launcher.exe" %command%
+"E:\SteamLibrary\steamapps\common\Elite Dangerous\cobra-launcher.exe" %command%
 ```
 Tick "Use Steam login when started from Steam" in a profile to log in with your Steam account (and get the Steam overlay). Only the window Steam started uses it; secondary windows use the profile's CMDR.
 
-**Upgrading from `ed-min-launcher-gui.exe`** (the old name): replace the exe and update the launch option. Your settings and sets carry over.
+**Upgrading from an older version** (`elite-dangerous-advanced-launcher.exe` or `ed-min-launcher-gui.exe`, the old names): replace the exe with `cobra-launcher.exe` and update the path in the launch option and any shortcuts. Your settings and sets carry over.
 
 ## What it changes on your PC
 - Its settings (`gui_*.json`), bindings and graphics sets, and their backups, all in `%LOCALAPPDATA%\ed-min-launcher-gui`. Settings from earlier versions (in min-ed-launcher's folder) are copied over on the first start and left in place there. It never changes min-ed-launcher's own files.
@@ -74,12 +74,12 @@ To uninstall, delete the exe, and those folders if you want your settings gone t
 - **Epic Games:** no Epic login, and the game folder isn't found automatically.
 
 ## Building
-Needs the .NET 10 SDK or newer: `dotnet build ed-min-launcher-gui.sln -c Release`. Developer notes are in [CONTRIBUTING.md](https://github.com/LCTFTW/elite-dangerous-advanced-launcher/blob/main/CONTRIBUTING.md).
+Needs the .NET 10 SDK or newer: `dotnet build ed-min-launcher-gui.sln -c Release`. Developer notes are in [CONTRIBUTING.md](https://github.com/LCTFTW/elite-dangerous-cobra-launcher/blob/main/CONTRIBUTING.md).
 
 ## Bugs and ideas
-Use the [issue forms](https://github.com/LCTFTW/elite-dangerous-advanced-launcher/issues/new/choose). Problems with logging in or starting the game itself are usually for [min-ed-launcher](https://github.com/rfvgyhn/min-ed-launcher/issues).
+Use the [issue forms](https://github.com/LCTFTW/elite-dangerous-cobra-launcher/issues/new/choose). Problems with logging in or starting the game itself are usually for [min-ed-launcher](https://github.com/rfvgyhn/min-ed-launcher/issues).
 
 ## Credits and license
-min-ed-launcher is made by [rfvgyhn](https://github.com/rfvgyhn). This launcher is released under the [MIT license](https://github.com/LCTFTW/elite-dangerous-advanced-launcher/blob/main/LICENSE).
+min-ed-launcher is made by [rfvgyhn](https://github.com/rfvgyhn). This launcher is released under the [MIT license](https://github.com/LCTFTW/elite-dangerous-cobra-launcher/blob/main/LICENSE).
 
 Elite Dangerous is a trademark of Frontier Developments plc. This project is not affiliated with or endorsed by Frontier.

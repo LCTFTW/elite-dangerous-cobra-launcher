@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in ED Advanced Launcher doesn't work as expected.
+description: Something in Cobra Launcher doesn't work as expected.
 labels: [bug]
 body:
   - type: markdown

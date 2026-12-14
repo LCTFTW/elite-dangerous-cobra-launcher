@@ -34,7 +34,7 @@ Branch `v0.8.2-cobra-launcher`. Decisions: `docs/decisions/v0.8.2.md`. Devlog: `
 ~~1. Set version 0.8.2 and this plan's heading.~~
 ~~2. Exe name, product name and all user-visible strings; the title without the version (`AppTitle`, test); build script, release workflow, deny rules.~~
 ~~3. The version line on General and the console's first line (render-preview).~~ (`label_version` in the designer, bottom right above the Open buttons; not rendered: the General tab is only in `MainForm`, which render-preview never draws. Smoke R checks it.)
-4. Repo links, README, `CLAUDE.md`, gotchas, `SECURITY.md`, issue forms, smoke section R, human-todo (repo rename on GitHub, smoke).
+~~4. Repo links, README, `CLAUDE.md`, gotchas, `SECURITY.md`, issue forms, smoke section R, human-todo (repo rename on GitHub, smoke).~~
 5. The new icon (waits for the owner's SVG).
 
 ## Done when
