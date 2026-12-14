@@ -10,9 +10,9 @@
     <ApplicationVisualStyles>true</ApplicationVisualStyles>
     <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
     <RootNamespace>ed_min_launcher_gui</RootNamespace>
-    <AssemblyName>elite-dangerous-advanced-launcher</AssemblyName>
+    <AssemblyName>cobra-launcher</AssemblyName>
     <Version>0.8.2</Version>
-    <Product>ED Advanced Launcher</Product>
+    <Product>Cobra Launcher for Elite Dangerous</Product>
     <Description>A launcher GUI for min-ed-launcher (Elite Dangerous)</Description>
     <Authors>LCTFTW</Authors>
     <Copyright>Copyright © 2024–2026 LCTFTW</Copyright>

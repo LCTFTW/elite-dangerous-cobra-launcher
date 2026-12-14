@@ -32,7 +32,7 @@ Branch `v0.8.2-cobra-launcher`. Decisions: `docs/decisions/v0.8.2.md`. Devlog: `
 
 ## Steps
 ~~1. Set version 0.8.2 and this plan's heading.~~
-2. Exe name, product name and all user-visible strings; the title without the version (`AppTitle`, test); build script, release workflow, deny rules.
+~~2. Exe name, product name and all user-visible strings; the title without the version (`AppTitle`, test); build script, release workflow, deny rules.~~
 3. The version line on General and the console's first line (render-preview).
 4. Repo links, README, `CLAUDE.md`, gotchas, `SECURITY.md`, issue forms, smoke section R, human-todo (repo rename on GitHub, smoke).
 5. The new icon (waits for the owner's SVG).

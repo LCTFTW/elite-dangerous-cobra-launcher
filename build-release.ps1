@@ -1,6 +1,6 @@
 # Builds the two release exes and a zip of each into dist\<version>\ (see docs/plan.md, v0.4):
-#   dist\<version>\<flavour>\elite-dangerous-advanced-launcher.exe   (same file name every version, to update by replacing it)
-#   dist\<version>\elite-dangerous-advanced-launcher-<version>-<flavour>.zip   (the exe and README.md)
+#   dist\<version>\<flavour>\cobra-launcher.exe   (same file name every version, to update by replacing it; v0.8.2 renamed it)
+#   dist\<version>\cobra-launcher-<version>-<flavour>.zip   (the exe and README.md)
 # Flavours:
 #   standalone:      self-contained single exe, no .NET needed (big)
 #   needs-dotnet10:  framework-dependent single exe, needs the .NET 10 Desktop Runtime (small)
@@ -40,9 +40,9 @@ foreach ($build in $builds) {
 
     $out = Join-Path $dist $name
     New-Item -ItemType Directory -Force $out | Out-Null
-    Copy-Item (Join-Path $publish 'elite-dangerous-advanced-launcher.exe') $out
+    Copy-Item (Join-Path $publish 'cobra-launcher.exe') $out
     Copy-Item (Join-Path $root 'README.md') $out
-    Compress-Archive -Path (Join-Path $out '*') -DestinationPath (Join-Path $dist "elite-dangerous-advanced-launcher-$version-$name.zip")
+    Compress-Archive -Path (Join-Path $out '*') -DestinationPath (Join-Path $dist "cobra-launcher-$version-$name.zip")
     Remove-Item (Join-Path $out 'README.md')
     Remove-Item -Recurse -Force $publish
 }
