@@ -11,6 +11,8 @@
     <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
     <RootNamespace>ed_min_launcher_gui</RootNamespace>
     <AssemblyName>cobra-launcher</AssemblyName>
+    <!-- Built from icon\*.svg by tools\build-icon.ps1; the forms' .resx files hold the same .ico. -->
+    <ApplicationIcon>icon\cobra-launcher.ico</ApplicationIcon>
     <Version>0.8.2</Version>
     <Product>Cobra Launcher for Elite Dangerous</Product>
     <Description>A launcher GUI for min-ed-launcher (Elite Dangerous)</Description>
