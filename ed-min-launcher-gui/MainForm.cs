@@ -105,7 +105,7 @@
                 UseVisualStyleBackColor = true,
             };
             this.tabControl1.TabPages.Insert(1, this.tabPage_companions);
-            this.steamLaunchGroup = new SteamLaunchGroup(this.tabPage_config_general, Environment.ProcessPath, log);
+            this.steamLaunchGroup = new SteamLaunchGroup(this.tabPage_config_general, AppInstall.LaunchPath(), log);
             this.companionsPage = new CompanionAppsPage(this.tabPage_companions, this.store, log, appendConsole,
                 () => this.store.GetProfile(this.listBox_profiles.SelectedValue as int?));
             initCompanions();

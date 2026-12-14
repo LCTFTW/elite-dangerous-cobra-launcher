@@ -37,4 +37,10 @@
     <None Update="known-apps.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
+  <!-- v0.9: the app's only package (decision in docs/decisions/v0.9.md): install and updates. Keep vpk in
+       dotnet-tools.json (repo root) at the same version. -->
+  <ItemGroup>
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
 </Project>

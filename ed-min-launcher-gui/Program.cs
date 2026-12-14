@@ -5,6 +5,10 @@
         [STAThread]
         static void Main(string[] args)
         {
+            // v0.9: first, before anything else. Velopack runs its install, update and uninstall hooks here and may exit
+            // the process; it also applies an update downloaded but not applied yet. Does nothing in a zip or dev build.
+            Velopack.VelopackApp.Build().Run();
+
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += (_, e) => ShowError(e.Exception);
             AppDomain.CurrentDomain.UnhandledException += (_, e) => ShowError(e.ExceptionObject as Exception);

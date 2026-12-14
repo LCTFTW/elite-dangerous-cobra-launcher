@@ -27,7 +27,7 @@ Users see it as **Cobra Launcher** (`cobra-launcher.exe`, since v0.8.2). The pro
 
 ## Stack
 
-C# / WinForms on **`net10.0-windows`**: SDK-style csproj, nullable enabled everywhere (no `#nullable disable` left), System.Text.Json, **no NuGet packages in the app**. The test project `ed-min-launcher-gui.Tests` (xUnit) is the only project with packages (decision in `docs/decisions/v0.3.md`). (v0.1 was .NET Framework 4.8 with Newtonsoft.Json; v0.2 migrated it.) Only the .NET **11** SDK is installed on the dev machine. It builds `net10.0` fine. `global.json` asks for SDK `10.0.100` with `rollForward: latestMajor`, so CI uses 10 and the dev machine 11. User-facing docs are in `README.md`.
+C# / WinForms on **`net10.0-windows`**: SDK-style csproj, nullable enabled everywhere (no `#nullable disable` left), System.Text.Json. The app has **one NuGet package, Velopack** (install and updates, v0.9, `docs/decisions/v0.9.md`; its `vpk` tool is pinned in `dotnet-tools.json` at the same version). The test project `ed-min-launcher-gui.Tests` uses xUnit (decision in `docs/decisions/v0.3.md`). (v0.1 was .NET Framework 4.8 with Newtonsoft.Json; v0.2 migrated it.) Only the .NET **11** SDK is installed on the dev machine. It builds `net10.0` fine. `global.json` asks for SDK `10.0.100` with `rollForward: latestMajor`, so CI uses 10 and the dev machine 11. User-facing docs are in `README.md`.
 
 ## Commands
 
@@ -51,7 +51,7 @@ Never run the app or `MinEdLauncher.exe` yourself (both are denied in settings).
 - **[hard]** Never write, delete or reformat min-ed-launcher's own files (`settings.json`, `*.cred`) in `%LOCALAPPDATA%\min-ed-launcher`. Only the GUI's `gui_*.json` files are ours.
 - **[hard]** Existing `gui_*.json` files must keep loading. Don't rename JSON fields (mixed casing included), and treat missing fields as defaults. See `docs/data.md`.
 - **[hard]** The GUI does not handle Frontier credentials: no dialogs, no stdin writes, never log or store them. Users log in manually through min-ed-launcher.
-- **[hard]** No new NuGet dependency, UI framework or target framework without a decision recorded. The app has no packages. The test project may use xUnit and the test SDK/runner; anything beyond that needs a decision too.
+- **[hard]** No new NuGet dependency, UI framework or target framework without a decision recorded. The app has Velopack only. The test project may use xUnit and the test SDK/runner; anything beyond that needs a decision too.
 - **[pref]** Never block the UI thread. Do process and HTTP work async, and marshal to the UI with `Invoke`/`await`.
 - **[pref]** When editing forms, keep `*.Designer.cs` changes minimal and update the `.cs` handlers in the same commit. The designer wires handlers by name.
 - **[pref]** Pass process arguments with `ProcessStartInfo.ArgumentList`, never by string concatenation.
