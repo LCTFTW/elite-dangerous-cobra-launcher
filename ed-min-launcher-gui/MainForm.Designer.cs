@@ -65,6 +65,7 @@
             this.button_open_config = new System.Windows.Forms.Button();
             this.button_open_secondary = new System.Windows.Forms.Button();
             this.label_open_secondary = new System.Windows.Forms.Label();
+            this.label_version = new System.Windows.Forms.Label();
             this.tabPage_config_profiles = new System.Windows.Forms.TabPage();
             this.button_config_profiles_edit = new System.Windows.Forms.Button();
             this.button_config_profiles_clone = new System.Windows.Forms.Button();
@@ -469,6 +470,7 @@
             this.tabPage_config_general.Controls.Add(groupBox_conf_general_gui);
             this.tabPage_config_general.Controls.Add(this.button_open_secondary);
             this.tabPage_config_general.Controls.Add(this.label_open_secondary);
+            this.tabPage_config_general.Controls.Add(this.label_version);
             this.tabPage_config_general.Location = new System.Drawing.Point(4, 22);
             this.tabPage_config_general.Name = "tabPage_config_general";
             this.tabPage_config_general.Padding = new System.Windows.Forms.Padding(3);
@@ -515,7 +517,16 @@
             this.label_open_secondary.TabIndex = 5;
             this.label_open_secondary.Text = "For a second account at the same time. It only launches; settings, sets and companion apps stay in this window.";
             this.label_open_secondary.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            // 
+            //
+            // label_version
+            //
+            this.label_version.Location = new System.Drawing.Point(535, 470);
+            this.label_version.Name = "label_version";
+            this.label_version.Size = new System.Drawing.Size(256, 18);
+            this.label_version.TabIndex = 6;
+            this.label_version.Text = "Cobra Launcher";
+            this.label_version.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            //
             // tabPage_config_profiles
             // 
             this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_down);
@@ -746,6 +757,7 @@
         private System.Windows.Forms.Button button_open_config;
         private System.Windows.Forms.Button button_open_secondary;
         private System.Windows.Forms.Label label_open_secondary;
+        private System.Windows.Forms.Label label_version;
         private System.Windows.Forms.CheckBox checkBox_conf_general_launcher_dryrun;
         private System.Windows.Forms.TextBox textBox_conf_general_launcher_exe;
         private System.Windows.Forms.NumericUpDown numericUpDown_conf_general_gui_launch_delay;

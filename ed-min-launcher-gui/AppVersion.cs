@@ -2,7 +2,7 @@ using System.Reflection;
 
 namespace ed_min_launcher_gui;
 
-/// <summary>The version shown in the title bar.</summary>
+/// <summary>The version shown on Configuration → General and in the console's first line (the title bar until v0.8.1).</summary>
 internal static class AppVersion
 {
     /// <summary>"v0.4.0" for this build.</summary>

@@ -85,6 +85,8 @@
             this.showSetupAtStart = showSetup && !secondary;
 
             InitializeComponent();
+            // The version is here and in the console's first line, not in the title bar (v0.8.2).
+            this.label_version.Text = AppTitle.WithVersion(AppVersion.Current);
             this.bindingsSwap = newSwapRunner(OptionsKind.Bindings);
             this.graphicsSwap = newSwapRunner(OptionsKind.Graphics);
             this.bindingsPage = newOptionsPage(this.tabPage_config_bindings, this.bindingsSwap, "bindings", "HOTAS or Keyboard",
@@ -137,6 +139,8 @@
 
         private async void MainForm_Load(object sender, EventArgs e)
         {
+            // First, so the version is at the top of every log file a bug report comes with.
+            log(AppTitle.WithVersion(AppVersion.Current));
             refreshUiData();
             if (this.startupNote != null)
             {
