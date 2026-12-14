@@ -16,6 +16,7 @@ Cobra Launcher is a Windows launcher for Elite Dangerous with profiles, bindings
 - **Companion apps:** start EDMC, VoiceAttack, an ED-UP update and similar with a launch, and close them when the game quits.
 - **Several accounts at once:** secondary windows launch another CMDR alongside the first.
 - **Setup help:** a first-start setup finds the game (Steam or Frontier), installs min-ed-launcher, adds your first CMDR or the Steam account and ED-UP, and creates your first profile. **Log in...** opens min-ed-launcher's login for a CMDR.
+- **Updates:** the installer keeps Cobra Launcher up to date when you click Update, and the launcher tells you when a newer min-ed-launcher is out.
 - **Resizable window** that zooms its whole layout, and a dry-run mode for testing.
 
 ## Screenshots
@@ -37,15 +38,14 @@ Cobra Launcher is a Windows launcher for Elite Dangerous with profiles, bindings
 - min-ed-launcher, which the launcher installs for you. Tested with min-ed-launcher 0.14.0.
 
 ## Download
-Get the latest zip from [Releases](https://github.com/LCTFTW/elite-dangerous-cobra-launcher/releases):
-- **`…-standalone.zip`**: runs as is. Take this one if unsure.
-- **`…-needs-dotnet10.zip`**: much smaller, but needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
+From [Releases](https://github.com/LCTFTW/elite-dangerous-cobra-launcher/releases):
+- **`cobra-launcher-…-setup.exe`** (recommended): installs Cobra Launcher for your Windows user (no admin rights) to `%LOCALAPPDATA%\CobraLauncher`, with Start menu and desktop shortcuts. It installs the .NET 10 Desktop Runtime first if it's missing. Updates: Configuration → General → Updates checks once a day (you can turn that off) and **Update** installs the new version and restarts.
+- **`…-standalone.zip`**: no install, runs as is. Put the exe in a folder of your own (the game folder works well if you start it from Steam). It tells you when an update is out; to update, replace the exe.
+- **`…-needs-dotnet10.zip`**: the same, much smaller, but needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
 
-It's a single exe with no installer: put it in a folder of your own (the game folder works well if you start it from Steam). To update, replace the exe.
+To check a download, compare `Get-FileHash <file>` in PowerShell with `SHA256SUMS.txt` on the release, or run `gh attestation verify <file> --repo LCTFTW/elite-dangerous-cobra-launcher` to confirm it was built by this repo's GitHub workflow.
 
-To check a download, compare `Get-FileHash <zip>` in PowerShell with `SHA256SUMS.txt` on the release, or run `gh attestation verify <zip> --repo LCTFTW/elite-dangerous-cobra-launcher` to confirm it was built by this repo's GitHub workflow.
-
-**Windows SmartScreen:** the exe isn't signed, so the first start may show "Windows protected your PC". Click **More info**, then **Run anyway**.
+**Windows SmartScreen:** the installer and the exe aren't signed, so the first start may show "Windows protected your PC". Click **More info**, then **Run anyway**.
 
 ## Quick start
 On the first start a setup walks you through it: the game folder, min-ed-launcher, your first account and profile. To run it again later, start the launcher with `--setup`. By hand, or for more accounts:
@@ -57,18 +57,21 @@ On the first start a setup walks you through it: the game folder, min-ed-launche
 ## Starting from Steam
 In Steam: Elite Dangerous → Properties → Launch Options. With the game in a Steam library, Configuration → General shows the line to paste, with a Copy button. It looks like this, with your path:
 ```
-"E:\SteamLibrary\steamapps\common\Elite Dangerous\cobra-launcher.exe" %command%
+"C:\Users\<you>\AppData\Local\CobraLauncher\cobra-launcher.exe" %command%
 ```
+(installed with Setup; with a zip it's wherever you put the exe). The installed path stays the same across updates.
 Tick "Use Steam login when started from Steam" in a profile to log in with your Steam account (and get the Steam overlay). Only the window Steam started uses it; secondary windows use the profile's CMDR.
 
-**Upgrading from an older version** (`elite-dangerous-advanced-launcher.exe` or `ed-min-launcher-gui.exe`, the old names): replace the exe with `cobra-launcher.exe` and update the path in the launch option and any shortcuts. Your settings and sets carry over.
+**Upgrading from an older version** (a zip, or `elite-dangerous-advanced-launcher.exe` or `ed-min-launcher-gui.exe`, the old names): run Setup, or replace the exe with `cobra-launcher.exe`, and update the path in the launch option and any shortcuts. Your settings and sets carry over.
 
 ## What it changes on your PC
 - Its settings (`gui_*.json`), bindings and graphics sets, and their backups, all in `%LOCALAPPDATA%\ed-min-launcher-gui`. Settings from earlier versions (in min-ed-launcher's folder) are copied over on the first start and left in place there. It never changes min-ed-launcher's own files.
 - While a profile with a set is running, the game's `Options\Bindings` or `Options\Graphics` folder is a link to that set; the game's own folder comes back after the game closes.
-- Network: only GitHub's API (to list and download min-ed-launcher releases) and `ed-server-status.orerve.net` (server status, every 5 minutes while the window is open). Logins go through min-ed-launcher to Frontier, not through this launcher.
+- The installer puts the program in `%LOCALAPPDATA%\CobraLauncher` (its own folder; updates replace what's inside), with shortcuts. The zips change nothing until you start the exe.
+- Network: only GitHub (to list and download min-ed-launcher releases, to check for updates once a day, and to download a Cobra Launcher update when you click Update) and `ed-server-status.orerve.net` (server status, every 5 minutes while the window is open). Downloaded min-ed-launcher releases are checked against GitHub's checksum. Logins go through min-ed-launcher to Frontier, not through this launcher.
+- Companion apps it can find are listed in `known-apps.json` next to the exe; it only looks at those paths.
 
-To uninstall, delete the exe, and those folders if you want your settings gone too.
+To uninstall: Windows Settings → Apps → Cobra Launcher (installed), or delete the exe (zip). Your settings stay in `%LOCALAPPDATA%\ed-min-launcher-gui`; delete that folder too if you want them gone.
 
 ## Limitations
 - **Steam overlay:** only profiles that use the Steam login, started from Steam, get it. Profiles that log in with a Frontier account (alt accounts) have no overlay: the game loads it only with a Steam login.
