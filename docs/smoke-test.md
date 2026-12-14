@@ -207,3 +207,8 @@ Use a Release exe (`build-release.ps1`) where an item says so; Debug is fine oth
 - [ ] (step 3 (version)) Configuration → General: "Cobra Launcher v0.8.2" at the bottom right, above "Open game directory" and "Open config directory", not overlapping or cut off at 100% and 150% scaling and after zooming the window. The console's first line is "Cobra Launcher v0.8.2"; with "Write the console to a log file" on, `console.log` has it too (on the next start).
 - [ ] (step 5 (icon)) The new icon in the title bar, taskbar, Alt+Tab, Explorer (the exe), a desktop shortcut, and the Add CMDR and profile editor windows; sharp at 100% and 150%.
 - [ ] (release) Push an `-rc` tag (`v0.8.2-rc1`) to the dev repo: the draft is titled "Cobra Launcher v0.8.2-rc1" with both `cobra-launcher-…` zips and `SHA256SUMS.txt`. Delete the draft and the tag afterwards.
+
+## S. Installer and updates (v0.9)
+Debug is fine where an item doesn't say Release or installed.
+- [ ] (step 2 (download checks)) Configuration → General → Install a min-ed-launcher version: the list's first entry is "Latest compatible" (v0.14.x); newer lines show "(untested)". Installing v0.14.0 over an existing one: the console shows "Checksum matches GitHub's." and "Installed v0.14.0 to …", the game folder has no `MinEdLauncher.exe.new` left, and a launch works.
+- [ ] (step 2 (download checks)) With `MinEdLauncher.exe` running from its own console window (outside the launcher, e.g. Configuration → CMDRs → Log in... left open), installing fails with an error and the old `MinEdLauncher.exe` still works; no `.new` file is left.

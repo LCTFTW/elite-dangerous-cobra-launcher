@@ -81,7 +81,7 @@ Branch `v0.9-installer`, started from `v0.8.2-cobra-launcher` before that was me
 
 ## Steps
 ~~1. Set version 0.9.0 (plan heading, csproj).~~
-2. min-ed-launcher download checks: digest, URL check, size limit, `.new` then move, rate-limit message, `CompatibleVersion` `0.14`. Tests for parsing, URL, digest and size rules.
+~~2. min-ed-launcher download checks: digest, URL check, size limit, `.new` then move, rate-limit message, `CompatibleVersion` `0.14`. Tests for parsing, URL, digest and size rules.~~
 3. Known apps: `known-apps.json`, `KnownApps` loader and detector, path tokens, setup and Companion apps tab use it, `EdupDetector` removed, the file in publish and both zips. Tests.
 4. Velopack in: the package and tool manifest, `VelopackApp.Build().Run()`, `AppInstall`, the stub path for Steam and setup, logs to the settings folder when installed, `CLAUDE.md` Stack line. Tests for the path rules.
 5. Update checks: config fields, `UpdateCheck`, start check, console lines, General checkbox and buttons, Update with the launch/game block. Tests for due/newer/parsing; render-preview of General.
