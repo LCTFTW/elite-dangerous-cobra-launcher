@@ -3,8 +3,8 @@
 Not in scope until moved into `docs/plan.md` during a version's design phase. Newest ideas at the bottom.
 
 ## Before 1.0 (owner, 2026-12-14)
-The first real release is 1.0. Before it, besides the v0.8.2 rename (Cobra Launcher, new icon) and the v0.9 items below:
-- **min-ed-launcher download checks:** the installer hardening under "After the public release".
+The first real release is 1.0. Before it, besides v0.8.2 (rename, icon) and v0.9 (installer, updates, download checks, known apps; `docs/decisions/v0.9.md`):
+- **Known apps list (v0.9.1, owner 2026-12-14):** v0.9 builds the `known-apps.json` system with ED-UP only. v0.9.1 adds the apps: EDMarketConnector, EDDiscovery, EDO Materials Helper (ODMH, the launcher-stub case: may need a "real exe" field in the list and in `gui_companions.json`), EDEngineer, VoiceAttack (often under Steam), EDHM-UI, SRVSurvey, Elite Observatory. Check each one's install paths first. Registry lookups if a path rule isn't enough.
 - **"Open EDRefCard" button, and a local control viewer:** see "Keybinds follow-ups". The viewer shows a bindings set's controls inside the launcher, without uploading anything.
 - **News tab:** see "News tab".
 - **ED-UP settings:** see "ED-UP support", Settings.
@@ -12,8 +12,9 @@ The first real release is 1.0. Before it, besides the v0.8.2 rename (Cobra Launc
 ## In-GUI Frontier login
 The console-window "Log in…" button moved to v0.8.1 (`docs/plan.md`).
 
-**v0.9 (owner, 2026-12-14, `docs/decisions/v0.8.1.md`):** login dialogs for when min-ed-launcher asks for credentials, and a separate dialog for the 2FA code. They only pass what the user types to min-ed-launcher; nothing is stored or logged. An "Open min-ed-launcher's login externally" button keeps the console-window way. Changes the `CLAUDE.md` credentials rule and the README's security note when it's built.
-- First check how min-ed-launcher reads the password. If it uses `Console.ReadKey`/masked input, redirected stdin won't work. Fallback: start it once in a visible console window (`UseShellExecute=true`, no redirect) so the user logs in there.
+**After 1.0 (owner, 2026-12-14, `docs/decisions/v0.9.md`):** a login popup. "Log in..." opens a dialog with Email, Password and Verification code fields and a small read-only output box. Behind it runs the same `/frontier <alias> /dryrun` as today, in a hidden Windows pseudo-console (ConPTY), for the login run only; normal launches keep their pipes. "Open in a console window" keeps v0.8.1's way. Changes the `CLAUDE.md` credentials rule and the README's security note when it's built.
+- Why ConPTY: min-ed-launcher (v0.14.0, `Console.fs`) reads the password with `Console.ReadKey(true)`, which throws on redirected stdin. Username and 2FA code use `ReadLine`. Prompts, all without a newline: `Username (Email): `, `Password: `, `Enter verification code that was sent to <email>: `. No "remember me" prompt; it saves the login after a successful 2FA.
+- Costs: Win32 calls (`CreatePseudoConsole`, `CreateProcess` with `STARTUPINFOEX`), our own pipes and exit code, a hand-quoted command line instead of `ArgumentList`, filtering VT sequences and wrapping out of the output. Only the smoke test can check the real run; the filter and quoting get unit tests.
 - Lessons from v0.1's failed attempt: show the dialog on the UI thread, write real input + `\n` and flush, and detect prompts on partial lines (no newline). Never log the password.
 
 ## WPF rewrite
@@ -56,21 +57,11 @@ Unsigned exes get a SmartScreen "unknown publisher" warning; the README explains
 - Apps that start once the game is up, or after it has shut down (like min-ed-launcher's `shutdownProcesses`).
 - ED-UP under Program Files: its hook doesn't elevate itself (exit 3); the GUI could offer to run it elevated.
 
-## Update checks (owner, 2026-12-08: when the repo is public)
-Tell the user when a newer GUI or min-ed-launcher release is out. The GUI already lists min-ed-launcher releases for the download.
-
-**v0.9 (owner, 2026-12-14): installer and auto-update.** Leaning to Velopack (per-user install, updates from GitHub Releases, adds the .NET runtime if missing) with the needs-dotnet10 build; Inno Setup plus our own updater is the alternative. Needs the NuGet decision. To settle in the design: never update during a launch or while the game runs; an on/off setting; at most one check a day; the portable zips only say "update available"; the installed exe's fixed path for the Steam launch option; Velopack's package id must not be `ed-min-launcher-gui` (its uninstall deletes its own folder under `%LOCALAPPDATA%`, which would take the settings with it); code signing is not required for it (owner, 2026-12-14: a problem for later, see "Code signing").
-
-## Known apps as data (owner, 2026-12-14: v0.9)
-Detect more installed companion apps than ED-UP from a JSON list shipped with the launcher: paths to check (Program Files, AppData, registry, Steam), default arguments and mode, "close when the game quits", and the real exe behind a launcher stub (closes it by path instead of following processes). Used by the first-start setup (v0.8.1) and the Companion apps tab.
-
 ## LaunchCoordinator (v0.7 decision B1)
 Move the whole launch (companion apps, swaps, min-ed-launcher runs, restart and auto-close) out of `MainForm` into a class without UI. Only worth it once the fake min-ed-launcher exists to test it with. v0.7 moved only the swap lifecycle out (`OptionsSwapRunner`). The 2026-12-11 review named it the largest piece of untested logic left; the owner keeps it for later.
 
 ## After the public release (left from the v0.8 design, 2026-12-10)
 v0.8 took the license, rename, repo files, CI, release workflow and README (`docs/decisions/v0.8.md`). Left here:
-- **Installer hardening** (`MinEdLauncherInstaller`, owner: "add that to the todo list"): check the asset's `digest` SHA-256 when GitHub gives one; accept only `https://github.com/rfvgyhn/min-ed-launcher/releases/download/` URLs; size limit on the download; extract to `MinEdLauncher.exe.new` and then move over the old one; a clear message for GitHub's rate limit; set `CompatibleVersion` to the tested line (ask the owner which version they run).
-- **Update check / auto-updater:** the owner wants an auto-updater soon (not in v0.8). See "Update checks" above; the release checksums from v0.8 make a verified download-and-replace possible.
 - **Signing:** apply to SignPath Foundation after launch. Scan each release with Defender and VirusTotal, and link the report.
 
 ## News tab (owner, 2026-12-09)

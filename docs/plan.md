@@ -1,43 +1,101 @@
-# Plan: v0.8.2 Cobra Launcher
+# Plan: v0.9 Installer and updates
 
-Branch `v0.8.2-cobra-launcher`. Decisions: `docs/decisions/v0.8.2.md`. Devlog: `docs/devlog/v0.8.2.md`. Approved by the owner 2026-12-14 (the public repo is renamed; the private dev repo keeps its name).
+Branch `v0.9-installer`, started from `v0.8.2-cobra-launcher` before that was merged (v0.8.2 merges first). Approved by the owner 2026-12-14 ("Go build it"). Decisions: `docs/decisions/v0.9.md`. Devlog: `docs/devlog/v0.9.md`.
 
 ## Scope
-- Rename everything users see from "ED Advanced Launcher" to "Cobra Launcher"; the exe becomes `cobra-launcher.exe`.
-- Title bar "Cobra Launcher – Elite Dangerous"; the version moves to Configuration → General and the console's first line.
-- Repo links follow the public repo's new name, `LCTFTW/elite-dangerous-cobra-launcher`.
-- The owner's new icon replaces the Elite Dangerous emblem (last step, waits for the SVG).
+- An installer and updates with Velopack: `Setup.exe` installs per user to `%LOCALAPPDATA%\CobraLauncher\`, adds the .NET 10 Desktop Runtime if missing, and updates itself from GitHub Releases when the user clicks Update.
+- Update checks for Cobra Launcher and for min-ed-launcher: at most once a day (a setting, on by default) and on a button; the result goes to the console and to General.
+- The min-ed-launcher download checks: digest, URL, size, safe replace, rate-limit message, `CompatibleVersion` = `0.14`.
+- Known apps: `known-apps.json` next to the exe, its loader and detector, with ED-UP as the only entry.
+- Release pipeline: `Setup.exe` and the update files next to the two zips on each draft release.
 
 ## Non-scope
-- Internal names: data folders (`ed-min-launcher-gui`, `-dev`), mutex, log fallback folder, namespace, project, solution, `gui_*.json`. Renaming any of them loses settings or the one-window check (`docs/gotchas.md`, "Two names since v0.8").
-- New screenshots (backlog "README polish"; the old ones stay until the UI is retaken).
-- Anything that moves an existing user from the old exe (no migration: the settings don't depend on the exe name).
+- Login dialogs (after 1.0, `docs/decisions/v0.9.md`).
+- More known apps (v0.9.1), and a "real exe behind the stub" field (comes with the first app that needs it, ODMH).
+- Code signing (backlog), Velopack's own portable zip, delta-update tuning, update channels/prereleases.
+- Any change to the data folders, the mutex or the settings files beyond the two new config fields.
 
 ## For the builder
-- **Rename only strings users see** (and the release/CI file names). Grep `ED Advanced Launcher` and `elite-dangerous-advanced-launcher` over the repo; leave `docs/changelog.md`, `docs/decisions/` and `docs/devlog/` as history.
-- **The exe name is used by:** `<AssemblyName>` in the csproj, `build-release.ps1`, `.github/workflows/release.yml` (version check and zip names, if it names the exe), the README's Steam example, the smoke test and `.claude/settings.json`'s deny rules. Add the new exe name to the deny rules; keep the old one too (an old exe may still be around).
-- **The runtimeconfig file follows the exe name** (`cobra-launcher.runtimeconfig.json`): update the gotcha that names it.
-- **Upgrading users:** a Steam launch option or shortcut pointing at the old exe breaks. Say so in the release notes and once in the README's Steam section ("If you used an older version, update the path in the launch option"). The Steam launch option box on General already shows the new path.
-- **Icon:** from the owner's SVG. Convert it to a multi-size `.ico` (16, 20, 24, 32, 40, 48, 64, 256) with whatever converter exists on the machine (check first; no NuGet package in the app). If none, ask the owner for PNG exports at those sizes and pack them into an `.ico` with a script. Set `<ApplicationIcon>` and replace the `$this.Icon` data in `MainForm.resx`, `AddCmdr.resx` and `EditProfile.resx` (other windows that show an icon too, if any). Check with `render-preview`.
-- Claude never runs the app or the exe; the title, dialogs and icon are smoke items.
+- **Verify first, before writing code:**
+  1. The current stable `Velopack` package version (NuGet says 1.2.161; the docs describe 1.3 features). Pin it, and pin `vpk` to the same version in `.config/dotnet-tools.json`.
+  2. Whether `vpk pack` takes our single-file framework-dependent publish; if not, pack a normal (non-single-file) framework-dependent publish. The zips stay single-file.
+  3. The `GithubSource` constructor and `UpdateManager` API in the C# reference (`docs.velopack.io/reference/cs`): `IsInstalled`, `CheckForUpdatesAsync`, `DownloadUpdatesAsync`, `ApplyUpdatesAndRestart`.
+  4. What uninstall removes. It must not touch `%LOCALAPPDATA%\ed-min-launcher-gui` (different name, so it shouldn't); confirm in the smoke test.
+- **`VelopackApp.Build().Run()` is the first line of `Main`.** It handles install/update/uninstall hooks and may exit the process. Nothing before it: no mutex, no settings copy, no message boxes.
+- **Two exe paths when installed.** `Environment.ProcessPath` is `...\CobraLauncher\current\cobra-launcher.exe`, which changes on update. The Steam launch option box and the setup must show the stub `...\CobraLauncher\cobra-launcher.exe` (one level up) when installed. Secondary windows may keep starting `ProcessPath`.
+- **Logs:** `ConsoleLog.DefaultFolders` puts the exe folder first. When installed, skip it (`current\` is replaced by updates).
+- **New config fields keep old files loading** (`docs/data.md`): `checkForUpdates` (bool, default true) and `lastUpdateCheck` (DateTimeOffset?, null). Use init properties with initializers, not constructor parameters, so a missing field gets the default. Test both "missing" cases.
+- **Tests never touch the network or the real machine.** Put the version comparison, the "is a check due" rule, the release-JSON parsing, the digest check, the URL check and the known-apps path expansion in pure methods with tests. `UpdateManager`, `HttpClient` calls and the file move stay thin and untested (smoke).
+- **Never update during a launch.** The Update button is disabled while `launchState != Idle` or the game is running (the same check as the profile buttons), and re-checked just before applying.
+- **The `.claude/settings.json` deny rules** cover `cobra-launcher.exe`; `Setup.exe` and `vpk` are fine to build but Claude never runs `Setup.exe` or the installed app.
+- The NuGet invariant in `CLAUDE.md` ("the app has no packages") changes with this version: update `CLAUDE.md`'s Stack line in the Velopack step.
 
 ## Spec
-- **Names:** "Cobra Launcher" in the title, message box captions ("Cobra Launcher: already open", "Close Cobra Launcher", …), the setup title ("Set up Cobra Launcher"), the one-window warning, issue forms, `SECURITY.md`. "Cobra Launcher for Elite Dangerous" for the README heading, the csproj `<Product>`/`<Description>` if present, and the GitHub repo description. Release titles in `release.yml` use the short name: "Cobra Launcher v0.8.2" (the repo name already says Elite Dangerous).
-- **Exe:** `<AssemblyName>cobra-launcher</AssemblyName>`. Zips `cobra-launcher-<version>-<flavour>.zip`. HTTP User-Agent `cobra-launcher/<version>`.
-- **Title:** `MainForm.Text` = "Cobra Launcher – Elite Dangerous"; `Program` stops appending the version and keeps appending ` [Secondary]` and ` [DEV: <folder>]`. Build the title in one pure method (`AppTitle.For(secondary, devFolder)` or similar) with a unit test.
-- **Version on General:** a read-only line "Cobra Launcher v0.8.2" (from `AppVersion.Current`) at the bottom of Configuration → General, placed in the designed 819x754 layout (`docs/gotchas.md`: the zoom freezes anchors). render-preview at 100% and 150%.
-- **Console's first line:** "Cobra Launcher v0.8.2" as the first console line on start (and so in the log file when that's on), before the other startup messages.
-- **Repo links:** every `LCTFTW/elite-dangerous-advanced-launcher` URL becomes `LCTFTW/elite-dangerous-cobra-launcher` (README, csproj `RepositoryUrl`, `SECURITY.md`, issue `config.yml`, smoke test, `CLAUDE.md`'s `public` remote). The local `public` remote URL is changed with `git remote set-url` after the owner has renamed the repo.
-- **Docs:** README (heading, tagline "Cobra Launcher for Elite Dangerous", exe name in Install and Steam, the upgrade note), `CLAUDE.md` (the user-facing name), `docs/gotchas.md` ("Two names" now names Cobra Launcher and `cobra-launcher.exe`; the runtimeconfig line), smoke test (rename items, the release workflow item), `CONTRIBUTING.md` if it names the old name.
+
+### Velopack and the installed build
+- Package id `CobraLauncher`, title "Cobra Launcher", main exe `cobra-launcher.exe`, version = csproj `<Version>` (SemVer, 3 parts).
+- `AppInstall` (new, static): `IsInstalled` (from Velopack), `StubPath` (the stub one level above `AppContext.BaseDirectory` when installed, else null), and `LaunchPath` = `StubPath ?? Environment.ProcessPath`. `SteamLaunchGroup` and `SetupWizard` get `LaunchPath`.
+- Update source: `GithubSource("https://github.com/LCTFTW/elite-dangerous-cobra-launcher", token: null, prerelease: false)`. Drafts are invisible to it, so an update only reaches users once the owner publishes the draft.
+
+### Update checks
+- `UpdateCheck` (pure): `IsDue(lastCheck, now)` = null or ≥ 24 h ago; `IsNewer(current, candidate)` on SemVer (3 parts, a `-suffix` is older than the same version without one; dev builds with no version never see updates).
+- At start, after the main window shows, if `checkForUpdates` and due: one background check. Results:
+  - Cobra Launcher, installed: `UpdateManager.CheckForUpdatesAsync`. Console: `Cobra Launcher 0.9.1 is available: Configuration → General → Update.` The button next to the version line becomes "Update to 0.9.1".
+  - Cobra Launcher, zip: GitHub API `releases/latest` of the public repo (same `HttpClient` setup as the installer: User-Agent, 10 s timeout). Console line ends `→ Open download page`; the button opens the release's `html_url`.
+  - min-ed-launcher: the newest compatible release from `MinEdLauncherInstaller.GetReleasesAsync` against `InstalledVersion` of the configured exe. Console: `min-ed-launcher 0.14.1 is available (you have 0.14.0): Configuration → General → Download.` Nothing if it isn't installed (the setup covers that).
+  - Errors (offline, rate limit) give one quiet console line and don't move `lastUpdateCheck`, so the next start tries again.
+- `lastUpdateCheck` is saved after a successful check. The "Check for updates" button checks regardless of the setting and the day.
+- A checkbox "Check for updates once a day" on General (`checkForUpdates`).
+- Update (installed): disabled during a launch or while the game runs; downloads with progress in the console, then `ApplyUpdatesAndRestart`. Settings are saved as they change, so nothing is pending; companion apps the GUI started outside a launch are left running.
+
+### min-ed-launcher download checks (`MinEdLauncherInstaller`)
+- `CompatibleVersion = "0.14"`.
+- Release parsing also reads the asset's `digest` (`sha256:<hex>`, may be absent) and `size`.
+- Accept only `browser_download_url`s starting with `https://github.com/rfvgyhn/min-ed-launcher/releases/download/`; others skip the release.
+- Abort when the download passes the asset's `size` + 1 MB, or 200 MB when no size is given.
+- With a digest: SHA-256 of the zip must match, else delete it and fail with "The download doesn't match the checksum GitHub gave". Without one: a console line saying it wasn't checked.
+- Install: extract to `MinEdLauncher.exe.new` in the game folder, then `File.Move(..., overwrite: true)`; on any failure delete the `.new`.
+- HTTP 403/429 with `x-ratelimit-remaining: 0`: "GitHub's rate limit for this PC is used up; try again after <reset time>."
+
+### Known apps
+- `known-apps.json` next to the exe (`AppContext.BaseDirectory`), copied into the publish output, the zips and the Velopack pack:
+  ```json
+  { "version": 1,
+    "apps": [ { "id": "ed-up", "name": "ED-UP update",
+      "paths": ["{localAppData}\\EDUP\\launcher\\ed-up-launcher.exe", "{localAppData}\\EDVR\\launcher\\ed-up-launcher.exe"],
+      "args": "--update --install --dir \"{productDir}\"", "mode": "preLaunch", "defaultOn": true, "killOnQuit": false } ] }
+  ```
+- Path tokens: `{localAppData}`, `{appData}`, `{programFiles}`, `{programFilesX86}`, `{steamLibraries}` (each Steam library's `steamapps\common`, from `GameDirDetector`'s library list). The first path that exists wins. Expansion takes the folders as parameters (tests).
+- `args`, `mode`, `defaultOn`, `killOnQuit` map 1:1 to `CompanionApp`.
+- Missing or broken file: one console line ("known-apps.json is missing/broken: <reason>"), no detected apps, nothing else fails. Unknown `version` > 1: same, "made for a newer launcher".
+- `KnownApps.Detect(...)` replaces `EdupDetector.Find()`; the setup and the Companion apps tab offer every detected app that isn't in the list yet ("Add ED-UP" becomes "Add detected apps..." with a tick list, or stays a button per app if only one; builder's choice, render-preview it). `EdupDetector` goes away once nothing uses it.
+
+### Release pipeline
+- `build-release.ps1`: after the zips, a normal framework-dependent publish (or the single-file one, per the check) plus `known-apps.json`, then `dotnet vpk pack --packId CobraLauncher --packVersion <version> --packTitle "Cobra Launcher" --mainExe cobra-launcher.exe --framework net10.0-x64-desktop --icon <ico> --packDir <publish> --outputDir dist\<version>\velopack`. Output stays in `dist\<version>\velopack\` (`CobraLauncher-win-Setup.exe`, the `-full.nupkg`, `releases.win.json`, `assets.win.json`).
+- `release.yml`: `dotnet tool restore`; before packing, `vpk download github` from the public repo (for deltas; a first release has nothing to download); upload the zips, `SHA256SUMS.txt` and the Velopack files to the same draft release (`gh release create` with all files, not `vpk upload`, so the draft flow and notes stay). `SHA256SUMS.txt` and the attestation also cover `Setup.exe` and the `.nupkg`.
+
+### Docs
+- README: Install section (Setup.exe first; SmartScreen; the zips for no-install), updates, the Steam launch option path for installed builds, "uninstalling keeps your settings", `known-apps.json` one line.
+- `docs/data.md`: the two config fields, `known-apps.json`. `docs/architecture.md`: Velopack startup, `AppInstall`, update checks. `CLAUDE.md`: Stack line (Velopack). `docs/gotchas.md`: the two exe paths, Velopack first in `Main`, logs.
+- `docs/smoke-test.md`: new section **S** (below).
 
 ## Steps
-~~1. Set version 0.8.2 and this plan's heading.~~
-~~2. Exe name, product name and all user-visible strings; the title without the version (`AppTitle`, test); build script, release workflow, deny rules.~~
-~~3. The version line on General and the console's first line (render-preview).~~ (`label_version` in the designer, bottom right above the Open buttons; not rendered: the General tab is only in `MainForm`, which render-preview never draws. Smoke R checks it.)
-~~4. Repo links, README, `CLAUDE.md`, gotchas, `SECURITY.md`, issue forms, smoke section R, human-todo (repo rename on GitHub, smoke).~~
-~~5. The new icon (waits for the owner's SVG).~~ (`icon\cobra-launcher.svg` for 32 px and up, the simplified `icon\cobra-launcher-small.svg` for 16–24; `tools\build-icon.ps1` renders both with headless Edge into `icon\cobra-launcher.ico`; `ApplicationIcon` and the three `.resx`; `AppIconTests`.)
+~~1. Set version 0.9.0 (plan heading, csproj).~~
+2. min-ed-launcher download checks: digest, URL check, size limit, `.new` then move, rate-limit message, `CompatibleVersion` `0.14`. Tests for parsing, URL, digest and size rules.
+3. Known apps: `known-apps.json`, `KnownApps` loader and detector, path tokens, setup and Companion apps tab use it, `EdupDetector` removed, the file in publish and both zips. Tests.
+4. Velopack in: the package and tool manifest, `VelopackApp.Build().Run()`, `AppInstall`, the stub path for Steam and setup, logs to the settings folder when installed, `CLAUDE.md` Stack line. Tests for the path rules.
+5. Update checks: config fields, `UpdateCheck`, start check, console lines, General checkbox and buttons, Update with the launch/game block. Tests for due/newer/parsing; render-preview of General.
+6. Release pipeline: `build-release.ps1` Velopack pack, `release.yml` download/pack/upload, checksums and attestation.
+7. Docs: README, data/architecture/gotchas, smoke section S, human-todo.
 
 ## Done when
-- Build with 0 warnings, format clean, all tests pass, CI green.
-- Smoke section **R. Cobra Launcher (v0.8.2)** passed by the owner: Release exe is `cobra-launcher.exe`; title "Cobra Launcher – Elite Dangerous" (and with `[Secondary]`); the version on General and in the console's first line; dialogs say Cobra Launcher (already open, close during a launch, setup title); existing settings, sets and the one-window check still work after replacing the old exe; the new icon in the title bar, taskbar, Explorer and the dialogs; the Steam launch option box shows the new path and works in Steam; the release workflow on an `-rc` tag names the zips `cobra-launcher-…`.
-- The public repo renamed on GitHub, the `public` remote updated, README approved.
+- Build 0 warnings, format clean, tests pass, CI green on the branch.
+- An `-rc` tag on the dev repo produces a draft with both zips, `Setup.exe`, the `.nupkg`, `releases.win.json` and `SHA256SUMS.txt`.
+- Smoke section **S** passes (owner):
+  - Setup.exe on a PC/VM without .NET 10 installs the runtime and the app; Start menu and desktop shortcuts; the Steam option on General shows the stub path; settings from the zip version are there.
+  - Update from an installed older build to a newer one (how to stage that without a public release is part of step 6 (release pipeline)): console line, button, update and restart; the button is disabled during a launch.
+  - The zip build says "update available" and opens the release page.
+  - min-ed-launcher: an older exe gets the notice; Download checks the digest and replaces it.
+  - `known-apps.json` missing or broken: one console line, the rest works; with ED-UP installed the setup and the tab offer it.
+  - Uninstall from Windows Settings removes `%LOCALAPPDATA%\CobraLauncher` and leaves `%LOCALAPPDATA%\ed-min-launcher-gui`.
+  - Logs land in the settings folder in the installed build.
