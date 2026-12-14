@@ -18,7 +18,7 @@ Branch `v0.9-installer`, started from `v0.8.2-cobra-launcher` before that was me
 ## For the builder
 - **Verify first, before writing code:**
   1. The current stable `Velopack` package version (NuGet says 1.2.161; the docs describe 1.3 features). Pin it, and pin `vpk` to the same version in `dotnet-tools.json` (repo root; that's where `dotnet new tool-manifest` puts it now). Done in step 4 (Velopack in): 1.2.161.
-  2. Whether `vpk pack` takes our single-file framework-dependent publish; if not, pack a normal (non-single-file) framework-dependent publish. The zips stay single-file.
+  2. Whether `vpk pack` takes our single-file framework-dependent publish; if not, pack a normal (non-single-file) framework-dependent publish. The zips stay single-file. Checked in step 6 (release pipeline): it does (Setup 9.8 MB, full package 2.5 MB).
   3. The `GithubSource` constructor and `UpdateManager` API in the C# reference (`docs.velopack.io/reference/cs`): `IsInstalled`, `CheckForUpdatesAsync`, `DownloadUpdatesAsync`, `ApplyUpdatesAndRestart`.
   4. What uninstall removes. It must not touch `%LOCALAPPDATA%\ed-min-launcher-gui` (different name, so it shouldn't); confirm in the smoke test.
 - **`VelopackApp.Build().Run()` is the first line of `Main`.** It handles install/update/uninstall hooks and may exit the process. Nothing before it: no mutex, no settings copy, no message boxes.
@@ -85,7 +85,7 @@ Branch `v0.9-installer`, started from `v0.8.2-cobra-launcher` before that was me
 ~~3. Known apps: `known-apps.json`, `KnownApps` loader and detector, path tokens, setup and Companion apps tab use it, `EdupDetector` removed, the file in publish and both zips. Tests.~~
 ~~4. Velopack in: the package and tool manifest, `VelopackApp.Build().Run()`, `AppInstall`, the stub path for Steam and setup, logs to the settings folder when installed, `CLAUDE.md` Stack line. Tests for the path rules.~~
 ~~5. Update checks: config fields, `UpdateCheck`, start check, console lines, General checkbox and buttons, Update with the launch/game block. Tests for due/newer/parsing; render-preview of General.~~ Built as an "Updates" box under the Steam launch option box (`UpdatesGroup`), not a button beside the version line: the setting, Check now, the result and the action fit together there.
-6. Release pipeline: `build-release.ps1` Velopack pack, `release.yml` download/pack/upload, checksums and attestation.
+~~6. Release pipeline: `build-release.ps1` Velopack pack, `release.yml` download/pack/upload, checksums and attestation.~~
 7. Docs: README, data/architecture/gotchas, smoke section S, human-todo.
 
 ## Done when
