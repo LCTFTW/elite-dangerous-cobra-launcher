@@ -1,0 +1,48 @@
+namespace ed_min_launcher_gui
+{
+    /// <summary>The first-start setup (v0.8.1): shown on a fresh start or with <c>--setup</c>. Part of <see cref="MainForm"/>.</summary>
+    public partial class MainForm
+    {
+        /// <summary>
+        /// Shows <see cref="SetupWizard"/>, then the saved changes, and opens the editor of the profile it created.
+        /// Cancel keeps what each page saved.
+        /// </summary>
+        private void runSetup()
+        {
+            if (windowClosing)
+            {
+                return;
+            }
+
+            log("First-start setup. To run it again later, start the launcher with " + StartupArgs.SetupOption + ".");
+            Profile? created;
+            using (var setup = new SetupWizard(this.store, Environment.ProcessPath, log, openLogin,
+                       MinEdLauncherInstaller.GetReleasesAsync, OptionsSwap.DefaultOptionsFolder(), EdupDetector.Find()))
+            {
+                FormZoom.ZoomDialog(setup, Zoom);
+                setup.ShowDialog(this);
+                created = setup.CreatedProfile;
+            }
+
+            if (windowClosing)
+            {
+                return;
+            }
+
+            refreshUiData();
+            if (created == null)
+            {
+                log("Setup closed. What it saved is kept; add a profile under Configuration > Profiles.");
+                return;
+            }
+
+            log("Setup created profile " + created.Name + ".");
+            this.listBox_profiles.SelectedValue = (int?)created.Id;
+            this.listBox_config_profiles.SelectedValue = (int?)created.Id;
+            if (this.store.GetProfile(created.Id) is Profile profile)
+            {
+                showProfileEditor(profile, clone: false, null);
+            }
+        }
+    }
+}

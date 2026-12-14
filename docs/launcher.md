@@ -22,7 +22,9 @@ If the profile has a `bindingsSet`, the GUI links that set in as the game's `Opt
 - Log lines look like `[HH:mm:ss INF] <message>`; prompts have no such prefix. Useful lines: `Logging in`, `Logged in via <platform> as <name>`, `Launching <product>`, `Shutdown <product>`, `Couldn't login: <reason>`.
 
 ## Login (v0.2 behaviour)
-min-ed-launcher stores a login per `/frontier` alias. When one is missing, it prompts on the console. **The GUI does not answer.** It detects the prompt, kills the process and tells the user to run min-ed-launcher manually once with `/frontier <alias>`. In-GUI login is backlog work (`docs/backlog.md`).
+min-ed-launcher stores a login per `/frontier` alias. When one is missing, it prompts on the console. **The GUI does not answer.** It detects the prompt, kills the process and tells the user to log in under Configuration → CMDRs → Log in... (v0.8.1; before, to run min-ed-launcher manually once with `/frontier <alias>`). Login dialogs are v0.9 work (`docs/backlog.md`).
+
+**Log in... (v0.8.1, `MinEdLauncherLogin`):** opens min-ed-launcher's own login in its own console window: `MinEdLauncher.exe /frontier <alias> /dryrun`, working folder = the game folder, `UseShellExecute = false` with nothing redirected and `CreateNoWindow = false` (a GUI process has no console, so Windows gives the child a new one), every Steam variable removed. The user types email, password and code there; the GUI sees none of it, doesn't wait for the window and never reads its output. With `/dryrun` min-ed-launcher logs in and stops before the game; its window stays open until the user closes it (accepted, decision 2026-12-14). Refused during a launch (both would use the same login) and when the game folder or the exe is missing. The CMDR list shows the new status when the main window is activated again (below).
 
 ### Prompt strings (verified against upstream `Console.fs`, master, 2026-12-08)
 | Prompt | Exact text | Printed with | Read with |
@@ -82,7 +84,8 @@ The GUI starts companion apps around a launch (`CompanionProcesses`, `docs/plan.
 - The console says at startup which case applies, and each "Starting ..." line ends with `(Steam login)` or `(Frontier login)`.
 - A **Steam account** profile (v0.4, `steamAccount`) always uses `/steam` and has no CMDR. Started any other way, the launch stops with a message to start the launcher from Steam; there is no Frontier fallback.
 - **Secondary windows (v0.8)** never count as started by Steam: `Program` ignores the variables there, and "Open secondary window" and companion apps start without them (`SteamLaunch.RemoveVariables`). Steam-login profiles use their CMDR there; a Steam account profile refuses with "Steam account profiles launch only from a main window started by Steam."
-- The login guard is unchanged: if a Steam-mode run hits a Frontier prompt, the usual "log in manually" message appears.
+- The login guard is unchanged: if a Steam-mode run hits a Frontier prompt, the usual "isn't logged in" message appears.
+- **Launch option to copy (v0.8.1):** when the game folder is a Steam install (`SteamLaunch.IsSteamInstall`: the path has a `steamapps\common` segment, checked on the path only), the General tab shows `"<this exe>" %command%` (`SteamLaunch.LaunchOption`, `Environment.ProcessPath`) with a Copy button (`SteamLaunchGroup`, built in code under the Launcher group). Pasted into Elite Dangerous' Launch Options, Steam starts this GUI instead of `EDLaunch.exe`.
 
 ## Download
 `MinEdLauncherInstaller` (v0.2). v0.1 downloaded a hard-coded `v0.12.2` zip synchronously.

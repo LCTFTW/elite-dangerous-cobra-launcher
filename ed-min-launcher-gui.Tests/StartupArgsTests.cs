@@ -62,4 +62,23 @@ public sealed class StartupArgsTests
         Assert.Null(parsed.DataDir);
         Assert.Contains("isn't a valid folder", parsed.Error);
     }
+
+    [Theory]
+    [InlineData("--setup")]
+    [InlineData("--SETUP", "--data-dir", @"C:\data")]
+    [InlineData("--data-dir", @"C:\data", "--Setup")]
+    public void Setup_InAnyOrderAndCase(params string[] args)
+    {
+        Assert.True(StartupArgs.Parse(args).Setup);
+    }
+
+    [Fact]
+    public void Setup_IsOffByDefault_AndNotTheFolderOfDataDir()
+    {
+        Assert.False(StartupArgs.Parse([]).Setup);
+        Assert.False(StartupArgs.Parse(["-setup", "/setup"]).Setup);
+        StartupArgs parsed = StartupArgs.Parse(["--data-dir", "--setup"]);
+        Assert.Null(parsed.DataDir);
+        Assert.True(parsed.Setup);
+    }
 }

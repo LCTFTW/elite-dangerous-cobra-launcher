@@ -77,6 +77,7 @@
             this.listBox_config_cmdr = new System.Windows.Forms.ListBox();
             this.button_config_cmdr_add = new System.Windows.Forms.Button();
             this.button_config_cmdr_delete = new System.Windows.Forms.Button();
+            this.button_config_cmdr_login = new System.Windows.Forms.Button();
             this.tabPage_config_bindings = new System.Windows.Forms.TabPage();
             this.tabPage_config_graphics = new System.Windows.Forms.TabPage();
             label_profile = new System.Windows.Forms.Label();
@@ -607,6 +608,7 @@
             this.tabPage_config_cmdrs.Controls.Add(this.listBox_config_cmdr);
             this.tabPage_config_cmdrs.Controls.Add(this.button_config_cmdr_add);
             this.tabPage_config_cmdrs.Controls.Add(this.button_config_cmdr_delete);
+            this.tabPage_config_cmdrs.Controls.Add(this.button_config_cmdr_login);
             this.tabPage_config_cmdrs.Location = new System.Drawing.Point(4, 22);
             this.tabPage_config_cmdrs.Name = "tabPage_config_cmdrs";
             this.tabPage_config_cmdrs.Padding = new System.Windows.Forms.Padding(3);
@@ -642,6 +644,16 @@
             this.button_config_cmdr_delete.Text = "Delete selected";
             this.button_config_cmdr_delete.UseVisualStyleBackColor = true;
             this.button_config_cmdr_delete.Click += new System.EventHandler(this.button_config_cmdr_delete_Click);
+            // 
+            // button_config_cmdr_login
+            // 
+            this.button_config_cmdr_login.Location = new System.Drawing.Point(133, 6);
+            this.button_config_cmdr_login.Name = "button_config_cmdr_login";
+            this.button_config_cmdr_login.Size = new System.Drawing.Size(121, 23);
+            this.button_config_cmdr_login.TabIndex = 3;
+            this.button_config_cmdr_login.Text = "Log in...";
+            this.button_config_cmdr_login.UseVisualStyleBackColor = true;
+            this.button_config_cmdr_login.Click += new System.EventHandler(this.button_config_cmdr_login_Click);
             // 
             // tabPage_config_bindings
             // 
@@ -714,6 +726,7 @@
         private System.Windows.Forms.TabPage tabPage_config_cmdrs;
         private System.Windows.Forms.Button button_config_cmdr_delete;
         private System.Windows.Forms.Button button_config_cmdr_add;
+        private System.Windows.Forms.Button button_config_cmdr_login;
         private System.Windows.Forms.ListBox listBox_config_cmdr;
         private System.Windows.Forms.TabPage tabPage_config_bindings;
         private System.Windows.Forms.TabPage tabPage_config_graphics;

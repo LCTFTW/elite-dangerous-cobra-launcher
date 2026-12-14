@@ -260,7 +260,7 @@
                     ? "Profile '" + profile.Name + "' uses the Steam account, but min-ed-launcher asked for a Frontier login. "
                         + "Check that the Steam account owns Elite Dangerous and that Steam started this launcher."
                     : "Profile '" + profile.Name + "' (alias " + alias + ") isn't logged in. "
-                    + "Run min-ed-launcher once manually with /frontier " + alias + " to log in, then launch again.";
+                    + "Log in under Configuration → CMDRs → Log in..., then launch again.";
                 log(message);
                 Ui.Info(this, message, "Login required");
                 return RunOutcome.LoginRequired;

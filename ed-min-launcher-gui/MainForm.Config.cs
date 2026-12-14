@@ -63,6 +63,7 @@ namespace ed_min_launcher_gui
             this.refreshingConfig = false;
             this.comboBox_conf_general_gui_color_mode.SelectedIndex = ColorModes.All.ToList().IndexOf(ColorModes.Normalize(launcherConfig.ColorMode));
             updateInstalledLabel();
+            this.steamLaunchGroup.Update(launcherConfig.GameDir);
             showLaunchButtonText();
         }
 
@@ -380,6 +381,7 @@ namespace ed_min_launcher_gui
             string gameDir = this.textBox_conf_general_game_dir.Text.Trim();
             this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = exe, GameDir = gameDir });
             updateInstalledLabel();
+            this.steamLaunchGroup.Update(this.store.Config.GameDir);
         }
 
         private void button_browse_gamedir_Click(object sender, EventArgs e)

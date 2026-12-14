@@ -93,4 +93,41 @@ public sealed class CodeLayoutTests : IDisposable
         int height = CodeLayout.Scaled(CodeLayout.ButtonHeight, factor);
         Assert.All(page.Controls.OfType<Button>(), b => Assert.InRange(b.Height, height - 1, height + 1));
     }
+
+    [Theory]
+    [InlineData(1.0f)]
+    [InlineData(1.25f)]
+    [InlineData(1.5f)]
+    [InlineData(1.75f)]
+    [InlineData(2.0f)]
+    public void SteamLaunchGroup_FitsUnderTheLauncherGroup_AtAnyDisplayScaling(float factor)
+    {
+        using Font font = scaledFont(factor);
+        using var page = new TabPage { Font = font };
+        page.ClientSize = new Size(CodeLayout.Scaled(797, factor), CodeLayout.Scaled(523, factor));
+        // Stand-ins for the designer's controls around it, as Windows scaled them: the GUI and Launcher groups and the bottom row.
+        foreach (Rectangle designed in new[] { new Rectangle(3, 6, 788, 100), new Rectangle(3, 112, 788, 137), new Rectangle(3, 491, 788, 30) })
+        {
+            var placeholder = new Panel { Bounds = designed };
+            placeholder.Scale(new SizeF(factor, factor));
+            page.Controls.Add(placeholder);
+        }
+
+        var group = new SteamLaunchGroup(page, @"C:\Tools\launcher.exe", _ => { });
+
+        Assert.Empty(CodeLayout.Overlaps(page));
+        Assert.Empty(CodeLayout.Outside(page));
+        Assert.Empty(CodeLayout.Overlaps(group.Group));
+        Assert.Empty(CodeLayout.Outside(group.Group));
+    }
+
+    [Fact]
+    public void SteamLaunchGroup_ShowsTheLaunchOptionForThisExe()
+    {
+        using var page = new TabPage { ClientSize = new Size(797, 523) };
+        var group = new SteamLaunchGroup(page, @"C:\Tools\launcher.exe", _ => { });
+
+        Assert.Contains(group.Group.Controls.OfType<TextBox>(), t => t.Text == @"""C:\Tools\launcher.exe"" %command%");
+        Assert.Same(page, group.Group.Parent);
+    }
 }

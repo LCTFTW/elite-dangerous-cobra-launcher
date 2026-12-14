@@ -10,12 +10,13 @@ All code is in `ed-min-launcher-gui/`, namespace `ed_min_launcher_gui`. There ar
 | `MainForm.Launch.cs` | LAUNCH button, `runLaunchAsync` (countdown, runs, restarts, auto-close), `runOnceAsync` (sets swapped around a run), `startAndWaitAsync` (the min-ed-launcher process) |
 | `MainForm.Console.cs` | `appendConsole`, `replaceConsoleTail`, `log`, the log file. From v0.8 every change goes through `changeConsole`, which keeps the selection and follows the end only while the view is there (`ConsoleText` has the arithmetic) |
 | `MainForm.Profiles.cs` | CMDRs and Profiles tabs, `refreshLists`/`bindList`, profile order |
-| `MainForm.Config.cs` | General tab: settings handlers, game folder detection and Browse, min-ed-launcher versions and install |
+| `MainForm.Config.cs` | General tab: settings handlers, game folder detection and Browse, min-ed-launcher versions and install, the Steam launch option box (`SteamLaunchGroup`, v0.8.1) |
 | `MainForm.Designer.cs` | Designer code: every control except the Bindings and Graphics tabs' contents |
 | `OptionSetsPage.cs` | The Bindings and Graphics tabs' contents (built in code): the set list and its buttons |
 | `MainWindowLock.cs` | The named mutex per build that main windows take (v0.7; keyed on `AppFolders.Ours()` from v0.8, so `--data-dir` doesn't dodge it; Release builds also hold v0.7's lock, keyed on min-ed-launcher's folder, so v0.7 and v0.8 windows warn about each other); a second main window warns |
 | `AppFolders.cs` | The folder names (`ed-min-launcher-gui`, `-dev`, `min-ed-launcher`, `launcher_gui_logs`) and their paths, with a `localAppData` parameter for tests (v0.8) |
-| `StartupArgs.cs` | Command-line arguments (v0.7): `--data-dir <folder>` and `--secondary`; anything else is ignored |
+| `StartupArgs.cs` | Command-line arguments (v0.7): `--data-dir <folder>`, `--secondary` and (v0.8.1) `--setup`; anything else is ignored |
+| `MainForm.Setup.cs` | The first-start setup (v0.8.1): `runSetup` shows `SetupWizard` (a dialog built in code, five pages; logic in `FirstStartSetup`), then refreshes and opens the created profile's editor. `Program` decides when: a main window and no `gui_*.json` file in the folder (checked before the store loads, after the v0.8 settings copy), or `--setup`. `MainForm_Load` shows it after recovery and game folder detection, with the server status loading behind it, and skips auto-run |
 | `CodeLayout.cs` | The rule for controls built in code (v0.7): 100% layout scaled by the factor a designer control got, button rows, overlap checks for tests |
 | `OptionsSwapRunner.cs` | The swap around a run, without UI (v0.7): recovery at start and close, swap for a run, the restore wait |
 | `CompanionAppsPage.cs` | The Companion apps tab (v0.6, built in code): switch, ED-UP offer, list with status, buttons |

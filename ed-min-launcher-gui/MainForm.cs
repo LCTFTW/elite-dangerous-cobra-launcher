@@ -63,18 +63,26 @@
         private readonly TabPage tabPage_companions;
         private readonly CompanionAppsPage companionsPage;
 
+        /// <summary>The General tab's Steam launch option box (v0.8.1).</summary>
+        private readonly SteamLaunchGroup steamLaunchGroup;
+
+        /// <summary>Show the first-start setup after the startup work (v0.8.1).</summary>
+        private readonly bool showSetupAtStart;
+
         /// <summary>A line for the console at startup, such as the v0.8 settings copy (see <see cref="SettingsMigration"/>).</summary>
         private readonly string? startupNote;
 
         /// <param name="secondary">A secondary window (<c>--secondary</c>): give it a read-only store.</param>
         /// <param name="startupNote">Logged to the console when the window loads.</param>
-        internal MainForm(AppStore store, bool startedBySteam, bool secondary = false, string? startupNote = null)
+        /// <param name="showSetup">Show the first-start setup once the startup work is done (v0.8.1); auto-run is skipped.</param>
+        internal MainForm(AppStore store, bool startedBySteam, bool secondary = false, string? startupNote = null, bool showSetup = false)
         {
             // Set before InitializeComponent: designer-set values can fire the config handlers.
             this.store = store;
             this.startedBySteam = startedBySteam;
             this.secondary = secondary;
             this.startupNote = startupNote;
+            this.showSetupAtStart = showSetup && !secondary;
 
             InitializeComponent();
             this.bindingsSwap = newSwapRunner(OptionsKind.Bindings);
@@ -95,6 +103,7 @@
                 UseVisualStyleBackColor = true,
             };
             this.tabControl1.TabPages.Insert(1, this.tabPage_companions);
+            this.steamLaunchGroup = new SteamLaunchGroup(this.tabPage_config_general, Environment.ProcessPath, log);
             this.companionsPage = new CompanionAppsPage(this.tabPage_companions, this.store, log, appendConsole,
                 () => this.store.GetProfile(this.listBox_profiles.SelectedValue as int?));
             initCompanions();
@@ -164,6 +173,16 @@
             await detectGameDirAsync();
             if (windowClosing)
             {
+                return;
+            }
+
+            if (this.showSetupAtStart)
+            {
+                // The server status loads behind the setup. No auto-run after it: the user is setting up.
+                Task<bool> status = showServerStatusAsync();
+                await Task.Yield();   // after the window has shown, so the setup opens over it
+                runSetup();
+                await status;
                 return;
             }
 
