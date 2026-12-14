@@ -2,6 +2,15 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.8.1: first-start setup (2026-12-14)
+Branch `v0.8.1-first-start`. Decisions: `docs/decisions/v0.8.1.md`. Devlog: `docs/devlog/v0.8.1.md`.
+- **First-start setup** (`SetupWizard`, logic in `FirstStartSetup`): shown when the data folder has no settings yet, or with `--setup`. Five pages: game folder with checks, min-ed-launcher (installed version or Install), the account (Frontier CMDR with Log in…, or the Steam launch option), ED-UP as a companion app, and the first profile (Odyssey, companion apps on). Running it again adds; it never deletes or overwrites.
+- **Log in…** on the CMDRs tab: opens min-ed-launcher's own console window for the alias (`MinEdLauncherLogin`, nothing redirected). The "isn't logged in" message points to it.
+- **Steam launch option** on the General tab (Steam installs only): ready to copy (`SteamLaunch`).
+- README Quick start follows the setup.
+- Merged on the owner's request after "Setup works" (smoke Q on a fresh Debug start); the other Q items were not reported one by one and stay open in `docs/private/human-todo.md`.
+- 510 unit tests.
+
 ## v0.8: public release (2026-12-13)
 Branch `v0.8-public-release`. Decisions: `docs/decisions/v0.8.md`. Devlog: `docs/devlog/v0.8.md`.
 - **Renamed for users to ED Advanced Launcher:** exe `elite-dangerous-advanced-launcher.exe`, window title, dialogs, release zips. Internal names (data folders, mutex, namespace, project) stay `ed-min-launcher-gui`.
