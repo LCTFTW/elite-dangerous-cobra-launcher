@@ -41,7 +41,7 @@ ED-UP (ED Unofficial Patch, https://github.com/characterecho-sean/ed-unofficial-
 The current UI is fine for now. Includes the tab headers, which stay light in dark mode because WinForms on .NET 10 doesn't theme them (owner-drawn tabs would fix it). See also "WPF rewrite".
 
 ## Code signing (from v0.4 release packaging)
-Unsigned exes get a SmartScreen "unknown publisher" warning; the README explains "More info, Run anyway". Signing needs a certificate (cost, and the `*.pfx` rules).
+Unsigned exes get a SmartScreen "unknown publisher" warning; the README explains "More info, Run anyway". Signing needs a certificate (cost, and the `*.pfx` rules). Owner, 2026-12-14: later, not tied to v0.9. Options looked at: SignPath Foundation (free for open source, signs from CI with a manual approval per release, publisher shown as SignPath Foundation), Azure Trusted Signing (about $10/month, own name, check eligibility), a bought OV certificate (hardware key, awkward in CI).
 
 ## Companion apps follow-ups (from v0.6 non-scope)
 - Shortcuts (`.lnk`), scripts (`.bat`/`.cmd`) and `steam://` URLs as companion apps (v0.6 takes `.exe` only).
@@ -51,7 +51,7 @@ Unsigned exes get a SmartScreen "unknown publisher" warning; the README explains
 ## Update checks (owner, 2026-12-08: when the repo is public)
 Tell the user when a newer GUI or min-ed-launcher release is out. The GUI already lists min-ed-launcher releases for the download.
 
-**v0.9 (owner, 2026-12-14): installer and auto-update.** Leaning to Velopack (per-user install, updates from GitHub Releases, adds the .NET runtime if missing) with the needs-dotnet10 build; Inno Setup plus our own updater is the alternative. Needs the NuGet decision. To settle in the design: never update during a launch or while the game runs; an on/off setting; at most one check a day; the portable zips only say "update available"; the installed exe's fixed path for the Steam launch option; Velopack's package id must not be `ed-min-launcher-gui` (its uninstall deletes its own folder under `%LOCALAPPDATA%`, which would take the settings with it); code signing before or with it.
+**v0.9 (owner, 2026-12-14): installer and auto-update.** Leaning to Velopack (per-user install, updates from GitHub Releases, adds the .NET runtime if missing) with the needs-dotnet10 build; Inno Setup plus our own updater is the alternative. Needs the NuGet decision. To settle in the design: never update during a launch or while the game runs; an on/off setting; at most one check a day; the portable zips only say "update available"; the installed exe's fixed path for the Steam launch option; Velopack's package id must not be `ed-min-launcher-gui` (its uninstall deletes its own folder under `%LOCALAPPDATA%`, which would take the settings with it); code signing is not required for it (owner, 2026-12-14: a problem for later, see "Code signing").
 
 ## Known apps as data (owner, 2026-12-14: v0.9)
 Detect more installed companion apps than ED-UP from a JSON list shipped with the launcher: paths to check (Program Files, AppData, registry, Steam), default arguments and mode, "close when the game quits", and the real exe behind a launcher stub (closes it by path instead of following processes). Used by the first-start setup (v0.8.1) and the Companion apps tab.
