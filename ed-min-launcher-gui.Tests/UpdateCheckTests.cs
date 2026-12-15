@@ -93,24 +93,37 @@ public sealed class UpdateCheckTests
     [Fact]
     public void Messages_SayWhatWasFound()
     {
-        var result = new UpdateResult(new LauncherUpdate("0.9.1", null, null), null, Release("v0.14.2"), "0.14.0", null);
+        var result = new UpdateResult(new LauncherUpdate("0.9.1", null, null), null, Release("v0.14.2"), "0.14.0", null, "v0.9.0", "0.9.1", Release("v0.14.2"));
 
         Assert.Equal(
         [
-            "Cobra Launcher 0.9.1 is available: Configuration → General → Update.",
+            "Cobra Launcher 0.9.1 is available (you have 0.9.0): Configuration → General → Update.",
             "min-ed-launcher 0.14.2 is available (you have 0.14.0): Configuration → General → Install.",
         ], UpdateCheck.Messages(result, installed: true, manual: false));
-        Assert.StartsWith("Cobra Launcher 0.9.1 is available: Configuration → General → Download page.",
+        Assert.StartsWith("Cobra Launcher 0.9.1 is available (you have 0.9.0): Configuration → General → Download page.",
             UpdateCheck.Messages(result, installed: false, manual: false)[0]);
     }
 
     [Fact]
-    public void Messages_UpToDate_OnlyWhenAskedFor()
+    public void Messages_UpToDate_OnlyWhenAskedFor_WithBothVersions()
     {
-        var nothing = new UpdateResult(null, null, null, "0.14.0", null);
+        var nothing = new UpdateResult(null, null, null, "0.14.0", null, "v0.9.0", "0.9.0", Release("v0.14.0"));
 
         Assert.Empty(UpdateCheck.Messages(nothing, installed: true, manual: false));
-        Assert.Equal(["Cobra Launcher is up to date."], UpdateCheck.Messages(nothing, installed: true, manual: true));
+        Assert.Equal(
+        [
+            "Cobra Launcher is up to date (you have 0.9.0, newest release 0.9.0).",
+            "min-ed-launcher is up to date (you have 0.14.0, newest release 0.14.0).",
+        ], UpdateCheck.Messages(nothing, installed: true, manual: true));
+    }
+
+    [Fact]
+    public void Messages_NothingPublished_OrUnknownVersion()
+    {
+        var none = new UpdateResult(null, null, null, null, null, "", null);
+
+        Assert.Equal(["Cobra Launcher is up to date (you have an unknown version, no release published yet)."],
+            UpdateCheck.Messages(none, installed: false, manual: true));
     }
 
     [Fact]

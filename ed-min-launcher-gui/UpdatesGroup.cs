@@ -160,7 +160,7 @@ internal sealed class UpdatesGroup
         string when = DateTime.Now.ToString("t", System.Globalization.CultureInfo.CurrentCulture);
         if (this.found is { } update)
         {
-            this.status.Text = AppTitle.Name + " " + update.Version + " is available.";
+            this.status.Text = AppTitle.Name + " " + update.Version + " is available (you have " + UpdateCheck.Plain(result.Current) + ").";
             this.action.Text = update.Installed != null ? "Update to " + update.Version : "Open download page";
             this.action.Visible = update.Installed != null || update.PageUrl != null;
         }
@@ -169,7 +169,7 @@ internal sealed class UpdatesGroup
             this.action.Visible = false;
             this.status.Text = result.LauncherError != null
                 ? "Couldn't check (" + when + "): " + result.LauncherError
-                : AppTitle.Name + " is up to date (checked " + when + ")."
+                : "Up to date: " + UpdateCheck.Compared(result.Current, result.LauncherLatest) + " (checked " + when + ")."
                     + (result.MinEd is { } m ? " min-ed-launcher " + m.VersionText + " is available." : "");
         }
     }

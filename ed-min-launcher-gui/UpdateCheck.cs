@@ -7,15 +7,21 @@ namespace ed_min_launcher_gui;
 /// <summary>A newer Cobra Launcher: its version and, for a zip build, the release page to open.</summary>
 internal sealed record LauncherUpdate(string Version, string? PageUrl, UpdateInfo? Installed);
 
-/// <summary>What one check found. Each part is null when there's nothing newer; an error replaces a part that failed.</summary>
-internal sealed record UpdateResult(LauncherUpdate? Launcher, string? LauncherError, MinEdRelease? MinEd, string? MinEdInstalled, string? MinEdError)
+/// <summary>
+/// What one check found. Each part is null when there's nothing newer; an error replaces a part that failed.
+/// <paramref name="Current"/> is this build's version and <paramref name="LauncherLatest"/> the newest published one
+/// it was compared with (null: none published yet, or the check failed). <paramref name="MinEdLatest"/> is the newest
+/// compatible min-ed-launcher release, compared with <paramref name="MinEdInstalled"/>.
+/// </summary>
+internal sealed record UpdateResult(LauncherUpdate? Launcher, string? LauncherError, MinEdRelease? MinEd, string? MinEdInstalled, string? MinEdError,
+    string? Current = null, string? LauncherLatest = null, MinEdRelease? MinEdLatest = null)
 {
     /// <summary>True when the Cobra Launcher check worked (it moves <c>lastUpdateCheck</c>).</summary>
     public bool LauncherChecked => LauncherError == null;
 }
 
 /// <summary>
-/// The update checks (v0.9): Cobra Launcher (Velopack when installed, else GitHub's latest release of the public repo)
+/// The update checks (v0.9): Cobra Launcher (GitHub's latest release of the public repo; Velopack fetches the package when installed)
 /// and min-ed-launcher (the newest compatible release against the installed one). The rules are pure and tested; the
 /// network parts are thin.
 /// </summary>
@@ -139,7 +145,7 @@ internal static class UpdateCheck
         var lines = new List<string>();
         if (result.Launcher is { } l)
         {
-            lines.Add(AppTitle.Name + " " + l.Version + " is available: Configuration → General → "
+            lines.Add(AppTitle.Name + " " + l.Version + " is available (you have " + Plain(result.Current) + "): Configuration → General → "
                 + (installed ? "Update." : "Download page."));
         }
         else if (result.LauncherError is { } le)
@@ -148,21 +154,33 @@ internal static class UpdateCheck
         }
         else if (manual)
         {
-            lines.Add(AppTitle.Name + " is up to date.");
+            lines.Add(AppTitle.Name + " is up to date (" + Compared(result.Current, result.LauncherLatest) + ").");
         }
 
         if (result.MinEd is { } m)
         {
-            lines.Add("min-ed-launcher " + m.VersionText + " is available (you have " + result.MinEdInstalled
+            lines.Add("min-ed-launcher " + m.VersionText + " is available (you have " + Plain(result.MinEdInstalled)
                 + "): Configuration → General → Install.");
         }
         else if (result.MinEdError is { } me)
         {
             lines.Add("Couldn't check for min-ed-launcher updates: " + me);
         }
+        else if (manual && result.MinEdInstalled != null)
+        {
+            lines.Add("min-ed-launcher is up to date (" + Compared(result.MinEdInstalled, result.MinEdLatest?.VersionText) + ").");
+        }
 
         return lines;
     }
+
+    /// <summary>"you have 0.9.0, newest release 0.9.0" (or "no release published yet" when there is none).</summary>
+    public static string Compared(string? current, string? latest) =>
+        "you have " + Plain(current) + ", " + (latest == null ? "no release published yet" : "newest release " + Plain(latest));
+
+    /// <summary>A version without its "v" prefix, or "an unknown version" (a dev build has none).</summary>
+    public static string Plain(string? version) =>
+        string.IsNullOrWhiteSpace(version) ? "an unknown version" : version.Trim().TrimStart('v', 'V');
 
     /// <summary>
     /// Runs both checks. Never throws for network or format errors: they end up in the result. <paramref name="minEdExe"/>
@@ -172,9 +190,11 @@ internal static class UpdateCheck
     {
         LauncherUpdate? launcher = null;
         string? launcherError = null;
+        string? latest = null;
+        string current = CurrentVersion();
         try
         {
-            launcher = AppInstall.IsInstalled ? await CheckInstalledAsync().ConfigureAwait(false) : await CheckZipAsync(cancellationToken).ConfigureAwait(false);
+            (launcher, latest) = await CheckLauncherAsync(current, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) // A background check: any failure (network, GitHub, Velopack) is one console line, never a crash.
         {
@@ -182,13 +202,16 @@ internal static class UpdateCheck
         }
 
         MinEdRelease? minEd = null;
+        MinEdRelease? minEdLatest = null;
         string? minEdError = null;
         string? installed = minEdExe == null ? null : MinEdLauncherInstaller.InstalledVersion(minEdExe);
         if (installed != null)
         {
             try
             {
-                minEd = NewerMinEd(installed, await MinEdLauncherInstaller.GetReleasesAsync(cancellationToken).ConfigureAwait(false));
+                IReadOnlyList<MinEdRelease> releases = await MinEdLauncherInstaller.GetReleasesAsync(cancellationToken).ConfigureAwait(false);
+                minEdLatest = MinEdLauncherInstaller.DefaultRelease(releases);
+                minEd = NewerMinEd(installed, releases);
             }
             catch (Exception ex) // As above.
             {
@@ -196,28 +219,66 @@ internal static class UpdateCheck
             }
         }
 
-        return new UpdateResult(launcher, launcherError, minEd, installed, minEdError);
+        return new UpdateResult(launcher, launcherError, minEd, installed, minEdError, current, latest, minEdLatest);
     }
 
-    private static async Task<LauncherUpdate?> CheckInstalledAsync()
+    /// <summary>This build's version: Velopack's when installed (it may carry a pre-release suffix), else the assembly's.</summary>
+    private static string CurrentVersion()
     {
-        UpdateInfo? info = await AppInstall.Updates.CheckForUpdatesAsync().ConfigureAwait(false);
-        return info == null || info.IsDowngrade ? null : new LauncherUpdate(info.TargetFullRelease.Version.ToString(), null, info);
-    }
-
-    private static async Task<LauncherUpdate?> CheckZipAsync(CancellationToken cancellationToken)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(10));
-        using HttpResponseMessage response = await GitHubHttp.Client.GetAsync(LatestUrl, timeout.Token).ConfigureAwait(false);
-        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        try
         {
-            return null; // No published release yet.
+            if (AppInstall.IsInstalled && AppInstall.Updates.CurrentVersion is { } v)
+            {
+                return v.ToString();
+            }
+        }
+        catch (Exception) // Velopack's locator failing only costs the nicer version text.
+        {
         }
 
-        MinEdLauncherInstaller.ThrowIfFailed(response);
-        (string tag, string page) = ParseLatestRelease(await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false));
-        return IsNewer(AppVersion.Current, tag) ? new LauncherUpdate(tag.TrimStart('v', 'V'), page, null) : null;
+        return AppVersion.Current;
+    }
+
+    /// <summary>
+    /// GitHub's latest published release, compared with <paramref name="current"/>. When it's newer and this copy is
+    /// installed, Velopack is asked for the update package. Returns the update (or null) and the latest version (null
+    /// when nothing is published yet).
+    /// </summary>
+    private static async Task<(LauncherUpdate? Update, string? Latest)> CheckLauncherAsync(string current, CancellationToken cancellationToken)
+    {
+        string tag;
+        string page;
+        using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+        {
+            timeout.CancelAfter(TimeSpan.FromSeconds(10));
+            using HttpResponseMessage response = await GitHubHttp.Client.GetAsync(LatestUrl, timeout.Token).ConfigureAwait(false);
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                return (null, null); // No published release yet.
+            }
+
+            MinEdLauncherInstaller.ThrowIfFailed(response);
+            (tag, page) = ParseLatestRelease(await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false));
+        }
+
+        string latest = tag.TrimStart('v', 'V');
+        if (!IsNewer(current, tag))
+        {
+            return (null, latest);
+        }
+
+        if (!AppInstall.IsInstalled)
+        {
+            return (new LauncherUpdate(latest, page, null), latest);
+        }
+
+        UpdateInfo? info = await AppInstall.Updates.CheckForUpdatesAsync().ConfigureAwait(false);
+        if (info == null || info.IsDowngrade)
+        {
+            throw new InvalidOperationException("GitHub lists " + latest + ", but its update package isn't there yet. Try again later.");
+        }
+
+        return (new LauncherUpdate(info.TargetFullRelease.Version.ToString(), null, info), latest);
     }
 
     private static Version Normalize(Version v) => new(v.Major, v.Minor, Math.Max(v.Build, 0), Math.Max(v.Revision, 0));
