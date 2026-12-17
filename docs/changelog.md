@@ -2,6 +2,12 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.9.2: Steam launch option when installed (2026-12-17)
+Branch `v0.9.2-steam-path`. Decisions: `docs/decisions/v0.9.2.md`. Devlog: `docs/devlog/v0.9.2.md`.
+- **Fix:** a Setup install's Steam launch option pointed at `%LOCALAPPDATA%\CobraLauncher\cobra-launcher.exe`, which doesn't exist (Velopack's stub is `Cobra Launcher.exe`, named after the title), so Steam said the game's exe was missing. It now shows the running exe, `%LOCALAPPDATA%\CobraLauncher\current\cobra-launcher.exe`, whose path stays across updates. Setup installs of v0.9/v0.9.1 must copy the line again (README, release notes).
+- Smoke U (the new launch option, and Steam after an update) stays open in `docs/private/human-todo.md`; merged on the owner's request.
+- 628 unit tests (the stub-path tests went with the code).
+
 ## v0.9.1: known apps list (2026-12-17)
 Branch `v0.9.1-known-apps`. Decisions: `docs/decisions/v0.9.1.md`. Devlog: `docs/devlog/v0.9.1.md`.
 - **Nine more known apps** in `known-apps.json`: EDMarketConnector, EDDiscovery, Odyssey Materials Helper (its program exe), EDHM-UI, Elite Observatory, EDCoPilot (`LaunchEDCoPilot.exe`), Elite Intel, Exploration Buddy, EDDI (exe name unconfirmed). EDEngineer, SRVSurvey and VoiceAttack wait for a confirmed path (backlog).
