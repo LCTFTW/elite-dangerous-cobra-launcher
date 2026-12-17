@@ -13,8 +13,6 @@ internal static class AppInstall
     /// <summary>Velopack's package id: the install folder's name. Never a folder the settings live in (uninstall removes it).</summary>
     public const string PackId = "CobraLauncher";
 
-    public const string ExeName = "cobra-launcher.exe";
-
     /// <summary>Where updates come from: the public repo's published (not draft, not pre-release) releases.</summary>
     public const string RepoUrl = "https://github.com/LCTFTW/elite-dangerous-cobra-launcher";
 
