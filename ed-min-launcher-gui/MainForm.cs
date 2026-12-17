@@ -65,6 +65,7 @@
 
         /// <summary>The General tab's Steam launch option box (v0.8.1).</summary>
         private readonly SteamLaunchGroup steamLaunchGroup;
+        private readonly UpdatesGroup updatesGroup;
 
         /// <summary>Show the first-start setup after the startup work (v0.8.1).</summary>
         private readonly bool showSetupAtStart;
@@ -105,7 +106,9 @@
                 UseVisualStyleBackColor = true,
             };
             this.tabControl1.TabPages.Insert(1, this.tabPage_companions);
-            this.steamLaunchGroup = new SteamLaunchGroup(this.tabPage_config_general, Environment.ProcessPath, log);
+            this.steamLaunchGroup = new SteamLaunchGroup(this.tabPage_config_general, AppInstall.LaunchPath(), log);
+            this.updatesGroup = new UpdatesGroup(this.tabPage_config_general, this.store, log, trySaveSetting, updateBlockReason,
+                closeForUpdate: Close, enabled: !this.secondary);
             this.companionsPage = new CompanionAppsPage(this.tabPage_companions, this.store, log, appendConsole,
                 () => this.store.GetProfile(this.listBox_profiles.SelectedValue as int?));
             initCompanions();
@@ -146,6 +149,11 @@
             {
                 log(this.startupNote);
             }
+            // v0.9: a missing or broken known-apps.json only means no apps are found; say so once.
+            if (KnownApps.Real.Problem is string knownAppsProblem)
+            {
+                log(knownAppsProblem);
+            }
             if (this.startedBySteam)
             {
                 log("Started by Steam: profiles marked for Steam login will use it.");
@@ -179,6 +187,10 @@
             {
                 return;
             }
+
+            // v0.9: at most once a day, in the background (after the game folder, for min-ed-launcher's version). Not
+            // awaited: auto-run doesn't wait for it, and it never updates by itself.
+            _ = this.updatesGroup.CheckAtStartAsync();
 
             if (this.showSetupAtStart)
             {

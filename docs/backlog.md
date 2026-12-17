@@ -3,17 +3,28 @@
 Not in scope until moved into `docs/plan.md` during a version's design phase. Newest ideas at the bottom.
 
 ## Before 1.0 (owner, 2026-12-14)
-The first real release is 1.0. Before it, besides the v0.8.2 rename (Cobra Launcher, new icon) and the v0.9 items below:
-- **min-ed-launcher download checks:** the installer hardening under "After the public release".
+The first real release is 1.0. Before it, besides v0.8.2 (rename, icon) and v0.9 (installer, updates, download checks, known apps; `docs/decisions/v0.9.md`):
+- **Known apps list (v0.9.1, owner 2026-12-14):** v0.9 builds the `known-apps.json` system with ED-UP only. v0.9.1 adds the apps: EDMarketConnector, EDDiscovery, EDO Materials Helper (ODMH, the launcher-stub case: may need a "real exe" field in the list and in `gui_companions.json`), EDEngineer, VoiceAttack (often under Steam), EDHM-UI, SRVSurvey, Elite Observatory. Check each one's install paths first. Registry lookups if a path rule isn't enough. **Remind the owner at design and release time:** v0.9.1 is the first end-to-end test of the Update button (decision 2026-12-17, `docs/decisions/v0.9.md`): before publishing v0.9.1, the owner has v0.9.0 installed with Setup; after publishing, "Check now" → "Update to 0.9.1" (25/50/75/100% in the console, closes, restarts as v0.9.1 with settings kept), and the same in the friend's copy. The release notes say to reinstall with the new Setup if the update fails.
 - **"Open EDRefCard" button, and a local control viewer:** see "Keybinds follow-ups". The viewer shows a bindings set's controls inside the launcher, without uploading anything.
 - **News tab:** see "News tab".
 - **ED-UP settings:** see "ED-UP support", Settings.
+- **README check (owner, 2026-12-17):** one pass over the whole README before 1.0, replacing the v0.8.1, v0.8.2 and v0.9 checks (`docs/decisions/v0.9.md`).
+- **CMDR and profile split, CMDR sidebar (v0.10, owner 2026-12-17):** pick the CMDR and the profile separately; a launch is CMDR + profile. See "CMDR and profile split".
+
+## CMDR and profile split (v0.10, owner 2026-12-17)
+Today a profile carries its CMDR, so 3 CMDRs × 3 setups means 9 profiles. Instead: a CMDR selector (sidebar or a second tab row at the top, to decide in the design; a sidebar scales past ~5 CMDRs and has room for a status line, later the cAPI's) and the profile list, chosen separately.
+- **Profile keeps:** product, VR, auto-restart, extra args, bindings and graphics sets, companion apps, product folder, Steam-compatible. **CMDR side:** who logs in; "Steam account" becomes an entry in the CMDR list instead of a profile setting.
+- **Which CMDR (owner):** the last used CMDR, unless the profile has one (its existing `CmdrIndex`). Keeps old files loading and old versions working on new files. New setting `lastCmdrIndex` next to `lastProfileId`; auto-run launches that pair.
+- **Duplicates:** profiles that only differed by CMDR stay as they are; no merge (owner: only two users so far).
+- **To check in the design:** every way a launch starts with a profile already chosen (auto-run, Steam launch option, `--setup`, secondary windows) also needs the CMDR. The setup creates and selects both. The main window's layout changes (zoom and scaling gotchas).
+- **Later (owner: future todo):** launch several CMDRs at once with one profile.
 
 ## In-GUI Frontier login
 The console-window "Log in…" button moved to v0.8.1 (`docs/plan.md`).
 
-**v0.9 (owner, 2026-12-14, `docs/decisions/v0.8.1.md`):** login dialogs for when min-ed-launcher asks for credentials, and a separate dialog for the 2FA code. They only pass what the user types to min-ed-launcher; nothing is stored or logged. An "Open min-ed-launcher's login externally" button keeps the console-window way. Changes the `CLAUDE.md` credentials rule and the README's security note when it's built.
-- First check how min-ed-launcher reads the password. If it uses `Console.ReadKey`/masked input, redirected stdin won't work. Fallback: start it once in a visible console window (`UseShellExecute=true`, no redirect) so the user logs in there.
+**After 1.0 (owner, 2026-12-14, `docs/decisions/v0.9.md`):** a login popup. "Log in..." opens a dialog with Email, Password and Verification code fields and a small read-only output box. Behind it runs the same `/frontier <alias> /dryrun` as today, in a hidden Windows pseudo-console (ConPTY), for the login run only; normal launches keep their pipes. "Open in a console window" keeps v0.8.1's way. Changes the `CLAUDE.md` credentials rule and the README's security note when it's built.
+- Why ConPTY: min-ed-launcher (v0.14.0, `Console.fs`) reads the password with `Console.ReadKey(true)`, which throws on redirected stdin. Username and 2FA code use `ReadLine`. Prompts, all without a newline: `Username (Email): `, `Password: `, `Enter verification code that was sent to <email>: `. No "remember me" prompt; it saves the login after a successful 2FA.
+- Costs: Win32 calls (`CreatePseudoConsole`, `CreateProcess` with `STARTUPINFOEX`), our own pipes and exit code, a hand-quoted command line instead of `ArgumentList`, filtering VT sequences and wrapping out of the output. Only the smoke test can check the real run; the filter and quoting get unit tests.
 - Lessons from v0.1's failed attempt: show the dialog on the UI thread, write real input + `\n` and flush, and detect prompts on partial lines (no newline). Never log the password.
 
 ## WPF rewrite
@@ -56,21 +67,11 @@ Unsigned exes get a SmartScreen "unknown publisher" warning; the README explains
 - Apps that start once the game is up, or after it has shut down (like min-ed-launcher's `shutdownProcesses`).
 - ED-UP under Program Files: its hook doesn't elevate itself (exit 3); the GUI could offer to run it elevated.
 
-## Update checks (owner, 2026-12-08: when the repo is public)
-Tell the user when a newer GUI or min-ed-launcher release is out. The GUI already lists min-ed-launcher releases for the download.
-
-**v0.9 (owner, 2026-12-14): installer and auto-update.** Leaning to Velopack (per-user install, updates from GitHub Releases, adds the .NET runtime if missing) with the needs-dotnet10 build; Inno Setup plus our own updater is the alternative. Needs the NuGet decision. To settle in the design: never update during a launch or while the game runs; an on/off setting; at most one check a day; the portable zips only say "update available"; the installed exe's fixed path for the Steam launch option; Velopack's package id must not be `ed-min-launcher-gui` (its uninstall deletes its own folder under `%LOCALAPPDATA%`, which would take the settings with it); code signing is not required for it (owner, 2026-12-14: a problem for later, see "Code signing").
-
-## Known apps as data (owner, 2026-12-14: v0.9)
-Detect more installed companion apps than ED-UP from a JSON list shipped with the launcher: paths to check (Program Files, AppData, registry, Steam), default arguments and mode, "close when the game quits", and the real exe behind a launcher stub (closes it by path instead of following processes). Used by the first-start setup (v0.8.1) and the Companion apps tab.
-
 ## LaunchCoordinator (v0.7 decision B1)
 Move the whole launch (companion apps, swaps, min-ed-launcher runs, restart and auto-close) out of `MainForm` into a class without UI. Only worth it once the fake min-ed-launcher exists to test it with. v0.7 moved only the swap lifecycle out (`OptionsSwapRunner`). The 2026-12-11 review named it the largest piece of untested logic left; the owner keeps it for later.
 
 ## After the public release (left from the v0.8 design, 2026-12-10)
 v0.8 took the license, rename, repo files, CI, release workflow and README (`docs/decisions/v0.8.md`). Left here:
-- **Installer hardening** (`MinEdLauncherInstaller`, owner: "add that to the todo list"): check the asset's `digest` SHA-256 when GitHub gives one; accept only `https://github.com/rfvgyhn/min-ed-launcher/releases/download/` URLs; size limit on the download; extract to `MinEdLauncher.exe.new` and then move over the old one; a clear message for GitHub's rate limit; set `CompatibleVersion` to the tested line (ask the owner which version they run).
-- **Update check / auto-updater:** the owner wants an auto-updater soon (not in v0.8). See "Update checks" above; the release checksums from v0.8 make a verified download-and-replace possible.
 - **Signing:** apply to SignPath Foundation after launch. Scan each release with Defender and VirusTotal, and link the report.
 
 ## News tab (owner, 2026-12-09)
@@ -78,3 +79,10 @@ A tab with Elite news, like the official launcher. The page the official launche
 
 ## README polish (owner, 2026-12-10)
 v0.8 got four screenshots (owner's, 2026-12-13, `docs/images/`). Later: retake them when the UI changes (without the mouse pointer), and make the README look nicer. A Troubleshooting section (owner, 2026-12-13: "later"): "isn't logged in", the game not starting (Console tab, min-ed-launcher's issues), antivirus false positives (checksums, attestation), and how to get a log file for a bug report.
+
+## cAPI: CMDR status (after 1.0, owner 2026-12-17)
+The owner's Frontier Companion API (cAPI) access was approved. Read-only data, no game login or launch: `/profile` (name, credits, ranks, ship, last system and station), `/fleetcarrier`, `/market`, `/shipyard`, `/communitygoals`, `/journal`, `/visitedstars`. Live host `companion.orerve.net`, Legacy `legacy-companion.orerve.net`. Community docs: github.com/Athanasius/fd-api.
+- **Use:** a status line per CMDR in the v0.10 sidebar (ship, location, credits, when read); the setup reads the commander name; refresh once after the game exits; fleet carrier box for owners.
+- **Auth:** OAuth2 with PKCE on `auth.frontierstore.net` in the browser; no client secret needed. Access tokens ~4 h, refresh tokens for at most 25 days, then approve again. Redirect: probably a loopback listener; check what the developer page allows.
+- **Rules:** User-Agent `EDCD-<Name>-<version>`; about one request a minute; `/journal` not polled live. Read Frontier's developer terms first (consent, data use, whether the Client ID may be public).
+- **Needs a decision first:** tokens touch the `CLAUDE.md` credentials rule. Proposal: opt-in per CMDR, browser only, our own DPAPI-encrypted file never next to min-ed-launcher's files, a Disconnect button. The Shared Key never goes in the repo or a build. README "What it changes" gets the connection. No new package.

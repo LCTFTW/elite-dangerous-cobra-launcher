@@ -68,10 +68,11 @@ internal static class FirstStartSetup
     /// <summary>
     /// The first profile: named after the CMDR, or <see cref="SteamProfileName"/>, unique among <paramref name="takenNames"/>
     /// (<see cref="AppStore.CopyName"/> when taken); Odyssey, VR off, sets "Don't switch"; companion apps on (owner,
-    /// 2026-12-14: apps added later only need ticking), with <paramref name="companionAppId"/> ticked when given.
+    /// 2026-12-14: apps added later only need ticking), with <paramref name="companionAppIds"/> ticked (v0.9: every app
+    /// the setup found and the user kept ticked; ED-UP only before).
     /// </summary>
     /// <param name="cmdr">The CMDR for <see cref="SetupAccount.Frontier"/>; ignored for Steam.</param>
-    public static Profile BuildProfile(SetupAccount account, Cmdr? cmdr, int? companionAppId, IEnumerable<string> takenNames)
+    public static Profile BuildProfile(SetupAccount account, Cmdr? cmdr, IReadOnlyCollection<int> companionAppIds, IEnumerable<string> takenNames)
     {
         if (account == SetupAccount.Frontier && cmdr == null)
         {
@@ -95,13 +96,13 @@ internal static class FirstStartSetup
             // As the profile editor saves a Steam account profile (v0.4): v0.3 uses Steam for it too.
             SteamCompatible = steam,
             CompanionApps = true,
-            CompanionAppIds = companionAppId is int id ? [id] : [],
+            CompanionAppIds = [.. companionAppIds.Distinct()],
         };
     }
 
-    /// <summary>The Done page's line: "Profile &lt;name&gt;: &lt;account&gt;, Odyssey[, ED-UP before each launch]".</summary>
-    public static string Summary(Profile profile, Cmdr? cmdr, bool withEdup) =>
+    /// <summary>The Done page's line: "Profile &lt;name&gt;: &lt;account&gt;, Odyssey[, with &lt;app&gt;, &lt;app&gt;]".</summary>
+    public static string Summary(Profile profile, Cmdr? cmdr, IReadOnlyList<string> appNames) =>
         "Profile " + profile.Name + ": "
         + (profile.SteamAccount ? "Steam account" : "CMDR " + cmdr?.Username + " [" + cmdr?.Alias + "]")
-        + ", Odyssey" + (withEdup ? ", ED-UP before each launch" : "");
+        + ", Odyssey" + (appNames.Count > 0 ? ", with " + string.Join(", ", appNames) : "");
 }

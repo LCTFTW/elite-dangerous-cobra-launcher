@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "apps": [
+    {
+      "id": "ed-up",
+      "name": "ED-UP update",
+      "paths": [
+        "{localAppData}\\EDUP\\launcher\\ed-up-launcher.exe",
+        "{localAppData}\\EDVR\\launcher\\ed-up-launcher.exe"
+      ],
+      "args": "--update --install --dir \"{productDir}\"",
+      "mode": "preLaunch",
+      "defaultOn": true
+    }
+  ]
+}

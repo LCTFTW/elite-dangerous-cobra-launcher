@@ -13,7 +13,7 @@
     <AssemblyName>cobra-launcher</AssemblyName>
     <!-- Built from icon\*.svg by tools\build-icon.ps1; the forms' .resx files hold the same .ico. -->
     <ApplicationIcon>icon\cobra-launcher.ico</ApplicationIcon>
-    <Version>0.8.2</Version>
+    <Version>0.9.0</Version>
     <Product>Cobra Launcher for Elite Dangerous</Product>
     <Description>A launcher GUI for min-ed-launcher (Elite Dangerous)</Description>
     <Authors>LCTFTW</Authors>
@@ -30,6 +30,17 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="ed-min-launcher-gui.Tests" />
+  </ItemGroup>
+
+  <!-- v0.9: the known companion apps, read from next to the exe (KnownApps). Kept out of the single-file bundle. -->
+  <ItemGroup>
+    <None Update="known-apps.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
+  <!-- v0.9: the app's only package (decision in docs/decisions/v0.9.md): install and updates. Keep vpk in
+       dotnet-tools.json (repo root) at the same version. -->
+  <ItemGroup>
+    <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
 
 </Project>

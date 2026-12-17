@@ -64,8 +64,15 @@ namespace ed_min_launcher_gui
             this.comboBox_conf_general_gui_color_mode.SelectedIndex = ColorModes.All.ToList().IndexOf(ColorModes.Normalize(launcherConfig.ColorMode));
             updateInstalledLabel();
             this.steamLaunchGroup.Update(launcherConfig.GameDir);
+            this.updatesGroup.Refresh();
             showLaunchButtonText();
         }
+
+        /// <summary>Why an update can't be applied now (v0.9), or null: never during a launch or while the game runs.</summary>
+        private string? updateBlockReason() =>
+            this.launchState != LaunchState.Idle ? "Stop the current launch first, then update."
+            : OptionsSwap.IsEliteRunning() ? "Close Elite Dangerous first, then update."
+            : null;
 
         /// <summary>One entry in the version dropdown; <see cref="Release"/> is null when nothing can be installed.</summary>
         private sealed record VersionChoice(string Text, MinEdRelease? Release)

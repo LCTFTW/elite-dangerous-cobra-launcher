@@ -33,6 +33,10 @@ internal sealed record AppConfig
     /// v0.6: the Companion apps tab's global switch. Off by default; adding the first app to an empty list switches it on.
     /// </summary>
     [JsonPropertyName("companionAppsEnabled")] public bool CompanionAppsEnabled { get; init; }
+    /// <summary>v0.9: check for Cobra Launcher and min-ed-launcher updates at start, at most once a day. On when missing.</summary>
+    [JsonPropertyName("checkForUpdates")] public bool CheckForUpdates { get; init; } = true;
+    /// <summary>v0.9: when the last update check worked; null = never. Only the start-up check reads it.</summary>
+    [JsonPropertyName("lastUpdateCheck")] public DateTimeOffset? LastUpdateCheck { get; init; }
 }
 
 /// <summary>One entry of gui_companions.json (v0.6): an exe the GUI starts around a launch.</summary>

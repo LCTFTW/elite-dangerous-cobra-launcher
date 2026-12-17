@@ -17,8 +17,8 @@ internal sealed class CompanionAppsPage
     private readonly Action<string> appendConsole;
     private readonly Func<Profile?> currentProfile;
     private readonly CheckBox enabled;
-    private readonly Label edupLabel;
-    private readonly Button edupButton;
+    private readonly Label foundLabel;
+    private readonly Button foundButton;
     private readonly ListView list;
     private readonly Button startForLaunch;
     private bool launchActive;
@@ -27,8 +27,12 @@ internal sealed class CompanionAppsPage
     private readonly ImageList icons = new() { ImageSize = new Size(16, 16), ColorDepth = ColorDepth.Depth32Bit };
     private readonly System.Windows.Forms.Timer statusTimer = new() { Interval = (int)StatusInterval.TotalMilliseconds };
 
-    /// <summary>ED-UP's launcher, looked up once per <see cref="RefreshList"/>.</summary>
-    private string? edupPath;
+    /// <summary>
+    /// The first known app found on this PC that isn't in the list yet (v0.9, ED-UP only before), looked up once per
+    /// <see cref="RefreshList"/> and offered by the Add button.
+    /// </summary>
+    private DetectedApp? found;
+    private readonly Func<IReadOnlyList<DetectedApp>> detectApps;
     private bool refreshingStatus;
 
     /// <summary>A forced refresh asked for while one ran: it runs again when that one ends, as the snapshot may be older.</summary>
@@ -42,8 +46,11 @@ internal sealed class CompanionAppsPage
     /// <param name="log">A console message line.</param>
     /// <param name="appendConsole">Console text as-is (companion output, already split into lines).</param>
     /// <param name="currentProfile">The profile selected on the main window, for the folder tokens of a manual Start.</param>
-    public CompanionAppsPage(TabPage page, AppStore store, Action<string> log, Action<string> appendConsole, Func<Profile?> currentProfile)
+    /// <param name="detectApps">The known apps installed on this PC; <see cref="KnownApps.DetectReal"/> when null (tests and previews pass their own).</param>
+    public CompanionAppsPage(TabPage page, AppStore store, Action<string> log, Action<string> appendConsole, Func<Profile?> currentProfile,
+        Func<IReadOnlyList<DetectedApp>>? detectApps = null)
     {
+        this.detectApps = detectApps ?? KnownApps.DetectReal;
         this.page = page;
         this.store = store;
         this.log = log;
@@ -59,11 +66,11 @@ internal sealed class CompanionAppsPage
         this.enabled = new CheckBox { Text = "Start companion apps with launches", Location = new Point(9, 8), AutoSize = true };
         this.enabled.CheckedChanged += enabled_CheckedChanged;
 
-        this.edupLabel = new Label { Location = new Point(9, 37), Size = new Size(width - 130, 15), AutoEllipsis = true, Visible = false };
-        this.edupButton = Ui.NewButton("Add ED-UP", addEdup_Click);
-        this.edupButton.Location = new Point(width - 6 - 110, 32);
-        this.edupButton.Size = new Size(110, 23);
-        this.edupButton.Visible = false;
+        this.foundLabel = new Label { Location = new Point(9, 37), Size = new Size(width - 130, 15), AutoEllipsis = true, Visible = false };
+        this.foundButton = Ui.NewButton("Add it", addFound_Click);
+        this.foundButton.Location = new Point(width - 6 - 110, 32);
+        this.foundButton.Size = new Size(110, 23);
+        this.foundButton.Visible = false;
 
         // 75 wide at least, like the designer's buttons: at 90 the two rows nearly touched and read as one (v0.7).
         Button[] row = CodeLayout.PlaceRow(6, 62, font, scale, 75,
@@ -105,7 +112,7 @@ internal sealed class CompanionAppsPage
         this.list.DoubleClick += edit_Click;
         this.list.SelectedIndexChanged += (_, _) => updateKill();
 
-        Control[] controls = [this.enabled, this.edupLabel, this.edupButton, .. row, .. actions, info, this.list];
+        Control[] controls = [this.enabled, this.foundLabel, this.foundButton, .. row, .. actions, info, this.list];
         CodeLayout.Scale(scale, controls);
         page.Controls.AddRange(controls);
 
@@ -169,11 +176,11 @@ internal sealed class CompanionAppsPage
             this.refreshingControls = false;
         }
 
-        this.edupPath = EdupDetector.Find();
-        bool offerEdup = this.edupPath != null && !this.store.Companions.Any(a => Paths.Same(a.Path, this.edupPath));
-        this.edupLabel.Text = offerEdup ? "ED-UP found: " + this.edupPath : "";
-        this.edupLabel.Visible = offerEdup;
-        this.edupButton.Visible = offerEdup;
+        // One app at a time: once it's added (or the list has it), the next one found shows.
+        this.found = KnownApps.NotAdded(this.detectApps(), this.store.Companions).FirstOrDefault();
+        this.foundLabel.Text = this.found is { } f ? f.App.Name + " found: " + f.Path : "";
+        this.foundLabel.Visible = this.found != null;
+        this.foundButton.Visible = this.found != null;
 
         selectId ??= selectedApp()?.Id;
         this.list.BeginUpdate();
@@ -369,19 +376,19 @@ internal sealed class CompanionAppsPage
         }
     }
 
-    private void addEdup_Click(object? sender, EventArgs e)
+    private void addFound_Click(object? sender, EventArgs e)
     {
-        if (this.edupPath == null)
+        if (this.found is not { } found)
         {
             return;
         }
 
-        // Shown in the dialog first, so the user sees what the hook does and can change it.
-        CompanionApp? app = EditCompanionApp.Ask(Ui.OwnerOf(this.page), EdupDetector.NewApp(this.edupPath), isNew: true);
+        // Shown in the dialog first, so the user sees what it runs (ED-UP's hook, say) and can change it.
+        CompanionApp? app = EditCompanionApp.Ask(Ui.OwnerOf(this.page), found.ToCompanion(), isNew: true);
         if (app != null)
         {
             CompanionApp? added = null;
-            Ui.TrySave(this.page, "Add ED-UP", () => added = this.store.AddCompanion(app));
+            Ui.TrySave(this.page, "Add " + found.App.Name, () => added = this.store.AddCompanion(app));
             RefreshList(added?.Id);
             offerProfiles(added);
         }

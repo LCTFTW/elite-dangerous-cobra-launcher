@@ -94,7 +94,9 @@ public sealed class CompanionArgsTests
     [Fact]
     public void EdupHookArgs_Build()
     {
-        CompanionApp app = EdupDetector.NewApp(@"C:\L\ed-up-launcher.exe");
+        // ED-UP's entry in the shipped known-apps.json (v0.9; EdupDetector before).
+        KnownApp edup = KnownApps.Load(Path.Combine(AppContext.BaseDirectory, KnownApps.FileName)).Apps.Single(a => a.Id == "ed-up");
+        CompanionApp app = new DetectedApp(edup, @"C:\L\ed-up-launcher.exe").ToCompanion();
 
         Assert.True(CompanionArgs.TryBuild(app, @"C:\G", @"C:\G\Products\p q", out List<string> args, out _));
 

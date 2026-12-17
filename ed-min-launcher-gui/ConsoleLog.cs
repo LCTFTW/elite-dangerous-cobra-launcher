@@ -40,12 +40,12 @@ internal sealed class ConsoleLog : IDisposable
         this.maxBytes = maxBytes;
     }
 
-    /// <summary>The exe folder's <c>launcher_gui_logs</c>, then <see cref="AppFolders.LogsFallback()"/> (this build's folder: <c>-dev</c> in Debug).</summary>
+    /// <summary>
+    /// The exe folder's <c>launcher_gui_logs</c>, then <see cref="AppFolders.LogsFallback()"/> (this build's folder:
+    /// <c>-dev</c> in Debug). An installed copy only uses the second (v0.9, <see cref="AppInstall.LogFolders"/>).
+    /// </summary>
     public static IReadOnlyList<string> DefaultFolders() =>
-    [
-        Path.Combine(AppContext.BaseDirectory, FolderName),
-        AppFolders.LogsFallback(),
-    ];
+        AppInstall.LogFolders(AppInstall.IsInstalled, AppContext.BaseDirectory, AppFolders.LogsFallback());
 
     /// <summary>The folder the log is written to, once it has been opened.</summary>
     public string? FolderInUse { get; private set; }

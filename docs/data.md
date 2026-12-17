@@ -28,10 +28,12 @@ All files are owned by the GUI, and their field names are fixed (existing user f
 | `windowZoom` | double (v0.5): main window zoom, 1.0 = the designed layout at the current Windows scale | 1.0; used clamped to 0.75–4.0 and to what fits the screen (fitting wins); the file isn't rewritten on load |
 | `windowLeft`, `windowTop` | int? (v0.5): main window position in screen pixels, saved on close | null = Windows' default position; also used when the saved position is no longer on a screen |
 | `companionAppsEnabled` | bool (v0.6): the Companion apps tab's global switch | false. Adding an app to an **empty** list switches it on (saved); adding to a non-empty list never changes it |
+| `checkForUpdates` | bool (v0.9): check for Cobra Launcher and min-ed-launcher updates at start, at most once a day | **true** (also when missing) |
+| `lastUpdateCheck` | DateTimeOffset? (v0.9): when the last Cobra Launcher check worked; only the start-up check reads it | null = never; a time in the future counts as due |
 
 v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.1 can't read a v0.3 file; v0.2 ignores `colorMode` and `hideTokens`). v0.2 must tolerate extra and missing keys.
 
-**Console log (v0.4):** not in this folder. `launcher_gui_logs\console.log` sits next to the exe (fallback `AppFolders.LogsFallback()`: `%LOCALAPPDATA%\ed-min-launcher-gui\launcher_gui_logs`, `-dev` in Debug builds from v0.8, when that can't be written), rolled over to `console.old.log` at 5 MB. It holds what the console showed, except that min-ed-launcher's login tokens are always masked (v0.8, whatever `hideTokens` says).
+**Console log (v0.4):** not in this folder. `launcher_gui_logs\console.log` sits next to the exe (an installed copy, v0.9: always the fallback, as updates replace the exe's folder; fallback `AppFolders.LogsFallback()`: `%LOCALAPPDATA%\ed-min-launcher-gui\launcher_gui_logs`, `-dev` in Debug builds from v0.8, when that can't be written), rolled over to `console.old.log` at 5 MB. It holds what the console showed, except that min-ed-launcher's login tokens are always masked (v0.8, whatever `hideTokens` says).
 
 ### `gui_cmdrs.json`: array
 `{ "index": int?, "username": string, "alias": string }`. `alias` is the min-ed-launcher `/frontier` profile name, and `username` is only shown in the UI.
@@ -59,6 +61,14 @@ v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.
 - `killOnQuit` (default true): close it at the end of the launch if the launch started it. Ignored for pre-launch apps.
 - `defaultOn` (default false): pre-ticked in profiles that switch companion apps on.
 - Older versions don't read this file and ignore the new profile and settings fields.
+
+### `known-apps.json` (v0.9): next to the exe, not in this folder
+Shipped with the launcher (install folder, both zips; `CopyToPublishDirectory`, kept out of the single-file bundle). Read once per run by `KnownApps`; the launcher never writes it. Used by the setup and the Companion apps tab to offer installed apps.
+`{ "version": 1, "apps": [ { "id": string, "name": string, "paths": [string], "args": string, "mode": string, "defaultOn": bool, "killOnQuit": bool } ] }`
+- `paths`: tried in order, the first that exists wins. Tokens (case-insensitive): `{localAppData}`, `{appData}`, `{programFiles}`, `{programFilesX86}`, `{steamLibraries}` (each Steam library's `steamapps\common`). Unknown tokens and relative paths are skipped.
+- `args`, `mode`, `defaultOn`, `killOnQuit`: copied into the new `gui_companions.json` entry, with the same defaults (`parallel`, false, true).
+- Comments and trailing commas are allowed. Entries without an id, a name or a path are skipped. A missing or broken file, or a `version` above 1, gives no apps and one console line at start.
+- v0.9 lists ED-UP only (EDUP, else EDVR, under `%LOCALAPPDATA%`); more apps in v0.9.1.
 
 ### Bindings and graphics sets (v0.4): not in this folder
 `%LOCALAPPDATA%\ed-min-launcher-gui\` (Debug builds: `ed-min-launcher-gui-dev\`):

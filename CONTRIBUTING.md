@@ -4,7 +4,7 @@ Thanks for your interest. This is a small hobby project, so replies may take a w
 
 ## Before you start
 - For anything bigger than a small fix, open an issue first so we can agree on the approach.
-- Windows only: C# / WinForms on .NET 10 (`net10.0-windows`), no NuGet packages in the app. The test project uses xUnit.
+- Windows only: C# / WinForms on .NET 10 (`net10.0-windows`), one NuGet package in the app (Velopack, for install and updates; `vpk` is a local tool in `dotnet-tools.json`, run `dotnet tool restore`). The test project uses xUnit.
 - The launcher never handles Frontier credentials. Logins stay in min-ed-launcher; please don't add password dialogs or anything that reads its login files.
 
 ## Build and test
@@ -14,7 +14,7 @@ dotnet build ed-min-launcher-gui.sln -c Release      # must finish with 0 warnin
 dotnet format ed-min-launcher-gui.sln --verify-no-changes
 dotnet test ed-min-launcher-gui.sln
 ```
-Release zips: `powershell -ExecutionPolicy Bypass -File build-release.ps1` (output in `dist\<version>\`).
+Release files (both zips, Setup and the update package): `powershell -ExecutionPolicy Bypass -File build-release.ps1` (output in `dist\<version>\`).
 
 GitHub Actions runs the same three checks on every push and pull request.
 
