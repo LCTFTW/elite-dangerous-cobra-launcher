@@ -378,6 +378,97 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void LastCmdrFields_MissingGiveDefaults_AndRoundTrip()
+    {
+        dir.Write(AppStore.SettingsFile, """{ "dryRun": true, "lastProfileId": 3 }""");
+        var store = new AppStore(dir.Path);
+        Assert.Null(store.Config.LastCmdrIndex);
+        Assert.False(store.Config.LastSteamAccount);
+
+        store.RememberLaunch(5, LaunchAccount.Cmdr(2));
+        var reloaded = new AppStore(dir.Path).Config;
+        Assert.Equal(5, reloaded.LastProfileId);
+        Assert.Equal(2, reloaded.LastCmdrIndex);
+        Assert.False(reloaded.LastSteamAccount);
+        Assert.True(reloaded.DryRun);
+        Assert.Contains("\"lastCmdrIndex\": 2", dir.Read(AppStore.SettingsFile));
+
+        store.RememberLaunch(6, LaunchAccount.Steam);
+        reloaded = new AppStore(dir.Path).Config;
+        Assert.Equal(6, reloaded.LastProfileId);
+        Assert.Null(reloaded.LastCmdrIndex);
+        Assert.True(reloaded.LastSteamAccount);
+    }
+
+    [Fact]
+    public void RememberedAccount_NewFile_UsesTheSavedAccount()
+    {
+        var store = new AppStore(dir.Path);
+        store.TryAddCmdr("a", "a");
+        store.TryAddCmdr("b", "b");
+        Profile profile = store.AddProfile(new Profile { Name = "p", CmdrIndex = 0 });
+
+        store.RememberLaunch(profile.Id, LaunchAccount.Cmdr(1));
+        Assert.Equal(LaunchAccount.Cmdr(1), new AppStore(dir.Path).RememberedAccount);
+
+        store.RememberLaunch(profile.Id, LaunchAccount.Steam);
+        Assert.Equal(LaunchAccount.Steam, new AppStore(dir.Path).RememberedAccount);
+    }
+
+    [Fact]
+    public void RememberedAccount_OldFile_ComesFromTheLastProfile()
+    {
+        // v0.9 and older: no lastCmdrIndex; the last launch was that profile with its own CMDR or the Steam account.
+        dir.Write(AppStore.CmdrsFile, """[ { "index": 0, "username": "a", "alias": "a" }, { "index": 4, "username": "b", "alias": "b" } ]""");
+        dir.Write(AppStore.ProfilesFile, """
+            [ { "id": 0, "name": "main", "CmdrIndex": 4 },
+              { "id": 1, "name": "steam", "steamAccount": true, "steamCompatible": true },
+              { "id": 2, "name": "none" } ]
+            """);
+
+        dir.Write(AppStore.SettingsFile, """{ "lastProfileId": 0 }""");
+        Assert.Equal(LaunchAccount.Cmdr(4), new AppStore(dir.Path).RememberedAccount);
+
+        dir.Write(AppStore.SettingsFile, """{ "lastProfileId": 1 }""");
+        Assert.Equal(LaunchAccount.Steam, new AppStore(dir.Path).RememberedAccount);
+
+        dir.Write(AppStore.SettingsFile, """{ "lastProfileId": 2 }""");
+        Assert.Null(new AppStore(dir.Path).RememberedAccount);
+
+        dir.Write(AppStore.SettingsFile, """{ "lastProfileId": 9 }""");
+        Assert.Null(new AppStore(dir.Path).RememberedAccount);
+
+        dir.Write(AppStore.SettingsFile, """{ "dryRun": true }""");
+        Assert.Null(new AppStore(dir.Path).RememberedAccount);
+    }
+
+    [Fact]
+    public void RememberedAccount_SavedCmdrWins_OverTheProfilesOwn()
+    {
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "main", "CmdrIndex": 4 } ]""");
+        dir.Write(AppStore.SettingsFile, """{ "lastProfileId": 0, "lastCmdrIndex": 1 }""");
+
+        Assert.Equal(LaunchAccount.Cmdr(1), new AppStore(dir.Path).RememberedAccount);
+    }
+
+    [Fact]
+    public void DeleteCmdr_TheLastLaunched_StaysRemembered_AndANewCmdrNeverGetsItsIndex()
+    {
+        // Kept, so auto-run finds it missing instead of falling back to another account.
+        var store = new AppStore(dir.Path);
+        store.TryAddCmdr("a", "a");
+        store.TryAddCmdr("b", "b");
+        Profile profile = store.AddProfile(new Profile { Name = "p" });
+        store.RememberLaunch(profile.Id, LaunchAccount.Cmdr(1));
+
+        Assert.True(store.DeleteCmdr(1));
+        Assert.Equal(LaunchAccount.Cmdr(1), store.RememberedAccount);
+
+        store.TryAddCmdr("c", "c");
+        Assert.Equal([0, 2], store.Cmdrs.Select(c => c.Index));
+    }
+
+    [Fact]
     public void CmdrIndex_IsMaxPlusOne_AfterDelete()
     {
         var store = new AppStore(dir.Path);

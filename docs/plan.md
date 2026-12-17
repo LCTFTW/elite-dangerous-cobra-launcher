@@ -44,7 +44,7 @@ Saved together with `lastProfileId` when a launch starts (where `LastProfileId` 
 **Old files** (neither field present, i.e. `lastCmdrIndex` null and `lastSteamAccount` false): the remembered CMDR comes from the last launched profile: its `steamAccount` → Steam account, else its `CmdrIndex`. Computed on load, the file isn't rewritten until the next launch.
 
 `AppStore`:
-- Deleting the CMDR `lastCmdrIndex` points at clears it (after the profiles and CMDRs are saved, like `lastProfileId`).
+- Deleting the CMDR `lastCmdrIndex` points at keeps the field (build-time change, decisions 2026-12-17 "Deleted last CMDR stays remembered"): cleared, the old-file fallback would pick the last profile's own CMDR and auto-run could launch another account.
 - A new CMDR never gets the index `lastCmdrIndex` holds (add it to `taken` in `AddCmdr`).
 
 Profiles: no new fields. `CmdrIndex` and `steamAccount` now mean "preferred CMDR"; `steamCompatible` is ignored on read and kept on write.
@@ -91,7 +91,7 @@ Behaviour:
 
 ## Steps
 ~~1. **Set version**: csproj `<Version>0.10.0</Version>`, heading of this plan.~~
-2. **Remembered CMDR (data)**: `AppConfig.LastCmdrIndex`, `LastSteamAccount`; the remembered-account rule with the old-file fallback; delete clears it; `AddCmdr` skips its index. Tests in `AppStoreTests` (old file, new file, deleted CMDR, index reuse). `docs/data.md`.
+~~2. **Remembered CMDR (data)**: `AppConfig.LastCmdrIndex`, `LastSteamAccount`; the remembered-account rule with the old-file fallback; delete keeps it; `AddCmdr` skips its index. Tests in `AppStoreTests` (old file, new file, deleted CMDR, index reuse). `docs/data.md`.~~
 3. **Launch account**: the account type, `LaunchArgs.Build` by account, `steamCompatible` ignored, refusal messages, startup console line. `LaunchArgsTests`. `docs/launcher.md`.
 4. **Twin lists layout**: designer changes to Panel2 (CMDR label and list, profile list, "Edit…" link, summary labels, server status moved), the Steam account row, CMDR rows with login status. Render previews. No behaviour change to launching yet beyond filling the lists.
 5. **Pair selection and launch**: start selection, profile pre-select (with the rebind guard), launch with the pair and save it, auto-run rule, secondary window, button and summary texts (pure helper + tests).

@@ -21,6 +21,8 @@ All files are owned by the GUI, and their field names are fixed (existing user f
 | `autoRun` | bool | false |
 | `autoClose` | bool | false |
 | `lastProfileId` | int? | null |
+| `lastCmdrIndex` | int? (v0.10): the CMDR of the last launch; saved with `lastProfileId` when a launch starts | null |
+| `lastSteamAccount` | bool (v0.10): the last launch used the Steam account (`lastCmdrIndex` is then null) | false |
 | `autoRunDelay` | int (seconds): the auto-launch countdown (at least 5 from v0.8, `LaunchDelay`) and the auto-close countdown (as is) | 5 |
 | `colorMode` | string: `system`, `light` or `dark` (v0.3) | `"system"`; case-insensitive, unknown values mean system |
 | `hideTokens` | bool (v0.3): mask login tokens in the console | **true** (also when missing) |
@@ -30,6 +32,8 @@ All files are owned by the GUI, and their field names are fixed (existing user f
 | `companionAppsEnabled` | bool (v0.6): the Companion apps tab's global switch | false. Adding an app to an **empty** list switches it on (saved); adding to a non-empty list never changes it |
 | `checkForUpdates` | bool (v0.9): check for Cobra Launcher and min-ed-launcher updates at start, at most once a day | **true** (also when missing) |
 | `lastUpdateCheck` | DateTimeOffset? (v0.9): when the last Cobra Launcher check worked; only the start-up check reads it | null = never; a time in the future counts as due |
+
+**The last pair (v0.10, `LaunchAccount.Remembered`):** the main window starts on `lastProfileId` and the remembered account: `lastSteamAccount`, else `lastCmdrIndex`. A file from before v0.10 has neither; then the account is the last launched profile's own (`steamAccount`, else `CmdrIndex`), which is what that version launched. The file isn't rewritten until the next launch. Deleting the CMDR `lastCmdrIndex` names keeps the field (auto-run then finds it missing instead of launching another account), and a new CMDR never gets that index.
 
 v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.1 can't read a v0.3 file; v0.2 ignores `colorMode` and `hideTokens`). v0.2 must tolerate extra and missing keys.
 
@@ -41,10 +45,10 @@ v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.
 ### `gui_profiles.json`: array, in the order the lists show
 `{ "id": int?, "name": string, "CmdrIndex": int?, "product": string, "vr": bool, "AutoRestart": bool, "RestartDelay": int?, "steamCompatible": bool, "steamAccount": bool, "extraArgs": string, "bindingsSet": string, "graphicsSet": string, "companionApps": bool, "companionAppIds": int[], "productDir": string }`
 - The array order is the display order (v0.4: Move up / Move down on the Profiles tab). v0.2 and v0.3 sorted by `id` on load and saved in that order, so their files load unchanged; those versions show a moved list in `id` order.
-- `CmdrIndex` refers to `Cmdr.index`. null for a Steam account profile.
+- `CmdrIndex` refers to `Cmdr.index`. null for a Steam account profile. **v0.10:** the preferred CMDR; clicking the profile pre-selects it in the CMDR list, and the selected CMDR launches. null = none (v0.10 profiles often have none; older versions then show "no CMDR" and won't launch them).
 - `product` is one of `edo` (Odyssey), `edh4` (Horizons), `edh` (Horizons legacy), or null.
-- `steamCompatible` (v0.3, default false): launch with `/steam` when the GUI was started by Steam (`docs/launcher.md`, "Steam login"). v0.2 ignores it.
-- `steamAccount` (v0.4, default false): the profile logs in with the Steam account, not a CMDR ("Steam account" in the CMDR dropdown). `CmdrIndex` is null and `steamCompatible` is saved true too, so v0.3 uses `/steam` for it when started by Steam (and says "no CMDR" otherwise). v0.2 shows it without a CMDR.
+- `steamCompatible` (v0.3, default false): launch with `/steam` when the GUI was started by Steam (`docs/launcher.md`, "Steam login"). v0.2 ignores it. **v0.10 ignores it too** (the Steam account is its own CMDR entry) and keeps the value when it saves the profile.
+- `steamAccount` (v0.4, default false): the profile logs in with the Steam account, not a CMDR ("Steam account" in the CMDR dropdown). `CmdrIndex` is null and `steamCompatible` is saved true too, so v0.3 uses `/steam` for it when started by Steam (and says "no CMDR" otherwise). v0.2 shows it without a CMDR. **v0.10:** the preferred CMDR is the Steam account (pre-selects it, when it's listed).
 - `extraArgs` (v0.3, default ""): extra min-ed-launcher arguments, appended after the GUI's own (`docs/launcher.md`, "Invocation"). v0.2 ignores it.
 - `bindingsSet` (v0.4, default ""): name of the bindings set linked in for this profile's launches; "" = don't switch. A name that no longer exists launches with the game's own bindings and a console line. Older versions ignore it.
 - `graphicsSet` (v0.4, default ""): the same for graphics sets.
@@ -85,6 +89,6 @@ Graphics sets work the same way with `graphics` in place of `bindings` (`graphic
 While a set is linked in, the game's `Options\Bindings` is a junction to the set and the game's own folder is `Options\Bindings.edgui-original`. See `docs/architecture.md`.
 
 ### IDs
-v0.1 assigns `Count` as the new id/index, which collides after a delete. v0.2 uses `max+1`. From v0.7, deleting the profile `lastProfileId` points at clears it, and a new profile never gets the id `lastProfileId` still holds (older files can name a deleted profile), so a new profile can't become the auto-launch target by accident. From v0.8, deleting a CMDR that profiles use sets their `CmdrIndex` to null (profiles saved first, then CMDRs), and a new CMDR never gets an index a profile still points at.
+v0.1 assigns `Count` as the new id/index, which collides after a delete. v0.2 uses `max+1`. From v0.7, deleting the profile `lastProfileId` points at clears it, and a new profile never gets the id `lastProfileId` still holds (older files can name a deleted profile), so a new profile can't become the auto-launch target by accident. From v0.8, deleting a CMDR that profiles use sets their `CmdrIndex` to null (profiles saved first, then CMDRs), and a new CMDR never gets an index a profile still points at (from v0.10, nor `lastCmdrIndex`).
 
 Saves write `<file>.<process id>.tmp` and then replace the file (v0.7; before, `<file>.tmp`), so two windows on the same folder never share a temp file.
