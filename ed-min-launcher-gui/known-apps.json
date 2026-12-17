@@ -11,6 +11,143 @@
       "args": "--update --install --dir \"{productDir}\"",
       "mode": "preLaunch",
       "defaultOn": true
+    },
+    {
+      "id": "edmc",
+      "name": "EDMarketConnector",
+      "uninstall": {
+        "name": "EDMarketConnector",
+        "exe": "EDMarketConnector.exe"
+      },
+      "paths": [
+        "{programFilesX86}\\EDMarketConnector\\EDMarketConnector.exe",
+        "{programFiles}\\EDMarketConnector\\EDMarketConnector.exe"
+      ],
+      "args": "",
+      "mode": "parallel",
+      "defaultOn": false,
+      "killOnQuit": true
+    },
+    {
+      "id": "eddiscovery",
+      "name": "EDDiscovery",
+      "uninstall": {
+        "name": "EDDiscovery",
+        "exe": "EDDiscovery.exe"
+      },
+      "paths": [
+        "{programFiles}\\EDDiscovery\\EDDiscovery.exe"
+      ],
+      "args": "",
+      "mode": "parallel",
+      "defaultOn": false,
+      "killOnQuit": true
+    },
+    {
+      "id": "odmh",
+      "name": "Odyssey Materials Helper",
+      "uninstall": {
+        "name": "Elite Dangerous Odyssey Materials Helper",
+        "exe": "program\\Elite Dangerous Odyssey Materials Helper.exe"
+      },
+      "paths": [
+        "{localAppData}\\Elite Dangerous Odyssey Materials Helper Launcher\\program\\Elite Dangerous Odyssey Materials Helper.exe"
+      ],
+      "args": "",
+      "mode": "parallel",
+      "defaultOn": false,
+      "killOnQuit": true
+    },
+    {
+      "id": "edhm-ui",
+      "name": "EDHM-UI",
+      "uninstall": {
+        "name": "EDHM-UI-V3",
+        "exe": "EDHM-UI-V3.exe"
+      },
+      "paths": [
+        "{localAppData}\\EDHM-UI-V3\\EDHM-UI-V3.exe"
+      ],
+      "args": "",
+      "mode": "parallel",
+      "defaultOn": false,
+      "killOnQuit": true
+    },
+    {
+      "id": "observatory",
+      "name": "Elite Observatory",
+      "uninstall": {
+        "name": "Elite Observatory",
+        "exe": "ObservatoryCore.exe"
+      },
+      "paths": [
+        "{localAppData}\\Programs\\Elite Observatory\\ObservatoryCore.exe"
+      ],
+      "args": "",
+      "mode": "parallel",
+      "defaultOn": false,
+      "killOnQuit": true
+    },
+    {
+      "id": "edcopilot",
+      "name": "EDCoPilot",
+      "uninstall": {
+        "name": "EDCoPilot",
+        "exe": "LaunchEDCoPilot.exe"
+      },
+      "paths": [
+        "{systemDrive}\\EDCoPilot\\LaunchEDCoPilot.exe"
+      ],
+      "args": "",
+      "mode": "parallel",
+      "defaultOn": false,
+      "killOnQuit": true
+    },
+    {
+      "id": "elite-intel",
+      "name": "Elite Intel",
+      "uninstall": {
+        "name": "Elite Intel",
+        "exe": "elite-intel.exe"
+      },
+      "paths": [
+        "{localAppData}\\Programs\\elite-intel\\elite-intel.exe"
+      ],
+      "args": "",
+      "mode": "parallel",
+      "defaultOn": false,
+      "killOnQuit": true
+    },
+    {
+      "id": "exploration-buddy",
+      "name": "Exploration Buddy",
+      "uninstall": {
+        "name": "Elite Dangerous Exploration Buddy",
+        "exe": "Elite Dangerous Exploration Buddy.exe"
+      },
+      "paths": [
+        "{localAppData}\\Programs\\Elite Dangerous Exploration Buddy\\Elite Dangerous Exploration Buddy.exe"
+      ],
+      "args": "",
+      "mode": "parallel",
+      "defaultOn": false,
+      "killOnQuit": true
+    },
+    {
+      "id": "eddi",
+      "name": "EDDI",
+      "uninstall": {
+        "name": "EDDI",
+        "exe": "EDDI.exe"
+      },
+      "paths": [
+        "{localAppData}\\EDDI\\Application\\EDDI.exe",
+        "{programFiles}\\EDDI\\EDDI.exe"
+      ],
+      "args": "",
+      "mode": "parallel",
+      "defaultOn": false,
+      "killOnQuit": true
     }
   ]
 }

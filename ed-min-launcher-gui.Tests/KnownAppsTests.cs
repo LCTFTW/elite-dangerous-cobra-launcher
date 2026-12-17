@@ -316,4 +316,47 @@ public sealed class KnownAppsTests : IDisposable
 
         Assert.Empty(KnownApps.NotAdded([odmh], companions));
     }
+
+    // --- The shipped list (v0.9.1) ---
+
+    [Fact]
+    public void ShippedFile_HasTheTenApps_WithUniqueIds()
+    {
+        KnownAppsList list = KnownApps.Load(Path.Combine(AppContext.BaseDirectory, KnownApps.FileName));
+
+        Assert.Null(list.Problem);
+        Assert.Equal(["ed-up", "edmc", "eddiscovery", "odmh", "edhm-ui", "observatory", "edcopilot", "elite-intel", "exploration-buddy", "eddi"], list.Apps.Select(a => a.Id));
+        Assert.All(list.Apps, a => Assert.NotEmpty(a.Paths));
+        Assert.All(list.Apps.Where(a => a.Id != "ed-up"), a =>
+        {
+            Assert.NotNull(a.Uninstall);
+            Assert.Equal(CompanionApp.ParallelMode, a.Mode);
+            Assert.False(a.DefaultOn);
+            Assert.True(a.KillOnQuit);
+            Assert.Equal("", a.Args);
+        });
+    }
+
+    [Fact]
+    public void ShippedFile_FindsEachApp_ByItsUninstallEntry_AndItsPaths()
+    {
+        KnownAppsList list = KnownApps.Load(Path.Combine(AppContext.BaseDirectory, KnownApps.FileName));
+        var folders = new KnownAppFolders(Path.Combine(dir.Path, "Local"), Path.Combine(dir.Path, "Roaming"), Path.Combine(dir.Path, "PF"), Path.Combine(dir.Path, "PF86"), [])
+        {
+            SystemDrive = Path.Combine(dir.Path, "Drive"),
+        };
+
+        foreach (KnownApp app in list.Apps.Where(a => a.Uninstall != null))
+        {
+            // Every app is found at its first path...
+            string expanded = KnownApps.Expand(app.Paths[0], folders).Single();
+            Assert.StartsWith(dir.Path, expanded);
+            Assert.Equal(app.Id, Assert.Single(KnownApps.Detect([app], folders, [], p => p == expanded)).App.Id);
+
+            // ...and through an uninstall entry for a folder the user chose.
+            UninstallEntry entry = new(app.Uninstall!.Name + " 1.2.3", @"D:\Games\" + app.Id, null);
+            string viaEntry = Path.Combine(@"D:\Games\" + app.Id, app.Uninstall.Exe);
+            Assert.Equal(viaEntry, Assert.Single(KnownApps.Detect([app], folders, [entry], p => p == viaEntry)).Path);
+        }
+    }
 }
