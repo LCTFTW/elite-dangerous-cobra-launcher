@@ -383,15 +383,28 @@ internal sealed class CompanionAppsPage
             return;
         }
 
-        // Added with the list's settings; the user changes them afterwards with Edit (v0.9.1; v0.9 showed the Edit dialog).
+        // Added with the list's settings; the user changes them afterwards with Edit (v0.9.1). A pre-launch app (ED-UP)
+        // still opens the Edit dialog first, so the user sees what runs before every launch.
         var added = new List<CompanionApp>();
         foreach (DetectedApp found in AddDetectedApps.Ask(Ui.OwnerOf(this.page), this.notAdded))
         {
-            CompanionApp? app = null;
-            if (Ui.TrySave(this.page, "Add " + found.App.Name, () => app = this.store.AddCompanion(found.ToCompanion())) && app != null)
+            CompanionApp? companion = found.ToCompanion();
+            if (companion.IsPreLaunch)
             {
-                added.Add(app);
+                companion = EditCompanionApp.Ask(Ui.OwnerOf(this.page), companion, isNew: true);
+                if (companion == null)
+                {
+                    continue;
+                }
             }
+
+            CompanionApp? app = null;
+            if (!Ui.TrySave(this.page, "Add " + found.App.Name, () => app = this.store.AddCompanion(companion)) || app == null)
+            {
+                break;   // one error box is enough: the next save would fail the same way
+            }
+
+            added.Add(app);
         }
 
         if (added.Count == 0)
@@ -412,19 +425,32 @@ internal sealed class CompanionAppsPage
             return;
         }
 
-        string names = added.Count == 1 ? added[0].Name : string.Join(", ", added.Take(added.Count - 1).Select(a => a.Name)) + " and " + added[^1].Name;
-        List<int> ids = ChooseProfiles.Ask(Ui.OwnerOf(this.page), names, this.store.Profiles);
+        List<int> ids = ChooseProfiles.Ask(Ui.OwnerOf(this.page), Names(added), this.store.Profiles);
         if (ids.Count == 0)
         {
             return;
         }
 
-        int done = added.Count(app => Ui.TrySave(this.page, "Add to profiles", () => this.store.AddCompanionToProfiles(app.Id, ids)));
-        if (done > 0)
+        var done = new List<CompanionApp>();
+        foreach (CompanionApp app in added)
         {
-            this.log(names + (done < added.Count ? " (partly)" : "") + " added to " + ids.Count + " profile(s).");
+            if (!Ui.TrySave(this.page, "Add to profiles", () => this.store.AddCompanionToProfiles(app.Id, ids)))
+            {
+                break;   // one error box is enough
+            }
+
+            done.Add(app);
+        }
+
+        if (done.Count > 0)
+        {
+            this.log(Names(done) + " added to " + ids.Count + " profile(s).");
         }
     }
+
+    /// <summary>"A", "A and B", "A, B and C".</summary>
+    private static string Names(IReadOnlyList<CompanionApp> apps) =>
+        apps.Count == 1 ? apps[0].Name : string.Join(", ", apps.Take(apps.Count - 1).Select(a => a.Name)) + " and " + apps[^1].Name;
 
     private void edit_Click(object? sender, EventArgs e)
     {

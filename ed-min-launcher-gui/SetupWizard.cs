@@ -163,7 +163,8 @@ internal sealed class SetupWizard : Form
             [this.apps, this.appsNote, this.noApps]);
         foreach (DetectedApp app in knownApps)
         {
-            this.apps.Items.Add(new AppItem(app), isChecked: true);
+            // Only the apps meant for every launch (ED-UP) are pre-ticked: with ten known apps, ticking all would start them all (v0.9.1).
+            this.apps.Items.Add(new AppItem(app), isChecked: app.App.DefaultOn);
         }
 
         // Page 5: done.
@@ -552,7 +553,7 @@ internal sealed class SetupWizard : Form
     }
 
     private CompanionApp? existing(DetectedApp app) =>
-        this.store.Companions.FirstOrDefault(a => Paths.Same(a.Path, app.Path));
+        this.store.Companions.FirstOrDefault(a => app.AllPaths.Any(p => Paths.Same(a.Path, p)));
 
     private IEnumerable<DetectedApp> tickedApps =>
         this.apps.CheckedItems.Cast<AppItem>().Select(i => i.App);

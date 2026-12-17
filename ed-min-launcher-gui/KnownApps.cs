@@ -105,6 +105,9 @@ internal static class KnownApps
 
     private static readonly Lazy<KnownAppsList> Shipped = new(() => Load(Path.Combine(AppContext.BaseDirectory, FileName)));
 
+    /// <summary>Windows' uninstall entries, read once per run: detection runs on the UI thread at every list refresh.</summary>
+    private static readonly Lazy<IReadOnlyList<UninstallEntry>> RealEntries = new(UninstallEntries.Real);
+
     /// <summary>The list shipped next to the exe, read once per run.</summary>
     public static KnownAppsList Real => Shipped.Value;
 
@@ -112,7 +115,7 @@ internal static class KnownApps
     public static IReadOnlyList<DetectedApp> DetectReal()
     {
         IReadOnlyList<KnownApp> apps = Real.Apps;
-        IReadOnlyList<UninstallEntry> entries = apps.Any(a => a.Uninstall != null) ? UninstallEntries.Real() : [];
+        IReadOnlyList<UninstallEntry> entries = apps.Any(a => a.Uninstall != null) ? RealEntries.Value : [];
         return Detect(apps, KnownAppFolders.Real(), entries, File.Exists);
     }
 
@@ -293,12 +296,13 @@ internal static class KnownApps
 
     /// <summary>
     /// The entry's install folder: <c>InstallLocation</c> when it's a full path, else the folder of <c>DisplayIcon</c>
-    /// (without its <c>,0</c> icon index). Quotes are trimmed. Null when neither gives a full path.
+    /// (without its <c>,0</c> icon index). Quotes are trimmed. Null when neither gives a full local path: network
+    /// paths (<c>\\server\share</c>) are skipped, as checking them can hang the UI thread.
     /// </summary>
     public static string? InstallFolder(UninstallEntry entry)
     {
         string location = Unquote(entry.InstallLocation);
-        if (location.Length > 0 && IsFullPath(location))
+        if (location.Length > 0 && IsLocalFullPath(location))
         {
             return location;
         }
@@ -310,7 +314,7 @@ internal static class KnownApps
             icon = Unquote(icon[..comma]);
         }
 
-        if (icon.Length == 0 || !IsFullPath(icon))
+        if (icon.Length == 0 || !IsLocalFullPath(icon))
         {
             return null;
         }
@@ -328,6 +332,8 @@ internal static class KnownApps
     /// <summary>The detected apps not yet in <paramref name="companions"/>: no companion app has any of their paths.</summary>
     public static IReadOnlyList<DetectedApp> NotAdded(IReadOnlyList<DetectedApp> detected, IEnumerable<CompanionApp> companions) =>
         detected.Where(d => !companions.Any(c => d.AllPaths.Any(p => ed_min_launcher_gui.Paths.Same(c.Path, p)))).ToList();
+
+    private static bool IsLocalFullPath(string path) => !path.StartsWith(@"\\", StringComparison.Ordinal) && !path.StartsWith("//", StringComparison.Ordinal) && IsFullPath(path);
 
     private static string Unquote(string? text) => (text ?? "").Trim().Trim('"').Trim();
 

@@ -238,6 +238,8 @@ public sealed class KnownAppsTests : IDisposable
     [InlineData(null, "\"C:\\Apps\\EDMC\\EDMarketConnector.exe\",0", @"C:\Apps\EDMC")]
     [InlineData("relative\\folder", @"C:\Apps\EDMC\x.exe,1", @"C:\Apps\EDMC")]
     [InlineData("junk<>|", null, null)]
+    [InlineData(@"\\nas\apps\EDMC", null, null)]
+    [InlineData(null, @"\\nas\apps\EDMC\EDMarketConnector.exe", null)]
     [InlineData(null, "x.exe", null)]
     [InlineData(null, null, null)]
     public void InstallFolder_UsesTheLocation_ElseTheIconsFolder(string? location, string? icon, string? expected)
