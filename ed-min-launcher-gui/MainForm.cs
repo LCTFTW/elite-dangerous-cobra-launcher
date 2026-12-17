@@ -29,6 +29,9 @@
         /// <summary>Set by the first launch; auto-launch at startup is skipped when the user got there first.</summary>
         private bool launchedSinceStart;
 
+        /// <summary>True while code rebinds the launch panel's profile list, so a selection change there isn't the user's (v0.10).</summary>
+        private bool rebindingLaunchLists;
+
         /// <summary>True while config controls are being filled from the config, so their handlers don't write it back.</summary>
         private bool refreshingConfig;
 
@@ -217,11 +220,21 @@
             AppConfig launcherConfig = this.store.Config;
             if (launcherConfig.AutoRun)
             {
-                // refreshLists already selected the last launched profile if it still exists.
+                // refreshLists already selected the last launched pair if both still exist.
                 Profile? lastProfile = this.store.GetProfile(launcherConfig.LastProfileId);
                 if (lastProfile == null)
                 {
                     log("Auto-launch skipped: no last launched profile.");
+                    return;
+                }
+
+                // v0.10: only the remembered account, and only if it's listed (never another account instead).
+                LaunchAccount? remembered = this.store.RememberedAccount;
+                if (LaunchTexts.AutoRunAccount(remembered, listedAccountKeys()) is not LaunchAccount account)
+                {
+                    log(remembered is { IsSteam: true }
+                        ? "Auto-launch skipped: the last launch used the Steam account, which needs a start from Steam."
+                        : "Auto-launch skipped: the last CMDR isn't available.");
                     return;
                 }
 
@@ -231,7 +244,14 @@
                     return;
                 }
 
-                await runLaunchAsync(lastProfile.Id, this.store.RememberedAccount, LaunchDelay.AutoLaunch(launcherConfig.AutoRunDelay));
+                // Or picked another pair meanwhile: launching the remembered one would launch what isn't shown.
+                if (selectedAccount() != account || (this.listBox_profiles.SelectedValue as int?) != lastProfile.Id)
+                {
+                    log("Auto-launch skipped: another CMDR or profile is selected.");
+                    return;
+                }
+
+                await runLaunchAsync(lastProfile.Id, account, LaunchDelay.AutoLaunch(launcherConfig.AutoRunDelay));
             }
         }
 

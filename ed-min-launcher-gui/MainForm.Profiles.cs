@@ -3,15 +3,27 @@
     /// <summary>The CMDRs and Profiles tabs, and the profile lists. Part of <see cref="MainForm"/>.</summary>
     public partial class MainForm
     {
-        /// <summary>Rebinds the three lists from the store, keeping each selection by id where possible.</summary>
+        /// <summary>Rebinds the lists from the store, keeping each selection by id where possible.</summary>
         private void refreshLists()
         {
             List<KeyValuePair<int?, string>> profiles = getProfiles();
 
-            // The launch list falls back to the last launched profile.
-            bindList(this.listBox_profiles, profiles, (this.listBox_profiles.SelectedValue as int?) ?? this.store.Config.LastProfileId);
+            // The launch list falls back to the last launched profile. A rebind isn't the user picking a profile, so it
+            // never pre-selects that profile's CMDR.
+            bool wasRebinding = this.rebindingLaunchLists;
+            this.rebindingLaunchLists = true;
+            try
+            {
+                bindList(this.listBox_profiles, profiles, (this.listBox_profiles.SelectedValue as int?) ?? this.store.Config.LastProfileId);
+            }
+            finally
+            {
+                this.rebindingLaunchLists = wasRebinding;
+            }
+
             bindList(this.listBox_config_profiles, profiles, this.listBox_config_profiles.SelectedValue as int?);
             refreshCmdrList();
+            showLaunchSelection();
             if (this.secondary)
             {
                 return;   // no sets tabs
@@ -66,12 +78,42 @@
             List<KeyValuePair<int?, string>> accounts = LaunchTexts.AccountRows(this.store.Cmdrs, this.startedBySteam, c => loggedIn[c.Index]);
             if (!(this.listBox_cmdrs.DataSource is List<KeyValuePair<int?, string>> shown && shown.SequenceEqual(accounts)))
             {
+                // At start: the last launch's account, else the first entry (and auto-run then doesn't launch).
                 int? selected = this.listBox_cmdrs.SelectedValue as int? ?? LaunchTexts.AccountKey(this.store.RememberedAccount);
                 bindList(this.listBox_cmdrs, accounts, selected);
             }
         }
 
-        private void MainForm_Activated(object? sender, EventArgs e) => refreshCmdrList();
+        /// <summary>The account selected in the launch panel's CMDR list, or null.</summary>
+        private LaunchAccount? selectedAccount() => LaunchTexts.AccountFromKey(this.listBox_cmdrs.SelectedValue as int?);
+
+        /// <summary>The keys in the launch panel's CMDR list.</summary>
+        private List<int?> listedAccountKeys() =>
+            this.listBox_cmdrs.DataSource is List<KeyValuePair<int?, string>> rows ? [.. rows.Select(r => r.Key)] : [];
+
+        /// <summary>The user picked a profile: select its preferred CMDR, if it names one that's listed (v0.10, pre-select only).</summary>
+        private void preselectCmdr()
+        {
+            if (this.store.GetProfile(this.listBox_profiles.SelectedValue as int?) is Profile profile
+                && LaunchTexts.PreselectKey(profile, listedAccountKeys()) is int key)
+            {
+                this.listBox_cmdrs.SelectedValue = (int?)key;
+            }
+        }
+
+        /// <summary>The launch button and summary for the selected pair.</summary>
+        private void showLaunchSelection()
+        {
+            showLaunchButtonText();
+            Profile? profile = this.store.GetProfile(this.listBox_profiles.SelectedValue as int?);
+            this.launchPanel.Summary.Text = LaunchTexts.Summary(profile, profile == null ? 0 : companionAppsFor(profile).Count, this.secondary);
+        }
+
+        private void MainForm_Activated(object? sender, EventArgs e)
+        {
+            refreshCmdrList();
+            showLaunchSelection();
+        }
 
         private List<KeyValuePair<int?, string>> getCommanders() =>
             this.store.Cmdrs.Select(c => new KeyValuePair<int?, string>(c.Index, cmdrText(c))).ToList();
@@ -205,10 +247,27 @@
             }
         }
 
-        /// <summary>The launch panel's own wiring (v0.10): LAUNCH, and "Edit…" above the profiles (main window only).</summary>
+        /// <summary>
+        /// The launch panel's own wiring (v0.10): LAUNCH, "Edit…" above the profiles (main window only), the profile
+        /// pre-selecting its CMDR, and the button and summary following both lists.
+        /// </summary>
         private void initLaunchPanel()
         {
             this.button_launch.Click += button_launch_Click;
+            this.listBox_profiles.SelectedIndexChanged += (_, _) =>
+            {
+                if (!this.rebindingLaunchLists)
+                {
+                    preselectCmdr();
+                }
+
+                showLaunchSelection();
+            };
+            this.listBox_cmdrs.SelectedIndexChanged += (_, _) => showLaunchSelection();
+
+            // The summary counts companion apps and names sets, which other tabs change without a refresh of the lists.
+            this.tabControl1.SelectedIndexChanged += (_, _) => showLaunchSelection();
+            this.tabControl_config.SelectedIndexChanged += (_, _) => showLaunchSelection();
             this.launchPanel.EditButton.Visible = !this.secondary;
             this.launchPanel.EditButton.Click += (_, _) =>
             {

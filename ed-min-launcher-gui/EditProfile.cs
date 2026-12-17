@@ -2,12 +2,7 @@
 {
     public partial class EditProfile : Form
     {
-        private static readonly KeyValuePair<string, string>[] Products =
-        [
-            new("edo", "Odyssey"),
-            new("edh4", "Horizons"),
-            new("edh", "Horizons (legacy)"),
-        ];
+        private static IReadOnlyList<KeyValuePair<string, string>> Products => LaunchTexts.Products;
 
         private readonly AppStore store;
 
@@ -87,7 +82,7 @@
             this.comboBox_game.DisplayMember = "Value";
             this.comboBox_game.ValueMember = "Key";
             this.comboBox_game.DataSource = Products.ToList();
-            int productIndex = Array.FindIndex(Products, p => p.Key == profile.Product);
+            int productIndex = Products.ToList().FindIndex(p => p.Key == profile.Product);
             if (productIndex >= 0)
             {
                 this.comboBox_game.SelectedIndex = productIndex;

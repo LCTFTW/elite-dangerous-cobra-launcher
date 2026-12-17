@@ -18,7 +18,14 @@
                 return;
             }
 
-            await runLaunchAsync(selectedProfile.Id, LaunchAccount.Preferred(selectedProfile), 0);
+            // v0.10: the selected CMDR (or Steam account) launches, not the profile's own.
+            if (selectedAccount() is not LaunchAccount account)
+            {
+                Ui.Info(this, "Select a CMDR first.", "Launch");
+                return;
+            }
+
+            await runLaunchAsync(selectedProfile.Id, account, 0);
         }
 
         private void setState(LaunchState state)
@@ -34,14 +41,18 @@
         }
 
         /// <summary>
-        /// LAUNCH, "LAUNCH (DRY RUN)" while dry run is on (v0.8), or CANCEL during a launch; during a countdown what it
-        /// cancels and the seconds left (v0.8), e.g. "CANCEL CLOSE (5s)".
+        /// While idle, LAUNCH with the selected pair (v0.10, <see cref="LaunchTexts.ButtonText"/>; "(DRY RUN)" while dry
+        /// run is on, v0.8); CANCEL during a launch; during a countdown what it cancels and the seconds left (v0.8), e.g.
+        /// "CANCEL CLOSE (5s)".
         /// </summary>
         private void showLaunchButtonText()
         {
             if (!this.IsDisposed)
             {
-                this.button_launch.Text = this.launchState == LaunchState.Idle ? (this.store.Config.DryRun ? "LAUNCH (DRY RUN)" : "LAUNCH")
+                LaunchAccount? account = selectedAccount();
+                this.button_launch.Text = this.launchState == LaunchState.Idle
+                    ? LaunchTexts.ButtonText(account, this.store.GetCmdr(account?.CmdrIndex),
+                        this.store.GetProfile(this.listBox_profiles.SelectedValue as int?), this.store.Config.DryRun)
                     : this.buttonCountdown ?? "CANCEL";
             }
         }

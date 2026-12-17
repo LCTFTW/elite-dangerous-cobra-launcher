@@ -99,6 +99,7 @@
             this.label_summary.Name = "label_summary";
             this.label_summary.Size = new System.Drawing.Size(270, 56);
             this.label_summary.TabIndex = 7;
+            this.label_summary.UseMnemonic = false;
             //
             // label_server_status
             //
@@ -119,6 +120,7 @@
             this.button_launch.Size = new System.Drawing.Size(800, 45);
             this.button_launch.TabIndex = 2;
             this.button_launch.Text = "LAUNCH";
+            this.button_launch.UseMnemonic = false;
             this.button_launch.UseVisualStyleBackColor = true;
             //
             // LaunchPanel
