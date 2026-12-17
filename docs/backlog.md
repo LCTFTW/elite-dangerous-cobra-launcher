@@ -8,6 +8,15 @@ The first real release is 1.0. Before it, besides v0.8.2 (rename, icon) and v0.9
 - **"Open EDRefCard" button, and a local control viewer:** see "Keybinds follow-ups". The viewer shows a bindings set's controls inside the launcher, without uploading anything.
 - **News tab:** see "News tab".
 - **ED-UP settings:** see "ED-UP support", Settings.
+- **CMDR and profile split, CMDR sidebar (v0.10, owner 2026-12-17):** pick the CMDR and the profile separately; a launch is CMDR + profile. See "CMDR and profile split".
+
+## CMDR and profile split (v0.10, owner 2026-12-17)
+Today a profile carries its CMDR, so 3 CMDRs × 3 setups means 9 profiles. Instead: a CMDR selector (sidebar or a second tab row at the top, to decide in the design; a sidebar scales past ~5 CMDRs and has room for a status line, later the cAPI's) and the profile list, chosen separately.
+- **Profile keeps:** product, VR, auto-restart, extra args, bindings and graphics sets, companion apps, product folder, Steam-compatible. **CMDR side:** who logs in; "Steam account" becomes an entry in the CMDR list instead of a profile setting.
+- **Which CMDR (owner):** the last used CMDR, unless the profile has one (its existing `CmdrIndex`). Keeps old files loading and old versions working on new files. New setting `lastCmdrIndex` next to `lastProfileId`; auto-run launches that pair.
+- **Duplicates:** profiles that only differed by CMDR stay as they are; no merge (owner: only two users so far).
+- **To check in the design:** every way a launch starts with a profile already chosen (auto-run, Steam launch option, `--setup`, secondary windows) also needs the CMDR. The setup creates and selects both. The main window's layout changes (zoom and scaling gotchas).
+- **Later (owner: future todo):** launch several CMDRs at once with one profile.
 
 ## In-GUI Frontier login
 The console-window "Log in…" button moved to v0.8.1 (`docs/plan.md`).
@@ -69,3 +78,10 @@ A tab with Elite news, like the official launcher. The page the official launche
 
 ## README polish (owner, 2026-12-10)
 v0.8 got four screenshots (owner's, 2026-12-13, `docs/images/`). Later: retake them when the UI changes (without the mouse pointer), and make the README look nicer. A Troubleshooting section (owner, 2026-12-13: "later"): "isn't logged in", the game not starting (Console tab, min-ed-launcher's issues), antivirus false positives (checksums, attestation), and how to get a log file for a bug report.
+
+## cAPI: CMDR status (after 1.0, owner 2026-12-17)
+The owner's Frontier Companion API (cAPI) access was approved. Read-only data, no game login or launch: `/profile` (name, credits, ranks, ship, last system and station), `/fleetcarrier`, `/market`, `/shipyard`, `/communitygoals`, `/journal`, `/visitedstars`. Live host `companion.orerve.net`, Legacy `legacy-companion.orerve.net`. Community docs: github.com/Athanasius/fd-api.
+- **Use:** a status line per CMDR in the v0.10 sidebar (ship, location, credits, when read); the setup reads the commander name; refresh once after the game exits; fleet carrier box for owners.
+- **Auth:** OAuth2 with PKCE on `auth.frontierstore.net` in the browser; no client secret needed. Access tokens ~4 h, refresh tokens for at most 25 days, then approve again. Redirect: probably a loopback listener; check what the developer page allows.
+- **Rules:** User-Agent `EDCD-<Name>-<version>`; about one request a minute; `/journal` not polled live. Read Frontier's developer terms first (consent, data use, whether the Client ID may be public).
+- **Needs a decision first:** tokens touch the `CLAUDE.md` credentials rule. Proposal: opt-in per CMDR, browser only, our own DPAPI-encrypted file never next to min-ed-launcher's files, a Disconnect button. The Shared Key never goes in the repo or a build. README "What it changes" gets the connection. No new package.
