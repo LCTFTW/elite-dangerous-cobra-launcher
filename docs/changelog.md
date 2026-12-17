@@ -2,6 +2,17 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.9: installer and updates (2026-12-17)
+Branch `v0.9-installer`. Decisions: `docs/decisions/v0.9.md`. Devlog: `docs/devlog/v0.9.md`.
+- **Installer and updates with Velopack 1.2.161** (the app's first NuGet package): `cobra-launcher-<version>-setup.exe` installs per user to `%LOCALAPPDATA%\CobraLauncher\`, adds the .NET 10 Desktop Runtime if missing, and updates from the public repo's published releases. The Steam launch option and the setup show the installed stub path (`AppInstall`). Logs go to the settings folder when installed. A downloaded update is applied only by Update or "Restart to update" (auto-apply off), never during a launch or while the game runs; the restart keeps the start arguments except `--setup`.
+- **Update checks** for Cobra Launcher and min-ed-launcher (`UpdateCheck`, the "Updates" box on General): once a day at start (setting `checkForUpdates`, on by default) and "Check now"; messages name the installed and the newest version. Zip builds get "Open download page". Timeouts for a stalled download (60 s) and Velopack's check (30 s).
+- **min-ed-launcher download checks:** SHA-256 digest, URL prefix, size limit, `.new` then move, rate-limit message; `CompatibleVersion` 0.14.
+- **Known apps:** `known-apps.json` next to the exe (ED-UP only for now), with path tokens and a null-safe loader (`KnownApps`); the setup and the Companion apps tab offer every detected app. `EdupDetector` removed. The setup's profile now gets the ticked apps (a bug since v0.8.1).
+- **Release pipeline:** `build-release.ps1` and `release.yml` add Setup, the package and `releases.win.json` to the zips, checksums and attestation.
+- README check moved to before 1.0 (decision 2026-12-17).
+- Merged on the owner's request (2026-12-17) after Setup was tested in Windows Sandbox and the review findings were fixed, before the rest of smoke S; that stays open in `docs/private/human-todo.md`. The Update button is first tested end to end at v0.9.0 → v0.9.1.
+- 607 unit tests.
+
 ## v0.8.2: Cobra Launcher (2026-12-17)
 Branch `v0.8.2-cobra-launcher`. Decisions: `docs/decisions/v0.8.2.md`. Devlog: `docs/devlog/v0.8.2.md`.
 - **Renamed for users to Cobra Launcher:** exe `cobra-launcher.exe`, zips `cobra-launcher-<version>-<flavour>.zip`, every caption, the setup title, the User-Agent and the release titles. Internal names (data folders, mutex, namespace, project) stay `ed-min-launcher-gui`.
