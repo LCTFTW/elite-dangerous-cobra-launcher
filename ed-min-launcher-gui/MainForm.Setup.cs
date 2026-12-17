@@ -38,6 +38,12 @@ namespace ed_min_launcher_gui
 
             log("Setup created profile " + created.Name + ".");
             this.listBox_profiles.SelectedValue = (int?)created.Id;
+            // v0.10: and its account, which the setup saved as the last launched one (if the list shows it).
+            if (LaunchTexts.AccountKey(this.store.RememberedAccount) is int key && listedAccountKeys().Contains(key))
+            {
+                this.listBox_cmdrs.SelectedValue = (int?)key;
+            }
+
             this.listBox_config_profiles.SelectedValue = (int?)created.Id;
             if (this.store.GetProfile(created.Id) is Profile profile)
             {

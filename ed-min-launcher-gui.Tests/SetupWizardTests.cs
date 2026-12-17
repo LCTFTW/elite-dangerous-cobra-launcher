@@ -86,14 +86,14 @@ public sealed class SetupWizardTests : IDisposable
     }
 
     [Fact]
-    public void BuildProfile_Frontier_UsesTheCmdr_OdysseyNoSets_CompanionAppsOn()
+    public void BuildProfile_IsOdyssey_WithNoAccount_NoSets_CompanionAppsOn()
     {
-        var cmdr = new Cmdr { Index = 4, Username = " Jameson ", Alias = "main" };
+        // v0.10: the first profile has no account of its own; the setup selects one next to it.
+        Profile profile = FirstStartSetup.BuildProfile([7, 9, 7], []);
 
-        Profile profile = FirstStartSetup.BuildProfile(SetupAccount.Frontier, cmdr, [], []);
-
-        Assert.Equal("Jameson", profile.Name);
-        Assert.Equal(4, profile.CmdrIndex);
+        Assert.Equal("Odyssey", profile.Name);
+        Assert.Null(profile.CmdrIndex);
+        Assert.Null(LaunchAccount.Preferred(profile));
         Assert.Equal("edo", profile.Product);
         Assert.False(profile.Vr);
         Assert.False(profile.SteamAccount);
@@ -101,44 +101,36 @@ public sealed class SetupWizardTests : IDisposable
         Assert.Equal("", profile.BindingsSet);
         Assert.Equal("", profile.GraphicsSet);
         Assert.True(profile.CompanionApps);
-        Assert.Empty(profile.CompanionAppIds);
-    }
-
-    [Fact]
-    public void BuildProfile_Steam_HasNoCmdr_AndTicksTheCompanionApp()
-    {
-        Profile profile = FirstStartSetup.BuildProfile(SetupAccount.Steam, null, [7, 9, 7], []);
-
-        Assert.Equal("Steam", profile.Name);
-        Assert.Null(profile.CmdrIndex);
-        Assert.True(profile.SteamAccount);
-        Assert.True(profile.SteamCompatible);
-        Assert.True(profile.CompanionApps);
         Assert.Equal([7, 9], profile.CompanionAppIds);
     }
 
     [Fact]
     public void BuildProfile_TakenName_GetsACopyName()
     {
-        Profile profile = FirstStartSetup.BuildProfile(SetupAccount.Steam, null, [], ["steam", "Steam (copy)"]);
+        Profile profile = FirstStartSetup.BuildProfile([], ["odyssey", "Odyssey (copy)"]);
 
-        Assert.Equal("Steam (copy 2)", profile.Name);
+        Assert.Equal("Odyssey (copy 2)", profile.Name);
     }
 
     [Fact]
-    public void BuildProfile_FrontierWithoutCmdr_Throws()
+    public void Account_IsTheCmdr_OrTheSteamAccount()
     {
-        Assert.Throws<ArgumentNullException>(() => FirstStartSetup.BuildProfile(SetupAccount.Frontier, null, [], []));
+        var cmdr = new Cmdr { Index = 4, Username = "Jameson", Alias = "main" };
+
+        Assert.Equal(LaunchAccount.Cmdr(4), FirstStartSetup.Account(SetupAccount.Frontier, cmdr));
+        Assert.Equal(LaunchAccount.Steam, FirstStartSetup.Account(SetupAccount.Steam, cmdr));
+        Assert.Equal(LaunchAccount.Steam, FirstStartSetup.Account(SetupAccount.Steam, null));
+        Assert.Throws<ArgumentNullException>(() => FirstStartSetup.Account(SetupAccount.Frontier, null));
     }
 
     [Fact]
-    public void Summary_NamesTheAccountAndTheApps()
+    public void Summary_NamesTheAccountTheProfileAndTheApps()
     {
         var cmdr = new Cmdr { Index = 1, Username = "Jameson", Alias = "main" };
-        Profile frontier = FirstStartSetup.BuildProfile(SetupAccount.Frontier, cmdr, [2], []);
-        Profile steam = FirstStartSetup.BuildProfile(SetupAccount.Steam, null, [], []);
+        Profile profile = FirstStartSetup.BuildProfile([2], []);
 
-        Assert.Equal("Profile Jameson: CMDR Jameson [main], Odyssey, with ED-UP update, EDMC", FirstStartSetup.Summary(frontier, cmdr, ["ED-UP update", "EDMC"]));
-        Assert.Equal("Profile Steam: Steam account, Odyssey", FirstStartSetup.Summary(steam, null, []));
+        Assert.Equal("CMDR Jameson [main] with profile Odyssey (Odyssey), starting ED-UP update, EDMC",
+            FirstStartSetup.Summary(LaunchAccount.Cmdr(1), cmdr, profile, ["ED-UP update", "EDMC"]));
+        Assert.Equal("Steam account with profile Odyssey (Odyssey)", FirstStartSetup.Summary(LaunchAccount.Steam, null, profile, []));
     }
 }
