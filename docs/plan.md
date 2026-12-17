@@ -92,7 +92,7 @@ Behaviour:
 ## Steps
 ~~1. **Set version**: csproj `<Version>0.10.0</Version>`, heading of this plan.~~
 ~~2. **Remembered CMDR (data)**: `AppConfig.LastCmdrIndex`, `LastSteamAccount`; the remembered-account rule with the old-file fallback; delete keeps it; `AddCmdr` skips its index. Tests in `AppStoreTests` (old file, new file, deleted CMDR, index reuse). `docs/data.md`.~~
-3. **Launch account**: the account type, `LaunchArgs.Build` by account, `steamCompatible` ignored, refusal messages, startup console line. `LaunchArgsTests`. `docs/launcher.md`.
+~~3. **Launch account**: the account type, `LaunchArgs.Build` by account, `steamCompatible` ignored, refusal messages, startup console line. `LaunchArgsTests`. `docs/launcher.md`.~~ (Until step 5, LAUNCH uses the profile's own account.)
 4. **Twin lists layout**: designer changes to Panel2 (CMDR label and list, profile list, "Edit…" link, summary labels, server status moved), the Steam account row, CMDR rows with login status. Render previews. No behaviour change to launching yet beyond filling the lists.
 5. **Pair selection and launch**: start selection, profile pre-select (with the rebind guard), launch with the pair and save it, auto-run rule, secondary window, button and summary texts (pure helper + tests).
 6. **Profile editor**: Preferred CMDR, checkbox removed, layout moved up, save rules. Render preview of the dialog.

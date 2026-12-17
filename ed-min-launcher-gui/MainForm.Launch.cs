@@ -18,7 +18,7 @@
                 return;
             }
 
-            await runLaunchAsync(selectedProfile.Id, 0);
+            await runLaunchAsync(selectedProfile.Id, LaunchAccount.Preferred(selectedProfile), 0);
         }
 
         private void setState(LaunchState state)
@@ -51,7 +51,8 @@
         /// delay and run again; then auto-close if configured. Cancel at any point ends the whole launch.
         /// A login prompt, a missing CMDR or a start failure also end it (no restart, no auto-close).
         /// </summary>
-        private async Task runLaunchAsync(int profileId, int startDelay)
+        /// <param name="account">Who logs in (v0.10), fixed for the whole launch, restarts included.</param>
+        private async Task runLaunchAsync(int profileId, LaunchAccount? account, int startDelay)
         {
             using var cts = new CancellationTokenSource();
             this.launchCts = cts;
@@ -104,7 +105,7 @@
                         return;
                     }
 
-                    if (await runOnceAsync(profile, token) != RunOutcome.Completed)
+                    if (await runOnceAsync(profile, account, token) != RunOutcome.Completed)
                     {
                         return;
                     }
@@ -150,19 +151,14 @@
             }
         }
 
-        private async Task<RunOutcome> runOnceAsync(Profile profile, CancellationToken token)
+        private async Task<RunOutcome> runOnceAsync(Profile profile, LaunchAccount? account, CancellationToken token)
         {
             AppConfig config = this.store.Config;
 
-            List<string>? args = LaunchArgs.Build(config, profile, this.store.GetCmdr(profile.CmdrIndex), this.startedBySteam);
-            if (args == null)
+            List<string>? args = LaunchArgs.Build(config, profile, account, this.store.GetCmdr(account?.CmdrIndex), this.startedBySteam);
+            if (args == null || account is not LaunchAccount launchAccount)
             {
-                string why = profile.SteamAccount && this.secondary
-                    ? "Steam account profiles launch only from a main window started by Steam."
-                    : profile.SteamAccount
-                    ? "Profile '" + profile.Name + "' uses the Steam account, which only works when Steam starts this launcher. "
-                        + "Set it as the launch option of Elite Dangerous in Steam (see the README) and start the game from Steam."
-                    : "Profile '" + profile.Name + "' has no CMDR. Edit the profile and choose one.";
+                string why = LaunchArgs.WhyNot(account, this.secondary);
                 log(why);
                 Ui.Info(this, why, "Launch");
                 return RunOutcome.Failed;
@@ -202,7 +198,7 @@
                     return RunOutcome.Cancelled;
                 }
 
-                return await startAndWaitAsync(profile, args, token);
+                return await startAndWaitAsync(profile, launchAccount, args, token);
             }
             finally
             {
@@ -213,21 +209,21 @@
             }
         }
 
-        private async Task<RunOutcome> startAndWaitAsync(Profile profile, List<string> args, CancellationToken token)
+        private async Task<RunOutcome> startAndWaitAsync(Profile profile, LaunchAccount account, List<string> args, CancellationToken token)
         {
             AppConfig config = this.store.Config;
             string startPath = Path.Combine(config.GameDir, config.MinEdLauncherExecutable);
-            string login = LaunchArgs.UsesSteamLogin(profile, this.startedBySteam) ? " (Steam login)" : " (Frontier login)";
+            string login = LaunchArgs.UsesSteamLogin(account, this.startedBySteam) ? " (Steam login)" : " (Frontier login)";
             log("Starting (" + startPath + ") with: " + string.Join(" ", args) + login);
 
             var launcher = new LauncherProcess(startPath, args, config.HideTokens);
             launcher.Output += appendConsole;
 
-            // Remember the last launched profile. Saved before the start, so a save error can't leave
-            // a running min-ed-launcher behind; failing to save it doesn't stop the launch.
+            // Remember the last launched pair (v0.10: the profile and the account). Saved before the start, so a save
+            // error can't leave a running min-ed-launcher behind; failing to save it doesn't stop the launch.
             try
             {
-                this.store.UpdateConfig(c => c with { LastProfileId = profile.Id });
+                this.store.RememberLaunch(profile.Id, account);
             }
             catch (IOException ex)
             {
@@ -255,11 +251,11 @@
 
             if (launcher.WasLoginRequired)
             {
-                string alias = this.store.GetCmdr(profile.CmdrIndex)?.Alias ?? "?";
-                string message = profile.SteamAccount
-                    ? "Profile '" + profile.Name + "' uses the Steam account, but min-ed-launcher asked for a Frontier login. "
+                Cmdr? cmdr = this.store.GetCmdr(account.CmdrIndex);
+                string message = account.IsSteam
+                    ? "The Steam account was used, but min-ed-launcher asked for a Frontier login. "
                         + "Check that the Steam account owns Elite Dangerous and that Steam started this launcher."
-                    : "Profile '" + profile.Name + "' (alias " + alias + ") isn't logged in. "
+                    : "CMDR " + (cmdr?.Username ?? "?") + " (alias " + (cmdr?.Alias ?? "?") + ") isn't logged in. "
                     + "Log in under Configuration → CMDRs → Log in..., then launch again.";
                 log(message);
                 Ui.Info(this, message, "Login required");

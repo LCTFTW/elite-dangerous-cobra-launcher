@@ -156,7 +156,7 @@
             }
             if (this.startedBySteam)
             {
-                log("Started by Steam: profiles marked for Steam login will use it.");
+                log("Started by Steam: the Steam account is at the top of the CMDR list.");
             }
 
             if (this.secondary)
@@ -224,7 +224,7 @@
                     return;
                 }
 
-                await runLaunchAsync(lastProfile.Id, LaunchDelay.AutoLaunch(launcherConfig.AutoRunDelay));
+                await runLaunchAsync(lastProfile.Id, this.store.RememberedAccount, LaunchDelay.AutoLaunch(launcherConfig.AutoRunDelay));
             }
         }
 
