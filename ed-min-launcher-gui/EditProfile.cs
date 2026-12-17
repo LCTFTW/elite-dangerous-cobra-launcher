@@ -15,13 +15,8 @@
         /// <summary>The original of a clone, which the copy is added after; else null.</summary>
         private readonly Profile? cloneOf;
 
-        internal const string SteamAccountText = "Steam account";
-
-        /// <summary>Where "Steam account" is in the CMDR dropdown: after the CMDRs.</summary>
-        private readonly int steamAccountIndex;
-
-        /// <summary>The Steam checkbox as the user set it for a CMDR, kept while "Steam account" locks it.</summary>
-        private bool steamCompatibleChoice;
+        /// <summary>The first entry of the Preferred CMDR dropdown (v0.10): the profile names no account.</summary>
+        internal const string NoPreferredText = "None (use the selected CMDR)";
 
         // v0.6 "Companion apps" group, built in code below the designer's groups.
         private const int CompanionGroupHeight = 145;
@@ -56,26 +51,15 @@
                 this.Text = "Clone profile";
             }
 
-            // The CMDRs, then "Steam account" (owner, 2026-12-09): without any CMDR, it's the only choice and the default.
-            List<KeyValuePair<int?, string>> accounts = [.. cmdrs, new(null, SteamAccountText)];
-            this.steamAccountIndex = accounts.Count - 1;
+            // v0.10: the preferred CMDR, which clicking the profile pre-selects in the main window. None, the CMDRs, then
+            // "Steam account" (always offered: it's only a preference). Keys as in the main window's CMDR list.
+            List<KeyValuePair<int?, string>> accounts = [new(null, NoPreferredText), .. cmdrs, new(LaunchTexts.SteamKey, LaunchTexts.SteamAccountText)];
             this.comboBox_cmdr.DisplayMember = "Value";
             this.comboBox_cmdr.ValueMember = "Key";
             this.comboBox_cmdr.DataSource = accounts;
-            int cmdrIndex = accounts.FindIndex(c => c.Key != null && c.Key == profile.CmdrIndex);
-            if (profile.SteamAccount)
-            {
-                this.comboBox_cmdr.SelectedIndex = this.steamAccountIndex;
-            }
-            else if (profile.CmdrIndex != null && cmdrIndex >= 0)
-            {
-                this.comboBox_cmdr.SelectedIndex = cmdrIndex;
-            }
-            else if (this.source != null)
-            {
-                // The profile's CMDR is gone: make the user pick one rather than silently using the first.
-                this.comboBox_cmdr.SelectedIndex = -1;
-            }
+            // A CMDR that no longer exists shows as None.
+            int? preferred = LaunchTexts.AccountKey(LaunchAccount.Preferred(profile));
+            this.comboBox_cmdr.SelectedIndex = Math.Max(0, accounts.FindIndex(c => c.Key == preferred));
 
             this.textBox_name.Text = this.cloneOf != null ? AppStore.CopyName(profile.Name, store.Profiles.Select(p => p.Name)) : profile.Name;
 
@@ -95,17 +79,6 @@
 
             this.checkBox_vr.Checked = profile.Vr;
             this.checkBox_auto_restart.Checked = profile.AutoRestart;
-            this.checkBox_steam.Checked = profile.SteamCompatible;
-            this.steamCompatibleChoice = profile.SteamCompatible && !profile.SteamAccount;
-            this.comboBox_cmdr.SelectedIndexChanged += (_, _) => showSteamChoice();
-            this.checkBox_steam.CheckedChanged += (_, _) =>
-            {
-                if (this.checkBox_steam.Enabled)
-                {
-                    this.steamCompatibleChoice = this.checkBox_steam.Checked;
-                }
-            };
-            showSteamChoice();
             this.textBox_extra_args.Text = profile.ExtraArgs;
             fillSets(this.comboBox_bindings, bindingsSets, profile.BindingsSet, "Don't switch (use the game's own bindings)");
             fillSets(this.comboBox_graphics, graphicsSets, profile.GraphicsSet, "Don't switch (use the game's own graphics settings)");
@@ -207,15 +180,17 @@
             }
         }
 
-        private bool steamAccountSelected => this.comboBox_cmdr.SelectedIndex == this.steamAccountIndex;
-
-        /// <summary>The Steam account always logs in through Steam, so the checkbox is ticked and locked for it.</summary>
-        private void showSteamChoice()
+        /// <summary>
+        /// <paramref name="profile"/> with the preferred account a Preferred CMDR key names (v0.10): null = none, the Steam
+        /// key = the Steam account, else a CMDR index. <see cref="Profile.SteamCompatible"/> keeps its value (v0.10 ignores
+        /// it; older versions read it), except that the Steam account sets it, as v0.4 did, so v0.3 uses Steam for it too.
+        /// </summary>
+        internal static Profile WithPreferred(Profile profile, int? key) => key switch
         {
-            bool steam = steamAccountSelected;
-            this.checkBox_steam.Enabled = !steam;
-            this.checkBox_steam.Checked = steam || this.steamCompatibleChoice;
-        }
+            null => profile with { CmdrIndex = null, SteamAccount = false },
+            LaunchTexts.SteamKey => profile with { CmdrIndex = null, SteamAccount = true, SteamCompatible = true },
+            int index => profile with { CmdrIndex = index, SteamAccount = false },
+        };
 
         /// <summary>"Don't switch" plus the sets. A set the profile names that no longer exists stays selectable, marked missing.</summary>
         private static void fillSets(ComboBox box, IReadOnlyList<string> sets, string current, string dontSwitch)
@@ -247,24 +222,13 @@
                 return;
             }
 
-            bool steamAccount = steamAccountSelected;
-            int? cmdrIndex = this.comboBox_cmdr.SelectedValue as int?;
-            if (!steamAccount && cmdrIndex == null)
-            {
-                MessageBox.Show("Choose a CMDR or " + SteamAccountText + ".", this.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            Profile edited = (this.source ?? new Profile()) with
+            Profile edited = WithPreferred(this.source ?? new Profile(), this.comboBox_cmdr.SelectedValue as int?) with
             {
                 Name = name,
-                CmdrIndex = steamAccount ? null : cmdrIndex,
-                SteamAccount = steamAccount,
                 Product = this.comboBox_game.SelectedValue as string,
                 Vr = this.checkBox_vr.Checked,
                 AutoRestart = this.checkBox_auto_restart.Checked,
                 RestartDelay = (int)this.numericUpDown_restart_delay.Value,
-                SteamCompatible = this.checkBox_steam.Checked,
                 ExtraArgs = this.textBox_extra_args.Text.Trim(),
                 BindingsSet = this.comboBox_bindings.SelectedValue as string ?? "",
                 GraphicsSet = this.comboBox_graphics.SelectedValue as string ?? "",

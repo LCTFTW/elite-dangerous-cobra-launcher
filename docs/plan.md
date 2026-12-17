@@ -95,7 +95,7 @@ Behaviour:
 ~~3. **Launch account**: the account type, `LaunchArgs.Build` by account, `steamCompatible` ignored, refusal messages, startup console line. `LaunchArgsTests`. `docs/launcher.md`.~~ (Until step 5, LAUNCH uses the profile's own account.)
 ~~4. **Twin lists layout**: designer changes to Panel2 (CMDR label and list, profile list, "Edit…" link, summary labels, server status moved), the Steam account row, CMDR rows with login status. Render previews. No behaviour change to launching yet beyond filling the lists.~~ Built as a designer `LaunchPanel` user control docked in Panel2 (so it renders without `MainForm`), and "Edit…" became a small button (a link was dark blue on dark grey and clipped at 150%).
 ~~5. **Pair selection and launch**: start selection, profile pre-select (with the rebind guard), launch with the pair and save it, auto-run rule, secondary window, button and summary texts (pure helper + tests).~~ Auto-run also skips when another CMDR or profile was selected during the startup checks. The summary refreshes on tab switches and window activation (the Companion apps tab has no change event).
-6. **Profile editor**: Preferred CMDR, checkbox removed, layout moved up, save rules. Render preview of the dialog.
+~~6. **Profile editor**: Preferred CMDR, checkbox removed, layout moved up, save rules. Render preview of the dialog.~~ The General group's fields moved to x 97 (as in Launch options) so "Preferred CMDR" fits; a CMDR that no longer exists shows as None.
 7. **First-start setup**: "Odyssey" profile, saved pair, Done text. `SetupWizardTests`.
 8. **Docs and smoke test**: README, `docs/smoke-test.md` section V and the adjusted sections, `docs/architecture.md`. (The backlog item already moved here during the design.)
 
