@@ -13,7 +13,7 @@
     <AssemblyName>cobra-launcher</AssemblyName>
     <!-- Built from icon\*.svg by tools\build-icon.ps1; the forms' .resx files hold the same .ico. -->
     <ApplicationIcon>icon\cobra-launcher.ico</ApplicationIcon>
-    <Version>0.9.0</Version>
+    <Version>0.9.1</Version>
     <Product>Cobra Launcher for Elite Dangerous</Product>
     <Description>A launcher GUI for min-ed-launcher (Elite Dangerous)</Description>
     <Authors>LCTFTW</Authors>
