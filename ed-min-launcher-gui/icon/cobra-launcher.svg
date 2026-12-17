@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    
+    <g id="ring-left" fill="none" stroke="#FF7100" stroke-width="2.5" stroke-linecap="butt">
+      <path d="M 22,12 A 21,21 0 0 0 12,24" />
+      <path d="M 11,34 A 21,21 0 0 0 25,52" />
+    </g>
+
+    
+    <path id="wing-left" fill="#FF7100" d="
+      M 7,21
+      L 19,31
+      L 21,39
+      L 32,49
+      L 32,56
+      L 17,44
+      L 15,37
+      L 10,33
+      L 14,34
+      L 9,28
+      L 13,29
+      Z" />
+
+    
+    <g id="cobra-left" stroke="#FF7100" stroke-linejoin="round" stroke-linecap="round">
+      
+      <path fill="#0D1117" stroke-width="2" d="
+        M 32,10
+        L 30,10
+        L 29,9
+        L 26,11
+        L 16,26
+        L 16,31
+        L 20,32
+        L 24,30
+        L 24,34
+        L 29,34
+        L 30,31
+        L 32,31" />
+      
+      <g fill="none" stroke-width="1.5">
+        
+        <polyline points="32,13 30,15 30,18 32,19" />
+        
+        <polyline points="26,11 28,17 19,29" />
+        
+        <polyline points="24,30 25,22 29,20 30,31" />
+      </g>
+    </g>
+  </defs>
+
+  
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="#0D1117" stroke="#FF7100" stroke-width="2" />
+
+  
+  <g id="orbital-ring">
+    <use href="#ring-left" />
+    <use href="#ring-left" transform="translate(64, 0) scale(-1, 1)" />
+  </g>
+
+  
+  <g id="wings">
+    <use href="#wing-left" />
+    <use href="#wing-left" transform="translate(64, 0) scale(-1, 1)" />
+  </g>
+
+  
+  <polygon id="center-crest" fill="#FF7100" points="32,37 34.5,42 32,46 29.5,42" />
+
+  
+  <g id="cobra">
+    <use href="#cobra-left" />
+    <use href="#cobra-left" transform="translate(64, 0) scale(-1, 1)" />
+  </g>
+</svg>

@@ -77,7 +77,7 @@ jobs:
           PRERELEASE: ${{ steps.version.outputs.prerelease }}
         run: |
           $files = @(Get-ChildItem -Filter *.zip | ForEach-Object Name) + 'SHA256SUMS.txt'
-          $flags = @('--draft', '--verify-tag', '--title', "ED Advanced Launcher $env:TAG", '--generate-notes')
+          $flags = @('--draft', '--verify-tag', '--title', "Cobra Launcher $env:TAG", '--generate-notes')
           if ($env:PRERELEASE -eq 'true') { $flags += '--prerelease' }
           gh release create $env:TAG @files @flags --repo $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

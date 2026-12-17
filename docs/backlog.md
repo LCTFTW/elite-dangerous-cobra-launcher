@@ -2,6 +2,13 @@
 
 Not in scope until moved into `docs/plan.md` during a version's design phase. Newest ideas at the bottom.
 
+## Before 1.0 (owner, 2026-12-14)
+The first real release is 1.0. Before it, besides the v0.8.2 rename (Cobra Launcher, new icon) and the v0.9 items below:
+- **min-ed-launcher download checks:** the installer hardening under "After the public release".
+- **"Open EDRefCard" button, and a local control viewer:** see "Keybinds follow-ups". The viewer shows a bindings set's controls inside the launcher, without uploading anything.
+- **News tab:** see "News tab".
+- **ED-UP settings:** see "ED-UP support", Settings.
+
 ## In-GUI Frontier login
 The console-window "Log in…" button moved to v0.8.1 (`docs/plan.md`).
 
@@ -27,6 +34,7 @@ The owner wants a workaround (2026-12-08, again after v0.3 testing). Options loo
 ## Keybinds follow-ups (from the v0.4 keybinds item)
 Bindings sets per profile shipped in v0.4. Left from the owner's original item:
 - **"Open EDRefCard" button:** quick win. Open the EDRefCard site and the bindings folder (or the profile's `.binds` file) so it can be uploaded.
+- **Local control viewer (owner, 2026-12-14: before 1.0):** read a set's `.binds` XML and show the controls (action, keyboard key or device button/axis) in a list or card inside the launcher, like EDRefCard but local. Read-only. Needs readable names for the actions and devices.
 - **Keybind editor:** a much bigger separate item. The `.binds` XML is documented by the community, but joystick and controller input (DirectInput/XInput device and axis names, capturing button presses) is most of the work.
 
 ## ED-UP support (owner, 2026-12-08)
@@ -63,7 +71,6 @@ Move the whole launch (companion apps, swaps, min-ed-launcher runs, restart and 
 v0.8 took the license, rename, repo files, CI, release workflow and README (`docs/decisions/v0.8.md`). Left here:
 - **Installer hardening** (`MinEdLauncherInstaller`, owner: "add that to the todo list"): check the asset's `digest` SHA-256 when GitHub gives one; accept only `https://github.com/rfvgyhn/min-ed-launcher/releases/download/` URLs; size limit on the download; extract to `MinEdLauncher.exe.new` and then move over the old one; a clear message for GitHub's rate limit; set `CompatibleVersion` to the tested line (ask the owner which version they run).
 - **Update check / auto-updater:** the owner wants an auto-updater soon (not in v0.8). See "Update checks" above; the release checksums from v0.8 make a verified download-and-replace possible.
-- **Icon:** the owner provides a launcher icon; it replaces the Elite Dangerous emblem in the three `.resx` files and becomes `ApplicationIcon`.
 - **Signing:** apply to SignPath Foundation after launch. Scan each release with Defender and VirusTotal, and link the report.
 
 ## News tab (owner, 2026-12-09)

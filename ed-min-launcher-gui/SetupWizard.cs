@@ -8,7 +8,7 @@ namespace ed_min_launcher_gui;
 /// </summary>
 internal sealed class SetupWizard : Form
 {
-    private const string Title = "Set up ED Advanced Launcher";
+    private const string Title = "Set up " + AppTitle.Name;
     private const int PageWidth = 496;
 
     private readonly AppStore store;

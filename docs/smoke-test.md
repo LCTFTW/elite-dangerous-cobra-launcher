@@ -2,7 +2,7 @@
 
 Covers what the unit tests can't: UI, processes and real installs. Turn on **Dry run** unless an item says otherwise. Note results in the current devlog or tell Claude.
 
-Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\elite-dangerous-advanced-launcher.exe`): it keeps its data in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` (title shows `[DEV: ...]`), so your real CMDRs and profiles aren't touched. Section A is the exception: it checks the real files, so use the Release build there, after backing up the three `gui_*.json` files. min-ed-launcher's logins are shared in both cases.
+Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\cobra-launcher.exe`): it keeps its data in `%LOCALAPPDATA%\ed-min-launcher-gui-dev` (title shows `[DEV: ...]`), so your real CMDRs and profiles aren't touched. Section A is the exception: it checks the real files, so use the Release build there, after backing up the three `gui_*.json` files. min-ed-launcher's logins are shared in both cases.
 
 ## A. Data safety
 - [ ] Record the hash of `%LOCALAPPDATA%\min-ed-launcher\settings.json` (`Get-FileHash`). Use the app for a while, close it, and check that the hash hasn't changed.
@@ -51,7 +51,7 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\elite-da
 - [ ] (v0.7) With auto-launch on, close the window right after starting it, before the server status shows: no launch starts and no error box.
 
 ## H. Steam login (v0.3)
-Steam launch options: `"<path>\elite-dangerous-advanced-launcher.exe" %command%`.
+Steam launch options: `"<path>\cobra-launcher.exe" %command%`.
 - [ ] The profile editor has "Use Steam login when started from Steam"; it saves and reloads.
 - [ ] Started from a desktop shortcut: the console says nothing about Steam, and a Steam-compatible profile's dry run shows `/frontier <alias>` and `(Frontier login)`.
 - [ ] Started from Steam: the console says "Started by Steam". A Steam-compatible profile's dry run shows `/steam` and `(Steam login)`, and min-ed-launcher logs in via Steam. A profile without the flag still shows `/frontier <alias>`.
@@ -61,8 +61,8 @@ Steam launch options: `"<path>\elite-dangerous-advanced-launcher.exe" %command%`
 
 ## I. Release exes (v0.4)
 Build with `build-release.ps1`, then copy each exe on its own into an empty folder (a PC without the .NET 10 Desktop Runtime is best for the standalone one).
-- [ ] `standalone\elite-dangerous-advanced-launcher.exe` starts, and the title shows `ED Advanced Launcher v<version>` (no `+` hash).
-- [ ] `needs-dotnet10\elite-dangerous-advanced-launcher.exe` starts where the runtime is installed. Without it, Windows shows the "install .NET" message instead of crashing.
+- [ ] `standalone\cobra-launcher.exe` starts, the title is `Cobra Launcher – Elite Dangerous`, and Configuration → General shows `Cobra Launcher v<version>` (no `+` hash).
+- [ ] `needs-dotnet10\cobra-launcher.exe` starts where the runtime is installed. Without it, Windows shows the "install .NET" message instead of crashing.
 - [ ] Both show your real profiles and CMDRs (the real settings folder, no `[DEV: ...]` in the title).
 
 ## J. Bindings sets (v0.4)
@@ -133,7 +133,7 @@ Debug build is fine. Close the GUI between items that restart it.
 
 ## N. Secondary windows (v0.7)
 Debug build is fine (both windows use the dev folder). Needs two CMDRs that are logged in. Before starting, note the "Date modified" of every `gui_*.json` in the data folder and of `Options\Bindings` and `Options\Graphics`.
-- [ ] Configuration → General → **Open secondary window**: a second window opens, titled `ED Advanced Launcher v<version> [Secondary]` (plus `[DEV: …]` in Debug). It has only the Console tab next to the profile list, LAUNCH and the server status; no Configuration or Companion apps tab. The console says it only launches. It doesn't open exactly on top of the main window.
+- [ ] Configuration → General → **Open secondary window**: a second window opens, titled `Cobra Launcher – Elite Dangerous [Secondary]` (plus `[DEV: …]` in Debug). It has only the Console tab next to the profile list, LAUNCH and the server status; no Configuration or Companion apps tab. The console says it only launches. It doesn't open exactly on top of the main window.
 - [ ] Click it again: a third window opens the same way.
 - [ ] With **Dry run** on: launch one CMDR's profile in the main window and another CMDR's profile in a secondary window. Both run; each console shows only its own output.
 - [ ] A profile with a bindings or graphics set, launched in the secondary window: the console says the set isn't switched in; `Options\Bindings` stays a normal folder (no link). A profile with companion apps: none start from the secondary window.
@@ -142,6 +142,7 @@ Debug build is fine (both windows use the dev folder). Needs two CMDRs that are 
 - [ ] Close the main window and start the exe twice normally: the second start warns that another main window is already open and suggests "Open secondary window"; after OK it opens normally.
 
 ## O. Public release (v0.8)
+(Names as of v0.8; since v0.8.2 the exe is `cobra-launcher.exe` and the name Cobra Launcher, see R.)
 Use a Release exe (the release zip or `build-release.ps1`), not a Debug build: Debug keeps its own `-dev` folder.
 - [ ] Settings move: before the first start, note the dates of the four `gui_*.json` files in `%LOCALAPPDATA%\min-ed-launcher`. Start v0.8: the console says the settings were copied, and the profiles, CMDRs, companion apps and settings are all there. `%LOCALAPPDATA%\ed-min-launcher-gui` now has the four files; the old ones are unchanged (same dates), and so are min-ed-launcher's own files there.
 - [ ] Restart v0.8: no copy message. Change a setting, restart: it's kept (read from the new folder).
@@ -187,10 +188,22 @@ Debug build is fine unless an item says otherwise.
 ## Q. First-start setup (v0.8.1)
 - [ ] (step 2 (Steam launch option)) General tab with the game folder in a Steam library (`...\steamapps\common\Elite Dangerous`): a "Steam launch option" box under Launcher shows `"<this exe's path>" %command%` with Copy and the paste hint; nothing overlaps or is cut off at 100% and 150%. Copy, paste into Steam → Elite Dangerous → Properties → Launch Options, start the game from Steam: this launcher opens and says "Started by Steam". The console says "Copied the Steam launch option.". Change the folder to a Frontier install (Browse or type and leave the box): the Steam box disappears; back to the Steam folder: it shows again. A secondary window has no Configuration tab, so nothing to check there.
 - [ ] (step 3 (Log in)) Configuration → CMDRs: "Log in..." sits between "Add new" and "Delete selected", nothing overlaps at 100% and 150%. With nothing selected: "Select a CMDR first.". Select a CMDR that isn't logged in (or a new alias): the explanation box shows; Cancel opens nothing. OK: min-ed-launcher opens in its own console window and asks for email, password and the code; nothing of it appears in the GUI's console or log file (only "Opened min-ed-launcher's login for alias ..."). After logging in, close that window and click back into the GUI: the CMDR loses "(not logged in)". During a launch it says "Stop the current launch first."; with no game folder or no `MinEdLauncher.exe` it says what is missing. Started from Steam: the login window still asks for the Frontier login (no Steam login). Launch a profile whose CMDR isn't logged in: the message points to Configuration → CMDRs → Log in....
-- [ ] (step 5 (setup)) Fresh start: start the Release exe with `--data-dir <an empty folder>`. The main window opens, then "Set up ED Advanced Launcher" over it (the console says how to run it again with `--setup`); the server status loads behind it. Every page: nothing cut off or overlapping at 100% and 150%; Back, Next, Cancel work; Enter is Next.
+- [ ] (step 5 (setup)) Fresh start: start the Release exe with `--data-dir <an empty folder>`. The main window opens, then "Set up Cobra Launcher" over it (the console says how to run it again with `--setup`); the server status loads behind it. Every page: nothing cut off or overlapping at 100% and 150%; Back, Next, Cancel work; Enter is Next.
 - [ ] (step 5 (setup), game) The detected folder is filled in, with ✓/✗ lines (Elite found, Steam or Frontier install, game settings folder, min-ed-launcher). Typing another path updates the lines; Browse works. Next with an empty or missing folder refuses; a folder without the game asks "Use this folder anyway?". After Next, Configuration → General shows the folder.
 - [ ] (step 5 (setup), min-ed-launcher) Without `MinEdLauncher.exe` in the game folder: the version list loads ("Recommended (vX)"), Install installs it (progress in the page and the console), Back/Next are greyed meanwhile, then "Installed: min-ed-launcher vX". Cancel during the install asks first; Yes stops it. Next without installing works too. With it installed: the page only shows the version.
 - [ ] (step 5 (setup), account) Frontier install: only "Frontier account". Steam install: both. Frontier: a bad alias (space, empty name) refuses with the Add CMDR message; Log in... saves the CMDR and opens min-ed-launcher's login window as on the CMDRs tab, with its message boxes over the setup. Steam: the launch option and Copy (works as on the General tab).
 - [ ] (step 5 (setup), apps) With ED-UP installed (`%LOCALAPPDATA%\EDUP\launcher`): "Add ED-UP as an update before each launch", ticked, with its path; Next adds it to Companion apps (once, also after Back and Next again). Without ED-UP: "No companion apps found...".
 - [ ] (step 5 (setup), done) The Done page names the profile (the CMDR name, or "Steam"), the account, Odyssey and ED-UP if ticked. Finish: the setup closes, the profile is in both lists and selected, and its editor opens (CMDR or Steam account set, Odyssey, sets "Don't switch", companion apps on, also without ED-UP, with ED-UP ticked if added). Auto-launch didn't run.
 - [ ] (step 5 (setup), cancel and again) Cancel on the Account page after the game folder page: no profile; the game folder and (if installed) min-ed-launcher are kept; the console says so. Start again (settings exist now): no setup. Start with `--setup`: the setup shows with the current folder; a Frontier alias that already exists is reused (console: "using the existing CMDR"), a taken profile name gets "(copy)"; nothing existing is changed or deleted. `--setup --secondary` shows no setup. An upgrade from v0.8 (existing settings) shows no setup.
+
+## R. Cobra Launcher (v0.8.2)
+Use a Release exe (`build-release.ps1`) where an item says so; Debug is fine otherwise.
+- [ ] (step 2 (rename)) The Release exe is `cobra-launcher.exe`; the zips are `cobra-launcher-<version>-standalone.zip` and `…-needs-dotnet10.zip`. File → Properties → Details shows the product "Cobra Launcher for Elite Dangerous" and version 0.8.2.
+- [ ] (step 2 (rename)) Title bar: `Cobra Launcher – Elite Dangerous`, no version. Debug adds `[DEV: …]`; a secondary window adds `[Secondary]`. The taskbar shows the same.
+- [ ] (step 2 (rename)) The boxes say Cobra Launcher: start the exe twice ("Cobra Launcher: already open", "Another Cobra Launcher main window…"); close during a dry run ("Close Cobra Launcher"); `--setup` shows "Set up Cobra Launcher".
+- [ ] (step 2 (rename)) Upgrade: replace the v0.8.1 Release exe with `cobra-launcher.exe` in the same folder. Profiles, CMDRs, sets, companion apps and settings are all there (same `%LOCALAPPDATA%\ed-min-launcher-gui`), no setup shows. With the old exe still open, the new one warns "already open".
+- [ ] (step 2 (rename)) The Steam launch option box on General shows the new exe path; pasted into Steam, starting the game from Steam opens the launcher with "Started by Steam".
+- [ ] (step 2 (rename)) Configuration → General → Install a min-ed-launcher version: the release list and download still work (new User-Agent).
+- [ ] (step 3 (version)) Configuration → General: "Cobra Launcher v0.8.2" at the bottom right, above "Open game directory" and "Open config directory", not overlapping or cut off at 100% and 150% scaling and after zooming the window. The console's first line is "Cobra Launcher v0.8.2"; with "Write the console to a log file" on, `console.log` has it too (on the next start).
+- [ ] (step 5 (icon)) The new icon in the title bar, taskbar, Alt+Tab, Explorer (the exe), a desktop shortcut, and the Add CMDR and profile editor windows; sharp at 100% and 150%.
+- [ ] (release) Push an `-rc` tag (`v0.8.2-rc1`) to the dev repo: the draft is titled "Cobra Launcher v0.8.2-rc1" with both `cobra-launcher-…` zips and `SHA256SUMS.txt`. Delete the draft and the tag afterwards.

@@ -93,23 +93,20 @@
             if (store.LoadMessages.Count > 0)
             {
                 MessageBox.Show(string.Join(Environment.NewLine + Environment.NewLine, store.LoadMessages),
-                    "ED Advanced Launcher: settings repaired", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    AppTitle.Name + ": settings repaired", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
             if (alreadyOpen)
             {
-                MessageBox.Show(MainWindowLock.Warning, "ED Advanced Launcher: already open", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(MainWindowLock.Warning, AppTitle.Name + ": already open", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
             // A secondary window never uses the Steam login, even if it was started with the Steam variables (v0.8).
             bool startedBySteam = !startup.Secondary && SteamLaunch.IsStartedBySteam(Environment.GetEnvironmentVariables());
             var mainForm = new MainForm(store, startedBySteam, startup.Secondary, startupNote, showSetup);
-            mainForm.Text += " " + AppVersion.Current + (startup.Secondary ? " [Secondary]" : "");
             // The old folder is a normal setup too (a failed copy, see above), not a dev one.
-            if (!Paths.Same(store.FolderPath, AppFolders.Release()) && !Paths.Same(store.FolderPath, AppFolders.MinEdLauncher()))
-            {
-                mainForm.Text += " [DEV: " + store.FolderPath + "]";
-            }
+            bool devFolder = !Paths.Same(store.FolderPath, AppFolders.Release()) && !Paths.Same(store.FolderPath, AppFolders.MinEdLauncher());
+            mainForm.Text = AppTitle.For(startup.Secondary, devFolder ? store.FolderPath : null);
 
             Application.Run(mainForm);
         }
@@ -124,7 +121,7 @@
         }
 
         private static void ShowStartupError(string message) =>
-            MessageBox.Show(message, "ED Advanced Launcher: can't start", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(message, AppTitle.Name + ": can't start", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
         private static void ShowError(Exception? ex)
         {
@@ -132,7 +129,7 @@
             System.Diagnostics.Trace.WriteLine(ex);
             MessageBox.Show(
                 ex?.Message ?? "Unknown error.",
-                "ED Advanced Launcher: unexpected error",
+                AppTitle.Name + ": unexpected error",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
         }

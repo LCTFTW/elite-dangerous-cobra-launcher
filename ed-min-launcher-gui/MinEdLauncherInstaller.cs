@@ -35,7 +35,7 @@ internal static class MinEdLauncherInstaller
     {
         // No overall timeout: the zip download can take a while. The release list uses its own token timeout.
         var client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("elite-dangerous-advanced-launcher", AppVersion.Current.TrimStart('v') is { Length: > 0 } v ? v : "dev"));
+        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("cobra-launcher", AppVersion.Current.TrimStart('v') is { Length: > 0 } v ? v : "dev"));
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         return client;
     }
