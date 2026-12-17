@@ -57,9 +57,9 @@ On the first start a setup walks you through it: the game folder, min-ed-launche
 ## Starting from Steam
 In Steam: Elite Dangerous → Properties → Launch Options. With the game in a Steam library, Configuration → General shows the line to paste, with a Copy button. It looks like this, with your path:
 ```
-"C:\Users\<you>\AppData\Local\CobraLauncher\cobra-launcher.exe" %command%
+"C:\Users\<you>\AppData\Local\CobraLauncher\current\cobra-launcher.exe" %command%
 ```
-(installed with Setup; with a zip it's wherever you put the exe). The installed path stays the same across updates.
+(installed with Setup; with a zip it's wherever you put the exe). The installed path stays the same across updates. If you installed v0.9 or v0.9.1 with Setup, copy the line again: theirs pointed at a file that doesn't exist.
 Tick "Use Steam login when started from Steam" in a profile to log in with your Steam account (and get the Steam overlay). Only the window Steam started uses it; secondary windows use the profile's CMDR.
 
 **Upgrading from an older version** (a zip, or `elite-dangerous-advanced-launcher.exe` or `ed-min-launcher-gui.exe`, the old names): run Setup, or replace the exe with `cobra-launcher.exe`, and update the path in the launch option and any shortcuts. Your settings and sets carry over.
