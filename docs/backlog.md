@@ -8,17 +8,11 @@ The first real release is 1.0. Before it, besides v0.8.2 (rename, icon), v0.9 (i
 - **"Open EDRefCard" button, and a local control viewer:** see "Keybinds follow-ups". The viewer shows a bindings set's controls inside the launcher, without uploading anything.
 - **News tab:** see "News tab".
 - **ED-UP settings:** see "ED-UP support", Settings.
-- **README screenshots (owner, 2026-12-17):** retake `docs/images/*.png` after the v0.10 layout change (CMDR sidebar), with the README check below. Check they show no real CMDR names.
+- **README screenshots (owner, 2026-12-17):** retake `docs/images/*.png` after the v0.10 layout change (twin CMDR and profile lists), with the README check below. Check they show no real CMDR names.
 - **README check (owner, 2026-12-17):** one pass over the whole README before 1.0, replacing the v0.8.1, v0.8.2 and v0.9 checks (`docs/decisions/v0.9.md`).
-- **CMDR and profile split, CMDR sidebar (v0.10, owner 2026-12-17):** pick the CMDR and the profile separately; a launch is CMDR + profile. See "CMDR and profile split".
 
-## CMDR and profile split (v0.10, owner 2026-12-17)
-Today a profile carries its CMDR, so 3 CMDRs × 3 setups means 9 profiles. Instead: a CMDR selector (sidebar or a second tab row at the top, to decide in the design; a sidebar scales past ~5 CMDRs and has room for a status line, later the cAPI's) and the profile list, chosen separately.
-- **Profile keeps:** product, VR, auto-restart, extra args, bindings and graphics sets, companion apps, product folder, Steam-compatible. **CMDR side:** who logs in; "Steam account" becomes an entry in the CMDR list instead of a profile setting.
-- **Which CMDR (owner):** the last used CMDR, unless the profile has one (its existing `CmdrIndex`). Keeps old files loading and old versions working on new files. New setting `lastCmdrIndex` next to `lastProfileId`; auto-run launches that pair.
-- **Duplicates:** profiles that only differed by CMDR stay as they are; no merge (owner: only two users so far).
-- **To check in the design:** every way a launch starts with a profile already chosen (auto-run, Steam launch option, `--setup`, secondary windows) also needs the CMDR. The setup creates and selects both. The main window's layout changes (zoom and scaling gotchas).
-- **Later (owner: future todo):** launch several CMDRs at once with one profile.
+## Several CMDRs at once (after v0.10, owner 2026-12-17)
+Launch several CMDRs at once with one profile. v0.10 split the CMDR from the profile (`docs/decisions/v0.10.md`); this builds on it. The UI overhaul may rethink the CMDR list (sidebar, cAPI status line).
 
 ## In-GUI Frontier login
 The console-window "Log in…" button moved to v0.8.1 (`docs/plan.md`).
