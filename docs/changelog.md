@@ -2,6 +2,15 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.8.2: Cobra Launcher (2026-12-17)
+Branch `v0.8.2-cobra-launcher`. Decisions: `docs/decisions/v0.8.2.md`. Devlog: `docs/devlog/v0.8.2.md`.
+- **Renamed for users to Cobra Launcher:** exe `cobra-launcher.exe`, zips `cobra-launcher-<version>-<flavour>.zip`, every caption, the setup title, the User-Agent and the release titles. Internal names (data folders, mutex, namespace, project) stay `ed-min-launcher-gui`.
+- **Title bar** "Cobra Launcher – Elite Dangerous" without the version (`AppTitle`); the version moved to Configuration → General (`label_version`) and the console's first line.
+- **Repo links** follow the public repo's new name, `LCTFTW/elite-dangerous-cobra-launcher`. README heading, logo, upgrade line for the Steam launch option; a GitHub social preview image.
+- **New icon** from the owner's artwork, with a simpler drawing for 16–24 px (`tools\build-icon.ps1`, `AppIconTests`).
+- Merged on the owner's request (2026-12-17) before smoke R and before a separate review; smoke R stays open in `docs/private/human-todo.md`.
+- 518 unit tests.
+
 ## v0.8.1: first-start setup (2026-12-14)
 Branch `v0.8.1-first-start`. Decisions: `docs/decisions/v0.8.1.md`. Devlog: `docs/devlog/v0.8.1.md`.
 - **First-start setup** (`SetupWizard`, logic in `FirstStartSetup`): shown when the data folder has no settings yet, or with `--setup`. Five pages: game folder with checks, min-ed-launcher (installed version or Install), the account (Frontier CMDR with Log in…, or the Steam launch option), ED-UP as a companion app, and the first profile (Odyssey, companion apps on). Running it again adds; it never deletes or overwrites.
