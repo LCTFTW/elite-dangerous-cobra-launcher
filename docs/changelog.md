@@ -2,6 +2,14 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.9.1: known apps list (2026-12-17)
+Branch `v0.9.1-known-apps`. Decisions: `docs/decisions/v0.9.1.md`. Devlog: `docs/devlog/v0.9.1.md`.
+- **Nine more known apps** in `known-apps.json`: EDMarketConnector, EDDiscovery, Odyssey Materials Helper (its program exe), EDHM-UI, Elite Observatory, EDCoPilot (`LaunchEDCoPilot.exe`), Elite Intel, Exploration Buddy, EDDI (exe name unconfirmed). EDEngineer, SRVSurvey and VoiceAttack wait for a confirmed path (backlog).
+- **Found through Windows' uninstall entries** as well as fixed paths (`uninstall` rule, read once per run, network folders skipped), so a folder the user chose is found; new path token `{systemDrive}`. An app counts as added when a companion app has any of its candidate paths (tab and setup).
+- **"Add detected apps..."** on the Companion apps tab: a tick list of the found apps, added with their known settings (a pre-launch app like ED-UP shows the Edit dialog first), then one "Add to profiles" for all. The first-start setup pre-ticks only ED-UP.
+- Merged on the owner's request (2026-12-17) after "Adding apps works"; the other smoke T items stay open in `docs/private/human-todo.md`. First release to test the Update button end to end (v0.9 → v0.9.1).
+- 635 unit tests.
+
 ## v0.9: installer and updates (2026-12-17)
 Branch `v0.9-installer`. Decisions: `docs/decisions/v0.9.md`. Devlog: `docs/devlog/v0.9.md`.
 - **Installer and updates with Velopack 1.2.161** (the app's first NuGet package): `cobra-launcher-<version>-setup.exe` installs per user to `%LOCALAPPDATA%\CobraLauncher\`, adds the .NET 10 Desktop Runtime if missing, and updates from the public repo's published releases. The Steam launch option and the setup show the installed stub path (`AppInstall`). Logs go to the settings folder when installed. A downloaded update is applied only by Update or "Restart to update" (auto-apply off), never during a launch or while the game runs; the restart keeps the start arguments except `--setup`.
