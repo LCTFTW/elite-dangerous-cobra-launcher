@@ -1,4 +1,4 @@
-namespace ed_min_launcher_gui;
+﻿namespace ed_min_launcher_gui;
 
 /// <summary>
 /// Who logs in for a launch (v0.10, docs/decisions/v0.10.md): a CMDR by its <see cref="Cmdr.Index"/>, or the Steam

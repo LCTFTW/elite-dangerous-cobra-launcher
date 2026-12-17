@@ -3,7 +3,7 @@
     /// <summary>Launching a profile: countdown, runs, restarts and auto-close. Part of <see cref="MainForm"/>.</summary>
     public partial class MainForm
     {
-        private async void button_launch_Click(object sender, EventArgs e)
+        private async void button_launch_Click(object? sender, EventArgs e)
         {
             if (this.launchState != LaunchState.Idle)
             {

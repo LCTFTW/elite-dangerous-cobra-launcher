@@ -28,7 +28,6 @@
         /// </summary>
         private void InitializeComponent()
         {
-            System.Windows.Forms.Label label_profile;
             System.Windows.Forms.GroupBox groupBox_conf_general_gui;
             System.Windows.Forms.Label label_launch_delay;
             System.Windows.Forms.Label label_color_mode;
@@ -51,9 +50,7 @@
             this.label_gamedir = new System.Windows.Forms.Label();
             this.textBox_conf_general_launcher_exe = new System.Windows.Forms.TextBox();
             this.checkBox_conf_general_launcher_dryrun = new System.Windows.Forms.CheckBox();
-            this.listBox_profiles = new System.Windows.Forms.ListBox();
-            this.label_server_status = new System.Windows.Forms.Label();
-            this.button_launch = new System.Windows.Forms.Button();
+            this.launchPanel = new ed_min_launcher_gui.LaunchPanel();
             this.richTextBox_console = new System.Windows.Forms.RichTextBox();
             this.splitContainer1 = new System.Windows.Forms.SplitContainer();
             this.tabControl1 = new System.Windows.Forms.TabControl();
@@ -81,7 +78,6 @@
             this.button_config_cmdr_login = new System.Windows.Forms.Button();
             this.tabPage_config_bindings = new System.Windows.Forms.TabPage();
             this.tabPage_config_graphics = new System.Windows.Forms.TabPage();
-            label_profile = new System.Windows.Forms.Label();
             groupBox_conf_general_gui = new System.Windows.Forms.GroupBox();
             label_color_mode = new System.Windows.Forms.Label();
             label_launch_delay = new System.Windows.Forms.Label();
@@ -104,17 +100,6 @@
             this.tabPage_config_bindings.SuspendLayout();
             this.tabPage_config_graphics.SuspendLayout();
             this.SuspendLayout();
-            // 
-            // label_profile
-            // 
-            label_profile.AutoSize = true;
-            label_profile.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            label_profile.ForeColor = System.Drawing.SystemColors.ControlText;
-            label_profile.Location = new System.Drawing.Point(3, 21);
-            label_profile.Name = "label_profile";
-            label_profile.Size = new System.Drawing.Size(73, 17);
-            label_profile.TabIndex = 8;
-            label_profile.Text = "PROFILE";
             // 
             // groupBox_conf_general_gui
             // 
@@ -345,36 +330,13 @@
             this.checkBox_conf_general_launcher_dryrun.UseVisualStyleBackColor = true;
             this.checkBox_conf_general_launcher_dryrun.CheckedChanged += new System.EventHandler(this.checkBox_conf_general_launcher_dryrun_CheckedChanged);
             // 
-            // listBox_profiles
+            // launchPanel
             // 
-            this.listBox_profiles.FormattingEnabled = true;
-            this.listBox_profiles.Location = new System.Drawing.Point(6, 41);
-            this.listBox_profiles.Name = "listBox_profiles";
-            this.listBox_profiles.Size = new System.Drawing.Size(227, 69);
-            this.listBox_profiles.TabIndex = 14;
-            // 
-            // label_server_status
-            // 
-            this.label_server_status.AutoSize = true;
-            this.label_server_status.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label_server_status.ForeColor = System.Drawing.SystemColors.ControlText;
-            this.label_server_status.Location = new System.Drawing.Point(239, 93);
-            this.label_server_status.Name = "label_server_status";
-            this.label_server_status.Size = new System.Drawing.Size(226, 17);
-            this.label_server_status.TabIndex = 13;
-            this.label_server_status.Text = "SERVER STATUS: UNKNOWN";
-            this.label_server_status.TextAlign = System.Drawing.ContentAlignment.BottomCenter;
-            // 
-            // button_launch
-            // 
-            this.button_launch.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.button_launch.Location = new System.Drawing.Point(7, 116);
-            this.button_launch.Name = "button_launch";
-            this.button_launch.Size = new System.Drawing.Size(800, 45);
-            this.button_launch.TabIndex = 2;
-            this.button_launch.Text = "LAUNCH";
-            this.button_launch.UseVisualStyleBackColor = true;
-            this.button_launch.Click += new System.EventHandler(this.button_launch_Click);
+            this.launchPanel.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.launchPanel.Location = new System.Drawing.Point(0, 0);
+            this.launchPanel.Name = "launchPanel";
+            this.launchPanel.Size = new System.Drawing.Size(819, 169);
+            this.launchPanel.TabIndex = 0;
             // 
             // richTextBox_console
             // 
@@ -404,10 +366,7 @@
             // 
             // splitContainer1.Panel2
             // 
-            this.splitContainer1.Panel2.Controls.Add(this.button_launch);
-            this.splitContainer1.Panel2.Controls.Add(this.label_server_status);
-            this.splitContainer1.Panel2.Controls.Add(label_profile);
-            this.splitContainer1.Panel2.Controls.Add(this.listBox_profiles);
+            this.splitContainer1.Panel2.Controls.Add(this.launchPanel);
             this.splitContainer1.Panel2.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.splitContainer1.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.splitContainer1.Size = new System.Drawing.Size(819, 754);
@@ -706,7 +665,6 @@
             groupBox_conf_general_launcher.PerformLayout();
             this.splitContainer1.Panel1.ResumeLayout(false);
             this.splitContainer1.Panel2.ResumeLayout(false);
-            this.splitContainer1.Panel2.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.splitContainer1)).EndInit();
             this.splitContainer1.ResumeLayout(false);
             this.tabControl1.ResumeLayout(false);
@@ -723,9 +681,7 @@
         }
 
         #endregion
-        private System.Windows.Forms.ListBox listBox_profiles;
-        private System.Windows.Forms.Label label_server_status;
-        private System.Windows.Forms.Button button_launch;
+        private ed_min_launcher_gui.LaunchPanel launchPanel;
         private System.Windows.Forms.RichTextBox richTextBox_console;
         private System.Windows.Forms.SplitContainer splitContainer1;
         private System.Windows.Forms.TabControl tabControl1;

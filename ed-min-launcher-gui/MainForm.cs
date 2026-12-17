@@ -4,8 +4,14 @@
     {
         private readonly AppStore store;
 
-        /// <summary>Whether Steam started the GUI (read once at startup). Steam-compatible profiles then use <c>/steam</c>.</summary>
+        /// <summary>Whether Steam started the GUI (read once at startup). The CMDR list then shows the Steam account (v0.10).</summary>
         private readonly bool startedBySteam;
+
+        // The launch panel's controls (v0.10, LaunchPanel), under the names the rest of the form has always used.
+        private ListBox listBox_cmdrs => this.launchPanel.CmdrList;
+        private ListBox listBox_profiles => this.launchPanel.ProfileList;
+        private Label label_server_status => this.launchPanel.ServerStatus;
+        private Button button_launch => this.launchPanel.LaunchButton;
 
         private enum LaunchState { Idle, CountingDown, Running, Restarting, Closing }
 
@@ -117,6 +123,7 @@
                 enterSecondaryMode();
             }
 
+            initLaunchPanel();
             initProfileMenu();
             initConsoleFollowing();
 

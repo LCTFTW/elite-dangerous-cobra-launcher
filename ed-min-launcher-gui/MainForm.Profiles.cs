@@ -46,24 +46,29 @@
         }
 
         /// <summary>
-        /// Rebinds the Config tab's CMDR list with each alias's login status, if any text changed.
-        /// Also runs when the window is activated, so a login done in another window shows up.
+        /// Rebinds the two CMDR lists with each alias's login status, if any text changed: the Config tab's, and the
+        /// launch panel's (v0.10, with the Steam account first in a main window started by Steam). Also runs when the
+        /// window is activated, so a login done in another window shows up. Both keep their selection by key.
         /// </summary>
         private void refreshCmdrList()
         {
             // Logins are min-ed-launcher's, so always look in its real folder, even with a dev data folder.
             string minEdLauncherFolder = AppFolders.MinEdLauncher();
+            var loggedIn = this.store.Cmdrs.ToDictionary(c => c.Index, c => LoginStatus.HasStoredLogin(minEdLauncherFolder, c.Alias));
             List<KeyValuePair<int?, string>> cmdrs = this.store.Cmdrs
-                .Select(c => new KeyValuePair<int?, string>(
-                    c.Index, LoginStatus.Label(cmdrText(c), LoginStatus.HasStoredLogin(minEdLauncherFolder, c.Alias))))
+                .Select(c => new KeyValuePair<int?, string>(c.Index, LoginStatus.Label(cmdrText(c), loggedIn[c.Index])))
                 .ToList();
-
-            if (this.listBox_config_cmdr.DataSource is List<KeyValuePair<int?, string>> current && current.SequenceEqual(cmdrs))
+            if (!(this.listBox_config_cmdr.DataSource is List<KeyValuePair<int?, string>> current && current.SequenceEqual(cmdrs)))
             {
-                return;
+                bindList(this.listBox_config_cmdr, cmdrs, this.listBox_config_cmdr.SelectedValue as int?);
             }
 
-            bindList(this.listBox_config_cmdr, cmdrs, this.listBox_config_cmdr.SelectedValue as int?);
+            List<KeyValuePair<int?, string>> accounts = LaunchTexts.AccountRows(this.store.Cmdrs, this.startedBySteam, c => loggedIn[c.Index]);
+            if (!(this.listBox_cmdrs.DataSource is List<KeyValuePair<int?, string>> shown && shown.SequenceEqual(accounts)))
+            {
+                int? selected = this.listBox_cmdrs.SelectedValue as int? ?? LaunchTexts.AccountKey(this.store.RememberedAccount);
+                bindList(this.listBox_cmdrs, accounts, selected);
+            }
         }
 
         private void MainForm_Activated(object? sender, EventArgs e) => refreshCmdrList();
@@ -198,6 +203,20 @@
             {
                 selectIn.SelectedValue = (int?)copy.Id;
             }
+        }
+
+        /// <summary>The launch panel's own wiring (v0.10): LAUNCH, and "Edit…" above the profiles (main window only).</summary>
+        private void initLaunchPanel()
+        {
+            this.button_launch.Click += button_launch_Click;
+            this.launchPanel.EditButton.Visible = !this.secondary;
+            this.launchPanel.EditButton.Click += (_, _) =>
+            {
+                if (this.button_config_profiles_edit.Enabled)
+                {
+                    editOrClone(this.listBox_profiles, clone: false);
+                }
+            };
         }
 
         /// <summary>
