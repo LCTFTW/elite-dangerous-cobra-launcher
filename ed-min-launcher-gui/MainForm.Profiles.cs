@@ -141,7 +141,7 @@
             IReadOnlyList<string> usedBy = this.store.ProfilesUsingCmdr(cmdr.Index);
             string nl = Environment.NewLine + Environment.NewLine;
             string question = "Delete CMDR " + cmdr.Username + " [" + cmdr.Alias + "]? This can't be undone."
-                + (usedBy.Count > 0 ? nl + "These profiles will have no CMDR until you pick one in Edit: " + string.Join(", ", usedBy) + "." : "")
+                + (usedBy.Count > 0 ? nl + "These profiles will have no preferred CMDR (they launch with the selected one): " + string.Join(", ", usedBy) + "." : "")
                 + nl + "min-ed-launcher's stored login for this alias stays.";
             if (!Ui.Confirm(this, question, "Delete CMDR"))
             {

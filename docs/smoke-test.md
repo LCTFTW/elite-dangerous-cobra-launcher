@@ -11,7 +11,7 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\cobra-la
 
 ## B. CMDRs and profiles
 - [ ] Add 2 CMDRs, delete the first, add another: no duplicate or overwritten entries.
-- [ ] Deleting a CMDR that a profile uses is blocked, and the message names the profile.
+- [ ] Deleting a CMDR that a profile uses asks first and names the profile (v0.10: it gets no preferred CMDR and launches with the selected one).
 - [ ] Add, edit and delete a profile (including the Delete button).
 - [ ] With nothing selected, Launch / Edit / Delete show a message and don't crash.
 - [ ] (v0.4) Configuration → Profiles: ▲ and ▼ next to Edit move the selected profile, the selection follows it, and the launch list above shows the same order. First ▲ and last ▼ do nothing. The order is still there after restarting the GUI.
@@ -30,7 +30,7 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\cobra-la
 - [ ] (v0.3) Profile editor: type `/novr "a b"` in Extra arguments, save, reopen: the text is kept. A dry run's Starting line ends with `/novr a b` (after the product). Clear the field again.
 - [ ] Cancel during the countdown and while running: both stop cleanly.
 - [ ] (v0.3) Countdowns (auto-launch, restart, auto-close) are one line whose number counts down in place (`Closing in 30s` ... `0s`), not a row of numbers. Cancelled, the line keeps the last number and the cancel message follows on its own line.
-- [ ] Auto-launch on startup picks the last profile. Auto-close closes the app after the delay.
+- [ ] Auto-launch on startup picks the last profile (v0.10: and the last CMDR, see V). Auto-close closes the app after the delay.
 - [ ] (v0.3) Real launch with auto-close on: after `Launching ...` min-ed-launcher keeps running (no `min-ed-launcher exited`), the button stays CANCEL while the game runs, and after you quit the game the log shows `Shutdown <product>` and only then the auto-close countdown.
 - [ ] Profile with auto-restart: it relaunches after the delay, and Cancel ends the loop. When min-ed-launcher exits with an error, it is not restarted.
 - [ ] Closing the window while running asks for confirmation first.
@@ -52,12 +52,13 @@ Use the **Debug build** (`ed-min-launcher-gui\bin\Debug\net10.0-windows\cobra-la
 
 ## H. Steam login (v0.3)
 Steam launch options: `"<path>\cobra-launcher.exe" %command%`.
-- [ ] The profile editor has "Use Steam login when started from Steam"; it saves and reloads.
-- [ ] Started from a desktop shortcut: the console says nothing about Steam, and a Steam-compatible profile's dry run shows `/frontier <alias>` and `(Frontier login)`.
-- [ ] Started from Steam: the console says "Started by Steam". A Steam-compatible profile's dry run shows `/steam` and `(Steam login)`, and min-ed-launcher logs in via Steam. A profile without the flag still shows `/frontier <alias>`.
-- [ ] Real launch from Steam with a Steam-compatible profile (Dry run off): `tasklist /m GameOverlayRenderer64.dll` lists `EliteDangerous64.exe`, and Shift+Tab opens the overlay.
+(Reworked in v0.10: the Steam account is its own entry in the CMDR list; the per-profile checkbox is gone.)
+- [ ] (v0.10) The profile editor has no Steam checkbox; its "Preferred CMDR" offers "Steam account", which saves and reloads.
+- [ ] Started from a desktop shortcut: the console says nothing about Steam, the CMDR list has no "Steam account", and every CMDR's dry run shows `/frontier <alias>` and `(Frontier login)`, also with a profile that had the old Steam tick.
+- [ ] Started from Steam: the console says "Started by Steam: the Steam account is at the top of the CMDR list." The Steam account's dry run shows `/steam` and `(Steam login)`, and min-ed-launcher logs in via Steam. A CMDR still shows `/frontier <alias>`.
+- [ ] Real launch from Steam with the Steam account (Dry run off): `tasklist /m GameOverlayRenderer64.dll` lists `EliteDangerous64.exe`, and Shift+Tab opens the overlay.
 
-- [ ] (v0.4) With no CMDRs, Add profile: the CMDR dropdown shows "Steam account" selected, and Save works. The Steam checkbox is ticked and greyed out; switching to a CMDR gives back its old value. Started from a desktop shortcut, launching it shows the "start from Steam" message and starts nothing. Started from Steam, the dry run shows `/steam` and `(Steam login)`.
+- [ ] (v0.10) A profile whose Preferred CMDR is "Steam account": started from Steam, clicking it selects the Steam account. Started from a desktop shortcut, clicking it leaves the CMDR selection as it is.
 
 ## I. Release exes (v0.4)
 Build with `build-release.ps1`, then copy each exe on its own into an empty folder (a PC without the .NET 10 Desktop Runtime is best for the standalone one).
@@ -136,6 +137,7 @@ Debug build is fine (both windows use the dev folder). Needs two CMDRs that are 
 - [ ] Configuration → General → **Open secondary window**: a second window opens, titled `Cobra Launcher – Elite Dangerous [Secondary]` (plus `[DEV: …]` in Debug). It has only the Console tab next to the profile list, LAUNCH and the server status; no Configuration or Companion apps tab. The console says it only launches. It doesn't open exactly on top of the main window.
 - [ ] Click it again: a third window opens the same way.
 - [ ] With **Dry run** on: launch one CMDR's profile in the main window and another CMDR's profile in a secondary window. Both run; each console shows only its own output.
+- [ ] (v0.10) The secondary window has the CMDR list (never "Steam account", even when the main window was started by Steam) and the profile list, but no "Edit…" button; its launch summary ends with "secondary window: no sets or companion apps". Launching there doesn't change which pair the main window starts on next time.
 - [ ] A profile with a bindings or graphics set, launched in the secondary window: the console says the set isn't switched in; `Options\Bindings` stays a normal folder (no link). A profile with companion apps: none start from the secondary window.
 - [ ] Auto-restart and auto-close (if the profile or settings use them) work in the secondary window as in the main one.
 - [ ] Close the secondary windows (one while it runs a launch: it asks first). Afterwards the `gui_*.json` dates and the `Options` folders are unchanged by them, and no log file was written by them (check `launcher_gui_logs` with "Write the console to a log file" on).
@@ -193,7 +195,7 @@ Debug build is fine unless an item says otherwise.
 - [ ] (step 5 (setup), min-ed-launcher) Without `MinEdLauncher.exe` in the game folder: the version list loads ("Recommended (vX)"), Install installs it (progress in the page and the console), Back/Next are greyed meanwhile, then "Installed: min-ed-launcher vX". Cancel during the install asks first; Yes stops it. Next without installing works too. With it installed: the page only shows the version.
 - [ ] (step 5 (setup), account) Frontier install: only "Frontier account". Steam install: both. Frontier: a bad alias (space, empty name) refuses with the Add CMDR message; Log in... saves the CMDR and opens min-ed-launcher's login window as on the CMDRs tab, with its message boxes over the setup. Steam: the launch option and Copy (works as on the General tab).
 - [ ] (step 5 (setup), apps) With ED-UP installed (`%LOCALAPPDATA%\EDUP\launcher`): "Add ED-UP as an update before each launch", ticked, with its path; Next adds it to Companion apps (once, also after Back and Next again). Without ED-UP: "No companion apps found...".
-- [ ] (step 5 (setup), done) The Done page names the profile (the CMDR name, or "Steam"), the account, Odyssey and ED-UP if ticked. Finish: the setup closes, the profile is in both lists and selected, and its editor opens (CMDR or Steam account set, Odyssey, sets "Don't switch", companion apps on, also without ED-UP, with ED-UP ticked if added). Auto-launch didn't run.
+- [ ] (step 5 (setup), done) The Done page names the account and the profile (v0.10: "CMDR <name> [<alias>] with profile Odyssey (Odyssey)" or "Steam account with profile Odyssey (Odyssey)", plus the ticked apps). Finish: the setup closes, the profile is in both lists and selected, the CMDR is selected in the CMDR list (the Steam account only when started from Steam), and the profile's editor opens (Preferred CMDR None, Odyssey, sets "Don't switch", companion apps on, also without ED-UP, with ED-UP ticked if added). Auto-launch didn't run.
 - [ ] (step 5 (setup), cancel and again) Cancel on the Account page after the game folder page: no profile; the game folder and (if installed) min-ed-launcher are kept; the console says so. Start again (settings exist now): no setup. Start with `--setup`: the setup shows with the current folder; a Frontier alias that already exists is reused (console: "using the existing CMDR"), a taken profile name gets "(copy)"; nothing existing is changed or deleted. `--setup --secondary` shows no setup. An upgrade from v0.8 (existing settings) shows no setup.
 
 ## R. Cobra Launcher (v0.8.2)
@@ -240,5 +242,20 @@ Debug is fine (`known-apps.json` is copied next to the Debug exe).
 - [ ] (release) The v0.9 → v0.9.1 update test (`docs/private/human-todo.md`).
 
 ## U. Steam launch option when installed (v0.9.2)
-- [ ] Installed with Setup (v0.9.2): Configuration → General's Steam launch option is `"%LOCALAPPDATA%\CobraLauncher\current\cobra-launcher.exe" %command%` (with the real path), and that file exists. Copy, paste into Steam → Elite Dangerous → Launch Options, start from Steam: the launcher opens and says "Started by Steam"; Steam shows Elite Dangerous as running while the launcher is open; a Steam-login profile launches. After the next update, the same launch option still works.
-- [ ] (review) Started from Steam, then Update (or Restart to update) to a newer version: after the restart, does it still say "Started by Steam", does Steam still show Elite Dangerous as running, and does a "Use Steam login" profile log in? Note the answers. If the Steam login breaks, the fix is to not restart a Steam-started window after an update and ask the user to start it from Steam again.
+- [ ] Installed with Setup (v0.9.2): Configuration → General's Steam launch option is `"%LOCALAPPDATA%\CobraLauncher\current\cobra-launcher.exe" %command%` (with the real path), and that file exists. Copy, paste into Steam → Elite Dangerous → Launch Options, start from Steam: the launcher opens and says "Started by Steam"; Steam shows Elite Dangerous as running while the launcher is open; a Steam-login launch works (v0.10: the Steam account in the CMDR list). After the next update, the same launch option still works.
+- [ ] (review) Started from Steam, then Update (or Restart to update) to a newer version: after the restart, does it still say "Started by Steam", does Steam still show Elite Dangerous as running, and does the Steam login still work (v0.10: the Steam account)? Note the answers. If the Steam login breaks, the fix is to not restart a Steam-started window after an update and ask the user to start it from Steam again.
+
+## V. CMDR and profile split (v0.10)
+Debug build, Dry run on. Needs 3 CMDRs (at least one logged in) and 3 profiles; one profile with a Preferred CMDR, one with none.
+- [ ] Layout: the bottom shows CMDR and PROFILE lists side by side, "Edit…" above the profiles, the launch summary with the server status on the right, and LAUNCH across the width. Nothing overlaps or is cut off at 100% and 150% display scaling, at window zoom 0.75 and 2.0, in Light and Dark. With 8 CMDRs the CMDR list scrolls.
+- [ ] The CMDR list shows `CMDR <name>`, with "(not logged in)" for a CMDR that isn't. Log one in from Configuration → CMDRs and click back into the window: the marker goes in both lists.
+- [ ] Pick each CMDR with the same profile and launch (dry run): the button reads `LAUNCH (DRY RUN) — CMDR <name> · <profile>` and the console's Starting line has that CMDR's alias.
+- [ ] Click the profile with a Preferred CMDR: that CMDR gets selected. Pick another CMDR, launch: the one you picked launches. Click a profile without one: the CMDR selection stays.
+- [ ] Edit a profile (Edit… or double-click) and save: the CMDR you had selected stays selected. Same after deleting another profile and after switching windows.
+- [ ] The summary shows the selected profile's game, VR, bindings and graphics sets and companion app count. Change the profile's companion apps on the Companion apps tab: the count follows once you switch tabs.
+- [ ] Close and reopen: the last launched CMDR and profile are selected. With auto-launch on, that pair launches after the countdown.
+- [ ] Delete the last launched CMDR on the CMDRs tab, reopen: the first CMDR is selected, and with auto-launch on the console says "the last CMDR isn't available" and nothing launches.
+- [ ] Started from Steam: see H (the Steam account at the top, `/steam` for it, `/frontier` for a CMDR). A secondary window opened from there has no Steam account row.
+- [ ] An old settings file (from v0.9, or remove `lastCmdrIndex` and `lastSteamAccount` from `gui_settings.json` by hand): it starts on the last profile's own CMDR.
+- [ ] Profile editor: "Preferred CMDR" with None / the CMDRs / Steam account; each saves and reopens as chosen; no Steam checkbox. Nothing overlaps at 100% and 150%.
+- [ ] `--setup` on a new `--data-dir`: after Finish, profile "Odyssey" and the new CMDR are selected; restart: still selected.

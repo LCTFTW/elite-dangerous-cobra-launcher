@@ -97,7 +97,7 @@ Behaviour:
 ~~5. **Pair selection and launch**: start selection, profile pre-select (with the rebind guard), launch with the pair and save it, auto-run rule, secondary window, button and summary texts (pure helper + tests).~~ Auto-run also skips when another CMDR or profile was selected during the startup checks. The summary refreshes on tab switches and window activation (the Companion apps tab has no change event).
 ~~6. **Profile editor**: Preferred CMDR, checkbox removed, layout moved up, save rules. Render preview of the dialog.~~ The General group's fields moved to x 97 (as in Launch options) so "Preferred CMDR" fits; a CMDR that no longer exists shows as None.
 ~~7. **First-start setup**: "Odyssey" profile, saved pair, Done text. `SetupWizardTests`.~~ Done text: "CMDR <name> [<alias>] with profile Odyssey (Odyssey)[, starting <apps>]". The Account and Done page intros and the Steam note were reworded for the split.
-8. **Docs and smoke test**: README, `docs/smoke-test.md` section V and the adjusted sections, `docs/architecture.md`. (The backlog item already moved here during the design.)
+~~8. **Docs and smoke test**: README, `docs/smoke-test.md` section V and the adjusted sections, `docs/architecture.md`. (The backlog item already moved here during the design.)~~ Section V has the draft's items plus the CMDR markers, the summary, an old settings file and keeping the CMDR across edits. H was rewritten for the Steam account entry; B, D, N, Q and U were adjusted.
 
 ## Done when
 - With 3 CMDRs and 3 profiles, any of the 9 pairs launches (dry run) with the CMDR and profile shown on the button, and the console's "Starting …" line has that CMDR's alias.
