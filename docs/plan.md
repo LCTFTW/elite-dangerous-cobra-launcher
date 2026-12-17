@@ -70,7 +70,7 @@ Sources: the owner's PC (uninstall entries, Start menu shortcuts, 2026-12-17); E
 ~~2. Detection: `KnownAppUninstall`, `UninstallEntry`/`UninstallEntries`, `{systemDrive}`, `Detect` with entries, candidates, `NotAdded` on candidates; the format in `data.md`. Tests: matching (exact, prefix with space, `EDDI` vs `EDDiscovery`, case), junk install locations, the DisplayIcon fallback, null-safe `uninstall`, order (registry before paths), "already added" by a non-detected candidate.~~
 ~~3. The list: the nine apps in `known-apps.json`; the shipped-file test.~~
 ~~4. Companion apps tab: "Add detected apps..." and `AddDetectedApps`, profiles once; render-preview.~~
-5. Docs: README feature line (the apps it finds), `architecture.md`, smoke section T, human-todo, backlog (EDEngineer, SRVSurvey, VoiceAttack).
+~~5. Docs: README feature line (the apps it finds), `architecture.md`, smoke section T, human-todo, backlog (EDEngineer, SRVSurvey, VoiceAttack).~~
 
 ## Done when
 - Build 0 warnings, format clean, tests pass.

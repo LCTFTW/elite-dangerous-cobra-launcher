@@ -13,7 +13,7 @@ Cobra Launcher is a Windows launcher for Elite Dangerous with profiles, bindings
 - **One-click launch** with min-ed-launcher's live output and Cancel at any point. Optionally auto-launch your last profile and close when the game exits.
 - **Bindings sets:** each profile can use its own controls, for example HOTAS for one CMDR and keyboard for another.
 - **Graphics sets:** the same for graphics settings, including resolution, monitor, and VR or flat.
-- **Companion apps:** start EDMC, VoiceAttack, an ED-UP update and similar with a launch, and close them when the game quits.
+- **Companion apps:** start EDMC, VoiceAttack, an ED-UP update and similar with a launch, and close them when the game quits. It finds EDMarketConnector, EDDiscovery, Odyssey Materials Helper, EDHM-UI, Elite Observatory, EDCoPilot, Elite Intel, Exploration Buddy, EDDI and ED-UP on your PC and adds the ones you tick.
 - **Several accounts at once:** secondary windows launch another CMDR alongside the first.
 - **Setup help:** a first-start setup finds the game (Steam or Frontier), installs min-ed-launcher, adds your first CMDR or the Steam account and ED-UP, and creates your first profile. **Log in...** opens min-ed-launcher's login for a CMDR.
 - **Updates:** the installer keeps Cobra Launcher up to date when you click Update, and the launcher tells you when a newer min-ed-launcher is out.
@@ -69,7 +69,7 @@ Tick "Use Steam login when started from Steam" in a profile to log in with your 
 - While a profile with a set is running, the game's `Options\Bindings` or `Options\Graphics` folder is a link to that set; the game's own folder comes back after the game closes.
 - The installer puts the program in `%LOCALAPPDATA%\CobraLauncher` (its own folder; updates replace what's inside), with shortcuts. The zips change nothing until you start the exe.
 - Network: only GitHub (to list and download min-ed-launcher releases, to check for updates once a day, and to download a Cobra Launcher update when you click Update) and `ed-server-status.orerve.net` (server status, every 5 minutes while the window is open). Downloaded min-ed-launcher releases are checked against GitHub's checksum. Logins go through min-ed-launcher to Frontier, not through this launcher.
-- Companion apps it can find are listed in `known-apps.json` next to the exe; it only looks at those paths.
+- Companion apps it can find are listed in `known-apps.json` next to the exe. It only looks for those: at the paths listed there and in Windows' list of installed programs, which it reads but never changes.
 
 To uninstall: Windows Settings → Apps → Cobra Launcher (installed), or delete the exe (zip). Your settings stay in `%LOCALAPPDATA%\ed-min-launcher-gui`; delete that folder too if you want them gone.
 
