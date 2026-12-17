@@ -229,7 +229,7 @@
                 }
 
                 // v0.10: only the remembered account, and only if it's listed (never another account instead).
-                LaunchAccount? remembered = this.store.RememberedAccount;
+                LaunchAccount? remembered = this.store.RememberedAccount(this.startedBySteam);
                 if (LaunchTexts.AutoRunAccount(remembered, listedAccountKeys()) is not LaunchAccount account)
                 {
                     log(remembered is { IsSteam: true }

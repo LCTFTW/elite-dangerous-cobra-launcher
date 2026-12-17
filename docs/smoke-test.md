@@ -250,12 +250,13 @@ Debug build, Dry run on. Needs 3 CMDRs (at least one logged in) and 3 profiles; 
 - [ ] Layout: the bottom shows CMDR and PROFILE lists side by side, "Edit…" above the profiles, the launch summary with the server status on the right, and LAUNCH across the width. Nothing overlaps or is cut off at 100% and 150% display scaling, at window zoom 0.75 and 2.0, in Light and Dark. With 8 CMDRs the CMDR list scrolls.
 - [ ] The CMDR list shows `CMDR <name>`, with "(not logged in)" for a CMDR that isn't. Log one in from Configuration → CMDRs and click back into the window: the marker goes in both lists.
 - [ ] Pick each CMDR with the same profile and launch (dry run): the button reads `LAUNCH (DRY RUN) — CMDR <name> · <profile>` and the console's Starting line has that CMDR's alias.
-- [ ] Click the profile with a Preferred CMDR: that CMDR gets selected. Pick another CMDR, launch: the one you picked launches. Click a profile without one: the CMDR selection stays.
+- [ ] Click the profile with a Preferred CMDR: that CMDR gets selected. Pick another CMDR, launch: the one you picked launches. Click that profile again: its CMDR is selected again. Click a profile without one: the CMDR selection stays.
+- [ ] Setup with the Steam account, started from a shortcut: LAUNCH says the Steam account only works when Steam starts the launcher (not "Select a CMDR first").
 - [ ] Edit a profile (Edit… or double-click) and save: the CMDR you had selected stays selected. Same after deleting another profile and after switching windows.
 - [ ] The summary shows the selected profile's game, VR, bindings and graphics sets and companion app count. Change the profile's companion apps on the Companion apps tab: the count follows once you switch tabs.
 - [ ] Close and reopen: the last launched CMDR and profile are selected. With auto-launch on, that pair launches after the countdown.
-- [ ] Delete the last launched CMDR on the CMDRs tab, reopen: the first CMDR is selected, and with auto-launch on the console says "the last CMDR isn't available" and nothing launches.
+- [ ] Delete the last launched CMDR on the CMDRs tab, reopen: the first entry is selected (the Steam account when started from Steam), and with auto-launch on the console says "the last CMDR isn't available" and nothing launches.
 - [ ] Started from Steam: see H (the Steam account at the top, `/steam` for it, `/frontier` for a CMDR). A secondary window opened from there has no Steam account row.
-- [ ] An old settings file (from v0.9, or remove `lastCmdrIndex` and `lastSteamAccount` from `gui_settings.json` by hand): it starts on the last profile's own CMDR.
+- [ ] An old settings file (from v0.9, or remove `lastCmdrIndex` and `lastSteamAccount` from `gui_settings.json` by hand): it starts on the last profile's own CMDR; started from Steam with a profile that had the old Steam-login tick, on the Steam account.
 - [ ] Profile editor: "Preferred CMDR" with None / the CMDRs / Steam account; each saves and reopens as chosen; no Steam checkbox. Nothing overlaps at 100% and 150%.
 - [ ] `--setup` on a new `--data-dir`: after Finish, profile "Odyssey" and the new CMDR are selected; restart: still selected.

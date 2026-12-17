@@ -232,7 +232,9 @@ internal sealed class AppStore
     }
 
     /// <summary>The account of the last launch (see <see cref="LaunchAccount.Remembered"/>); it may no longer exist.</summary>
-    public LaunchAccount? RememberedAccount => LaunchAccount.Remembered(Config, GetProfile(Config.LastProfileId));
+    /// <param name="startedBySteam">Steam started this window: an old file's Steam-login profile then gives the Steam account.</param>
+    public LaunchAccount? RememberedAccount(bool startedBySteam = false) =>
+        LaunchAccount.Remembered(Config, GetProfile(Config.LastProfileId), startedBySteam);
 
     /// <summary>Saves the pair a launch starts with: the auto-run target and the next start's selection (v0.10).</summary>
     public void RememberLaunch(int profileId, LaunchAccount account) => UpdateConfig(c => account.RememberIn(c, profileId));

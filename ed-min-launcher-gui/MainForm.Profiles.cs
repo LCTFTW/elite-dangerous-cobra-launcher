@@ -79,7 +79,7 @@
             if (!(this.listBox_cmdrs.DataSource is List<KeyValuePair<int?, string>> shown && shown.SequenceEqual(accounts)))
             {
                 // At start: the last launch's account, else the first entry (and auto-run then doesn't launch).
-                int? selected = this.listBox_cmdrs.SelectedValue as int? ?? LaunchTexts.AccountKey(this.store.RememberedAccount);
+                int? selected = this.listBox_cmdrs.SelectedValue as int? ?? LaunchTexts.AccountKey(this.store.RememberedAccount(this.startedBySteam));
                 bindList(this.listBox_cmdrs, accounts, selected);
             }
         }
@@ -264,6 +264,16 @@
                 showLaunchSelection();
             };
             this.listBox_cmdrs.SelectedIndexChanged += (_, _) => showLaunchSelection();
+
+            // A click on the profile that's already selected changes no selection, but still pre-selects its CMDR.
+            this.listBox_profiles.MouseClick += (_, e) =>
+            {
+                if (e.Button == MouseButtons.Left && this.listBox_profiles.IndexFromPoint(e.Location) == this.listBox_profiles.SelectedIndex
+                    && this.listBox_profiles.SelectedIndex >= 0)
+                {
+                    preselectCmdr();
+                }
+            };
 
             // The summary counts companion apps and names sets, which other tabs change without a refresh of the lists.
             this.tabControl1.SelectedIndexChanged += (_, _) => showLaunchSelection();

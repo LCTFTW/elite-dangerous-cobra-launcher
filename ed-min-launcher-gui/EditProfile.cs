@@ -183,13 +183,14 @@
         /// <summary>
         /// <paramref name="profile"/> with the preferred account a Preferred CMDR key names (v0.10): null = none, the Steam
         /// key = the Steam account, else a CMDR index. <see cref="Profile.SteamCompatible"/> keeps its value (v0.10 ignores
-        /// it; older versions read it), except that the Steam account sets it, as v0.4 did, so v0.3 uses Steam for it too.
+        /// it; older versions read it), except that the Steam account sets it, as v0.4 did, so v0.3 uses Steam for it too,
+        /// and moving away from the Steam account clears it again, so an older version doesn't use Steam for the CMDR.
         /// </summary>
         internal static Profile WithPreferred(Profile profile, int? key) => key switch
         {
-            null => profile with { CmdrIndex = null, SteamAccount = false },
+            null => profile with { CmdrIndex = null, SteamAccount = false, SteamCompatible = profile.SteamCompatible && !profile.SteamAccount },
             LaunchTexts.SteamKey => profile with { CmdrIndex = null, SteamAccount = true, SteamCompatible = true },
-            int index => profile with { CmdrIndex = index, SteamAccount = false },
+            int index => profile with { CmdrIndex = index, SteamAccount = false, SteamCompatible = profile.SteamCompatible && !profile.SteamAccount },
         };
 
         /// <summary>"Don't switch" plus the sets. A set the profile names that no longer exists stays selectable, marked missing.</summary>

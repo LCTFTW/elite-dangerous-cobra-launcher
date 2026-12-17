@@ -409,10 +409,10 @@ public sealed class AppStoreTests : IDisposable
         Profile profile = store.AddProfile(new Profile { Name = "p", CmdrIndex = 0 });
 
         store.RememberLaunch(profile.Id, LaunchAccount.Cmdr(1));
-        Assert.Equal(LaunchAccount.Cmdr(1), new AppStore(dir.Path).RememberedAccount);
+        Assert.Equal(LaunchAccount.Cmdr(1), new AppStore(dir.Path).RememberedAccount());
 
         store.RememberLaunch(profile.Id, LaunchAccount.Steam);
-        Assert.Equal(LaunchAccount.Steam, new AppStore(dir.Path).RememberedAccount);
+        Assert.Equal(LaunchAccount.Steam, new AppStore(dir.Path).RememberedAccount());
     }
 
     [Fact]
@@ -427,19 +427,27 @@ public sealed class AppStoreTests : IDisposable
             """);
 
         dir.Write(AppStore.SettingsFile, """{ "lastProfileId": 0 }""");
-        Assert.Equal(LaunchAccount.Cmdr(4), new AppStore(dir.Path).RememberedAccount);
+        Assert.Equal(LaunchAccount.Cmdr(4), new AppStore(dir.Path).RememberedAccount());
 
         dir.Write(AppStore.SettingsFile, """{ "lastProfileId": 1 }""");
-        Assert.Equal(LaunchAccount.Steam, new AppStore(dir.Path).RememberedAccount);
+        Assert.Equal(LaunchAccount.Steam, new AppStore(dir.Path).RememberedAccount());
 
         dir.Write(AppStore.SettingsFile, """{ "lastProfileId": 2 }""");
-        Assert.Null(new AppStore(dir.Path).RememberedAccount);
+        Assert.Null(new AppStore(dir.Path).RememberedAccount());
+
+        // The old Steam-login tick: v0.9 launched it with Steam when Steam started the launcher, else with its CMDR.
+        dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "main", "CmdrIndex": 4, "steamCompatible": true } ]""");
+        dir.Write(AppStore.SettingsFile, """{ "lastProfileId": 0 }""");
+        Assert.Equal(LaunchAccount.Steam, new AppStore(dir.Path).RememberedAccount(startedBySteam: true));
+        Assert.Equal(LaunchAccount.Cmdr(4), new AppStore(dir.Path).RememberedAccount(startedBySteam: false));
+        dir.Write(AppStore.SettingsFile, """{ "lastProfileId": 0, "lastCmdrIndex": 4 }""");
+        Assert.Equal(LaunchAccount.Cmdr(4), new AppStore(dir.Path).RememberedAccount(startedBySteam: true));
 
         dir.Write(AppStore.SettingsFile, """{ "lastProfileId": 9 }""");
-        Assert.Null(new AppStore(dir.Path).RememberedAccount);
+        Assert.Null(new AppStore(dir.Path).RememberedAccount());
 
         dir.Write(AppStore.SettingsFile, """{ "dryRun": true }""");
-        Assert.Null(new AppStore(dir.Path).RememberedAccount);
+        Assert.Null(new AppStore(dir.Path).RememberedAccount());
     }
 
     [Fact]
@@ -448,7 +456,7 @@ public sealed class AppStoreTests : IDisposable
         dir.Write(AppStore.ProfilesFile, """[ { "id": 0, "name": "main", "CmdrIndex": 4 } ]""");
         dir.Write(AppStore.SettingsFile, """{ "lastProfileId": 0, "lastCmdrIndex": 1 }""");
 
-        Assert.Equal(LaunchAccount.Cmdr(1), new AppStore(dir.Path).RememberedAccount);
+        Assert.Equal(LaunchAccount.Cmdr(1), new AppStore(dir.Path).RememberedAccount());
     }
 
     [Fact]
@@ -462,7 +470,7 @@ public sealed class AppStoreTests : IDisposable
         store.RememberLaunch(profile.Id, LaunchAccount.Cmdr(1));
 
         Assert.True(store.DeleteCmdr(1));
-        Assert.Equal(LaunchAccount.Cmdr(1), store.RememberedAccount);
+        Assert.Equal(LaunchAccount.Cmdr(1), store.RememberedAccount());
 
         store.TryAddCmdr("c", "c");
         Assert.Equal([0, 2], store.Cmdrs.Select(c => c.Index));

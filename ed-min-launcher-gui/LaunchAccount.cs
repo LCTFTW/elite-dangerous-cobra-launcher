@@ -32,10 +32,12 @@ internal readonly record struct LaunchAccount
 
     /// <summary>
     /// The account of the last launch: <see cref="AppConfig.LastSteamAccount"/>, else <see cref="AppConfig.LastCmdrIndex"/>.
-    /// A settings file from before v0.10 has neither: then the last launched profile's own account, which is what that
-    /// version launched. Null when nothing is known. The CMDR may no longer exist; the caller checks.
+    /// A settings file from before v0.10 has neither: then the account that version launched the last profile with: the
+    /// Steam account for a profile with the old Steam-login tick (<see cref="Profile.SteamCompatible"/>) when
+    /// <paramref name="startedBySteam"/>, else the profile's own. Null when nothing is known. The CMDR may no longer
+    /// exist; the caller checks.
     /// </summary>
-    public static LaunchAccount? Remembered(AppConfig config, Profile? lastProfile)
+    public static LaunchAccount? Remembered(AppConfig config, Profile? lastProfile, bool startedBySteam = false)
     {
         if (config.LastSteamAccount)
         {
@@ -47,7 +49,9 @@ internal readonly record struct LaunchAccount
             return Cmdr(index);
         }
 
-        return lastProfile is null ? null : Preferred(lastProfile);
+        return lastProfile is null ? null
+            : lastProfile.SteamCompatible && startedBySteam ? Steam
+            : Preferred(lastProfile);
     }
 
     /// <summary>The settings after a launch with this account and profile <paramref name="profileId"/>.</summary>

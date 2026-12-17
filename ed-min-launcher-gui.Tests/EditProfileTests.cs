@@ -22,8 +22,10 @@ public sealed class EditProfileTests
 
         Assert.Equal(4, saved.CmdrIndex);
         Assert.False(saved.SteamAccount);
-        Assert.True(saved.SteamCompatible);   // kept for older versions
+        Assert.False(saved.SteamCompatible);   // the Steam account set it; an older version would use Steam for the CMDR
+        Assert.False(EditProfile.WithPreferred(new Profile { SteamAccount = true, SteamCompatible = true }, null).SteamCompatible);
 
+        Assert.True(EditProfile.WithPreferred(new Profile { CmdrIndex = 1, SteamCompatible = true }, 4).SteamCompatible);   // the user's own tick, kept
         Assert.False(EditProfile.WithPreferred(new Profile(), 4).SteamCompatible);
     }
 

@@ -21,7 +21,9 @@
             // v0.10: the selected CMDR (or Steam account) launches, not the profile's own.
             if (selectedAccount() is not LaunchAccount account)
             {
-                Ui.Info(this, "Select a CMDR first.", "Launch");
+                // Nothing to select without a Steam start when the Steam account is the one in use (the setup's choice).
+                bool steamOnly = !this.startedBySteam && (this.store.Cmdrs.Count == 0 || this.store.RememberedAccount() is { IsSteam: true });
+                Ui.Info(this, steamOnly ? LaunchArgs.WhyNot(LaunchAccount.Steam, this.secondary) : "Select a CMDR first.", "Launch");
                 return;
             }
 
