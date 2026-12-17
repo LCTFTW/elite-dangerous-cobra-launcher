@@ -3,11 +3,12 @@
 Not in scope until moved into `docs/plan.md` during a version's design phase. Newest ideas at the bottom.
 
 ## Before 1.0 (owner, 2026-12-14)
-The first real release is 1.0. Before it, besides v0.8.2 (rename, icon) and v0.9 (installer, updates, download checks, known apps; `docs/decisions/v0.9.md`):
-- **Known apps list (v0.9.1, owner 2026-12-14):** v0.9 builds the `known-apps.json` system with ED-UP only. v0.9.1 adds the apps: EDMarketConnector, EDDiscovery, EDO Materials Helper (ODMH, the launcher-stub case: may need a "real exe" field in the list and in `gui_companions.json`), EDEngineer, VoiceAttack (often under Steam), EDHM-UI, SRVSurvey, Elite Observatory. Check each one's install paths first. Registry lookups if a path rule isn't enough. **Remind the owner at design and release time:** v0.9.1 is the first end-to-end test of the Update button (decision 2026-12-17, `docs/decisions/v0.9.md`): before publishing v0.9.1, the owner has v0.9.0 installed with Setup; after publishing, "Check now" → "Update to 0.9.1" (25/50/75/100% in the console, closes, restarts as v0.9.1 with settings kept), and the same in the friend's copy. The release notes say to reinstall with the new Setup if the update fails.
+The first real release is 1.0. Before it, besides v0.8.2 (rename, icon), v0.9 (installer, updates, download checks, known apps; `docs/decisions/v0.9.md`) and v0.9.1 (the known apps list, `docs/plan.md`):
+- **More known apps (owner 2026-12-17):** EDEngineer, SRVSurvey and VoiceAttack were left out of v0.9.1's list: no confirmed install folder or exe name (EDEngineer: a `setup.exe` that downloads the app, repo archived 2025; SRVSurvey: Microsoft Store or a zip with `setup.exe`; VoiceAttack: Steam or its own installer). Add each once someone has it installed and sends the exe path and its uninstall entry name (`docs/decisions/v0.9.1.md`).
 - **"Open EDRefCard" button, and a local control viewer:** see "Keybinds follow-ups". The viewer shows a bindings set's controls inside the launcher, without uploading anything.
 - **News tab:** see "News tab".
 - **ED-UP settings:** see "ED-UP support", Settings.
+- **README screenshots (owner, 2026-12-17):** retake `docs/images/*.png` after the v0.10 layout change (CMDR sidebar), with the README check below. Check they show no real CMDR names.
 - **README check (owner, 2026-12-17):** one pass over the whole README before 1.0, replacing the v0.8.1, v0.8.2 and v0.9 checks (`docs/decisions/v0.9.md`).
 - **CMDR and profile split, CMDR sidebar (v0.10, owner 2026-12-17):** pick the CMDR and the profile separately; a launch is CMDR + profile. See "CMDR and profile split".
 

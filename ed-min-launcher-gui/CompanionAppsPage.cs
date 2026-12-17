@@ -28,10 +28,10 @@ internal sealed class CompanionAppsPage
     private readonly System.Windows.Forms.Timer statusTimer = new() { Interval = (int)StatusInterval.TotalMilliseconds };
 
     /// <summary>
-    /// The first known app found on this PC that isn't in the list yet (v0.9, ED-UP only before), looked up once per
-    /// <see cref="RefreshList"/> and offered by the Add button.
+    /// The known apps found on this PC that aren't in the list yet, looked up once per <see cref="RefreshList"/> and
+    /// offered by "Add detected apps..." (v0.9.1; v0.9 offered the first one, ED-UP only before).
     /// </summary>
-    private DetectedApp? found;
+    private IReadOnlyList<DetectedApp> notAdded = [];
     private readonly Func<IReadOnlyList<DetectedApp>> detectApps;
     private bool refreshingStatus;
 
@@ -66,10 +66,10 @@ internal sealed class CompanionAppsPage
         this.enabled = new CheckBox { Text = "Start companion apps with launches", Location = new Point(9, 8), AutoSize = true };
         this.enabled.CheckedChanged += enabled_CheckedChanged;
 
-        this.foundLabel = new Label { Location = new Point(9, 37), Size = new Size(width - 130, 15), AutoEllipsis = true, Visible = false };
-        this.foundButton = Ui.NewButton("Add it", addFound_Click);
-        this.foundButton.Location = new Point(width - 6 - 110, 32);
-        this.foundButton.Size = new Size(110, 23);
+        this.foundLabel = new Label { Location = new Point(9, 37), Size = new Size(width - 160, 15), AutoEllipsis = true, Visible = false };
+        this.foundButton = Ui.NewButton("Add detected apps...", addFound_Click);
+        this.foundButton.Location = new Point(width - 6 - 140, 32);
+        this.foundButton.Size = new Size(140, 23);
         this.foundButton.Visible = false;
 
         // 75 wide at least, like the designer's buttons: at 90 the two rows nearly touched and read as one (v0.7).
@@ -176,11 +176,11 @@ internal sealed class CompanionAppsPage
             this.refreshingControls = false;
         }
 
-        // One app at a time: once it's added (or the list has it), the next one found shows.
-        this.found = KnownApps.NotAdded(this.detectApps(), this.store.Companions).FirstOrDefault();
-        this.foundLabel.Text = this.found is { } f ? f.App.Name + " found: " + f.Path : "";
-        this.foundLabel.Visible = this.found != null;
-        this.foundButton.Visible = this.found != null;
+        this.notAdded = KnownApps.NotAdded(this.detectApps(), this.store.Companions);
+        this.foundLabel.Text = this.notAdded.Count == 0 ? ""
+            : (this.notAdded.Count == 1 ? "1 companion app" : this.notAdded.Count + " companion apps") + " found on this PC.";
+        this.foundLabel.Visible = this.notAdded.Count > 0;
+        this.foundButton.Visible = this.notAdded.Count > 0;
 
         selectId ??= selectedApp()?.Id;
         this.list.BeginUpdate();
@@ -372,42 +372,85 @@ internal sealed class CompanionAppsPage
             CompanionApp? added = null;
             Ui.TrySave(this.page, "Add companion app", () => added = this.store.AddCompanion(app));
             RefreshList(added?.Id);
-            offerProfiles(added);
+            offerProfiles(added == null ? [] : [added]);
         }
     }
 
     private void addFound_Click(object? sender, EventArgs e)
     {
-        if (this.found is not { } found)
+        if (this.notAdded.Count == 0)
         {
             return;
         }
 
-        // Shown in the dialog first, so the user sees what it runs (ED-UP's hook, say) and can change it.
-        CompanionApp? app = EditCompanionApp.Ask(Ui.OwnerOf(this.page), found.ToCompanion(), isNew: true);
-        if (app != null)
+        // Added with the list's settings; the user changes them afterwards with Edit (v0.9.1). A pre-launch app (ED-UP)
+        // still opens the Edit dialog first, so the user sees what runs before every launch.
+        var added = new List<CompanionApp>();
+        foreach (DetectedApp found in AddDetectedApps.Ask(Ui.OwnerOf(this.page), this.notAdded))
         {
-            CompanionApp? added = null;
-            Ui.TrySave(this.page, "Add " + found.App.Name, () => added = this.store.AddCompanion(app));
-            RefreshList(added?.Id);
-            offerProfiles(added);
+            CompanionApp? companion = found.ToCompanion();
+            if (companion.IsPreLaunch)
+            {
+                companion = EditCompanionApp.Ask(Ui.OwnerOf(this.page), companion, isNew: true);
+                if (companion == null)
+                {
+                    continue;
+                }
+            }
+
+            CompanionApp? app = null;
+            if (!Ui.TrySave(this.page, "Add " + found.App.Name, () => app = this.store.AddCompanion(companion)) || app == null)
+            {
+                break;   // one error box is enough: the next save would fail the same way
+            }
+
+            added.Add(app);
         }
+
+        if (added.Count == 0)
+        {
+            return;
+        }
+
+        this.log("Added " + string.Join(", ", added.Select(a => a.Name)) + ".");
+        RefreshList(added[^1].Id);
+        offerProfiles(added);
     }
 
-    /// <summary>After an Add (v0.8): asks which profiles should use the new app, and ticks it there.</summary>
-    private void offerProfiles(CompanionApp? added)
+    /// <summary>After an Add (v0.8): asks once which profiles should use the new apps, and ticks them there.</summary>
+    private void offerProfiles(IReadOnlyList<CompanionApp> added)
     {
-        if (added == null || this.store.Profiles.Count == 0)
+        if (added.Count == 0 || this.store.Profiles.Count == 0)
         {
             return;
         }
 
-        List<int> ids = ChooseProfiles.Ask(Ui.OwnerOf(this.page), added.Name, this.store.Profiles);
-        if (ids.Count > 0 && Ui.TrySave(this.page, "Add to profiles", () => this.store.AddCompanionToProfiles(added.Id, ids)))
+        List<int> ids = ChooseProfiles.Ask(Ui.OwnerOf(this.page), Names(added), this.store.Profiles);
+        if (ids.Count == 0)
         {
-            this.log(added.Name + " added to " + ids.Count + " profile(s).");
+            return;
+        }
+
+        var done = new List<CompanionApp>();
+        foreach (CompanionApp app in added)
+        {
+            if (!Ui.TrySave(this.page, "Add to profiles", () => this.store.AddCompanionToProfiles(app.Id, ids)))
+            {
+                break;   // one error box is enough
+            }
+
+            done.Add(app);
+        }
+
+        if (done.Count > 0)
+        {
+            this.log(Names(done) + " added to " + ids.Count + " profile(s).");
         }
     }
+
+    /// <summary>"A", "A and B", "A, B and C".</summary>
+    private static string Names(IReadOnlyList<CompanionApp> apps) =>
+        apps.Count == 1 ? apps[0].Name : string.Join(", ", apps.Take(apps.Count - 1).Select(a => a.Name)) + " and " + apps[^1].Name;
 
     private void edit_Click(object? sender, EventArgs e)
     {

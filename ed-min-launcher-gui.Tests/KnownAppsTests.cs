@@ -209,4 +209,156 @@ public sealed class KnownAppsTests : IDisposable
 
         Assert.Equal([b], KnownApps.NotAdded([a, b], companions));
     }
+
+    // --- Uninstall entries (v0.9.1) ---
+
+    private static KnownApp Rule(string id, string name, string exe, params string[] paths) =>
+        App(id, paths) with { Uninstall = new KnownAppUninstall { Name = name, Exe = exe } };
+
+    [Theory]
+    [InlineData("EDDiscovery", "EDDiscovery", true)]
+    [InlineData("EDDiscovery 19.1.2", "EDDiscovery", true)]
+    [InlineData("eddiscovery 19.1.2", "EDDiscovery", true)]
+    [InlineData("Elite Observatory version 1.5.1.1350", "Elite Observatory", true)]
+    [InlineData("  EDDI  ", "EDDI", true)]
+    [InlineData("EDDiscovery 19.1.2", "EDDI", false)]
+    [InlineData("EDDI-Plugin", "EDDI", false)]
+    [InlineData("My EDDI", "EDDI", false)]
+    [InlineData("", "EDDI", false)]
+    [InlineData("EDDI", "", false)]
+    public void NameMatches_IsTheNameOrItsStartBeforeASpace(string displayName, string rule, bool expected)
+    {
+        Assert.Equal(expected, KnownApps.NameMatches(displayName, rule));
+    }
+
+    [Theory]
+    [InlineData(@"C:\Apps\EDMC\", null, @"C:\Apps\EDMC\")]
+    [InlineData("\"C:\\Apps\\EDMC\"", null, @"C:\Apps\EDMC")]
+    [InlineData("", @"C:\Apps\EDMC\EDMarketConnector.exe", @"C:\Apps\EDMC")]
+    [InlineData(null, "\"C:\\Apps\\EDMC\\EDMarketConnector.exe\",0", @"C:\Apps\EDMC")]
+    [InlineData("relative\\folder", @"C:\Apps\EDMC\x.exe,1", @"C:\Apps\EDMC")]
+    [InlineData("junk<>|", null, null)]
+    [InlineData(@"\\nas\apps\EDMC", null, null)]
+    [InlineData(null, @"\\nas\apps\EDMC\EDMarketConnector.exe", null)]
+    [InlineData(null, "x.exe", null)]
+    [InlineData(null, null, null)]
+    public void InstallFolder_UsesTheLocation_ElseTheIconsFolder(string? location, string? icon, string? expected)
+    {
+        Assert.Equal(expected, KnownApps.InstallFolder(new UninstallEntry("App", location, icon)));
+    }
+
+    [Fact]
+    public void Detect_PrefersTheUninstallEntry_OverThePaths()
+    {
+        string chosen = MakeExe(@"Chosen\EDMC\EDMarketConnector.exe");
+        string usual = MakeExe(@"Usual\EDMC\EDMarketConnector.exe");
+        KnownApp edmc = Rule("edmc", "EDMarketConnector", "EDMarketConnector.exe", usual);
+        UninstallEntry[] entries = [new("Something else", Path.Combine(dir.Path, "Usual"), null), new("EDMarketConnector 6.1.2", Path.Combine(dir.Path, @"Chosen\EDMC"), null)];
+
+        DetectedApp found = Assert.Single(KnownApps.Detect([edmc], Folders, entries, File.Exists));
+
+        Assert.Equal(chosen, found.Path);
+        Assert.Equal([chosen, usual], found.Candidates);
+    }
+
+    [Fact]
+    public void Detect_ExeInASubfolder_AndPathsWhenTheEntryIsStale()
+    {
+        string odmh = MakeExe(@"ODMH Launcher\program\ODMH.exe");
+        KnownApp app = Rule("odmh", "ODMH", @"program\ODMH.exe");
+
+        Assert.Equal(odmh, Assert.Single(KnownApps.Detect([app], Folders, [new("ODMH", Path.Combine(dir.Path, "ODMH Launcher"), null)], File.Exists)).Path);
+
+        // The entry points at a folder without the exe: the paths still count.
+        KnownApp withPath = app with { Paths = [odmh] };
+        Assert.Equal(odmh, Assert.Single(KnownApps.Detect([withPath], Folders, [new("ODMH", Path.Combine(dir.Path, "Gone"), null)], File.Exists)).Path);
+        Assert.Empty(KnownApps.Detect([app], Folders, [new("ODMH", Path.Combine(dir.Path, "Gone"), null)], File.Exists));
+    }
+
+    [Fact]
+    public void Candidates_AnExeThatLeavesTheFolder_IsIgnored()
+    {
+        KnownApp app = Rule("a", "A", @"..\..\Windows\x.exe");
+
+        Assert.Empty(KnownApps.Candidates(app, Folders, [new("A", @"C:\Apps\A", null)]));
+        Assert.Empty(KnownApps.Candidates(Rule("b", "B", @"C:\Windows\x.exe"), Folders, [new("B", @"C:\Apps\B", null)]));
+    }
+
+    [Fact]
+    public void Expand_SystemDrive()
+    {
+        Assert.Equal([@"C:\EDCoPilot\LaunchEDCoPilot.exe"], KnownApps.Expand(@"{systemDrive}\EDCoPilot\LaunchEDCoPilot.exe", Folders with { SystemDrive = @"C:\" }));
+        Assert.Empty(KnownApps.Expand(@"{systemDrive}\EDCoPilot\LaunchEDCoPilot.exe", Folders));
+    }
+
+    [Fact]
+    public void Parse_UninstallRule_IsOptional_AndNullSafe()
+    {
+        KnownAppsList list = KnownApps.Parse("""
+            { "version": 1, "apps": [
+              { "id": "rule-only", "name": "Rule only", "uninstall": { "name": " A ", "exe": "a.exe" } },
+              { "id": "broken-rule", "name": "Broken rule", "uninstall": { "name": null, "exe": "b.exe" }, "paths": ["C:\\b.exe"] },
+              { "id": "nothing", "name": "Nothing", "uninstall": { "name": "C", "exe": "" } },
+              { "id": "null-rule", "name": "Null rule", "uninstall": null, "paths": ["C:\\d.exe"] },
+            ] }
+            """);
+
+        Assert.Equal(["rule-only", "broken-rule", "null-rule"], list.Apps.Select(a => a.Id));
+        Assert.Equal(new KnownAppUninstall { Name = "A", Exe = "a.exe" }, list.Apps[0].Uninstall);
+        Assert.Empty(list.Apps[0].Paths);
+        Assert.Null(list.Apps[1].Uninstall);
+        Assert.Equal("known-apps.json: skipped entries without an id, name or path: nothing.", list.Problem);
+    }
+
+    [Fact]
+    public void NotAdded_AnAppAddedFromAnotherCandidate_CountsAsAdded()
+    {
+        DetectedApp odmh = new(App("odmh"), @"C:\ODMH\launcher.exe", [@"C:\ODMH\launcher.exe", @"C:\ODMH\program\odmh.exe"]);
+        CompanionApp[] companions = [new() { Id = 1, Name = "ODMH", Path = @"C:\ODMH\Program\ODMH.exe" }];
+
+        Assert.Empty(KnownApps.NotAdded([odmh], companions));
+    }
+
+    // --- The shipped list (v0.9.1) ---
+
+    [Fact]
+    public void ShippedFile_HasTheTenApps_WithUniqueIds()
+    {
+        KnownAppsList list = KnownApps.Load(Path.Combine(AppContext.BaseDirectory, KnownApps.FileName));
+
+        Assert.Null(list.Problem);
+        Assert.Equal(["ed-up", "edmc", "eddiscovery", "odmh", "edhm-ui", "observatory", "edcopilot", "elite-intel", "exploration-buddy", "eddi"], list.Apps.Select(a => a.Id));
+        Assert.All(list.Apps, a => Assert.NotEmpty(a.Paths));
+        Assert.All(list.Apps.Where(a => a.Id != "ed-up"), a =>
+        {
+            Assert.NotNull(a.Uninstall);
+            Assert.Equal(CompanionApp.ParallelMode, a.Mode);
+            Assert.False(a.DefaultOn);
+            Assert.True(a.KillOnQuit);
+            Assert.Equal("", a.Args);
+        });
+    }
+
+    [Fact]
+    public void ShippedFile_FindsEachApp_ByItsUninstallEntry_AndItsPaths()
+    {
+        KnownAppsList list = KnownApps.Load(Path.Combine(AppContext.BaseDirectory, KnownApps.FileName));
+        var folders = new KnownAppFolders(Path.Combine(dir.Path, "Local"), Path.Combine(dir.Path, "Roaming"), Path.Combine(dir.Path, "PF"), Path.Combine(dir.Path, "PF86"), [])
+        {
+            SystemDrive = Path.Combine(dir.Path, "Drive"),
+        };
+
+        foreach (KnownApp app in list.Apps.Where(a => a.Uninstall != null))
+        {
+            // Every app is found at its first path...
+            string expanded = KnownApps.Expand(app.Paths[0], folders).Single();
+            Assert.StartsWith(dir.Path, expanded);
+            Assert.Equal(app.Id, Assert.Single(KnownApps.Detect([app], folders, [], p => p == expanded)).App.Id);
+
+            // ...and through an uninstall entry for a folder the user chose.
+            UninstallEntry entry = new(app.Uninstall!.Name + " 1.2.3", @"D:\Games\" + app.Id, null);
+            string viaEntry = Path.Combine(@"D:\Games\" + app.Id, app.Uninstall.Exe);
+            Assert.Equal(viaEntry, Assert.Single(KnownApps.Detect([app], folders, [entry], p => p == viaEntry)).Path);
+        }
+    }
 }

@@ -72,3 +72,5 @@ public class RenderPreviewTests
   Read the PNGs. Send the owner any image they asked for.
 - Controls that draw themselves natively (some list views, themed buttons) can come out blank or partial in
   `DrawToBitmap`. Treat a blank area as "unknown", not as a bug, and say so.
+- A `Label` with `AutoEllipsis = true` draws blank in `DrawToBitmap` (v0.9.1), though it shows in the app. To check its
+  text and fit, set `AutoEllipsis = false` on it in the throwaway test before saving.

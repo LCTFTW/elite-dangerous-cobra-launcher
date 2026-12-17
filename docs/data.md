@@ -64,11 +64,13 @@ v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.
 
 ### `known-apps.json` (v0.9): next to the exe, not in this folder
 Shipped with the launcher (install folder, both zips; `CopyToPublishDirectory`, kept out of the single-file bundle). Read once per run by `KnownApps`; the launcher never writes it. Used by the setup and the Companion apps tab to offer installed apps.
-`{ "version": 1, "apps": [ { "id": string, "name": string, "paths": [string], "args": string, "mode": string, "defaultOn": bool, "killOnQuit": bool } ] }`
-- `paths`: tried in order, the first that exists wins. Tokens (case-insensitive): `{localAppData}`, `{appData}`, `{programFiles}`, `{programFilesX86}`, `{steamLibraries}` (each Steam library's `steamapps\common`). Unknown tokens and relative paths are skipped.
+`{ "version": 1, "apps": [ { "id": string, "name": string, "uninstall": { "name": string, "exe": string }, "paths": [string], "args": string, "mode": string, "defaultOn": bool, "killOnQuit": bool } ] }`
+- `uninstall` (v0.9.1, optional): the app's entry in Windows' uninstall list (`HKCU`/`HKLM` `...\CurrentVersion\Uninstall`, 64- and 32-bit). `name` is the entry's display name, or its start before a space (`EDDiscovery` matches "EDDiscovery 19.1.2"; `EDDI` doesn't match `EDDiscovery`); `exe` is the exe inside its install folder (`InstallLocation`, else the folder of `DisplayIcon`), maybe in a subfolder, never outside it. Tried before `paths`, so a folder the user chose is found. A rule without a name or exe is ignored. v0.9 ignores the field.
+- `paths`: tried in order, the first that exists wins. Tokens (case-insensitive): `{localAppData}`, `{appData}`, `{programFiles}`, `{programFilesX86}`, `{systemDrive}` (v0.9.1, `C:\`), `{steamLibraries}` (each Steam library's `steamapps\common`). Unknown tokens and relative paths are skipped.
 - `args`, `mode`, `defaultOn`, `killOnQuit`: copied into the new `gui_companions.json` entry, with the same defaults (`parallel`, false, true).
-- Comments and trailing commas are allowed. Entries without an id, a name or a path are skipped. A missing or broken file, or a `version` above 1, gives no apps and one console line at start.
-- v0.9 lists ED-UP only (EDUP, else EDVR, under `%LOCALAPPDATA%`); more apps in v0.9.1.
+- Comments and trailing commas are allowed. Entries without an id, a name, or a path or `uninstall` rule are skipped. A missing or broken file, or a `version` above 1, gives no apps and one console line at start.
+- v0.9 lists ED-UP only (EDUP, else EDVR, under `%LOCALAPPDATA%`). v0.9.1 adds EDMarketConnector, EDDiscovery, Odyssey Materials Helper (its program exe, not the launcher), EDHM-UI, Elite Observatory, EDCoPilot (`LaunchEDCoPilot.exe`), Elite Intel, Exploration Buddy and EDDI (`docs/decisions/v0.9.1.md`).
+- A detected app counts as already added when a companion app's path is any of its candidates (every uninstall-entry and `paths` location), not only the one found.
 
 ### Bindings and graphics sets (v0.4): not in this folder
 `%LOCALAPPDATA%\ed-min-launcher-gui\` (Debug builds: `ed-min-launcher-gui-dev\`):
