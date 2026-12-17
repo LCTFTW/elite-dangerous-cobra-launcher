@@ -594,9 +594,12 @@ internal sealed class SetupWizard : Form
         return true;
     }
 
-    /// <summary>The ticked apps' ids in Companion apps (after <see cref="saveApps"/> added them).</summary>
+    /// <summary>
+    /// The ticked apps' ids in Companion apps (after <see cref="saveApps"/> added them). Not from <c>apps.Visible</c>:
+    /// that reads false on every page but this one, as the page's panel is hidden.
+    /// </summary>
     private List<int> tickedIds =>
-        this.apps.Visible ? [.. tickedApps.Select(existing).OfType<CompanionApp>().Select(c => c.Id)] : [];
+        this.knownApps.Count > 0 ? [.. tickedApps.Select(existing).OfType<CompanionApp>().Select(c => c.Id)] : [];
 
     // --- Done ---
 

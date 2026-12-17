@@ -59,6 +59,13 @@ internal static class AppInstall
     public static string? LaunchPath(string? stubPath, string? processPath) => stubPath ?? processPath;
 
     /// <summary>
+    /// The arguments to restart with after an update: the ones this copy started with (a <c>--data-dir</c> stays), without
+    /// <c>--setup</c>, which shouldn't run again.
+    /// </summary>
+    public static string[] RestartArgs(IEnumerable<string> startArgs) =>
+        [.. startArgs.Where(a => !a.Equals(StartupArgs.SetupOption, StringComparison.OrdinalIgnoreCase))];
+
+    /// <summary>
     /// The folders the console log may go to: an installed copy skips its exe folder (an update would wipe it) and logs to
     /// the settings folder's <c>launcher_gui_logs</c>; a zip tries next to the exe first (v0.4).
     /// </summary>

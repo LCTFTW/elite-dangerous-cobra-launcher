@@ -30,6 +30,8 @@ internal static class UpdateCheck
     /// <summary>How often the start-up check runs.</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromHours(24);
 
+    private static readonly TimeSpan VelopackCheckTimeout = TimeSpan.FromSeconds(30);
+
     private const string LatestUrl = "https://api.github.com/repos/LCTFTW/elite-dangerous-cobra-launcher/releases/latest";
 
     /// <summary>True when the last successful check is missing, at least <see cref="Interval"/> old, or in the future (a changed clock).</summary>
@@ -130,14 +132,17 @@ internal static class UpdateCheck
     /// </summary>
     public static MinEdRelease? NewerMinEd(string? installed, IReadOnlyList<MinEdRelease> releases)
     {
-        if (installed == null || !Version.TryParse(installed.Trim().TrimStart('v', 'V'), out Version? have)
-            || MinEdLauncherInstaller.DefaultRelease(releases) is not { } best)
+        if (ReadVersion(installed) is not { } have || MinEdLauncherInstaller.DefaultRelease(releases) is not { } best)
         {
             return null;
         }
 
         return Normalize(best.Version) > Normalize(have) ? best : null;
     }
+
+    /// <summary>An installed min-ed-launcher's version text as a <see cref="Version"/>, or null when it isn't one ("unknown version").</summary>
+    private static Version? ReadVersion(string? installed) =>
+        installed != null && Version.TryParse(installed.Trim().TrimStart('v', 'V'), out Version? v) ? v : null;
 
     /// <summary>The console lines for what a check found (none when there's nothing to say and the check wasn't asked for).</summary>
     public static IReadOnlyList<string> Messages(UpdateResult result, bool installed, bool manual)
@@ -168,7 +173,9 @@ internal static class UpdateCheck
         }
         else if (manual && result.MinEdInstalled != null)
         {
-            lines.Add("min-ed-launcher is up to date (" + Compared(result.MinEdInstalled, result.MinEdLatest?.VersionText) + ").");
+            lines.Add(ReadVersion(result.MinEdInstalled) == null
+                ? "min-ed-launcher's version (" + result.MinEdInstalled + ") couldn't be read, so it wasn't compared with the releases."
+                : "min-ed-launcher is up to date (" + Compared(result.MinEdInstalled, result.MinEdLatest?.VersionText) + ").");
         }
 
         return lines;
@@ -198,7 +205,8 @@ internal static class UpdateCheck
         }
         catch (Exception ex) // A background check: any failure (network, GitHub, Velopack) is one console line, never a crash.
         {
-            launcherError = ex is OperationCanceledException && !cancellationToken.IsCancellationRequested ? "GitHub didn't answer in time." : ex.Message;
+            launcherError = ex is TimeoutException || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+                ? "GitHub didn't answer in time." : ex.Message;
         }
 
         MinEdRelease? minEd = null;
@@ -272,7 +280,8 @@ internal static class UpdateCheck
             return (new LauncherUpdate(latest, page, null), latest);
         }
 
-        UpdateInfo? info = await AppInstall.Updates.CheckForUpdatesAsync().ConfigureAwait(false);
+        // Velopack's check takes no token: give up on it after a while (it's left to finish on its own).
+        UpdateInfo? info = await AppInstall.Updates.CheckForUpdatesAsync().WaitAsync(VelopackCheckTimeout, cancellationToken).ConfigureAwait(false);
         if (info == null || info.IsDowngrade)
         {
             throw new InvalidOperationException("GitHub lists " + latest + ", but its update package isn't there yet. Try again later.");

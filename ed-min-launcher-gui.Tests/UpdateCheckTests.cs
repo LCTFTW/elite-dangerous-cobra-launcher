@@ -118,6 +118,15 @@ public sealed class UpdateCheckTests
     }
 
     [Fact]
+    public void Messages_UnreadableMinEdVersion_IsNotCalledUpToDate()
+    {
+        var unknown = new UpdateResult(null, null, null, "unknown version", null, "v0.9.0", "0.9.0", Release("v0.14.0"));
+
+        Assert.Equal("min-ed-launcher's version (unknown version) couldn't be read, so it wasn't compared with the releases.",
+            UpdateCheck.Messages(unknown, installed: false, manual: true)[1]);
+    }
+
+    [Fact]
     public void Messages_NothingPublished_OrUnknownVersion()
     {
         var none = new UpdateResult(null, null, null, null, null, "", null);

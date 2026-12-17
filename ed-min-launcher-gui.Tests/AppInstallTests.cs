@@ -37,6 +37,13 @@ public sealed class AppInstallTests
     }
 
     [Fact]
+    public void RestartArgs_KeepTheStartArguments_ButNotSetup()
+    {
+        Assert.Equal(["--data-dir", @"D:\test settings"], AppInstall.RestartArgs(["--data-dir", @"D:\test settings", "--SETUP"]));
+        Assert.Empty(AppInstall.RestartArgs([]));
+    }
+
+    [Fact]
     public void PackId_IsNeverTheSettingsFolder()
     {
         // Uninstall removes %LOCALAPPDATA%\<PackId>: it must not be where the settings live.

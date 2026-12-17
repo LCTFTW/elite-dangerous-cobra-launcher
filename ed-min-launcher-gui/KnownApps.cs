@@ -121,13 +121,20 @@ internal static class KnownApps
         foreach (KnownApp? app in file.Apps ?? [])
         {
             index++;
-            if (app == null || app.Id.Trim().Length == 0 || app.Name.Trim().Length == 0 || app.Paths.All(string.IsNullOrWhiteSpace))
+            // JSON nulls arrive as nulls despite the non-nullable types: treat them as missing, never dereference them.
+            IReadOnlyList<string?>? paths = app?.Paths;
+            if (app == null || string.IsNullOrWhiteSpace(app.Id) || string.IsNullOrWhiteSpace(app.Name) || paths == null || paths.All(string.IsNullOrWhiteSpace))
             {
-                skipped.Add(app?.Id is { Length: > 0 } id ? id : "#" + index);
+                skipped.Add(app != null && !string.IsNullOrWhiteSpace(app.Id) ? app.Id : "#" + index);
             }
             else
             {
-                apps.Add(app);
+                apps.Add(app with
+                {
+                    Paths = [.. paths.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!)],
+                    Args = app.Args ?? "",
+                    Mode = app.Mode ?? CompanionApp.ParallelMode,
+                });
             }
         }
 

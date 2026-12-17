@@ -33,6 +33,15 @@ internal sealed class UpdatesGroup
     private bool refreshing;
     private LauncherUpdate? found;
 
+    /// <summary>A downloaded update not applied yet (Velopack doesn't apply it on start, Program): "Restart to update".</summary>
+    private VelopackAsset? pending;
+
+    /// <summary>Cancelled when the box goes with the window: stops a running download.</summary>
+    private readonly CancellationTokenSource closing = new();
+
+    /// <summary>The update download fails when no progress arrives for this long.</summary>
+    private static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(60);
+
     /// <param name="page">The General tab page, already scaled by Windows; the group is added to it.</param>
     /// <param name="saveSetting">Saves a settings change (the main window's, with its error message).</param>
     /// <param name="blockReason">Why an update can't run now (a launch, the game), or null when it can.</param>
@@ -79,6 +88,7 @@ internal sealed class UpdatesGroup
         // No anchors: the window zoom lays out every control from its snapshot (docs/gotchas.md).
         CodeLayout.Scale(factor, [Group]);
         page.Controls.Add(Group);
+        Group.Disposed += (_, _) => this.closing.Cancel();
         Refresh();
     }
 
@@ -105,6 +115,12 @@ internal sealed class UpdatesGroup
     /// <summary>The start-up check: when the setting is on and the last check is a day old. Errors only go to the console.</summary>
     public Task CheckAtStartAsync()
     {
+        if (this.enabled && findPending())
+        {
+            this.log(AppTitle.Name + " " + this.pending!.Version + " is downloaded: Configuration → General → Restart to update.");
+            return Task.CompletedTask;
+        }
+
         AppConfig config = this.store.Config;
         return this.enabled && config.CheckForUpdates && UpdateCheck.IsDue(config.LastUpdateCheck, DateTimeOffset.Now)
             ? checkAsync(manual: false)
@@ -155,8 +171,41 @@ internal sealed class UpdatesGroup
         }
     }
 
+    /// <summary>Looks for a downloaded update (installed copies only) and shows it. True when there is one.</summary>
+    private bool findPending()
+    {
+        try
+        {
+            this.pending = AppInstall.IsInstalled ? AppInstall.Updates.UpdatePendingRestart : null;
+        }
+        catch (Exception ex) // Velopack's local package folder unreadable: no offer, the check still runs.
+        {
+            this.log("Couldn't look for a downloaded update: " + ex.Message);
+            this.pending = null;
+        }
+
+        showPending();
+        return this.pending != null;
+    }
+
+    private void showPending()
+    {
+        if (this.pending is { } asset)
+        {
+            this.status.Text = AppTitle.Name + " " + asset.Version + " is downloaded and ready.";
+            this.action.Text = "Restart to update";
+            this.action.Visible = true;
+        }
+    }
+
     private void showFound(UpdateResult result)
     {
+        if (this.pending != null)
+        {
+            showPending();
+            return;
+        }
+
         string when = DateTime.Now.ToString("t", System.Globalization.CultureInfo.CurrentCulture);
         if (this.found is { } update)
         {
@@ -187,6 +236,18 @@ internal sealed class UpdatesGroup
 
     private async void action_Click(object? sender, EventArgs e)
     {
+        if (this.pending is { } downloaded)
+        {
+            if (this.blockReason() is string blocked)
+            {
+                Ui.Info(Group, blocked, Title);
+                return;
+            }
+
+            applyAndRestart(downloaded);
+            return;
+        }
+
         if (this.found is not { } update)
         {
             return;
@@ -214,31 +275,61 @@ internal sealed class UpdatesGroup
         {
             this.log("Downloading " + AppTitle.Name + " " + update.Version + "...");
             int lastReported = -1;
-            await AppInstall.Updates.DownloadUpdatesAsync(info, percent =>
+            // Stops when the window closes, or when no progress arrives for DownloadIdleTimeout.
+            using var idle = CancellationTokenSource.CreateLinkedTokenSource(this.closing.Token);
+            idle.CancelAfter(DownloadIdleTimeout);
+            try
             {
-                // Called on a worker thread; every 25% is enough for the console.
-                int step = percent / 25;
-                if (step > lastReported && !Group.IsDisposed)
+                await AppInstall.Updates.DownloadUpdatesAsync(info, percent =>
                 {
-                    lastReported = step;
-                    Group.BeginInvoke(() => this.log("  " + percent + "%"));
-                }
-            }, CancellationToken.None);
+                    // Called on a worker thread, maybe after the window or the token went: never throw into Velopack.
+                    try
+                    {
+                        idle.CancelAfter(DownloadIdleTimeout);
+                        int step = percent / 25;   // every 25% is enough for the console
+                        if (step > lastReported && !Group.IsDisposed)
+                        {
+                            lastReported = step;
+                            Group.BeginInvoke(() => this.log("  " + percent + "%"));
+                        }
+                    }
+                    catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException)
+                    {
+                        // The window is closing; the download is being cancelled anyway.
+                    }
+                }, idle.Token);
+            }
+            catch (OperationCanceledException) when (!this.closing.IsCancellationRequested)
+            {
+                throw new TimeoutException("The download stalled: no data for " + DownloadIdleTimeout.TotalSeconds + " seconds.");
+            }
+
+            if (Group.IsDisposed)
+            {
+                return;
+            }
+
+            this.found = null;
+            this.pending = info.TargetFullRelease;
+            showPending();
 
             // Checked again: a launch may have started during the download.
             if (this.blockReason() is string late)
             {
-                this.log("The update is downloaded; it's applied on the next start. (" + late + ")");
-                Ui.Info(Group, late + Environment.NewLine + Environment.NewLine + "The update is downloaded and is applied the next time Cobra Launcher starts.", Title);
+                this.log("The update is downloaded. " + late + " Then: Configuration → General → Restart to update.");
+                Ui.Info(Group, late + Environment.NewLine + Environment.NewLine + "The update is downloaded: click Restart to update after that.", Title);
                 return;
             }
 
-            this.log("Restarting to apply the update...");
-            AppInstall.Updates.WaitExitThenApplyUpdates(info.TargetFullRelease, silent: false, restart: true, []);
-            this.closeForUpdate();
+            applyAndRestart(info.TargetFullRelease);
         }
         catch (Exception ex) // Download or Velopack errors: say so, the app keeps running on this version.
         {
+            if (Group.IsDisposed || this.closing.IsCancellationRequested)
+            {
+                return;   // the window closed during the download
+            }
+
             this.log("The update failed: " + ex.Message);
             Ui.Warn(Group, "The update failed: " + ex.Message, Title);
         }
@@ -249,6 +340,22 @@ internal sealed class UpdatesGroup
             {
                 Refresh();
             }
+        }
+    }
+
+    /// <summary>Starts Velopack's updater (it waits for this process to exit) and closes the window; it restarts with the same arguments.</summary>
+    private void applyAndRestart(VelopackAsset asset)
+    {
+        try
+        {
+            this.log("Restarting to apply the update...");
+            AppInstall.Updates.WaitExitThenApplyUpdates(asset, silent: false, restart: true, AppInstall.RestartArgs(Environment.GetCommandLineArgs().Skip(1)));
+            this.closeForUpdate();
+        }
+        catch (Exception ex) // Velopack couldn't start its updater: the app keeps running on this version.
+        {
+            this.log("The update failed: " + ex.Message);
+            Ui.Warn(Group, "The update failed: " + ex.Message, Title);
         }
     }
 }

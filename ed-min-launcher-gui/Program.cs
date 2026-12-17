@@ -6,8 +6,9 @@
         static void Main(string[] args)
         {
             // v0.9: first, before anything else. Velopack runs its install, update and uninstall hooks here and may exit
-            // the process; it also applies an update downloaded but not applied yet. Does nothing in a zip or dev build.
-            Velopack.VelopackApp.Build().Run();
+            // the process. Does nothing in a zip or dev build. No auto-apply of a downloaded update: a secondary window or a
+            // second start would replace the folder the main window runs from; the main window offers it (UpdatesGroup).
+            Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
 
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += (_, e) => ShowError(e.Exception);

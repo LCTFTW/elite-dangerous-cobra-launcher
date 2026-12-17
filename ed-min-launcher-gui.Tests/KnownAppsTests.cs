@@ -102,6 +102,27 @@ public sealed class KnownAppsTests : IDisposable
     }
 
     [Fact]
+    public void Parse_JsonNulls_AreMissingValues_NotACrash()
+    {
+        KnownAppsList list = KnownApps.Parse("""
+            { "version": 1, "apps": [
+              { "id": null, "name": "No id", "paths": ["C:\\x.exe"] },
+              { "id": "noname", "name": null, "paths": ["C:\\x.exe"] },
+              { "id": "nopaths", "name": "No paths", "paths": null },
+              { "id": "nullpath", "name": "Null path", "paths": [null] },
+              { "id": "ok", "name": "OK", "paths": [null, "C:\\ok.exe"], "args": null, "mode": null },
+            ] }
+            """);
+
+        KnownApp ok = Assert.Single(list.Apps);
+        Assert.Equal(["C:\\ok.exe"], ok.Paths);
+        CompanionApp companion = new DetectedApp(ok, @"C:\ok.exe").ToCompanion();
+        Assert.Equal("", companion.Args);
+        Assert.Equal(new CompanionApp().Mode, companion.Mode);
+        Assert.Equal("known-apps.json: skipped entries without an id, name or path: #1, noname, nopaths, nullpath.", list.Problem);
+    }
+
+    [Fact]
     public void Parse_Defaults_MatchANewCompanionApp()
     {
         KnownApp app = KnownApps.Parse("""{ "version": 1, "apps": [ { "id": "a", "name": "A", "paths": ["C:\\a.exe"] } ] }""").Apps.Single();
