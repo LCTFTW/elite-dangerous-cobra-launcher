@@ -17,6 +17,7 @@ internal static class ProcessTree
 {
     private const uint ProcessQueryLimitedInformation = 0x1000;
     private const uint SnapProcess = 0x2;
+    private const uint StillActive = 259;
     private static readonly IntPtr InvalidHandle = new(-1);
 
     /// <summary>
@@ -114,6 +115,31 @@ internal static class ProcessTree
         }
     }
 
+    /// <summary>
+    /// The process's creation time while it still runs, or null when it has exited, is gone or can't be opened. For
+    /// <see cref="Alive"/>: an exited process can still be opened, times and all, while any program holds a handle to it
+    /// (v0.11), so <see cref="CreatedOf"/> alone would keep a closed app "running".
+    /// </summary>
+    public static long? RunningCreatedOf(int pid)
+    {
+        IntPtr handle = OpenProcess(ProcessQueryLimitedInformation, false, pid);
+        if (handle == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        try
+        {
+            // An exit code of 259 itself would read as running; no companion app is known to exit with it.
+            return GetProcessTimes(handle, out long created, out _, out _, out _)
+                && GetExitCodeProcess(handle, out uint code) && code == StillActive ? created : null;
+        }
+        finally
+        {
+            CloseHandle(handle);
+        }
+    }
+
     /// <summary>The time now, in <see cref="ProcessNode.Created"/>'s units.</summary>
     public static long Now() => DateTime.UtcNow.ToFileTimeUtc();
 
@@ -151,6 +177,10 @@ internal static class ProcessTree
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetProcessTimes(IntPtr process, out long creation, out long exit, out long kernel, out long user);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetExitCodeProcess(IntPtr process, out uint exitCode);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

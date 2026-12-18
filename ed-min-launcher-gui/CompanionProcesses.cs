@@ -198,7 +198,7 @@ internal static class CompanionProcesses
         }
 
         var ids = new HashSet<int>(sure.Select(e => e.Id));
-        ids.UnionWith(ProcessTree.Alive(tracked ?? [], ProcessTree.CreatedOf).Select(n => n.Id));
+        ids.UnionWith(ProcessTree.Alive(tracked ?? [], ProcessTree.RunningCreatedOf).Select(n => n.Id));
         var processes = new List<Process>();
         foreach (int id in ids)
         {
