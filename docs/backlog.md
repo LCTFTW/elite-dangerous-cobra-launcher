@@ -4,16 +4,14 @@ Not in scope until moved into `docs/plan.md` during a version's design phase. Ne
 
 ## Before 1.0 (owner, 2026-12-14)
 The first real release is 1.0. Before it, besides v0.8.2 (rename, icon), v0.9 (installer, updates, download checks, known apps; `docs/decisions/v0.9.md`) and v0.9.1 (the known apps list, `docs/plan.md`):
-- **v0.11 comes first (owner, 2026-12-18):** the launch moves out of `MainForm`, with a fake min-ed-launcher to test it. Designed 2026-12-18: `docs/plan.md`. The items below come after it, built the way "2.0 UI" asks (logic in classes without UI).
-- **More known apps (owner 2026-12-17):** EDEngineer, SRVSurvey and VoiceAttack were left out of v0.9.1's list: no confirmed install folder or exe name (EDEngineer: a `setup.exe` that downloads the app, repo archived 2025; SRVSurvey: Microsoft Store or a zip with `setup.exe`; VoiceAttack: Steam or its own installer). Add each once someone has it installed and sends the exe path and its uninstall entry name (`docs/decisions/v0.9.1.md`).
-- **"Open EDRefCard" button, and a local control viewer:** see "Keybinds follow-ups". The viewer shows a bindings set's controls inside the launcher, without uploading anything.
-- **News tab:** see "News tab".
-- **ED-UP settings:** see "ED-UP support", Settings.
+- **v0.11 comes first (owner, 2026-12-18):** the launch moves out of `MainForm`, with a fake min-ed-launcher to test it. Designed 2026-12-18: `docs/plan.md`. The owner smoke-tests it before anything else. The items below come after it, built the way "2.0 UI" asks (logic in classes without UI).
+- **More known apps (owner 2026-12-17):** **2026-12-18:** also suggest more presets from EDCodex's tool list (https://edcodex.info/?m=tools), see "More known apps from EDCodex". EDEngineer, SRVSurvey and VoiceAttack were left out of v0.9.1's list: no confirmed install folder or exe name (EDEngineer: a `setup.exe` that downloads the app, repo archived 2025; SRVSurvey: Microsoft Store or a zip with `setup.exe`; VoiceAttack: Steam or its own installer). Add each once someone has it installed and sends the exe path and its uninstall entry name (`docs/decisions/v0.9.1.md`).
+- **v0.12 (owner, 2026-12-18): "Open EDRefCard" button, and a local control viewer:** see "Keybinds follow-ups". The viewer shows a bindings set's controls inside the launcher, without uploading anything.
 - **README screenshots (owner, 2026-12-17):** retake `docs/images/*.png` after the v0.10 layout change (twin CMDR and profile lists), with the README check below. Check they show no real CMDR names.
 - **README check (owner, 2026-12-17):** one pass over the whole README before 1.0, replacing the v0.8.1, v0.8.2 and v0.9 checks (`docs/decisions/v0.9.md`).
 
 ## After 1.0 (owner)
-Not a version order, just what's set for after 1.0: "In-GUI Frontier login", "2.0 UI", "cAPI: CMDR status", "Epic accounts through Legendary".
+Not a version order, just what's set for after 1.0: "In-GUI Frontier login", "2.0 UI", "cAPI: CMDR status", "Epic accounts through Legendary". **After 2.0 (owner, 2026-12-18):** "News tab" and the ED-UP settings ("ED-UP support", Settings): both are mostly UI work, so they wait for the new UI.
 
 ## Several CMDRs at once (after v0.10, owner 2026-12-17)
 Launch several CMDRs at once with one profile. v0.10 split the CMDR from the profile (`docs/decisions/v0.10.md`); this builds on it. The UI overhaul may rethink the CMDR list (sidebar, cAPI status line).
@@ -52,7 +50,7 @@ ED-UP (ED Unofficial Patch, https://github.com/characterecho-sean/ed-unofficial-
 
 - **Owner decision (2026-12-08): ED-UP never launches or manages the game.** min-ed-launcher keeps doing that. We don't copy ED-UP's install code either: it's a security boundary (DLLs beside the game) and tied to their release format, which changes. We call their launcher for mod work only. We already pass `/vr` (`LaunchArgs.cs`; min-ed-launcher adds `/novr` itself), so nothing to take from there.
 - **Pre-launch hook:** moved to v0.6 (companion apps, "Add ED-UP").
-- **Settings:** if ED-UP is installed, manage its settings from the GUI (per profile, if that makes sense). Its config is ini files in the game folder (`edup.ini`, plus `edup-flat.ini` for flat; older installs use `edvr.ini`), with named presets and settings that need a game restart. Check their current docs for the format first, and whether their settings table (shipped as data in their core asset) can drive our editor. Writing their files needs a decision (backups, never while the game runs). Alternative: a button that opens their own settings window, if it can be opened without it launching anything. Related: the overlay idea above uses its `advanced.real_dll`.
+- **Settings (after 2.0, owner 2026-12-18):** if ED-UP is installed, manage its settings from the GUI (per profile, if that makes sense). Its config is ini files in the game folder (`edup.ini`, plus `edup-flat.ini` for flat; older installs use `edvr.ini`), with named presets and settings that need a game restart. Check their current docs for the format first, and whether their settings table (shipped as data in their core asset) can drive our editor. Writing their files needs a decision (backups, never while the game runs). Alternative: a button that opens their own settings window, if it can be opened without it launching anything. Related: the overlay idea above uses its `advanced.real_dll`.
 - **Installer for the installer:** if ED-UP isn't installed, offer to download `ed-up-launcher.exe` from their latest GitHub release (like the min-ed-launcher download) and run it once so it registers itself and installs the mod. Check the asset's SHA-256 against the `digest` GitHub's release API returns. Their exe does its own signature checks from there. Open: their first-run flags (`--install --dir`?), and whether to show the stable or RC channel.
 
 ## UI refresh (owner, 2026-12-08, low priority)
@@ -95,6 +93,7 @@ v0.8 took the license, rename, repo files, CI, release workflow and README (`doc
 - **Signing:** apply to SignPath Foundation after launch. Scan each release with Defender and VirusTotal, and link the report.
 
 ## News tab (owner, 2026-12-09)
+**After 2.0 (owner, 2026-12-18):** UI work, and cAPI is available by then. Note: cAPI has `/communitygoals` but no news or GalNet endpoint in the community docs, so news itself would still come from the CMS JSON:API below.
 A tab with Elite news, like the official launcher. The page the official launcher loads (`https://hosting.zaonce.net/launcher/elite/en.html`, checked 2026-12-09) has no news: an old Drupal page in IE9 mode with a background image, links (account, support, forums, store, manual) and "For news, see https://www.elitedangerous.com/news". Real news comes from Frontier's CMS JSON:API, per community notes (unofficial, test before relying on them): `https://cms.zaonce.net/en-GB/jsonapi/node/news_article` and `.../galnet_article`. Idea: a native list (title, date, summary; click opens the browser), fetched async like the server status, no embedded browser (WebView2 would be a NuGet package and needs a decision; the built-in `WebBrowser` is IE-based).
 
 ## README polish (owner, 2026-12-10)
@@ -122,3 +121,11 @@ Launch CMDRs whose game is owned on Epic without the Epic Games Launcher, by aut
   - **A third-party tool:** not a NuGet package but a separate exe we download or the user installs. An unofficial Epic client (Heroic builds on it): a grey area with Epic. Check its maintenance status and licence (we only run it, never bundle its code).
 - **Check in a spike (owner's Epic account with Elite needed):** what `get-token` prints on Windows (only the code, or more); `-auth_password` without Steam; separate config folders per account; how long a Legendary login lasts before the browser is needed again; `/restart` (the README says Epic restarts need a privileged token from Legendary or Heroic: check in min-ed-launcher's source whether it finds Legendary's token outside the default folder, or separate folders break restarts).
 - **Size:** about 1 spike session, then 2–3 build sessions (login type, Legendary download or browse, login and launch steps, masking, docs, README "What it changes on your PC").
+
+## More known apps from EDCodex (before 1.0, owner 2026-12-18)
+EDCodex lists about 300 Windows tools (https://edcodex.info/?m=tools, read 2026-12-18; no download links or ratings on the list itself, each entry has its own page). Most are websites, EDMC plugins, mods or Discord bots. Desktop apps run beside the game that the known apps list doesn't have yet (v0.9.1 has ED-UP, EDMC, EDDiscovery, Odyssey Materials Helper, EDHM-UI, Elite Observatory, EDCoPilot, Elite Intel, Exploration Buddy, EDDI):
+- **Already waiting:** EDEngineer, VoiceAttack (and SRVSurvey, not on EDCodex).
+- **Likely worth it:** Trade Computer Extension Mk.II, Elite VR Cockpit (VR players), Elite Dangerous Orrery, ED Live Dashboard, EDScout, TTS4ED, Keyboard/HOTAS Reference Sheet Generator.
+- **Niche hardware:** MFD Cougar Display, EDXLC (X52 Pro lights), Elite G19s Companion App.
+- **Not presets:** websites and web apps, EDMC plugins (they run inside EDMC), mods (EDFX, EDPE; ED-UP is the exception), other launchers (Add On Helper, ED Unified App, min-ed-launcher itself), dead tools (EliteOCR).
+Same rule as v0.9.1: each needs a confirmed exe path and uninstall entry name. For open-source apps the installer script (Inno Setup, WiX, Squirrel) in their repo may give both without installing; check that first, then confirm on a real install where the script is unclear. Check each is still maintained (EDCodex's "Updated" date).
