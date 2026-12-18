@@ -50,7 +50,7 @@ Branch `v0.11-launch-coordinator`. Decisions: `docs/decisions/v0.11.md`. Backlog
 - `MainForm.Launch.cs` keeps the button click, the button text and the subscriptions; `MainForm.Companions.cs` keeps the tab wiring.
 
 ### Tests (new)
-- `LauncherProcessTests`: output arrives in order; a login prompt without a newline sets `WasLoginRequired` and kills it; "Press any key" with stdin left open doesn't hang; exit codes; cancel kills the process tree; hidden tokens are masked in the output.
+- `LauncherProcessTests`: output arrives in order; a login prompt without a newline sets `WasLoginRequired` and kills it; stdin is left open, so a read blocks instead of reading end of input; exit codes; cancel kills the process (not its tree: a game min-ed-launcher started keeps running, as the code says; decision 2026-12-18); hidden tokens are masked in the output.
 - `LaunchCoordinatorTests` (temp data folder, the fake as min-ed-launcher, a no-wait delay, `isEliteRunning` from the test):
   - one run, exit 0: states Running → Closing → Idle, the last pair remembered;
   - auto-restart runs again after the delay until cancel; a non-zero exit or a login prompt ends it without a restart; a deleted profile ends it;
@@ -63,7 +63,7 @@ Branch `v0.11-launch-coordinator`. Decisions: `docs/decisions/v0.11.md`. Backlog
 
 ## Steps
 ~~1. **Set version**: csproj `0.11.0`, this plan, the decisions, `CLAUDE.md` (test exception, `FakeLauncher` in the stack and commands), backlog item moved.~~
-2. **FakeLauncher and LauncherProcess tests**: the project, the script, the copy into the test output, `LauncherProcessTests`, CI check. Gotcha for parallel process tests.
+~~2. **FakeLauncher and LauncherProcess tests**: the project, the script, the copy into the test output, `LauncherProcessTests`, CI check. Gotcha for parallel process tests.~~
 3. **LaunchCoordinator: the run loop**: countdowns, runs, restarts, auto-close and the failure notices move from `MainForm.Launch.cs`; companion and swap calls still go back to the form through callbacks for now. Tests for the loop.
 4. **LaunchCoordinator: companion apps and set swaps**: the launch parts of `MainForm.Companions.cs` and the swap calls move in, with the injected Elite check. Tests for companion apps and swaps.
 5. **Thin form and docs**: the form keeps only UI; `docs/architecture.md` (the launch section, `LaunchCoordinator`, `FakeLauncher`), `docs/launcher.md` if anything changed, `docs/gotchas.md`, devlog.
