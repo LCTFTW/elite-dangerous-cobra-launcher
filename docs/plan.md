@@ -4,7 +4,7 @@ Branch `v0.11-launch-coordinator`. Decisions: `docs/decisions/v0.11.md`. Backlog
 
 ## Scope
 - **`LaunchCoordinator`**, a class without UI, runs a whole launch: the wait for the previous launch's companion close, the start countdown, pre-launch companion apps, the set swaps (`OptionsSwapRunner`), parallel companion apps, the min-ed-launcher run (`LauncherProcess`), the restart loop, the end-of-launch companion close, and the auto-close countdown. It reports through events; `MainForm` only shows them.
-- **`FakeLauncher`**, a small console project in the solution that stands in for min-ed-launcher and for a companion app in tests.
+- **`FakeLauncher`**, a small project in the solution (a `WinExe`: no console window) that stands in for min-ed-launcher and for a companion app in tests.
 - **Tests** of `LauncherProcess` and `LaunchCoordinator` against the fake.
 - `CLAUDE.md`: the test exception (decision "Tests may start the fake exe"), the new project, the commands.
 
@@ -28,7 +28,7 @@ Branch `v0.11-launch-coordinator`. Decisions: `docs/decisions/v0.11.md`. Backlog
 ## Spec
 
 ### FakeLauncher
-- Project `FakeLauncher/FakeLauncher.csproj`: `net10.0` console exe (not `-windows`), nullable on, no packages, `IsPackable=false`, never published by `build-release.ps1` or `release.yml` (they publish the app project only; check).
+- Project `FakeLauncher/FakeLauncher.csproj`: `net10.0` `WinExe` (not `-windows`; no console window, decision 2026-12-18; it still writes to redirected pipes), nullable on, no packages, `IsPackable=false`, never published by `build-release.ps1` or `release.yml` (they publish the app project only; check).
 - It prints `ARGS: <each argument, |-separated>` first, then follows a script. The script comes from `--fake-script <path>` anywhere in its arguments (tests put it in a profile's extra arguments or a companion app's args): a text file with one command per line:
   - `out <text>` prints a line; `outn <text>` prints without a newline (a login prompt: `outn Username (Email): `)
   - `err <text>` prints a line to stderr

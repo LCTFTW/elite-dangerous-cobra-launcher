@@ -36,6 +36,7 @@ public sealed class LaunchCoordinatorTests : IDisposable
 
     public void Dispose()
     {
+        this.tracker.Stop();
         this.appFake.Dispose();
         this.fake.Dispose();
     }
@@ -491,8 +492,31 @@ public sealed class LaunchCoordinatorTests : IDisposable
         private readonly StringBuilder logFile = new();
 
         public LaunchCoordinator? Coordinator { get; set; }
-        public List<string> Logs { get; } = [];
-        public List<(string Title, string Message)> Notices { get; } = [];
+        private readonly List<string> logs = [];
+        private readonly List<(string Title, string Message)> notices = [];
+
+        /// <summary>A snapshot: an <see cref="OptionsSwapRunner"/> given <see cref="Log"/> can log from a pool thread.</summary>
+        public List<string> Logs
+        {
+            get
+            {
+                lock (this.gate)
+                {
+                    return [.. this.logs];
+                }
+            }
+        }
+
+        public List<(string Title, string Message)> Notices
+        {
+            get
+            {
+                lock (this.gate)
+                {
+                    return [.. this.notices];
+                }
+            }
+        }
         public List<LaunchState> States { get; } = [];
         public List<string> ButtonTexts { get; } = [];
         public List<string> Replaced { get; } = [];
@@ -524,7 +548,7 @@ public sealed class LaunchCoordinatorTests : IDisposable
         {
             lock (this.gate)
             {
-                Logs.Add(line);
+                this.logs.Add(line);
             }
         }
 
@@ -567,7 +591,13 @@ public sealed class LaunchCoordinatorTests : IDisposable
             }
         }
 
-        public void Notice(string message, string title) => Notices.Add((title, message));
+        public void Notice(string message, string title)
+        {
+            lock (this.gate)
+            {
+                this.notices.Add((title, message));
+            }
+        }
 
         public void AutoClose() => AutoClosed = true;
 
