@@ -4,9 +4,8 @@ namespace ed_min_launcher_gui;
 internal enum LaunchState { Idle, CountingDown, Running, Restarting, Closing }
 
 /// <summary>
-/// What <see cref="LaunchCoordinator"/> needs from the window it runs in (v0.11, docs/decisions/v0.11.md): the console,
-/// feedback and, until step 4 (companion apps and set swaps) moves them in, the companion apps and swaps. Called on the
-/// UI thread, except <see cref="Append"/>, which min-ed-launcher's output calls from background threads.
+/// What <see cref="LaunchCoordinator"/> needs from the window it runs in (v0.11, docs/decisions/v0.11.md): the console
+/// and feedback. Called on the UI thread, except <see cref="Append"/>, which process output calls from background threads.
 /// </summary>
 internal interface ILaunchHost
 {
@@ -34,31 +33,23 @@ internal interface ILaunchHost
     /// <summary>The auto-close countdown ran out: close the window without asking.</summary>
     void AutoClose();
 
-    /// <summary>The start of a launch for the companion apps; a close of the previous launch's apps that is still going, or null.</summary>
-    Task? BeginCompanionLaunch(int profileId);
+    /// <summary>The sets were linked in for a run: refresh the set lists.</summary>
+    void SetsSwapped();
 
-    /// <summary>True while that close is closing apps (not while it waits for the game).</summary>
-    bool CompanionClosingApps { get; }
+    /// <summary>Companion apps were started or closed: refresh their status.</summary>
+    void CompanionsChanged();
 
-    /// <summary>The pre-launch companion apps, each waited for. False if cancelled meanwhile.</summary>
-    Task<bool> RunPreLaunchCompanionsAsync(Profile profile, CancellationToken token);
-
-    /// <summary>Links the profile's sets in for this run; returns the runners that swapped (none in a secondary window).</summary>
-    Task<IReadOnlyList<OptionsSwapRunner>> SwapForRunAsync(Profile profile);
-
-    /// <summary>Starts the parallel companion apps that aren't running.</summary>
-    Task StartParallelCompanionsAsync(Profile profile);
-
-    /// <summary>The end of a launch for the companion apps. Safe to call twice.</summary>
-    Task EndCompanionLaunchAsync();
+    /// <summary>A launch started or ended: "Start for this launch" is available while one runs.</summary>
+    void LaunchActiveChanged(bool active);
 }
 
 /// <summary>
-/// Runs a launch without UI (v0.11): the wait for the previous launch's companion close, the start countdown, the runs of
-/// min-ed-launcher with the restart loop, and the auto-close countdown. One per window, called and awaited on its UI
+/// Runs a launch without UI (v0.11): the wait for the previous launch's companion close, the start countdown, the
+/// pre-launch companion apps, the set swaps, the parallel companion apps, the runs of min-ed-launcher with the restart
+/// loop, the end-of-launch companion close and the auto-close countdown. One per window, called and awaited on its UI
 /// thread; it reports through <see cref="ILaunchHost"/>.
 /// </summary>
-internal sealed class LaunchCoordinator
+internal sealed partial class LaunchCoordinator
 {
     private enum RunOutcome { Completed, Cancelled, LoginRequired, Failed }
 
@@ -67,18 +58,27 @@ internal sealed class LaunchCoordinator
     private readonly bool startedBySteam;
     private readonly bool secondary;
     private readonly Func<TimeSpan, CancellationToken, Task> delay;
+    private readonly CompanionTracker tracker;
+    private readonly IReadOnlyList<OptionsSwapRunner> swapRunners;
+    private readonly Func<bool> isEliteRunning;
 
     /// <summary>One per launch (countdown, runs, restarts, auto-close); Cancel and closing the window cancel it.</summary>
     private CancellationTokenSource? launchCts;
 
-    /// <param name="delay">The countdowns' wait (<see cref="Task.Delay(TimeSpan, CancellationToken)"/>; tests pass one that doesn't wait).</param>
-    public LaunchCoordinator(AppStore store, ILaunchHost host, bool startedBySteam, bool secondary,
-        Func<TimeSpan, CancellationToken, Task>? delay = null)
+    /// <param name="tracker">The processes behind the companion apps the GUI started (shared with the Companion apps tab).</param>
+    /// <param name="swapRunners">The Bindings and Graphics swaps (not used in a secondary window).</param>
+    /// <param name="isEliteRunning">Whether the game runs (<see cref="OptionsSwap.IsEliteRunning"/>; tests pass their own). Called off the UI thread.</param>
+    /// <param name="delay">The countdowns' and the companion close poll's wait (<see cref="Task.Delay(TimeSpan, CancellationToken)"/>; tests pass one that doesn't wait).</param>
+    public LaunchCoordinator(AppStore store, ILaunchHost host, bool startedBySteam, bool secondary, CompanionTracker tracker,
+        IReadOnlyList<OptionsSwapRunner> swapRunners, Func<bool> isEliteRunning, Func<TimeSpan, CancellationToken, Task>? delay = null)
     {
         this.store = store;
         this.host = host;
         this.startedBySteam = startedBySteam;
         this.secondary = secondary;
+        this.tracker = tracker;
+        this.swapRunners = swapRunners;
+        this.isEliteRunning = isEliteRunning;
         this.delay = delay ?? Task.Delay;
     }
 
@@ -94,6 +94,17 @@ internal sealed class LaunchCoordinator
     public void Cancel() => this.launchCts?.Cancel();
 
     /// <summary>
+    /// The window is closing (past its confirmation): companion apps are left running, so no close wait, and the launch's
+    /// end doesn't start one; the launch in progress is cancelled.
+    /// </summary>
+    public void WindowClosing()
+    {
+        this.windowClosing = true;
+        this.companionCloseCts?.Cancel();
+        this.launchCts?.Cancel();
+    }
+
+    /// <summary>
     /// One launch: optional start countdown, then run; while the profile has auto-restart, count down its
     /// delay and run again; then auto-close if configured. Cancel at any point ends the whole launch.
     /// A login prompt, a missing CMDR or a start failure also end it (no restart, no auto-close).
@@ -105,7 +116,7 @@ internal sealed class LaunchCoordinator
         this.launchCts = cts;
         this.LaunchedSinceStart = true;
         CancellationToken token = cts.Token;
-        Task? companionClose = this.host.BeginCompanionLaunch(profileId);
+        Task? companionClose = beginCompanionLaunch(profileId);
 
         // A header in the log file only, so launches are easy to find in it.
         this.host.WriteLogFile(Environment.NewLine + "==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
@@ -118,7 +129,7 @@ internal sealed class LaunchCoordinator
             {
                 // A state that isn't Idle, so the button cancels this launch instead of starting another.
                 setState(LaunchState.CountingDown);
-                if (this.host.CompanionClosingApps)
+                if (this.companionClosingApps)
                 {
                     log("Waiting for the previous launch to finish closing its companion apps...");
                 }
@@ -175,7 +186,7 @@ internal sealed class LaunchCoordinator
             // close prompt is only for a running min-ed-launcher. Cancel here still lets the close finish and only
             // calls off the auto-close.
             setState(LaunchState.Closing);
-            await this.host.EndCompanionLaunchAsync();
+            await endCompanionLaunchAsync();
 
             AppConfig config = this.store.Config;
             if (config.AutoClose)
@@ -191,7 +202,7 @@ internal sealed class LaunchCoordinator
         }
         finally
         {
-            _ = this.host.EndCompanionLaunchAsync();
+            _ = endCompanionLaunchAsync();
             this.launchCts = null;
             setState(LaunchState.Idle);
         }
@@ -248,14 +259,20 @@ internal sealed class LaunchCoordinator
         setState(LaunchState.Running);
 
         // Companion apps (v0.6): pre-launch apps first, then the swap, then parallel apps, then min-ed-launcher.
-        if (!await this.host.RunPreLaunchCompanionsAsync(profile, token))
+        if (!await runPreLaunchCompanionsAsync(profile, token))
         {
             log("Cancelled.");
             return RunOutcome.Cancelled;
         }
 
         // Sets are linked in only for this run; any leftover swap is put back first. Never in a secondary window.
-        IReadOnlyList<OptionsSwapRunner> swapped = await this.host.SwapForRunAsync(profile);
+        List<OptionsSwapRunner> swapped = this.secondary
+            ? []
+            : await Task.Run(() => this.swapRunners.Where(runner => runner.SwapForRun(profile)).ToList());
+        if (!this.secondary)
+        {
+            this.host.SetsSwapped();
+        }
 
         try
         {
@@ -264,7 +281,7 @@ internal sealed class LaunchCoordinator
                 return RunOutcome.Cancelled;
             }
 
-            await this.host.StartParallelCompanionsAsync(profile);
+            await startParallelCompanionsAsync(profile);
             if (token.IsCancellationRequested)
             {
                 return RunOutcome.Cancelled;

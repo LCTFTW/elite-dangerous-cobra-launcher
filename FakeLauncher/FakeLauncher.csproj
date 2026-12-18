@@ -1,8 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- A stand-in for min-ed-launcher and companion apps in the tests (docs/decisions/v0.11.md). Never published or shipped. -->
+  <!-- A stand-in for min-ed-launcher and companion apps in the tests (docs/decisions/v0.11.md). Never published or shipped.
+       WinExe: a companion app is started without redirection, and a console exe would open a console window on the screen.
+       It still writes to redirected pipes. -->
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
+    <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

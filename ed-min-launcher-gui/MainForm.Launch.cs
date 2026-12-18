@@ -70,30 +70,22 @@
             this.Close();
         }
 
-        Task? ILaunchHost.BeginCompanionLaunch(int profileId) => beginCompanionLaunch(profileId);
-
-        bool ILaunchHost.CompanionClosingApps => this.companionClosingApps;
-
-        Task<bool> ILaunchHost.RunPreLaunchCompanionsAsync(Profile profile, CancellationToken token) => runPreLaunchCompanionsAsync(profile, token);
-
-        async Task<IReadOnlyList<OptionsSwapRunner>> ILaunchHost.SwapForRunAsync(Profile profile)
+        void ILaunchHost.SetsSwapped()
         {
-            if (this.secondary)
-            {
-                return [];
-            }
-
-            List<OptionsSwapRunner> swapped = await Task.Run(() => this.swapRunners.Where(runner => runner.SwapForRun(profile)).ToList());
             foreach (OptionSetsPage page in this.optionPages)
             {
                 page.RefreshList();
             }
-
-            return swapped;
         }
 
-        Task ILaunchHost.StartParallelCompanionsAsync(Profile profile) => startParallelCompanionsAsync(profile);
+        void ILaunchHost.CompanionsChanged() => _ = this.companionsPage.RefreshStatusAsync();
 
-        Task ILaunchHost.EndCompanionLaunchAsync() => endCompanionLaunchAsync();
+        void ILaunchHost.LaunchActiveChanged(bool active)
+        {
+            if (!this.IsDisposed && !this.Disposing)
+            {
+                this.companionsPage.LaunchActive = active;
+            }
+        }
     }
 }

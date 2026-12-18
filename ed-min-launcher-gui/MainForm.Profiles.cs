@@ -106,7 +106,7 @@
         {
             showLaunchButtonText();
             Profile? profile = this.store.GetProfile(this.listBox_profiles.SelectedValue as int?);
-            this.launchPanel.Summary.Text = LaunchTexts.Summary(profile, profile == null ? 0 : companionAppsFor(profile).Count, this.secondary);
+            this.launchPanel.Summary.Text = LaunchTexts.Summary(profile, profile == null ? 0 : this.launch.CompanionAppCount(profile), this.secondary);
         }
 
         private void MainForm_Activated(object? sender, EventArgs e)

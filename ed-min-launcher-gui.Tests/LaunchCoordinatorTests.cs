@@ -11,8 +11,13 @@ public sealed class LaunchCoordinatorTests : IDisposable
     private const int TimeoutMs = 30_000;
 
     private readonly FakeLauncherCopy fake = new();
+
+    /// <summary>A second copy for the companion apps, so closing them never touches the min-ed-launcher stand-in.</summary>
+    private readonly FakeLauncherCopy appFake = new();
     private readonly AppStore store;
     private readonly RecordingHost host = new();
+    private readonly CompanionTracker tracker = new();
+    private volatile bool eliteRunning;
     private int delays;
 
     /// <summary>Runs on each second of a countdown, before it "waits"; may cancel.</summary>
@@ -29,20 +34,24 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.True(this.store.TryAddCmdr("cmdr-user", "cmdr-alias"));
     }
 
-    public void Dispose() => this.fake.Dispose();
+    public void Dispose()
+    {
+        this.appFake.Dispose();
+        this.fake.Dispose();
+    }
 
     private LaunchAccount Cmdr => LaunchAccount.Cmdr(this.store.Cmdrs[0].Index);
 
-    private LaunchCoordinator create(bool startedBySteam = false, bool secondary = false)
+    private LaunchCoordinator create(bool startedBySteam = false, bool secondary = false, IReadOnlyList<OptionsSwapRunner>? swapRunners = null)
     {
-        LaunchCoordinator? coordinator = null;
-        coordinator = new LaunchCoordinator(this.store, this.host, startedBySteam, secondary, (_, token) =>
-        {
-            this.delays++;
-            this.onDelay?.Invoke(this.delays);
-            token.ThrowIfCancellationRequested();
-            return Task.CompletedTask;
-        });
+        LaunchCoordinator coordinator = new(this.store, this.host, startedBySteam, secondary, this.tracker, swapRunners ?? [],
+            () => this.eliteRunning, async (_, token) =>
+            {
+                Interlocked.Increment(ref this.delays);
+                this.onDelay?.Invoke(this.delays);
+                token.ThrowIfCancellationRequested();
+                await Task.Yield();   // the companion close polls with it: don't spin
+            });
         this.host.Coordinator = coordinator;
         return coordinator;
     }
@@ -61,10 +70,11 @@ public sealed class LaunchCoordinatorTests : IDisposable
         });
     }
 
-    private int Runs => this.host.Output.Split("ARGS: ").Length - 1;
+    /// <summary>min-ed-launcher runs (a companion app's fake prints "ARGS: --fake-script").</summary>
+    private int Runs => this.host.Output.Split("ARGS: /autorun").Length - 1;
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task OneRun_GoesRunningClosingIdle_AndRemembersThePair()
+    public Task OneRun_GoesRunningClosingIdle_AndRemembersThePair() => UiThread.Run(async () =>
     {
         Profile profile = addProfile(["out hello from the fake"]);
         LaunchCoordinator coordinator = create();
@@ -84,10 +94,10 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.Empty(this.host.Notices);
         Assert.False(this.host.AutoClosed);
         Assert.Equal(0, this.fake.RunningCount());
-    }
+    });
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task StartDelay_CountsDownOnTheButton_ThenRuns()
+    public Task StartDelay_CountsDownOnTheButton_ThenRuns() => UiThread.Run(async () =>
     {
         Profile profile = addProfile([]);
         LaunchCoordinator coordinator = create();
@@ -101,10 +111,10 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.Contains(Environment.NewLine + "Launching profile Test profile in 3s", this.host.LogFile);
         Assert.Equal(["2s", "1s", "0s"], this.host.Replaced);
         Assert.Equal(1, Runs);
-    }
+    });
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task CancelDuringTheStartDelay_StartsNothing()
+    public Task CancelDuringTheStartDelay_StartsNothing() => UiThread.Run(async () =>
     {
         Profile profile = addProfile([]);
         LaunchCoordinator coordinator = create();
@@ -116,10 +126,10 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.Contains("Launch cancelled.", this.host.Logs);
         Assert.Contains(Environment.NewLine + "Launching profile Test profile in 5s, cancelled at 5s", this.host.LogFile);
         Assert.Equal(LaunchState.Idle, coordinator.State);
-    }
+    });
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task AutoRestart_RunsAgainAfterTheDelay_UntilCancelled()
+    public Task AutoRestart_RunsAgainAfterTheDelay_UntilCancelled() => UiThread.Run(async () =>
     {
         Profile profile = addProfile([], autoRestart: true);
         LaunchCoordinator coordinator = create();
@@ -139,10 +149,10 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.Contains(LaunchState.Restarting, this.host.States);
         Assert.DoesNotContain(LaunchState.Closing, this.host.States);
         Assert.Equal(LaunchState.Idle, coordinator.State);
-    }
+    });
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task NonZeroExit_EndsTheLaunchWithoutARestart()
+    public Task NonZeroExit_EndsTheLaunchWithoutARestart() => UiThread.Run(async () =>
     {
         Profile profile = addProfile(["exit 2"], autoRestart: true);
         LaunchCoordinator coordinator = create();
@@ -153,10 +163,10 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.Contains("min-ed-launcher exited: 2", this.host.Logs);
         Assert.Contains("min-ed-launcher reported an error, so it won't be restarted. See the output above.", this.host.Logs);
         Assert.Equal(0, this.delays);
-    }
+    });
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task LoginPrompt_EndsTheLaunch_WithTheLoginNotice()
+    public Task LoginPrompt_EndsTheLaunch_WithTheLoginNotice() => UiThread.Run(async () =>
     {
         Profile profile = addProfile(["outn Username (Email): ", "readkey"], autoRestart: true);
         LaunchCoordinator coordinator = create();
@@ -170,10 +180,10 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.Equal(1, Runs);
         Assert.Equal(0, this.delays);
         Assert.Equal(0, this.fake.RunningCount());
-    }
+    });
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task DeletedProfile_EndsTheLaunchAtTheNextRestart()
+    public Task DeletedProfile_EndsTheLaunchAtTheNextRestart() => UiThread.Run(async () =>
     {
         Profile profile = addProfile([], autoRestart: true);
         LaunchCoordinator coordinator = create();
@@ -183,10 +193,10 @@ public sealed class LaunchCoordinatorTests : IDisposable
 
         Assert.Equal(1, Runs);
         Assert.Contains("The profile no longer exists.", this.host.Logs);
-    }
+    });
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task AutoClose_AsksTheWindowToClose_AfterTheCountdown()
+    public Task AutoClose_AsksTheWindowToClose_AfterTheCountdown() => UiThread.Run(async () =>
     {
         this.store.UpdateConfig(c => c with { AutoClose = true, AutoRunDelay = 2 });
         Profile profile = addProfile([]);
@@ -197,10 +207,10 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.True(this.host.AutoClosed);
         Assert.Equal(2, this.delays);
         Assert.Equal(["CANCEL CLOSE (2s)", "CANCEL CLOSE (1s)", "CANCEL CLOSE (0s)"], this.host.ButtonTexts);
-    }
+    });
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task CancelDuringAutoClose_KeepsTheWindowOpen()
+    public Task CancelDuringAutoClose_KeepsTheWindowOpen() => UiThread.Run(async () =>
     {
         this.store.UpdateConfig(c => c with { AutoClose = true, AutoRunDelay = 2 });
         Profile profile = addProfile([]);
@@ -211,10 +221,10 @@ public sealed class LaunchCoordinatorTests : IDisposable
 
         Assert.False(this.host.AutoClosed);
         Assert.Contains("Auto-close cancelled.", this.host.Logs);
-    }
+    });
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task NoAccount_GivesTheSameNoticeAsV010_AndStartsNothing()
+    public Task NoAccount_GivesTheSameNoticeAsV010_AndStartsNothing() => UiThread.Run(async () =>
     {
         Profile profile = addProfile([]);
         LaunchCoordinator coordinator = create();
@@ -225,10 +235,10 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.Contains("Choose a CMDR.", this.host.Logs);
         Assert.Equal(0, Runs);
         Assert.Equal(LaunchState.Idle, coordinator.State);
-    }
+    });
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task DeletedCmdr_GivesTheSameNoticeAsV010()
+    public Task DeletedCmdr_GivesTheSameNoticeAsV010() => UiThread.Run(async () =>
     {
         Profile profile = addProfile([]);
         LaunchCoordinator coordinator = create();
@@ -237,12 +247,12 @@ public sealed class LaunchCoordinatorTests : IDisposable
 
         Assert.Equal([("Launch", "That CMDR no longer exists. Choose a CMDR.")], this.host.Notices);
         Assert.Equal(0, Runs);
-    }
+    });
 
     [Theory(Timeout = TimeoutMs)]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SteamAccountWithoutASteamStart_GivesTheSameNoticeAsV010(bool secondary)
+    public Task SteamAccountWithoutASteamStart_GivesTheSameNoticeAsV010(bool secondary) => UiThread.Run(async () =>
     {
         Profile profile = addProfile([]);
         LaunchCoordinator coordinator = create(startedBySteam: false, secondary: secondary);
@@ -251,10 +261,10 @@ public sealed class LaunchCoordinatorTests : IDisposable
 
         Assert.Equal([("Launch", LaunchArgs.WhyNot(LaunchAccount.Steam, secondary))], this.host.Notices);
         Assert.Equal(0, Runs);
-    }
+    });
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task SteamAccountStartedBySteam_LaunchesWithSteam()
+    public Task SteamAccountStartedBySteam_LaunchesWithSteam() => UiThread.Run(async () =>
     {
         Profile profile = addProfile([]);
         LaunchCoordinator coordinator = create(startedBySteam: true);
@@ -264,10 +274,10 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.Contains("ARGS: /autorun|/autoquit|waitForExit|/steam|--fake-script|", this.host.Output);
         Assert.Contains(this.host.Logs, l => l.EndsWith(" (Steam login)", StringComparison.Ordinal));
         Assert.True(this.store.Config.LastSteamAccount);
-    }
+    });
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task SecondaryWindow_SaysASetIsntSwitchedIn()
+    public Task SecondaryWindow_SaysASetIsntSwitchedIn() => UiThread.Run(async () =>
     {
         Profile profile = addProfile([], bindingsSet: "Racing");
         LaunchCoordinator coordinator = create(secondary: true);
@@ -276,10 +286,10 @@ public sealed class LaunchCoordinatorTests : IDisposable
 
         Assert.Contains(this.host.Logs, l => l.StartsWith("Secondary window: bindings set Racing isn't switched in", StringComparison.Ordinal));
         Assert.Equal(1, Runs);
-    }
+    });
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task MissingExe_LogsThatItCouldntStart()
+    public Task MissingExe_LogsThatItCouldntStart() => UiThread.Run(async () =>
     {
         this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = "missing.exe" });
         Profile profile = addProfile([]);
@@ -289,9 +299,191 @@ public sealed class LaunchCoordinatorTests : IDisposable
 
         Assert.Contains(this.host.Logs, l => l.StartsWith("Couldn't start min-ed-launcher: ", StringComparison.Ordinal));
         Assert.Equal(LaunchState.Idle, coordinator.State);
+    });
+
+    private CompanionApp addApp(string name, string mode, string[] script)
+    {
+        string path = this.appFake.Script(script);
+        return this.store.AddCompanion(new CompanionApp
+        {
+            Name = name,
+            Path = this.appFake.ExePath,
+            Args = "--fake-script \"" + path + "\"",
+            Mode = mode,
+        });
     }
 
-    /// <summary>Records what the window would show. <see cref="Append"/> comes from background threads.</summary>
+    private Profile withApps(Profile profile, params CompanionApp[] apps)
+    {
+        Profile changed = profile with { CompanionApps = true, CompanionAppIds = [.. apps.Select(a => a.Id)] };
+        this.store.UpdateProfile(changed);
+        return changed;
+    }
+
+    /// <summary>A Bindings swap on temp folders, with a set "HOTAS", as OptionsSwapRunnerTests has it.</summary>
+    private (OptionsSwap Swap, OptionsSwapRunner Runner) newSwap()
+    {
+        var swap = new OptionsSwap(OptionsKind.Bindings, this.fake.Temp.Dir("Options"), this.fake.Temp.Dir("ours"), () => this.eliteRunning);
+        var runner = new OptionsSwapRunner(swap, this.host.Log, TimeSpan.FromMilliseconds(10));
+        Directory.CreateDirectory(swap.GameFolder);
+        File.WriteAllText(Path.Combine(swap.GameFolder, "Custom.4.2.binds"), "game's own");
+        Directory.CreateDirectory(swap.SetFolder("HOTAS"));
+        File.WriteAllText(Path.Combine(swap.SetFolder("HOTAS"), "Custom.4.2.binds"), "hotas");
+        return (swap, runner);
+    }
+
+    [Fact(Timeout = TimeoutMs)]
+    public Task PreLaunchApp_IsWaitedFor_AndItsExitCodeLogged() => UiThread.Run(async () =>
+    {
+        CompanionApp app = addApp("Pre", CompanionApp.PreLaunchMode, ["out pre says hi", "exit 4"]);
+        Profile profile = withApps(addProfile([]), app);
+        LaunchCoordinator coordinator = create();
+
+        await coordinator.RunAsync(profile.Id, Cmdr, 0).WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains(this.host.Logs, l => l.StartsWith("Running Pre before the game with: --fake-script ", StringComparison.Ordinal));
+        Assert.Contains("Pre exited: 4. The launch carries on.", this.host.Logs);
+        string output = this.host.Output;
+        int pre = output.IndexOf("[Pre] pre says hi", StringComparison.Ordinal);
+        Assert.True(pre >= 0 && pre < output.IndexOf("ARGS: /autorun", StringComparison.Ordinal), output);
+        Assert.Equal(1, Runs);
+        Assert.False(coordinator.HasStartedCompanions);
+    });
+
+    [Fact(Timeout = TimeoutMs)]
+    public Task ParallelApp_IsStarted_AndClosedAfterTheRun_WhenNoEliteRuns() => UiThread.Run(async () =>
+    {
+        CompanionApp app = addApp("Par", CompanionApp.ParallelMode, ["wait"]);
+        Profile profile = withApps(addProfile([]), app);
+        LaunchCoordinator coordinator = create();
+        Assert.Equal(1, coordinator.CompanionAppCount(profile));
+
+        await coordinator.RunAsync(profile.Id, Cmdr, 0).WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains(this.host.Logs, l => l.StartsWith("Starting Par with: --fake-script ", StringComparison.Ordinal));
+        Assert.Contains("Closed Par.", this.host.Logs);
+        Assert.Equal(0, this.appFake.RunningCount());
+        Assert.False(coordinator.HasStartedCompanions);
+        Assert.Equal([true, false], this.host.LaunchActive);
+    });
+
+    [Fact(Timeout = TimeoutMs)]
+    public Task ParallelApp_WhileEliteRuns_IsClosedOnlyOnceEliteHasClosed() => UiThread.Run(async () =>
+    {
+        CompanionApp app = addApp("Par", CompanionApp.ParallelMode, ["wait"]);
+        Profile profile = withApps(addProfile([]), app);
+        LaunchCoordinator coordinator = create();
+        this.eliteRunning = true;
+
+        await coordinator.RunAsync(profile.Id, Cmdr, 0).WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, this.appFake.RunningCount());
+        Assert.True(coordinator.StartedByLaunch(app.Path));
+        Assert.True(coordinator.HasStartedCompanions);
+        Task pending = coordinator.PendingCompanionClose!;
+        Assert.False(pending.IsCompleted);
+
+        this.eliteRunning = false;
+        await pending.WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains("Companion apps started by the launch close once Elite has closed.", this.host.Logs);
+        Assert.Contains("Closed Par.", this.host.Logs);
+        Assert.Equal(0, this.appFake.RunningCount());
+    });
+
+    [Fact(Timeout = TimeoutMs)]
+    public Task NextLaunch_TakesOverARunningApp_AndLeavesItAlone() => UiThread.Run(async () =>
+    {
+        CompanionApp app = addApp("Par", CompanionApp.ParallelMode, ["wait"]);
+        Profile profile = withApps(addProfile([]), app);
+        LaunchCoordinator coordinator = create();
+        this.eliteRunning = true;
+        await coordinator.RunAsync(profile.Id, Cmdr, 0).WaitAsync(TestContext.Current.CancellationToken);
+        Task firstClose = coordinator.PendingCompanionClose!;
+
+        await coordinator.RunAsync(profile.Id, Cmdr, 0).WaitAsync(TestContext.Current.CancellationToken);
+
+        await firstClose.WaitAsync(TestContext.Current.CancellationToken);   // called off by the second launch
+        Assert.Contains("Par is already running, left alone.", this.host.Logs);
+        Assert.Single(this.host.Logs, l => l.StartsWith("Starting Par", StringComparison.Ordinal));
+        Assert.Equal(1, this.appFake.RunningCount());
+        Assert.True(coordinator.StartedByLaunch(app.Path));
+
+        this.eliteRunning = false;
+        await coordinator.PendingCompanionClose!.WaitAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(0, this.appFake.RunningCount());
+    });
+
+    [Fact(Timeout = TimeoutMs)]
+    public Task WindowClosing_LeavesTheAppsRunning() => UiThread.Run(async () =>
+    {
+        CompanionApp app = addApp("Par", CompanionApp.ParallelMode, ["wait"]);
+        Profile profile = withApps(addProfile([]), app);
+        LaunchCoordinator coordinator = create();
+        this.eliteRunning = true;
+        await coordinator.RunAsync(profile.Id, Cmdr, 0).WaitAsync(TestContext.Current.CancellationToken);
+
+        coordinator.WindowClosing();
+        this.eliteRunning = false;
+        await coordinator.PendingCompanionClose!.WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain("Closed Par.", this.host.Logs);
+        Assert.Equal(1, this.appFake.RunningCount());
+    });
+
+    [Fact(Timeout = TimeoutMs)]
+    public Task BindingsSet_IsSwappedInForTheRun_AndRestoredAfterIt() => UiThread.Run(async () =>
+    {
+        (OptionsSwap swap, OptionsSwapRunner runner) = newSwap();
+        var restored = new TaskCompletionSource();
+        runner.Restored += () => restored.TrySetResult();
+        Profile profile = addProfile([], bindingsSet: "HOTAS");
+        LaunchCoordinator coordinator = create(swapRunners: [runner]);
+        OptionsState? duringRun = null;
+        this.host.OnSetsSwapped = () => duringRun = swap.GetState();
+
+        await coordinator.RunAsync(profile.Id, Cmdr, 0).WaitAsync(TestContext.Current.CancellationToken);
+        await restored.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(OptionsState.Swapped, duringRun);
+        Assert.Equal(OptionsState.Normal, swap.GetState());
+        Assert.Equal("game's own", File.ReadAllText(Path.Combine(swap.GameFolder, "Custom.4.2.binds")));
+    });
+
+    [Fact(Timeout = TimeoutMs)]
+    public Task SecondaryWindow_SwapsNoSets_AndStartsNoCompanionApps() => UiThread.Run(async () =>
+    {
+        (OptionsSwap swap, OptionsSwapRunner runner) = newSwap();
+        CompanionApp app = addApp("Par", CompanionApp.ParallelMode, ["wait"]);
+        Profile profile = withApps(addProfile([], bindingsSet: "HOTAS"), app);
+        LaunchCoordinator coordinator = create(secondary: true, swapRunners: [runner]);
+        Assert.Equal(0, coordinator.CompanionAppCount(profile));
+
+        await coordinator.RunAsync(profile.Id, Cmdr, 0).WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, Runs);
+        Assert.Equal(0, this.host.SetsSwappedCount);
+        Assert.Equal(OptionsState.Normal, swap.GetState());
+        Assert.DoesNotContain(this.host.Logs, l => l.StartsWith("Starting Par", StringComparison.Ordinal));
+        Assert.Equal(0, this.appFake.RunningCount());
+    });
+
+    [Fact(Timeout = TimeoutMs)]
+    public Task StartForLaunch_WithoutALaunch_SaysSo() => UiThread.Run(async () =>
+    {
+        CompanionApp app = addApp("Par", CompanionApp.ParallelMode, ["wait"]);
+        LaunchCoordinator coordinator = create();
+
+        await coordinator.StartForLaunchAsync(app).WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal([("Start for this launch", "No launch is running.")], this.host.Notices);
+        Assert.Equal(0, this.appFake.RunningCount());
+    });
+
+    /// <summary>
+    /// Records what the window would show. The tests run on one thread like the window's (<see cref="UiThread"/>), except
+    /// <see cref="Append"/>, which process output calls from background threads.
+    /// </summary>
     private sealed class RecordingHost : ILaunchHost
     {
         private readonly object gate = new();
@@ -379,16 +571,22 @@ public sealed class LaunchCoordinatorTests : IDisposable
 
         public void AutoClose() => AutoClosed = true;
 
-        public Task? BeginCompanionLaunch(int profileId) => null;
+        public int SetsSwappedCount { get; private set; }
 
-        public bool CompanionClosingApps => false;
+        public Action? OnSetsSwapped { get; set; }
 
-        public Task<bool> RunPreLaunchCompanionsAsync(Profile profile, CancellationToken token) => Task.FromResult(!token.IsCancellationRequested);
+        public void SetsSwapped()
+        {
+            SetsSwappedCount++;
+            OnSetsSwapped?.Invoke();
+        }
 
-        public Task<IReadOnlyList<OptionsSwapRunner>> SwapForRunAsync(Profile profile) => Task.FromResult<IReadOnlyList<OptionsSwapRunner>>([]);
+        public void CompanionsChanged()
+        {
+        }
 
-        public Task StartParallelCompanionsAsync(Profile profile) => Task.CompletedTask;
+        public List<bool> LaunchActive { get; } = [];
 
-        public Task EndCompanionLaunchAsync() => Task.CompletedTask;
+        public void LaunchActiveChanged(bool active) => LaunchActive.Add(active);
     }
 }

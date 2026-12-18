@@ -84,7 +84,7 @@ internal sealed class FakeLauncherCopy : IDisposable
     private List<Process> fromThisCopy()
     {
         var found = new List<Process>();
-        foreach (Process process in Process.GetProcessesByName("FakeLauncher"))
+        foreach (Process process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ExePath)))
         {
             string? path = null;
             try

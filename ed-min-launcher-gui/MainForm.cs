@@ -17,8 +17,11 @@
         private const int ConsoleMaxChars = 200_000;
         private const int ConsoleTrimToChars = 150_000;
 
-        /// <summary>Runs the launches (v0.11): countdowns, runs, restarts and auto-close.</summary>
+        /// <summary>Runs the launches (v0.11): countdowns, companion apps, set swaps, runs, restarts and auto-close.</summary>
         private readonly LaunchCoordinator launch;
+
+        /// <summary>The processes behind the companion apps the GUI started, shared by the launch and the Companion apps tab.</summary>
+        private readonly CompanionTracker companionTracker = new();
 
         /// <summary>True while code rebinds the launch panel's profile list, so a selection change there isn't the user's (v0.10).</summary>
         private bool rebindingLaunchLists;
@@ -81,13 +84,15 @@
             this.secondary = secondary;
             this.startupNote = startupNote;
             this.showSetupAtStart = showSetup && !secondary;
-            this.launch = new LaunchCoordinator(store, this, startedBySteam, secondary);
+            // Before InitializeComponent too: its handlers can read the launch state. The swaps only keep the log for later.
+            this.bindingsSwap = newSwapRunner(OptionsKind.Bindings);
+            this.graphicsSwap = newSwapRunner(OptionsKind.Graphics);
+            this.launch = new LaunchCoordinator(store, this, startedBySteam, secondary, this.companionTracker,
+                [this.bindingsSwap, this.graphicsSwap], OptionsSwap.IsEliteRunning);
 
             InitializeComponent();
             // The version is here and in the console's first line, not in the title bar (v0.8.2).
             this.label_version.Text = AppTitle.WithVersion(AppVersion.Current);
-            this.bindingsSwap = newSwapRunner(OptionsKind.Bindings);
-            this.graphicsSwap = newSwapRunner(OptionsKind.Graphics);
             this.bindingsPage = newOptionsPage(this.tabPage_config_bindings, this.bindingsSwap, "bindings", "HOTAS or Keyboard",
                 "A set is a saved copy of the game's bindings. A profile that uses a set gets it for its launches; "
                 + "changes you make in game are saved into the set. Load into game copies a set over the game's own bindings for good (after a backup).");
@@ -108,7 +113,7 @@
             this.updatesGroup = new UpdatesGroup(this.tabPage_config_general, this.store, log, trySaveSetting, updateBlockReason,
                 closeForUpdate: Close, enabled: !this.secondary);
             this.companionsPage = new CompanionAppsPage(this.tabPage_companions, this.store, log, appendConsole,
-                () => this.store.GetProfile(this.listBox_profiles.SelectedValue as int?));
+                () => this.store.GetProfile(this.listBox_profiles.SelectedValue as int?), tracker: this.companionTracker);
             initCompanions();
             if (this.secondary)
             {
@@ -301,7 +306,7 @@
             {
                 DialogResult answer = MessageBox.Show(
                     "min-ed-launcher is still running. Closing stops it (a game that has already started keeps running)."
-                    + (this.companionsStarted.Count > 0 ? " Companion apps started by the launch keep running." : "") + " Close anyway?",
+                    + (this.launch.HasStartedCompanions ? " Companion apps started by the launch keep running." : "") + " Close anyway?",
                     "Close " + AppTitle.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
 
                 if (answer != DialogResult.Yes)
@@ -327,8 +332,7 @@
 
             // Closing leaves companion apps running: no close wait, and the launch's end doesn't start one.
             this.formClosingConfirmed = true;
-            this.companionCloseCts?.Cancel();
-            this.launch.Cancel();
+            this.launch.WindowClosing();
             this.installCts?.Cancel();
             this.companionsPage.StopManualRuns();
 
