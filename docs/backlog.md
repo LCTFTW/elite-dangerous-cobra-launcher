@@ -4,7 +4,7 @@ Not in scope until moved into `docs/plan.md` during a version's design phase. Ne
 
 ## Before 1.0 (owner, 2026-12-14)
 The first real release is 1.0. Before it, besides v0.8.2 (rename, icon), v0.9 (installer, updates, download checks, known apps; `docs/decisions/v0.9.md`) and v0.9.1 (the known apps list, `docs/plan.md`):
-- **v0.11 comes first (owner, 2026-12-18):** the launch moves out of `MainForm`, with a fake min-ed-launcher to test it. See "v0.11: launch out of MainForm, fake min-ed-launcher". The items below come after it, built the way "2.0 UI" asks (logic in classes without UI).
+- **v0.11 comes first (owner, 2026-12-18):** the launch moves out of `MainForm`, with a fake min-ed-launcher to test it. Designed 2026-12-18: `docs/plan.md`. The items below come after it, built the way "2.0 UI" asks (logic in classes without UI).
 - **More known apps (owner 2026-12-17):** EDEngineer, SRVSurvey and VoiceAttack were left out of v0.9.1's list: no confirmed install folder or exe name (EDEngineer: a `setup.exe` that downloads the app, repo archived 2025; SRVSurvey: Microsoft Store or a zip with `setup.exe`; VoiceAttack: Steam or its own installer). Add each once someone has it installed and sends the exe path and its uninstall entry name (`docs/decisions/v0.9.1.md`).
 - **"Open EDRefCard" button, and a local control viewer:** see "Keybinds follow-ups". The viewer shows a bindings set's controls inside the launcher, without uploading anything.
 - **News tab:** see "News tab".
@@ -28,7 +28,7 @@ XAML + MVVM for cleaner styling and binding. Weigh against WinForms on .NET 10 w
 
 ## More test automation
 Unit tests arrive in v0.3 (`docs/decisions/v0.3.md`). The remaining layers, each useful alone:
-2. **Fake min-ed-launcher** (planned for v0.11, see "v0.11: launch out of MainForm, fake min-ed-launcher"): a tiny console exe in the test project that prints scripted output (login prompt without newline, "Press any key to quit...", slow output, exit codes) and echoes its args. Lets `LauncherProcess` and the launch loop be tested with no game or account.
+2. **Fake min-ed-launcher** (v0.11, `docs/plan.md`): a tiny console exe in its own project (`FakeLauncher`) that prints scripted output (login prompt without newline, "Press any key to quit...", slow output, exit codes) and echoes its args. Lets `LauncherProcess` and the launch loop be tested with no game or account.
 3. **CI**: moved into v0.8 (`docs/plan.md`).
 4. **UI automation (later, optional)**: FlaUI driving the real GUI with an isolated data folder and the fake launcher. Needs a way to point the app at another data folder and launcher (command-line switch), and a change to the "never run the app" rule for that isolated mode.
 Smoke tests then shrink to what needs a real install: a real launch, Steam/overlay, real login state.
@@ -62,22 +62,6 @@ Unsigned exes get a SmartScreen "unknown publisher" warning; the README explains
 - Shortcuts (`.lnk`), scripts (`.bat`/`.cmd`) and `steam://` URLs as companion apps (v0.6 takes `.exe` only).
 - Apps that start once the game is up, or after it has shut down (like min-ed-launcher's `shutdownProcesses`).
 - ED-UP under Program Files: its hook doesn't elevate itself (exit 3); the GUI could offer to run it elevated.
-
-## v0.11: launch out of MainForm, fake min-ed-launcher (next version, owner 2026-12-18)
-The version after v0.10, before the other "Before 1.0" items so they're built on it. Takes over the old "LaunchCoordinator (v0.7 decision B1)" entry and item 2 of "More test automation". **Not designed yet:** run the `version` skill's design phase with the owner once v0.10 is merged. What follows is the agreed starting point, not a spec.
-
-- **Why:** the launch is the largest piece of untested logic left (2026-12-11 review), and it's the core of the 2.0 UI rewrite ("2.0 UI"). Moving it while the WinForms UI still works as the reference is safer than moving it during the rewrite. Then 2.0 is new screens on tested logic.
-- **Scope (proposal):**
-  - A class without UI (working name `LaunchCoordinator`) runs the whole launch: pre-launch companion apps, the set swaps (`OptionsSwapRunner`, v0.7), the min-ed-launcher run, the restart loop, auto-close, parallel companion apps and closing them with the game. It reports console lines and state changes through events; `MainForm` only shows them (marshalled to the UI thread). The code today: `MainForm.Launch.cs`, `MainForm.Companions.cs` and the launch parts of `MainForm.Console.cs`, about 900 lines.
-  - A fake min-ed-launcher: a small console exe in its own project in the solution, no packages. Scripted output (login prompt without a newline, "Press any key to quit...", slow output, exit codes) and it echoes its arguments. The same exe stands in for a companion app (a pre-launch tool's exit code, a long-running parallel app).
-  - Tests of the launch run against the fake: restart, auto-close, a pre-launch tool that's waited for, login detection, failing exits, companion apps closed with the game.
-  - The README and smoke test don't change (no user-facing change).
-- **Non-scope:** any UI or behaviour change (a pure refactor: v0.10's smoke test must pass unchanged). A separate core class library (owner, 2026-12-18: too much for an app this size). UI automation.
-- **Decisions for the design phase:**
-  - **Tests that start processes.** `CLAUDE.md` says tests start none. Proposal: a narrow exception, the fake exe the solution builds and nothing else; never the real min-ed-launcher, the game or a real companion app.
-  - **The fake's name.** Never `MinEdLauncher.exe`: the settings' deny rules block any command naming it, and it must never be mistaken for the real one. Working name `FakeLauncher.exe`.
-  - **How tests point the coordinator at the fake:** launcher path, working folder and process start passed in as parameters, no global state (same rule as the other tests: no real machine state).
-- **Size:** about 2–3 build sessions.
 
 ## 2.0 UI (owner, 2026-12-18)
 The UI overhaul, after 1.0, probably 2.0 itself. The owner had mockups made with Google AI Studio (`docs/private/2.0-ai-studio-mockups/`, local only: they show real CMDR names, never copy them into the repo). Owner: their details are suggestions; take the good ones. The direction:
