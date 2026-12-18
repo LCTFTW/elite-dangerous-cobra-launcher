@@ -29,7 +29,6 @@
             System.Windows.Forms.Label label_summary_title;
             this.listBox_cmdrs = new System.Windows.Forms.ListBox();
             this.listBox_profiles = new System.Windows.Forms.ListBox();
-            this.button_edit = new System.Windows.Forms.Button();
             this.label_summary = new System.Windows.Forms.Label();
             this.label_server_status = new System.Windows.Forms.Label();
             this.button_launch = new System.Windows.Forms.Button();
@@ -73,15 +72,6 @@
             this.listBox_profiles.Name = "listBox_profiles";
             this.listBox_profiles.Size = new System.Drawing.Size(262, 82);
             this.listBox_profiles.TabIndex = 1;
-            //
-            // button_edit
-            //
-            this.button_edit.Location = new System.Drawing.Point(474, 2);
-            this.button_edit.Name = "button_edit";
-            this.button_edit.Size = new System.Drawing.Size(60, 22);
-            this.button_edit.TabIndex = 3;
-            this.button_edit.Text = "Edit…";
-            this.button_edit.UseVisualStyleBackColor = true;
             //
             // label_summary_title
             //
@@ -129,7 +119,6 @@
             this.Controls.Add(label_cmdr);
             this.Controls.Add(this.listBox_cmdrs);
             this.Controls.Add(label_profile);
-            this.Controls.Add(this.button_edit);
             this.Controls.Add(this.listBox_profiles);
             this.Controls.Add(label_summary_title);
             this.Controls.Add(this.label_summary);
@@ -146,7 +135,6 @@
 
         private System.Windows.Forms.ListBox listBox_cmdrs;
         private System.Windows.Forms.ListBox listBox_profiles;
-        private System.Windows.Forms.Button button_edit;
         private System.Windows.Forms.Label label_summary;
         private System.Windows.Forms.Label label_server_status;
         private System.Windows.Forms.Button button_launch;

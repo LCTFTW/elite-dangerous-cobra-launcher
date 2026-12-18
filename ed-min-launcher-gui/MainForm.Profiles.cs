@@ -248,8 +248,8 @@
         }
 
         /// <summary>
-        /// The launch panel's own wiring (v0.10): LAUNCH, "Edit…" above the profiles (main window only), the profile
-        /// pre-selecting its CMDR, and the button and summary following both lists.
+        /// The launch panel's own wiring (v0.10): LAUNCH, the CMDR list's right-click menu, the profile pre-selecting its
+        /// CMDR, and the button and summary following both lists.
         /// </summary>
         private void initLaunchPanel()
         {
@@ -278,14 +278,54 @@
             // The summary counts companion apps and names sets, which other tabs change without a refresh of the lists.
             this.tabControl1.SelectedIndexChanged += (_, _) => showLaunchSelection();
             this.tabControl_config.SelectedIndexChanged += (_, _) => showLaunchSelection();
-            this.launchPanel.EditButton.Visible = !this.secondary;
-            this.launchPanel.EditButton.Click += (_, _) =>
+            initCmdrMenu();
+        }
+
+        /// <summary>
+        /// The launch panel's CMDR list (v0.10, like the profiles' menu): right-click for Launch, Log in... and Delete...,
+        /// which act as the CMDRs tab's buttons do. The Steam account row and a secondary window have only Launch.
+        /// </summary>
+        private void initCmdrMenu()
+        {
+            var launch = new ToolStripMenuItem("Launch", null, (_, _) => button_launch_Click(this.button_launch, EventArgs.Empty));
+            var login = new ToolStripMenuItem("Log in...", null, (_, _) => onConfigCmdr(() => button_config_cmdr_login_Click(this, EventArgs.Empty)));
+            var delete = new ToolStripMenuItem("Delete...", null, (_, _) => onConfigCmdr(() => button_config_cmdr_delete_Click(this, EventArgs.Empty)));
+            var menu = new ContextMenuStrip();
+            menu.Items.Add(launch);
+            if (!this.secondary)
             {
-                if (this.button_config_profiles_edit.Enabled)
+                menu.Items.AddRange([login, delete]);
+            }
+
+            menu.Opening += (_, e) =>
+            {
+                // Only over an item, which gets selected first (so the menu acts on what the user clicked).
+                int index = this.listBox_cmdrs.IndexFromPoint(this.listBox_cmdrs.PointToClient(Cursor.Position));
+                if (index < 0)
                 {
-                    editOrClone(this.listBox_profiles, clone: false);
+                    e.Cancel = true;
+                    return;
                 }
+
+                this.listBox_cmdrs.SelectedIndex = index;
+                menu.Font = this.listBox_cmdrs.Font;   // follows the window zoom
+                bool cmdr = selectedAccount() is { IsSteam: false };
+                launch.Enabled = this.button_launch.Enabled && this.launchState == LaunchState.Idle;
+                login.Visible = cmdr;
+                delete.Visible = cmdr;
             };
+            this.listBox_cmdrs.ContextMenuStrip = menu;
+            this.Disposed += (_, _) => menu.Dispose();
+        }
+
+        /// <summary>Runs a CMDRs tab button's handler on the CMDR selected in the launch panel.</summary>
+        private void onConfigCmdr(Action handler)
+        {
+            if (selectedAccount() is { IsSteam: false, CmdrIndex: int index })
+            {
+                this.listBox_config_cmdr.SelectedValue = (int?)index;
+                handler();
+            }
         }
 
         /// <summary>

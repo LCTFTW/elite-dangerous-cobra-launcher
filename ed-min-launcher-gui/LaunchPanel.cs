@@ -22,9 +22,6 @@
         /// <summary>The profiles, keyed by id.</summary>
         internal ListBox ProfileList => this.listBox_profiles;
 
-        /// <summary>"Edit…": opens the profile editor for the selected profile. Hidden in a secondary window.</summary>
-        internal Button EditButton => this.button_edit;
-
         /// <summary>What the selected profile does (<see cref="LaunchTexts.Summary"/>).</summary>
         internal Label Summary => this.label_summary;
 

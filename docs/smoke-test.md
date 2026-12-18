@@ -137,7 +137,7 @@ Debug build is fine (both windows use the dev folder). Needs two CMDRs that are 
 - [ ] Configuration → General → **Open secondary window**: a second window opens, titled `Cobra Launcher – Elite Dangerous [Secondary]` (plus `[DEV: …]` in Debug). It has only the Console tab next to the profile list, LAUNCH and the server status; no Configuration or Companion apps tab. The console says it only launches. It doesn't open exactly on top of the main window.
 - [ ] Click it again: a third window opens the same way.
 - [ ] With **Dry run** on: launch one CMDR's profile in the main window and another CMDR's profile in a secondary window. Both run; each console shows only its own output.
-- [ ] (v0.10) The secondary window has the CMDR list (never "Steam account", even when the main window was started by Steam) and the profile list, but no "Edit…" button; its launch summary ends with "secondary window: no sets or companion apps". Launching there doesn't change which pair the main window starts on next time.
+- [ ] (v0.10) The secondary window has the CMDR list (never "Steam account", even when the main window was started by Steam) and the profile list, and Launch as the only right-click item on both; its launch summary ends with "secondary window: no sets or companion apps". Launching there doesn't change which pair the main window starts on next time.
 - [ ] A profile with a bindings or graphics set, launched in the secondary window: the console says the set isn't switched in; `Options\Bindings` stays a normal folder (no link). A profile with companion apps: none start from the secondary window.
 - [ ] Auto-restart and auto-close (if the profile or settings use them) work in the secondary window as in the main one.
 - [ ] Close the secondary windows (one while it runs a launch: it asks first). Afterwards the `gui_*.json` dates and the `Options` folders are unchanged by them, and no log file was written by them (check `launcher_gui_logs` with "Write the console to a log file" on).
@@ -247,12 +247,13 @@ Debug is fine (`known-apps.json` is copied next to the Debug exe).
 
 ## V. CMDR and profile split (v0.10)
 Debug build, Dry run on. Needs 3 CMDRs (at least one logged in) and 3 profiles; one profile with a Preferred CMDR, one with none.
-- [ ] Layout: the bottom shows CMDR and PROFILE lists side by side, "Edit…" above the profiles, the launch summary with the server status on the right, and LAUNCH across the width. Nothing overlaps or is cut off at 100% and 150% display scaling, at window zoom 0.75 and 2.0, in Light and Dark. With 8 CMDRs the CMDR list scrolls.
+- [ ] Layout: the bottom shows CMDR and PROFILE lists side by side (no Edit button: double-click or right-click a profile), the launch summary with the server status on the right, and LAUNCH across the width. Nothing overlaps or is cut off at 100% and 150% display scaling, at window zoom 0.75 and 2.0, in Light and Dark. With 8 CMDRs the CMDR list scrolls.
 - [ ] The CMDR list shows `CMDR <name>`, with "(not logged in)" for a CMDR that isn't. Log one in from Configuration → CMDRs and click back into the window: the marker goes in both lists.
 - [ ] Pick each CMDR with the same profile and launch (dry run): the button reads `LAUNCH (DRY RUN) — CMDR <name> · <profile>` and the console's Starting line has that CMDR's alias.
 - [ ] Click the profile with a Preferred CMDR: that CMDR gets selected. Pick another CMDR, launch: the one you picked launches. Click that profile again: its CMDR is selected again. Click a profile without one: the CMDR selection stays.
 - [ ] Setup with the Steam account, started from a shortcut: LAUNCH says the Steam account only works when Steam starts the launcher (not "Select a CMDR first").
-- [ ] Edit a profile (Edit… or double-click) and save: the CMDR you had selected stays selected. Same after deleting another profile and after switching windows.
+- [ ] Right-click a CMDR: Launch, Log in... and Delete... (the Steam account: only Launch). Log in... opens min-ed-launcher's login window for that alias; Delete... asks first, as on the CMDRs tab. Right-click below the last row: no menu.
+- [ ] Edit a profile (double-click or right-click → Edit...) and save: the CMDR you had selected stays selected. Same after deleting another profile and after switching windows.
 - [ ] The summary shows the selected profile's game, VR, bindings and graphics sets and companion app count. Change the profile's companion apps on the Companion apps tab: the count follows once you switch tabs.
 - [ ] Close and reopen: the last launched CMDR and profile are selected. With auto-launch on, that pair launches after the countdown.
 - [ ] Delete the last launched CMDR on the CMDRs tab, reopen: the first entry is selected (the Steam account when started from Steam), and with auto-launch on the console says "the last CMDR isn't available" and nothing launches.
