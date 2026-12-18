@@ -12,6 +12,9 @@ The first real release is 1.0. Before it, besides v0.8.2 (rename, icon), v0.9 (i
 - **README screenshots (owner, 2026-12-17):** retake `docs/images/*.png` after the v0.10 layout change (twin CMDR and profile lists), with the README check below. Check they show no real CMDR names.
 - **README check (owner, 2026-12-17):** one pass over the whole README before 1.0, replacing the v0.8.1, v0.8.2 and v0.9 checks (`docs/decisions/v0.9.md`).
 
+## After 1.0 (owner)
+Not a version order, just what's set for after 1.0: "In-GUI Frontier login", "2.0 UI", "cAPI: CMDR status", "Epic accounts through Legendary".
+
 ## Several CMDRs at once (after v0.10, owner 2026-12-17)
 Launch several CMDRs at once with one profile. v0.10 split the CMDR from the profile (`docs/decisions/v0.10.md`); this builds on it. The UI overhaul may rethink the CMDR list (sidebar, cAPI status line).
 
@@ -103,3 +106,19 @@ The owner's Frontier Companion API (cAPI) access was approved. Read-only data, n
 - **Auth:** OAuth2 with PKCE on `auth.frontierstore.net` in the browser; no client secret needed. Access tokens ~4 h, refresh tokens for at most 25 days, then approve again. Redirect: probably a loopback listener; check what the developer page allows.
 - **Rules:** User-Agent `EDCD-<Name>-<version>`; about one request a minute; `/journal` not polled live. Read Frontier's developer terms first (consent, data use, whether the Client ID may be public).
 - **Needs a decision first:** tokens touch the `CLAUDE.md` credentials rule. Proposal: opt-in per CMDR, browser only, our own DPAPI-encrypted file never next to min-ed-launcher's files, a Disconnect button. The Shared Key never goes in the repo or a build. README "What it changes" gets the connection. No new package.
+
+## Epic accounts through Legendary (after 1.0, owner 2026-12-18)
+Launch CMDRs whose game is owned on Epic without the Epic Games Launcher, by automating the Legendary step from min-ed-launcher's README ("Epic account via Steam"; Legendary: github.com/derrod/legendary, an unofficial command-line Epic client). Today a copy bought on Epic can't launch from the GUI: a Frontier login (`/frontier <alias>`) doesn't see the Epic-owned game. Epic detection of the game folder was dropped in v0.8 (`docs/decisions/v0.8.md`); this is about the account, not the game folder.
+
+- **What min-ed-launcher takes (README, read 2026-12-18):** `-auth_password=<code>`, an Epic exchange code, listed as a shared argument (not Steam-only). `legendary get-token` prints one; it's single-use, so a new one is needed every launch. There is no `/epic` flag.
+- **Flow (proposal):**
+  - A CMDR gets a login type: Frontier alias (today) or Epic. A new JSON field, missing means Frontier (`docs/data.md`).
+  - One Legendary config folder per Epic CMDR, under our data folder, chosen with the `LEGENDARY_CONFIG_PATH` environment variable, so several Epic accounts can sit side by side.
+  - "Log in…" for an Epic CMDR runs `legendary auth` in a console window (the v0.8.1 pattern): the user logs in to Epic in the browser; the GUI never sees the password.
+  - Each launch: run `legendary get-token` hidden, read the exchange code, start min-ed-launcher with `-auth_password=<code>` (through `ArgumentList`), in the chosen game folder (Steam's files work).
+  - Getting Legendary: download it from its GitHub releases with a SHA-256 check against the release API's `digest` (like `MinEdLauncherInstaller`), or browse to an existing `legendary.exe`.
+- **Needs decisions first:**
+  - **Credentials rule [hard]:** the GUI would handle a login token for the first time. The exchange code must never reach the console, the log file or our JSON (`TokenMasker` masks Epic refresh tokens, not `-auth_password` yet). Legendary's own token files get the same treatment as min-ed-launcher's login files: never read, written or logged by us. Changes the `CLAUDE.md` rule and the README's security note.
+  - **A third-party tool:** not a NuGet package but a separate exe we download or the user installs. An unofficial Epic client (Heroic builds on it): a grey area with Epic. Check its maintenance status and licence (we only run it, never bundle its code).
+- **Check in a spike (owner's Epic account with Elite needed):** what `get-token` prints on Windows (only the code, or more); `-auth_password` without Steam; separate config folders per account; how long a Legendary login lasts before the browser is needed again; `/restart` (the README says Epic restarts need a privileged token from Legendary or Heroic: check in min-ed-launcher's source whether it finds Legendary's token outside the default folder, or separate folders break restarts).
+- **Size:** about 1 spike session, then 2–3 build sessions (login type, Legendary download or browse, login and launch steps, masking, docs, README "What it changes on your PC").
