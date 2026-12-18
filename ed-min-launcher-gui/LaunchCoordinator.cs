@@ -1,0 +1,387 @@
+namespace ed_min_launcher_gui;
+
+/// <summary>Where a launch is (v0.11: moved here from <see cref="MainForm"/>).</summary>
+internal enum LaunchState { Idle, CountingDown, Running, Restarting, Closing }
+
+/// <summary>
+/// What <see cref="LaunchCoordinator"/> needs from the window it runs in (v0.11, docs/decisions/v0.11.md): the console,
+/// feedback and, until step 4 (companion apps and set swaps) moves them in, the companion apps and swaps. Called on the
+/// UI thread, except <see cref="Append"/>, which min-ed-launcher's output calls from background threads.
+/// </summary>
+internal interface ILaunchHost
+{
+    /// <summary>A line from the GUI itself in the console (and the log file).</summary>
+    void Log(string line);
+
+    /// <summary>Text for the console and text for the log file. Any thread.</summary>
+    void Append(string text, string logText);
+
+    /// <summary>Replaces <paramref name="previous"/> at the console's end (console only); returns <paramref name="text"/>.</summary>
+    string ReplaceConsoleTail(string previous, string text);
+
+    /// <summary>Text for the log file only.</summary>
+    void WriteLogFile(string text);
+
+    /// <summary>True once the window is disposed or disposing.</summary>
+    bool WindowGone { get; }
+
+    /// <summary><see cref="LaunchCoordinator.State"/> or <see cref="LaunchCoordinator.ButtonCountdown"/> changed.</summary>
+    void StateChanged();
+
+    /// <summary>A message box: why a launch can't start or stopped.</summary>
+    void Notice(string message, string title);
+
+    /// <summary>The auto-close countdown ran out: close the window without asking.</summary>
+    void AutoClose();
+
+    /// <summary>The start of a launch for the companion apps; a close of the previous launch's apps that is still going, or null.</summary>
+    Task? BeginCompanionLaunch(int profileId);
+
+    /// <summary>True while that close is closing apps (not while it waits for the game).</summary>
+    bool CompanionClosingApps { get; }
+
+    /// <summary>The pre-launch companion apps, each waited for. False if cancelled meanwhile.</summary>
+    Task<bool> RunPreLaunchCompanionsAsync(Profile profile, CancellationToken token);
+
+    /// <summary>Links the profile's sets in for this run; returns the runners that swapped (none in a secondary window).</summary>
+    Task<IReadOnlyList<OptionsSwapRunner>> SwapForRunAsync(Profile profile);
+
+    /// <summary>Starts the parallel companion apps that aren't running.</summary>
+    Task StartParallelCompanionsAsync(Profile profile);
+
+    /// <summary>The end of a launch for the companion apps. Safe to call twice.</summary>
+    Task EndCompanionLaunchAsync();
+}
+
+/// <summary>
+/// Runs a launch without UI (v0.11): the wait for the previous launch's companion close, the start countdown, the runs of
+/// min-ed-launcher with the restart loop, and the auto-close countdown. One per window, called and awaited on its UI
+/// thread; it reports through <see cref="ILaunchHost"/>.
+/// </summary>
+internal sealed class LaunchCoordinator
+{
+    private enum RunOutcome { Completed, Cancelled, LoginRequired, Failed }
+
+    private readonly AppStore store;
+    private readonly ILaunchHost host;
+    private readonly bool startedBySteam;
+    private readonly bool secondary;
+    private readonly Func<TimeSpan, CancellationToken, Task> delay;
+
+    /// <summary>One per launch (countdown, runs, restarts, auto-close); Cancel and closing the window cancel it.</summary>
+    private CancellationTokenSource? launchCts;
+
+    /// <param name="delay">The countdowns' wait (<see cref="Task.Delay(TimeSpan, CancellationToken)"/>; tests pass one that doesn't wait).</param>
+    public LaunchCoordinator(AppStore store, ILaunchHost host, bool startedBySteam, bool secondary,
+        Func<TimeSpan, CancellationToken, Task>? delay = null)
+    {
+        this.store = store;
+        this.host = host;
+        this.startedBySteam = startedBySteam;
+        this.secondary = secondary;
+        this.delay = delay ?? Task.Delay;
+    }
+
+    public LaunchState State { get; private set; } = LaunchState.Idle;
+
+    /// <summary>The launch button's text during a countdown ("CANCEL CLOSE (5s)"), or null.</summary>
+    public string? ButtonCountdown { get; private set; }
+
+    /// <summary>Set by the first launch; auto-launch at startup is skipped when the user got there first.</summary>
+    public bool LaunchedSinceStart { get; private set; }
+
+    /// <summary>Ends the launch in progress, if any.</summary>
+    public void Cancel() => this.launchCts?.Cancel();
+
+    /// <summary>
+    /// One launch: optional start countdown, then run; while the profile has auto-restart, count down its
+    /// delay and run again; then auto-close if configured. Cancel at any point ends the whole launch.
+    /// A login prompt, a missing CMDR or a start failure also end it (no restart, no auto-close).
+    /// </summary>
+    /// <param name="account">Who logs in (v0.10), fixed for the whole launch, restarts included.</param>
+    public async Task RunAsync(int profileId, LaunchAccount? account, int startDelay)
+    {
+        using var cts = new CancellationTokenSource();
+        this.launchCts = cts;
+        this.LaunchedSinceStart = true;
+        CancellationToken token = cts.Token;
+        Task? companionClose = this.host.BeginCompanionLaunch(profileId);
+
+        // A header in the log file only, so launches are easy to find in it.
+        this.host.WriteLogFile(Environment.NewLine + "==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+            + " Launch: " + (this.store.GetProfile(profileId)?.Name ?? "?") + " ====" + Environment.NewLine);
+        logSetsNotSwitched(profileId);
+
+        try
+        {
+            if (companionClose is { IsCompleted: false })
+            {
+                // A state that isn't Idle, so the button cancels this launch instead of starting another.
+                setState(LaunchState.CountingDown);
+                if (this.host.CompanionClosingApps)
+                {
+                    log("Waiting for the previous launch to finish closing its companion apps...");
+                }
+
+                await companionClose;
+                if (token.IsCancellationRequested)
+                {
+                    log("Launch cancelled.");
+                    return;
+                }
+            }
+
+            if (startDelay > 0)
+            {
+                setState(LaunchState.CountingDown);
+                string name = this.store.GetProfile(profileId)?.Name ?? "?";
+                if (!await countdownAsync("Launching profile " + name + " in", "CANCEL LAUNCH", startDelay, token))
+                {
+                    log("Launch cancelled.");
+                    return;
+                }
+            }
+
+            while (true)
+            {
+                // Re-read every run, so edits made while running apply to the next restart.
+                Profile? profile = this.store.GetProfile(profileId);
+                if (profile == null)
+                {
+                    log("The profile no longer exists.");
+                    return;
+                }
+
+                if (await runOnceAsync(profile, account, token) != RunOutcome.Completed)
+                {
+                    return;
+                }
+
+                if (!profile.AutoRestart)
+                {
+                    break;
+                }
+
+                setState(LaunchState.Restarting);
+                if (!await countdownAsync("Restarting in", "CANCEL RESTART", profile.RestartDelay, token))
+                {
+                    log("Restart cancelled.");
+                    return;
+                }
+            }
+
+            // Before the auto-close countdown, and waited for when no game runs: a dry run's apps are closed before
+            // the GUI closes (closing the GUI cancels a close still going). Closing, not Running, meanwhile: the
+            // close prompt is only for a running min-ed-launcher. Cancel here still lets the close finish and only
+            // calls off the auto-close.
+            setState(LaunchState.Closing);
+            await this.host.EndCompanionLaunchAsync();
+
+            AppConfig config = this.store.Config;
+            if (config.AutoClose)
+            {
+                if (!await countdownAsync("Closing in", "CANCEL CLOSE", config.AutoRunDelay, token))
+                {
+                    log("Auto-close cancelled.");
+                    return;
+                }
+
+                this.host.AutoClose();
+            }
+        }
+        finally
+        {
+            _ = this.host.EndCompanionLaunchAsync();
+            this.launchCts = null;
+            setState(LaunchState.Idle);
+        }
+    }
+
+    private void log(string line) => this.host.Log(line);
+
+    private void setState(LaunchState state)
+    {
+        this.State = state;
+        this.host.StateChanged();
+    }
+
+    private void showButtonCountdown(string button, int seconds)
+    {
+        this.ButtonCountdown = button + " (" + seconds + "s)";
+        this.host.StateChanged();
+    }
+
+    /// <summary>Once per launch in a secondary window, when the profile has a set that a main window would switch in.</summary>
+    private void logSetsNotSwitched(int profileId)
+    {
+        Profile? profile = this.store.GetProfile(profileId);
+        if (!this.secondary || profile == null)
+        {
+            return;
+        }
+
+        foreach (OptionsKind kind in new[] { OptionsKind.Bindings, OptionsKind.Graphics })
+        {
+            string set = profile.OptionsSet(kind);
+            if (set.Length > 0)
+            {
+                string noun = kind.FolderName.ToLowerInvariant();
+                log("Secondary window: " + noun + " set " + set + " isn't switched in, so the game uses its current " + noun
+                    + ". Switching sets happens only in the main window.");
+            }
+        }
+    }
+
+    private async Task<RunOutcome> runOnceAsync(Profile profile, LaunchAccount? account, CancellationToken token)
+    {
+        AppConfig config = this.store.Config;
+
+        List<string>? args = LaunchArgs.Build(config, profile, account, this.store.GetCmdr(account?.CmdrIndex), this.startedBySteam);
+        if (args == null || account is not LaunchAccount launchAccount)
+        {
+            string why = LaunchArgs.WhyNot(account, this.secondary);
+            log(why);
+            this.host.Notice(why, "Launch");
+            return RunOutcome.Failed;
+        }
+
+        setState(LaunchState.Running);
+
+        // Companion apps (v0.6): pre-launch apps first, then the swap, then parallel apps, then min-ed-launcher.
+        if (!await this.host.RunPreLaunchCompanionsAsync(profile, token))
+        {
+            log("Cancelled.");
+            return RunOutcome.Cancelled;
+        }
+
+        // Sets are linked in only for this run; any leftover swap is put back first. Never in a secondary window.
+        IReadOnlyList<OptionsSwapRunner> swapped = await this.host.SwapForRunAsync(profile);
+
+        try
+        {
+            if (token.IsCancellationRequested)
+            {
+                return RunOutcome.Cancelled;
+            }
+
+            await this.host.StartParallelCompanionsAsync(profile);
+            if (token.IsCancellationRequested)
+            {
+                return RunOutcome.Cancelled;
+            }
+
+            return await startAndWaitAsync(profile, launchAccount, args, token);
+        }
+        finally
+        {
+            foreach (OptionsSwapRunner runner in swapped)
+            {
+                _ = runner.StartRestore();
+            }
+        }
+    }
+
+    private async Task<RunOutcome> startAndWaitAsync(Profile profile, LaunchAccount account, List<string> args, CancellationToken token)
+    {
+        AppConfig config = this.store.Config;
+        string startPath = Path.Combine(config.GameDir, config.MinEdLauncherExecutable);
+        string login = LaunchArgs.UsesSteamLogin(account, this.startedBySteam) ? " (Steam login)" : " (Frontier login)";
+        log("Starting (" + startPath + ") with: " + string.Join(" ", args) + login);
+
+        var launcher = new LauncherProcess(startPath, args, config.HideTokens);
+        launcher.Output += this.host.Append;
+
+        // Remember the last launched pair (v0.10: the profile and the account). Saved before the start, so a save
+        // error can't leave a running min-ed-launcher behind; failing to save it doesn't stop the launch.
+        try
+        {
+            this.store.RememberLaunch(profile.Id, account);
+        }
+        catch (IOException ex)
+        {
+            log(ex.Message);
+        }
+
+        int exitCode;
+        try
+        {
+            exitCode = await launcher.RunAsync(token);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            log("Couldn't start min-ed-launcher: " + ex.Message);
+            return RunOutcome.Failed;
+        }
+
+        log("min-ed-launcher exited: " + exitCode);
+
+        if (token.IsCancellationRequested)
+        {
+            log("Cancelled.");
+            return RunOutcome.Cancelled;
+        }
+
+        if (launcher.WasLoginRequired)
+        {
+            Cmdr? cmdr = this.store.GetCmdr(account.CmdrIndex);
+            string message = account.IsSteam
+                ? "The Steam account was used, but min-ed-launcher asked for a Frontier login. "
+                    + "Check that the Steam account owns Elite Dangerous and that Steam started this launcher."
+                : "CMDR " + (cmdr?.Username ?? "?") + " (alias " + (cmdr?.Alias ?? "?") + ") isn't logged in. "
+                + "Log in under Configuration → CMDRs → Log in..., then launch again.";
+            log(message);
+            this.host.Notice(message, "Login required");
+            return RunOutcome.LoginRequired;
+        }
+
+        if (exitCode != 0)
+        {
+            // min-ed-launcher failed (bad game folder, settings, network...). Restarting would
+            // fail the same way, so stop here instead of looping.
+            log("min-ed-launcher reported an error, so it won't be restarted. See the output above.");
+            return RunOutcome.Failed;
+        }
+
+        return RunOutcome.Completed;
+    }
+
+    /// <summary>
+    /// Counts down in the console on one line, updating the number in place, and on the launch button
+    /// (<paramref name="button"/> and the seconds left). False if cancelled. The log file gets one line at the end,
+    /// with where the count stopped.
+    /// </summary>
+    private async Task<bool> countdownAsync(string label, string button, int seconds, CancellationToken token)
+    {
+        string shown = seconds + "s";
+        this.host.Append(Environment.NewLine + label + " " + shown, "");
+        showButtonCountdown(button, seconds);
+        bool finished = false;
+        try
+        {
+            for (int remaining = seconds; remaining > 0; remaining--)
+            {
+                await this.delay(TimeSpan.FromSeconds(1), token);
+                shown = this.host.ReplaceConsoleTail(shown, (remaining - 1) + "s");
+                showButtonCountdown(button, remaining - 1);
+            }
+
+            finished = true;
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        finally
+        {
+            this.ButtonCountdown = null;
+            this.host.StateChanged();
+            if (!this.host.WindowGone)
+            {
+                this.host.WriteLogFile(Environment.NewLine + label + " " + seconds + "s" + (finished ? "" : ", cancelled at " + shown));
+            }
+
+            this.host.Append(Environment.NewLine, Environment.NewLine);
+        }
+    }
+}
