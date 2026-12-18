@@ -38,6 +38,7 @@ dotnet test ed-min-launcher-gui.sln                  # unit tests
 dotnet test ed-min-launcher-gui.sln --filter "FullyQualifiedName~AppStoreTests"   # one test class
 dotnet publish ed-min-launcher-gui -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 powershell -ExecutionPolicy Bypass -File build-release.ps1      # release: tests + both exes + zips in dist\<version>\
+powershell -ExecutionPolicy Bypass -File build-release.ps1 -Rc  # owner's test build: dist\<version>-rc<n>\ (after every app change)
 ```
 
 Verification is build + format + unit tests + `docs/smoke-test.md`, which the owner runs. Unit tests (xUnit, `ed-min-launcher-gui.Tests`, from v0.3 on) cover the logic without UI: the data store, argument building, prompt matching, game folder detection and similar. From v0.11, process handling and the launch (`LauncherProcess`, `LaunchCoordinator`) are tested against `FakeLauncher`. UI and anything that needs a real install stay in the smoke test. GitHub Actions run the same build, format and test checks on every push (`.github/workflows/ci.yml`), and `release.yml` builds a draft release from a `v*` tag. There is no UI automation (backlog).

@@ -32,6 +32,7 @@ Versions are `v0.<n>` (v0.1 = the original prototype). Only one version is in pr
 - Stop and ask on anything unclear, contradictory or bigger than planned. Record the answer in the decisions file.
 - Per session, add `## YYYY-MM-DD` at the bottom of `docs/devlog/v<version>.md` with **Done / Open / Next**.
 - New traps go into `docs/gotchas.md`. Bugs found but not fixed go into `docs/known-bugs.md`.
+- **Keep a test build in `dist` (owner, 2026-12-18):** after every commit that changes the app (a step, review fixes, owner changes), run `build-release.ps1 -Rc` from a clean tree. It builds `dist\<version>-rc<n>\` with the next free n and the rc in the exe's version. Tell the owner the folder. If the exe is open and the build fails, ask the owner to close it.
 
 ## 4. Done checklist
 
