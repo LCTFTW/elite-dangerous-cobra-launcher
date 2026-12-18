@@ -5,7 +5,10 @@ namespace ed_min_launcher_gui.Tests;
 /// <summary>
 /// A private temp copy of the FakeLauncher exe the build puts next to the tests (docs/decisions/v0.11.md: tests may
 /// start the fake and nothing else). Each test gets its own copy, so tests running in parallel never close each
-/// other's processes, and on dispose only processes started from this copy are killed.
+/// other's processes, and on dispose only processes started from this copy are killed. The copy's exe has a name of its
+/// own: a fake from another test that is exiting can have a path Windows can't read for a moment, and the app then counts
+/// a process with the same name as "might be running" (<see cref="CompanionProcesses.Matching"/>). The apphost still
+/// loads FakeLauncher.dll, whose name it holds.
 /// </summary>
 internal sealed class FakeLauncherCopy : IDisposable
 {
@@ -22,11 +25,14 @@ internal sealed class FakeLauncherCopy : IDisposable
             File.Copy(file, Path.Combine(this.folder, Path.GetFileName(file)));
         }
 
-        ExePath = Path.Combine(this.folder, "FakeLauncher.exe");
-        if (!File.Exists(ExePath))
+        string copied = Path.Combine(this.folder, "FakeLauncher.exe");
+        if (!File.Exists(copied))
         {
-            throw new FileNotFoundException("FakeLauncher wasn't copied next to the tests.", ExePath);
+            throw new FileNotFoundException("FakeLauncher wasn't copied next to the tests.", copied);
         }
+
+        ExePath = Path.Combine(this.folder, "FakeLauncher-" + Guid.NewGuid().ToString("N")[..8] + ".exe");
+        File.Move(copied, ExePath);
     }
 
     /// <summary>The copy's exe.</summary>
