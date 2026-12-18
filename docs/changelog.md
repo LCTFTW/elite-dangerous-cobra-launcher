@@ -2,6 +2,15 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.10: CMDRs and profiles picked separately (2026-12-18)
+Branch `v0.10-cmdr-split`. Decisions: `docs/decisions/v0.10.md`. Devlog: `docs/devlog/v0.10.md`.
+- **Twin lists:** the bottom of the main window is a `LaunchPanel` user control with the CMDR list next to the profile list, a launch summary (game, VR, sets, companion apps) with the server status, and LAUNCH naming the pair (`LAUNCH — CMDR X · Profile`). The selected CMDR launches; a profile's CMDR is now only a preferred one that selecting or clicking it pre-selects. Right-click menus on both lists; the "Edit…" button went again (owner).
+- **Steam account** is its own entry at the top of the CMDR list, only in a main window Steam started (`LaunchAccount`). The profile's Steam-login checkbox is gone: `steamCompatible` is ignored but kept on save, and an old file's last profile with it still starts a Steam-started window on the Steam account.
+- **The last pair:** `lastCmdrIndex` and `lastSteamAccount` in `gui_settings.json`; the window starts on the last launched CMDR and profile, and auto-launch launches only that pair (skipped when the CMDR is gone or the Steam account isn't listed). A deleted last CMDR stays remembered and its index reserved.
+- **Profile editor:** "Preferred CMDR" (None, a CMDR, Steam account). **Setup:** the first profile is "Odyssey" with no CMDR, and the setup's account is selected.
+- Merged on the owner's request (2026-12-18) after testing the dist build; smoke V and the adjusted B, D, H, N, Q, U, L stay open in `docs/private/human-todo.md` until reported.
+- 648 unit tests.
+
 ## v0.9.2: Steam launch option when installed (2026-12-17)
 Branch `v0.9.2-steam-path`. Decisions: `docs/decisions/v0.9.2.md`. Devlog: `docs/devlog/v0.9.2.md`.
 - **Fix:** a Setup install's Steam launch option pointed at `%LOCALAPPDATA%\CobraLauncher\cobra-launcher.exe`, which doesn't exist (Velopack's stub is `Cobra Launcher.exe`, named after the title), so Steam said the game's exe was missing. It now shows the running exe, `%LOCALAPPDATA%\CobraLauncher\current\cobra-launcher.exe`, whose path stays across updates. Setup installs of v0.9/v0.9.1 must copy the line again (README, release notes).
