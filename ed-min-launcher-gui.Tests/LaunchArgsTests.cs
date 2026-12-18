@@ -3,6 +3,7 @@ namespace ed_min_launcher_gui.Tests;
 public sealed class LaunchArgsTests
 {
     private static readonly Cmdr Main = new() { Index = 0, Username = "Jameson", Alias = "main" };
+    private static readonly LaunchAccount MainAccount = LaunchAccount.Cmdr(0);
 
     [Theory]
     [InlineData(false, false, null, new[] { "/autorun", "/autoquit", "waitForExit", "/frontier", "main" })]
@@ -19,7 +20,7 @@ public sealed class LaunchArgsTests
         var config = new AppConfig { DryRun = dryRun };
         var profile = new Profile { Name = "p", CmdrIndex = 0, Vr = vr, Product = product };
 
-        Assert.Equal(expected, LaunchArgs.Build(config, profile, Main, startedBySteam: false));
+        Assert.Equal(expected, LaunchArgs.Build(config, profile, MainAccount, Main, startedBySteam: false));
     }
 
     [Fact]
@@ -27,7 +28,7 @@ public sealed class LaunchArgsTests
     {
         var cmdr = Main with { Alias = "my alt" };
 
-        List<string>? args = LaunchArgs.Build(new AppConfig(), new Profile { CmdrIndex = 0 }, cmdr, startedBySteam: false);
+        List<string>? args = LaunchArgs.Build(new AppConfig(), new Profile { CmdrIndex = 0 }, MainAccount, cmdr, startedBySteam: false);
 
         Assert.Equal(["/autorun", "/autoquit", "waitForExit", "/frontier", "my alt"], args);
     }
@@ -35,7 +36,28 @@ public sealed class LaunchArgsTests
     [Fact]
     public void Build_MissingCmdr_ReturnsNull()
     {
-        Assert.Null(LaunchArgs.Build(new AppConfig { DryRun = true }, new Profile { CmdrIndex = 3 }, null, startedBySteam: false));
+        Assert.Null(LaunchArgs.Build(new AppConfig { DryRun = true }, new Profile { CmdrIndex = 3 }, LaunchAccount.Cmdr(3), null, startedBySteam: false));
+        Assert.Equal("That CMDR no longer exists. Choose a CMDR.", LaunchArgs.WhyNot(LaunchAccount.Cmdr(3), secondary: false));
+    }
+
+    [Fact]
+    public void Build_NoAccount_ReturnsNull()
+    {
+        // The profile's own CMDR doesn't launch it (v0.10): only the selected account does.
+        Assert.Null(LaunchArgs.Build(new AppConfig(), new Profile { CmdrIndex = 0 }, null, Main, startedBySteam: false));
+        Assert.Null(LaunchArgs.Build(new AppConfig(), new Profile { CmdrIndex = 0 }, default(LaunchAccount), Main, startedBySteam: false));
+        Assert.Equal("Choose a CMDR.", LaunchArgs.WhyNot(null, secondary: false));
+    }
+
+    [Fact]
+    public void Build_TheSelectedCmdrLaunches_NotTheProfilesOwn()
+    {
+        var other = new Cmdr { Index = 5, Username = "Alt", Alias = "alt" };
+        var profile = new Profile { CmdrIndex = 0, Product = "edo" };
+
+        Assert.Equal(
+            ["/autorun", "/autoquit", "waitForExit", "/frontier", "alt", "/edo"],
+            LaunchArgs.Build(new AppConfig(), profile, LaunchAccount.Cmdr(5), other, startedBySteam: false));
     }
 
     [Theory]
@@ -43,57 +65,50 @@ public sealed class LaunchArgsTests
     [InlineData(true, false, null, new[] { "/autorun", "/autoquit", "waitForExit", "/steam", "/dryrun" })]
     [InlineData(false, true, "edo", new[] { "/autorun", "/autoquit", "waitForExit", "/steam", "/vr", "/edo" })]
     [InlineData(true, true, "edh4", new[] { "/autorun", "/autoquit", "waitForExit", "/steam", "/dryrun", "/vr", "/edh4" })]
-    public void Build_SteamCompatibleAndStartedBySteam_UsesSteam(bool dryRun, bool vr, string? product, string[] expected)
+    public void Build_SteamAccountStartedBySteam_UsesSteam(bool dryRun, bool vr, string? product, string[] expected)
     {
         var config = new AppConfig { DryRun = dryRun };
-        var profile = new Profile { CmdrIndex = 0, Vr = vr, Product = product, SteamCompatible = true };
+        var profile = new Profile { Vr = vr, Product = product };
 
-        Assert.Equal(expected, LaunchArgs.Build(config, profile, Main, startedBySteam: true));
-        Assert.True(LaunchArgs.UsesSteamLogin(profile, startedBySteam: true));
-    }
-
-    [Fact]
-    public void Build_SteamLogin_DoesNotNeedCmdr()
-    {
-        var profile = new Profile { CmdrIndex = 9, SteamCompatible = true };
-
-        Assert.Equal(["/autorun", "/autoquit", "waitForExit", "/steam"], LaunchArgs.Build(new AppConfig(), profile, null, startedBySteam: true));
+        Assert.Equal(expected, LaunchArgs.Build(config, profile, LaunchAccount.Steam, null, startedBySteam: true));
+        Assert.True(LaunchArgs.UsesSteamLogin(LaunchAccount.Steam, startedBySteam: true));
     }
 
     [Theory]
     [InlineData(true, false)]
+    [InlineData(true, true)]
     [InlineData(false, true)]
     [InlineData(false, false)]
-    public void Build_OtherwiseUsesFrontier(bool steamCompatible, bool startedBySteam)
+    public void Build_ACmdrAlwaysUsesFrontier_WhateverSteamCompatibleSays(bool steamCompatible, bool startedBySteam)
     {
-        var profile = new Profile { CmdrIndex = 0, Product = "edo", SteamCompatible = steamCompatible };
+        // v0.10 ignores steamCompatible: the Steam account is its own entry.
+        var profile = new Profile { CmdrIndex = 0, Product = "edo", SteamCompatible = steamCompatible, SteamAccount = steamCompatible };
 
         Assert.Equal(
             ["/autorun", "/autoquit", "waitForExit", "/frontier", "main", "/edo"],
-            LaunchArgs.Build(new AppConfig(), profile, Main, startedBySteam));
-        Assert.False(LaunchArgs.UsesSteamLogin(profile, startedBySteam));
+            LaunchArgs.Build(new AppConfig(), profile, MainAccount, Main, startedBySteam));
+        Assert.False(LaunchArgs.UsesSteamLogin(MainAccount, startedBySteam));
     }
 
     [Fact]
-    public void Build_SteamCompatibleNotStartedBySteam_MissingCmdr_ReturnsNull()
+    public void Build_SteamAccount_NotStartedBySteam_ReturnsNull()
     {
-        var profile = new Profile { CmdrIndex = 9, SteamCompatible = true };
-
-        Assert.Null(LaunchArgs.Build(new AppConfig(), profile, null, startedBySteam: false));
+        // No Frontier fallback, even if a CMDR is passed.
+        Assert.Null(LaunchArgs.Build(new AppConfig(), new Profile(), LaunchAccount.Steam, null, startedBySteam: false));
+        Assert.Null(LaunchArgs.Build(new AppConfig(), new Profile(), LaunchAccount.Steam, Main, startedBySteam: false));
+        Assert.False(LaunchArgs.UsesSteamLogin(LaunchAccount.Steam, startedBySteam: false));
+        Assert.StartsWith("The Steam account only works when Steam starts this launcher.", LaunchArgs.WhyNot(LaunchAccount.Steam, secondary: false));
+        Assert.Equal("The Steam account launches only from a main window started by Steam.", LaunchArgs.WhyNot(LaunchAccount.Steam, secondary: true));
     }
 
     [Fact]
-    public void Build_SteamAccount_UsesSteamOnlyWhenStartedBySteam()
+    public void Preferred_IsTheProfilesSteamAccountOrCmdr()
     {
-        var profile = new Profile { SteamAccount = true, Product = "edo" };
-
-        Assert.Equal(["/autorun", "/autoquit", "waitForExit", "/steam", "/edo"], LaunchArgs.Build(new AppConfig(), profile, null, startedBySteam: true));
-        Assert.True(LaunchArgs.UsesSteamLogin(profile, startedBySteam: true));
-
-        // Not started by Steam: no Frontier fallback, even if a CMDR is passed.
-        Assert.Null(LaunchArgs.Build(new AppConfig(), profile, null, startedBySteam: false));
-        Assert.Null(LaunchArgs.Build(new AppConfig(), profile, Main, startedBySteam: false));
-        Assert.False(LaunchArgs.UsesSteamLogin(profile, startedBySteam: false));
+        Assert.Equal(LaunchAccount.Steam, LaunchAccount.Preferred(new Profile { SteamAccount = true, SteamCompatible = true }));
+        Assert.Equal(LaunchAccount.Cmdr(3), LaunchAccount.Preferred(new Profile { CmdrIndex = 3, SteamCompatible = true }));
+        Assert.Null(LaunchAccount.Preferred(new Profile()));
+        Assert.NotEqual(LaunchAccount.Steam, default);
+        Assert.False(default(LaunchAccount).IsSteam);
     }
 
     [Fact]
@@ -103,7 +118,7 @@ public sealed class LaunchArgsTests
 
         Assert.Equal(
             ["/autorun", "/autoquit", "waitForExit", "/frontier", "main", "/dryrun", "/edo", "/restart", "10", "/skipinstallprompt"],
-            LaunchArgs.Build(new AppConfig { DryRun = true }, profile, Main, startedBySteam: false));
+            LaunchArgs.Build(new AppConfig { DryRun = true }, profile, MainAccount, Main, startedBySteam: false));
     }
 
     [Theory]

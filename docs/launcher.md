@@ -5,7 +5,7 @@ Upstream: https://github.com/rfvgyhn/min-ed-launcher (settings reference is in i
 ## Invocation
 `<gameDir>\<minEdLauncherExecutable>` with:
 `/autorun /autoquit waitForExit /frontier <cmdr.alias>`, plus `/dryrun` (config), `/vr` (profile) and `/<product>` (`edo`|`edh4`|`edh`), in that order (`LaunchArgs.Build`).
-A Steam-compatible profile launched while the GUI was started by Steam gets `/steam` instead of `/frontier <cmdr.alias>` (see "Steam login").
+**v0.10:** the CMDR is the one selected in the main window's CMDR list (`LaunchAccount`), not the profile's own; a launch is that account plus the profile, fixed for the whole launch (restarts included). The "Steam account" entry gets `/steam` instead of `/frontier <cmdr.alias>` (see "Steam login").
 A profile's **extra arguments** (`extraArgs`) come last, split on whitespace with double quotes grouping (`LaunchArgs.SplitExtra`). They are passed as-is: the GUI doesn't check them, and the last platform flag wins in min-ed-launcher, so an extra `/frontier <other>` overrides the CMDR. Useful for testing and for min-ed-launcher options the GUI has no control for.
 `/dryrun` makes min-ed-launcher go through the flow without starting the game. Use it when testing.
 `/autoquit waitForExit` (case-insensitive) keeps min-ed-launcher running until the game exits, so the GUI's auto-restart and auto-close wait for the game, and min-ed-launcher's own game-lifetime features (`/restart`, `processes`, `shutdownProcesses`) keep working. A bare `/autoquit` means "quit as soon as the game has started" since min-ed-launcher 0.11 (its changelog calls the value `waitForQuit`; the code accepts `waitForExit`). Older versions ignore the extra word.
@@ -78,12 +78,13 @@ The GUI starts companion apps around a launch (`CompanionProcesses`, `docs/plan.
 - ED-UP (`ed-unofficial-patch`) plugins can't help: they only load in VR, and the plugin interface is experimental.
 - Result: Frontier-login profiles have no Steam overlay. Steam login mode (v0.3, below) covers the Steam account.
 
-## Steam login (v0.3)
+## Steam login (v0.3, reworked in v0.10)
 - **Started by Steam** = the GUI's environment has `SteamAppId` or `SteamGameId` equal to `359320` (`SteamLaunch.IsStartedBySteam`, read once in `Program`). Steam sets these on whatever the launch options run; min-ed-launcher inherits them and needs them for `SteamAPI_Init`. The `%command%` arguments are not used.
-- A profile with `steamCompatible` launched while started by Steam: `/autorun /autoquit waitForExit /steam [/dryrun] [/vr] [/<product>]`. The CMDR isn't needed. In every other case the profile launches with `/frontier <alias>` as before, silently.
-- The console says at startup which case applies, and each "Starting ..." line ends with `(Steam login)` or `(Frontier login)`.
-- A **Steam account** profile (v0.4, `steamAccount`) always uses `/steam` and has no CMDR. Started any other way, the launch stops with a message to start the launcher from Steam; there is no Frontier fallback.
-- **Secondary windows (v0.8)** never count as started by Steam: `Program` ignores the variables there, and "Open secondary window" and companion apps start without them (`SteamLaunch.RemoveVariables`). Steam-login profiles use their CMDR there; a Steam account profile refuses with "Steam account profiles launch only from a main window started by Steam."
+- **v0.10: the Steam account is its own entry** at the top of the main window's CMDR list, shown only in a main window started by Steam (`docs/decisions/v0.10.md`). Launched with it: `/autorun /autoquit waitForExit /steam [/dryrun] [/vr] [/<product>]`. Every other CMDR launches with `/frontier <alias>`, started by Steam or not. Why: `/steam` logs in to whatever Frontier account Steam is linked to, not the CMDR shown, so a per-profile switch could launch a different account than the one selected.
+- v0.3–v0.9 had a per-profile `steamCompatible` switch (`/steam` for that profile when started by Steam, else `/frontier`). v0.10 ignores it and keeps the value for older versions.
+- The console says at startup "Started by Steam: the Steam account is at the top of the CMDR list.", and each "Starting ..." line ends with `(Steam login)` or `(Frontier login)`.
+- The **Steam account** never falls back to Frontier: launched without a Steam start (an auto-run or a hand-edited setting), it stops with a message to start the launcher from Steam (`LaunchArgs.WhyNot`). A profile with `steamAccount` (v0.4) pre-selects the entry when it's listed.
+- **Secondary windows (v0.8)** never count as started by Steam: `Program` ignores the variables there, and "Open secondary window" and companion apps start without them (`SteamLaunch.RemoveVariables`). They don't list the Steam account; if it's asked for anyway it refuses with "The Steam account launches only from a main window started by Steam."
 - The login guard is unchanged: if a Steam-mode run hits a Frontier prompt, the usual "isn't logged in" message appears.
 - **Launch option to copy (v0.8.1):** when the game folder is a Steam install (`SteamLaunch.IsSteamInstall`: the path has a `steamapps\common` segment, checked on the path only), the General tab shows `"<this exe>" %command%` (`SteamLaunch.LaunchOption`, `AppInstall.LaunchPath()` = `Environment.ProcessPath`; installed, that's `...\CobraLauncher\current\cobra-launcher.exe`, not Velopack's stub, see `docs/gotchas.md`) with a Copy button (`SteamLaunchGroup`, built in code under the Launcher group). Pasted into Elite Dangerous' Launch Options, Steam starts this GUI instead of `EDLaunch.exe`.
 

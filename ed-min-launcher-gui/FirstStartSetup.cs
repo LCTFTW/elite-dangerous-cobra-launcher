@@ -25,8 +25,8 @@ internal static class FirstStartSetup
     /// <summary>The first profile's game: Odyssey.</summary>
     public const string Product = "edo";
 
-    /// <summary>The name of a Steam account profile.</summary>
-    public const string SteamProfileName = "Steam";
+    /// <summary>The first profile's name (v0.10): named after the game, not an account, as it has none of its own.</summary>
+    public const string ProfileName = "Odyssey";
 
     /// <summary>
     /// A fresh start: none of the GUI's settings files (<see cref="AppStore.Files"/>) is in <paramref name="folder"/>.
@@ -66,43 +66,48 @@ internal static class FirstStartSetup
     }
 
     /// <summary>
-    /// The first profile: named after the CMDR, or <see cref="SteamProfileName"/>, unique among <paramref name="takenNames"/>
-    /// (<see cref="AppStore.CopyName"/> when taken); Odyssey, VR off, sets "Don't switch"; companion apps on (owner,
-    /// 2026-12-14: apps added later only need ticking), with <paramref name="companionAppIds"/> ticked (v0.9: every app
-    /// the setup found and the user kept ticked; ED-UP only before).
+    /// The account the setup selects with the first profile (v0.10): the CMDR for <see cref="SetupAccount.Frontier"/>, else
+    /// the Steam account. Saved as the last launched pair, so the main window and auto-run start on it.
     /// </summary>
     /// <param name="cmdr">The CMDR for <see cref="SetupAccount.Frontier"/>; ignored for Steam.</param>
-    public static Profile BuildProfile(SetupAccount account, Cmdr? cmdr, IReadOnlyCollection<int> companionAppIds, IEnumerable<string> takenNames)
+    public static LaunchAccount Account(SetupAccount account, Cmdr? cmdr) => account switch
     {
-        if (account == SetupAccount.Frontier && cmdr == null)
-        {
-            throw new ArgumentNullException(nameof(cmdr), "A Frontier account profile needs a CMDR.");
-        }
+        SetupAccount.Steam => LaunchAccount.Steam,
+        _ => LaunchAccount.Cmdr(cmdr?.Index ?? throw new ArgumentNullException(nameof(cmdr), "The Frontier account needs a CMDR.")),
+    };
 
-        string name = account == SetupAccount.Steam ? SteamProfileName : cmdr!.Username.Trim();
+    /// <summary>
+    /// The first profile: <see cref="ProfileName"/>, unique among <paramref name="takenNames"/> (<see cref="AppStore.CopyName"/>
+    /// when taken), with no account of its own (v0.10, docs/decisions/v0.10.md: the setup selects the account next to
+    /// it); Odyssey, VR off, sets "Don't switch"; companion apps on (owner, 2026-12-14: apps added later only need
+    /// ticking), with <paramref name="companionAppIds"/> ticked (v0.9: every app the setup found and the user kept
+    /// ticked; ED-UP only before).
+    /// </summary>
+    public static Profile BuildProfile(IReadOnlyCollection<int> companionAppIds, IEnumerable<string> takenNames)
+    {
+        string name = ProfileName;
         List<string> taken = [.. takenNames];
         if (taken.Any(n => string.Equals(n.Trim(), name, StringComparison.OrdinalIgnoreCase)))
         {
             name = AppStore.CopyName(name, taken);
         }
 
-        bool steam = account == SetupAccount.Steam;
         return new Profile
         {
             Name = name,
-            CmdrIndex = steam ? null : cmdr!.Index,
             Product = Product,
-            SteamAccount = steam,
-            // As the profile editor saves a Steam account profile (v0.4): v0.3 uses Steam for it too.
-            SteamCompatible = steam,
             CompanionApps = true,
             CompanionAppIds = [.. companionAppIds.Distinct()],
         };
     }
 
-    /// <summary>The Done page's line: "Profile &lt;name&gt;: &lt;account&gt;, Odyssey[, with &lt;app&gt;, &lt;app&gt;]".</summary>
-    public static string Summary(Profile profile, Cmdr? cmdr, IReadOnlyList<string> appNames) =>
-        "Profile " + profile.Name + ": "
-        + (profile.SteamAccount ? "Steam account" : "CMDR " + cmdr?.Username + " [" + cmdr?.Alias + "]")
-        + ", Odyssey" + (appNames.Count > 0 ? ", with " + string.Join(", ", appNames) : "");
+    /// <summary>
+    /// The Done page's line: "&lt;account&gt; with profile &lt;name&gt; (Odyssey)[, starting &lt;app&gt;, &lt;app&gt;]",
+    /// the account as "CMDR &lt;name&gt; [&lt;alias&gt;]" or "Steam account".
+    /// </summary>
+    /// <param name="cmdr">The CMDR <paramref name="account"/> names; unused for Steam.</param>
+    public static string Summary(LaunchAccount account, Cmdr? cmdr, Profile profile, IReadOnlyList<string> appNames) =>
+        (account.IsSteam ? LaunchTexts.SteamAccountText : "CMDR " + cmdr?.Username + " [" + cmdr?.Alias + "]")
+        + " with profile " + profile.Name + " (Odyssey)"
+        + (appNames.Count > 0 ? ", starting " + string.Join(", ", appNames) : "");
 }

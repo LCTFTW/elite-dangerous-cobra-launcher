@@ -3,15 +3,27 @@
     /// <summary>The CMDRs and Profiles tabs, and the profile lists. Part of <see cref="MainForm"/>.</summary>
     public partial class MainForm
     {
-        /// <summary>Rebinds the three lists from the store, keeping each selection by id where possible.</summary>
+        /// <summary>Rebinds the lists from the store, keeping each selection by id where possible.</summary>
         private void refreshLists()
         {
             List<KeyValuePair<int?, string>> profiles = getProfiles();
 
-            // The launch list falls back to the last launched profile.
-            bindList(this.listBox_profiles, profiles, (this.listBox_profiles.SelectedValue as int?) ?? this.store.Config.LastProfileId);
+            // The launch list falls back to the last launched profile. A rebind isn't the user picking a profile, so it
+            // never pre-selects that profile's CMDR.
+            bool wasRebinding = this.rebindingLaunchLists;
+            this.rebindingLaunchLists = true;
+            try
+            {
+                bindList(this.listBox_profiles, profiles, (this.listBox_profiles.SelectedValue as int?) ?? this.store.Config.LastProfileId);
+            }
+            finally
+            {
+                this.rebindingLaunchLists = wasRebinding;
+            }
+
             bindList(this.listBox_config_profiles, profiles, this.listBox_config_profiles.SelectedValue as int?);
             refreshCmdrList();
+            showLaunchSelection();
             if (this.secondary)
             {
                 return;   // no sets tabs
@@ -46,27 +58,62 @@
         }
 
         /// <summary>
-        /// Rebinds the Config tab's CMDR list with each alias's login status, if any text changed.
-        /// Also runs when the window is activated, so a login done in another window shows up.
+        /// Rebinds the two CMDR lists with each alias's login status, if any text changed: the Config tab's, and the
+        /// launch panel's (v0.10, with the Steam account first in a main window started by Steam). Also runs when the
+        /// window is activated, so a login done in another window shows up. Both keep their selection by key.
         /// </summary>
         private void refreshCmdrList()
         {
             // Logins are min-ed-launcher's, so always look in its real folder, even with a dev data folder.
             string minEdLauncherFolder = AppFolders.MinEdLauncher();
+            var loggedIn = this.store.Cmdrs.ToDictionary(c => c.Index, c => LoginStatus.HasStoredLogin(minEdLauncherFolder, c.Alias));
             List<KeyValuePair<int?, string>> cmdrs = this.store.Cmdrs
-                .Select(c => new KeyValuePair<int?, string>(
-                    c.Index, LoginStatus.Label(cmdrText(c), LoginStatus.HasStoredLogin(minEdLauncherFolder, c.Alias))))
+                .Select(c => new KeyValuePair<int?, string>(c.Index, LoginStatus.Label(cmdrText(c), loggedIn[c.Index])))
                 .ToList();
-
-            if (this.listBox_config_cmdr.DataSource is List<KeyValuePair<int?, string>> current && current.SequenceEqual(cmdrs))
+            if (!(this.listBox_config_cmdr.DataSource is List<KeyValuePair<int?, string>> current && current.SequenceEqual(cmdrs)))
             {
-                return;
+                bindList(this.listBox_config_cmdr, cmdrs, this.listBox_config_cmdr.SelectedValue as int?);
             }
 
-            bindList(this.listBox_config_cmdr, cmdrs, this.listBox_config_cmdr.SelectedValue as int?);
+            List<KeyValuePair<int?, string>> accounts = LaunchTexts.AccountRows(this.store.Cmdrs, this.startedBySteam, c => loggedIn[c.Index]);
+            if (!(this.listBox_cmdrs.DataSource is List<KeyValuePair<int?, string>> shown && shown.SequenceEqual(accounts)))
+            {
+                // At start: the last launch's account, else the first entry (and auto-run then doesn't launch).
+                int? selected = this.listBox_cmdrs.SelectedValue as int? ?? LaunchTexts.AccountKey(this.store.RememberedAccount(this.startedBySteam));
+                bindList(this.listBox_cmdrs, accounts, selected);
+            }
         }
 
-        private void MainForm_Activated(object? sender, EventArgs e) => refreshCmdrList();
+        /// <summary>The account selected in the launch panel's CMDR list, or null.</summary>
+        private LaunchAccount? selectedAccount() => LaunchTexts.AccountFromKey(this.listBox_cmdrs.SelectedValue as int?);
+
+        /// <summary>The keys in the launch panel's CMDR list.</summary>
+        private List<int?> listedAccountKeys() =>
+            this.listBox_cmdrs.DataSource is List<KeyValuePair<int?, string>> rows ? [.. rows.Select(r => r.Key)] : [];
+
+        /// <summary>The user picked a profile: select its preferred CMDR, if it names one that's listed (v0.10, pre-select only).</summary>
+        private void preselectCmdr()
+        {
+            if (this.store.GetProfile(this.listBox_profiles.SelectedValue as int?) is Profile profile
+                && LaunchTexts.PreselectKey(profile, listedAccountKeys()) is int key)
+            {
+                this.listBox_cmdrs.SelectedValue = (int?)key;
+            }
+        }
+
+        /// <summary>The launch button and summary for the selected pair.</summary>
+        private void showLaunchSelection()
+        {
+            showLaunchButtonText();
+            Profile? profile = this.store.GetProfile(this.listBox_profiles.SelectedValue as int?);
+            this.launchPanel.Summary.Text = LaunchTexts.Summary(profile, profile == null ? 0 : companionAppsFor(profile).Count, this.secondary);
+        }
+
+        private void MainForm_Activated(object? sender, EventArgs e)
+        {
+            refreshCmdrList();
+            showLaunchSelection();
+        }
 
         private List<KeyValuePair<int?, string>> getCommanders() =>
             this.store.Cmdrs.Select(c => new KeyValuePair<int?, string>(c.Index, cmdrText(c))).ToList();
@@ -94,7 +141,7 @@
             IReadOnlyList<string> usedBy = this.store.ProfilesUsingCmdr(cmdr.Index);
             string nl = Environment.NewLine + Environment.NewLine;
             string question = "Delete CMDR " + cmdr.Username + " [" + cmdr.Alias + "]? This can't be undone."
-                + (usedBy.Count > 0 ? nl + "These profiles will have no CMDR until you pick one in Edit: " + string.Join(", ", usedBy) + "." : "")
+                + (usedBy.Count > 0 ? nl + "These profiles will have no preferred CMDR (they launch with the selected one): " + string.Join(", ", usedBy) + "." : "")
                 + nl + "min-ed-launcher's stored login for this alias stays.";
             if (!Ui.Confirm(this, question, "Delete CMDR"))
             {
@@ -197,6 +244,87 @@
             if (clone && profileForm.Saved is Profile copy && selectIn != null)
             {
                 selectIn.SelectedValue = (int?)copy.Id;
+            }
+        }
+
+        /// <summary>
+        /// The launch panel's own wiring (v0.10): LAUNCH, the CMDR list's right-click menu, the profile pre-selecting its
+        /// CMDR, and the button and summary following both lists.
+        /// </summary>
+        private void initLaunchPanel()
+        {
+            this.button_launch.Click += button_launch_Click;
+            this.listBox_profiles.SelectedIndexChanged += (_, _) =>
+            {
+                if (!this.rebindingLaunchLists)
+                {
+                    preselectCmdr();
+                }
+
+                showLaunchSelection();
+            };
+            this.listBox_cmdrs.SelectedIndexChanged += (_, _) => showLaunchSelection();
+
+            // A click on the profile that's already selected changes no selection, but still pre-selects its CMDR.
+            this.listBox_profiles.MouseClick += (_, e) =>
+            {
+                if (e.Button == MouseButtons.Left && this.listBox_profiles.IndexFromPoint(e.Location) == this.listBox_profiles.SelectedIndex
+                    && this.listBox_profiles.SelectedIndex >= 0)
+                {
+                    preselectCmdr();
+                }
+            };
+
+            // The summary counts companion apps and names sets, which other tabs change without a refresh of the lists.
+            this.tabControl1.SelectedIndexChanged += (_, _) => showLaunchSelection();
+            this.tabControl_config.SelectedIndexChanged += (_, _) => showLaunchSelection();
+            initCmdrMenu();
+        }
+
+        /// <summary>
+        /// The launch panel's CMDR list (v0.10, like the profiles' menu): right-click for Launch, Log in... and Delete...,
+        /// which act as the CMDRs tab's buttons do. The Steam account row and a secondary window have only Launch.
+        /// </summary>
+        private void initCmdrMenu()
+        {
+            var launch = new ToolStripMenuItem("Launch", null, (_, _) => button_launch_Click(this.button_launch, EventArgs.Empty));
+            var login = new ToolStripMenuItem("Log in...", null, (_, _) => onConfigCmdr(() => button_config_cmdr_login_Click(this, EventArgs.Empty)));
+            var delete = new ToolStripMenuItem("Delete...", null, (_, _) => onConfigCmdr(() => button_config_cmdr_delete_Click(this, EventArgs.Empty)));
+            var menu = new ContextMenuStrip();
+            menu.Items.Add(launch);
+            if (!this.secondary)
+            {
+                menu.Items.AddRange([login, delete]);
+            }
+
+            menu.Opening += (_, e) =>
+            {
+                // Only over an item, which gets selected first (so the menu acts on what the user clicked).
+                int index = this.listBox_cmdrs.IndexFromPoint(this.listBox_cmdrs.PointToClient(Cursor.Position));
+                if (index < 0)
+                {
+                    e.Cancel = true;
+                    return;
+                }
+
+                this.listBox_cmdrs.SelectedIndex = index;
+                menu.Font = this.listBox_cmdrs.Font;   // follows the window zoom
+                bool cmdr = selectedAccount() is { IsSteam: false };
+                launch.Enabled = this.button_launch.Enabled && this.launchState == LaunchState.Idle;
+                login.Visible = cmdr;
+                delete.Visible = cmdr;
+            };
+            this.listBox_cmdrs.ContextMenuStrip = menu;
+            this.Disposed += (_, _) => menu.Dispose();
+        }
+
+        /// <summary>Runs a CMDRs tab button's handler on the CMDR selected in the launch panel.</summary>
+        private void onConfigCmdr(Action handler)
+        {
+            if (selectedAccount() is { IsSteam: false, CmdrIndex: int index })
+            {
+                this.listBox_config_cmdr.SelectedValue = (int?)index;
+                handler();
             }
         }
 

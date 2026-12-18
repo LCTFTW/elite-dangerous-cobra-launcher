@@ -4,21 +4,16 @@ Not in scope until moved into `docs/plan.md` during a version's design phase. Ne
 
 ## Before 1.0 (owner, 2026-12-14)
 The first real release is 1.0. Before it, besides v0.8.2 (rename, icon), v0.9 (installer, updates, download checks, known apps; `docs/decisions/v0.9.md`) and v0.9.1 (the known apps list, `docs/plan.md`):
+- **v0.11 comes first (owner, 2026-12-18):** the launch moves out of `MainForm`, with a fake min-ed-launcher to test it. See "v0.11: launch out of MainForm, fake min-ed-launcher". The items below come after it, built the way "2.0 UI" asks (logic in classes without UI).
 - **More known apps (owner 2026-12-17):** EDEngineer, SRVSurvey and VoiceAttack were left out of v0.9.1's list: no confirmed install folder or exe name (EDEngineer: a `setup.exe` that downloads the app, repo archived 2025; SRVSurvey: Microsoft Store or a zip with `setup.exe`; VoiceAttack: Steam or its own installer). Add each once someone has it installed and sends the exe path and its uninstall entry name (`docs/decisions/v0.9.1.md`).
 - **"Open EDRefCard" button, and a local control viewer:** see "Keybinds follow-ups". The viewer shows a bindings set's controls inside the launcher, without uploading anything.
 - **News tab:** see "News tab".
 - **ED-UP settings:** see "ED-UP support", Settings.
-- **README screenshots (owner, 2026-12-17):** retake `docs/images/*.png` after the v0.10 layout change (CMDR sidebar), with the README check below. Check they show no real CMDR names.
+- **README screenshots (owner, 2026-12-17):** retake `docs/images/*.png` after the v0.10 layout change (twin CMDR and profile lists), with the README check below. Check they show no real CMDR names.
 - **README check (owner, 2026-12-17):** one pass over the whole README before 1.0, replacing the v0.8.1, v0.8.2 and v0.9 checks (`docs/decisions/v0.9.md`).
-- **CMDR and profile split, CMDR sidebar (v0.10, owner 2026-12-17):** pick the CMDR and the profile separately; a launch is CMDR + profile. See "CMDR and profile split".
 
-## CMDR and profile split (v0.10, owner 2026-12-17)
-Today a profile carries its CMDR, so 3 CMDRs × 3 setups means 9 profiles. Instead: a CMDR selector (sidebar or a second tab row at the top, to decide in the design; a sidebar scales past ~5 CMDRs and has room for a status line, later the cAPI's) and the profile list, chosen separately.
-- **Profile keeps:** product, VR, auto-restart, extra args, bindings and graphics sets, companion apps, product folder, Steam-compatible. **CMDR side:** who logs in; "Steam account" becomes an entry in the CMDR list instead of a profile setting.
-- **Which CMDR (owner):** the last used CMDR, unless the profile has one (its existing `CmdrIndex`). Keeps old files loading and old versions working on new files. New setting `lastCmdrIndex` next to `lastProfileId`; auto-run launches that pair.
-- **Duplicates:** profiles that only differed by CMDR stay as they are; no merge (owner: only two users so far).
-- **To check in the design:** every way a launch starts with a profile already chosen (auto-run, Steam launch option, `--setup`, secondary windows) also needs the CMDR. The setup creates and selects both. The main window's layout changes (zoom and scaling gotchas).
-- **Later (owner: future todo):** launch several CMDRs at once with one profile.
+## Several CMDRs at once (after v0.10, owner 2026-12-17)
+Launch several CMDRs at once with one profile. v0.10 split the CMDR from the profile (`docs/decisions/v0.10.md`); this builds on it. The UI overhaul may rethink the CMDR list (sidebar, cAPI status line).
 
 ## In-GUI Frontier login
 The console-window "Log in…" button moved to v0.8.1 (`docs/plan.md`).
@@ -29,11 +24,11 @@ The console-window "Log in…" button moved to v0.8.1 (`docs/plan.md`).
 - Lessons from v0.1's failed attempt: show the dialog on the UI thread, write real input + `\n` and flush, and detect prompts on partial lines (no newline). Never log the password.
 
 ## WPF rewrite
-XAML + MVVM for cleaner styling and binding. Weigh against WinForms on .NET 10 with dark mode. Only worth it if the UI grows a lot.
+XAML + MVVM for cleaner styling and binding. Weigh against WinForms on .NET 10 with dark mode. Only worth it if the UI grows a lot. **2026-12-18:** now the proposed direction for the UI overhaul, see "2.0 UI".
 
 ## More test automation
 Unit tests arrive in v0.3 (`docs/decisions/v0.3.md`). The remaining layers, each useful alone:
-2. **Fake min-ed-launcher**: a tiny console exe in the test project that prints scripted output (login prompt without newline, "Press any key to quit...", slow output, exit codes) and echoes its args. Lets `LauncherProcess` and the launch loop be tested with no game or account.
+2. **Fake min-ed-launcher** (planned for v0.11, see "v0.11: launch out of MainForm, fake min-ed-launcher"): a tiny console exe in the test project that prints scripted output (login prompt without newline, "Press any key to quit...", slow output, exit codes) and echoes its args. Lets `LauncherProcess` and the launch loop be tested with no game or account.
 3. **CI**: moved into v0.8 (`docs/plan.md`).
 4. **UI automation (later, optional)**: FlaUI driving the real GUI with an isolated data folder and the fake launcher. Needs a way to point the app at another data folder and launcher (command-line switch), and a change to the "never run the app" rule for that isolated mode.
 Smoke tests then shrink to what needs a real install: a real launch, Steam/overlay, real login state.
@@ -58,7 +53,7 @@ ED-UP (ED Unofficial Patch, https://github.com/characterecho-sean/ed-unofficial-
 - **Installer for the installer:** if ED-UP isn't installed, offer to download `ed-up-launcher.exe` from their latest GitHub release (like the min-ed-launcher download) and run it once so it registers itself and installs the mod. Check the asset's SHA-256 against the `digest` GitHub's release API returns. Their exe does its own signature checks from there. Open: their first-run flags (`--install --dir`?), and whether to show the stable or RC channel.
 
 ## UI refresh (owner, 2026-12-08, low priority)
-The current UI is fine for now. Includes the tab headers, which stay light in dark mode because WinForms on .NET 10 doesn't theme them (owner-drawn tabs would fix it). See also "WPF rewrite".
+The current UI is fine for now. Includes the tab headers, which stay light in dark mode because WinForms on .NET 10 doesn't theme them (owner-drawn tabs would fix it). See also "WPF rewrite". **2026-12-18:** replaced by "2.0 UI"; no more WinForms polish (owner-drawn tabs dropped).
 
 ## Code signing (from v0.4 release packaging)
 Unsigned exes get a SmartScreen "unknown publisher" warning; the README explains "More info, Run anyway". Signing needs a certificate (cost, and the `*.pfx` rules). Owner, 2026-12-14: later, not tied to v0.9. Options looked at: SignPath Foundation (free for open source, signs from CI with a manual approval per release, publisher shown as SignPath Foundation), Azure Trusted Signing (about $10/month, own name, check eligibility), a bought OV certificate (hardware key, awkward in CI).
@@ -68,8 +63,45 @@ Unsigned exes get a SmartScreen "unknown publisher" warning; the README explains
 - Apps that start once the game is up, or after it has shut down (like min-ed-launcher's `shutdownProcesses`).
 - ED-UP under Program Files: its hook doesn't elevate itself (exit 3); the GUI could offer to run it elevated.
 
-## LaunchCoordinator (v0.7 decision B1)
-Move the whole launch (companion apps, swaps, min-ed-launcher runs, restart and auto-close) out of `MainForm` into a class without UI. Only worth it once the fake min-ed-launcher exists to test it with. v0.7 moved only the swap lifecycle out (`OptionsSwapRunner`). The 2026-12-11 review named it the largest piece of untested logic left; the owner keeps it for later.
+## v0.11: launch out of MainForm, fake min-ed-launcher (next version, owner 2026-12-18)
+The version after v0.10, before the other "Before 1.0" items so they're built on it. Takes over the old "LaunchCoordinator (v0.7 decision B1)" entry and item 2 of "More test automation". **Not designed yet:** run the `version` skill's design phase with the owner once v0.10 is merged. What follows is the agreed starting point, not a spec.
+
+- **Why:** the launch is the largest piece of untested logic left (2026-12-11 review), and it's the core of the 2.0 UI rewrite ("2.0 UI"). Moving it while the WinForms UI still works as the reference is safer than moving it during the rewrite. Then 2.0 is new screens on tested logic.
+- **Scope (proposal):**
+  - A class without UI (working name `LaunchCoordinator`) runs the whole launch: pre-launch companion apps, the set swaps (`OptionsSwapRunner`, v0.7), the min-ed-launcher run, the restart loop, auto-close, parallel companion apps and closing them with the game. It reports console lines and state changes through events; `MainForm` only shows them (marshalled to the UI thread). The code today: `MainForm.Launch.cs`, `MainForm.Companions.cs` and the launch parts of `MainForm.Console.cs`, about 900 lines.
+  - A fake min-ed-launcher: a small console exe in its own project in the solution, no packages. Scripted output (login prompt without a newline, "Press any key to quit...", slow output, exit codes) and it echoes its arguments. The same exe stands in for a companion app (a pre-launch tool's exit code, a long-running parallel app).
+  - Tests of the launch run against the fake: restart, auto-close, a pre-launch tool that's waited for, login detection, failing exits, companion apps closed with the game.
+  - The README and smoke test don't change (no user-facing change).
+- **Non-scope:** any UI or behaviour change (a pure refactor: v0.10's smoke test must pass unchanged). A separate core class library (owner, 2026-12-18: too much for an app this size). UI automation.
+- **Decisions for the design phase:**
+  - **Tests that start processes.** `CLAUDE.md` says tests start none. Proposal: a narrow exception, the fake exe the solution builds and nothing else; never the real min-ed-launcher, the game or a real companion app.
+  - **The fake's name.** Never `MinEdLauncher.exe`: the settings' deny rules block any command naming it, and it must never be mistaken for the real one. Working name `FakeLauncher.exe`.
+  - **How tests point the coordinator at the fake:** launcher path, working folder and process start passed in as parameters, no global state (same rule as the other tests: no real machine state).
+- **Size:** about 2–3 build sessions.
+
+## 2.0 UI (owner, 2026-12-18)
+The UI overhaul, after 1.0, probably 2.0 itself. The owner had mockups made with Google AI Studio (`docs/private/2.0-ai-studio-mockups/`, local only: they show real CMDR names, never copy them into the repo). Owner: their details are suggestions; take the good ones. The direction:
+- A sidebar instead of tabs within tabs: Run (Console, Companion apps with a running count) and Configure (Profiles, CMDRs, Bindings, Graphics, General, with counts). Dry run and "Second account window" at its foot.
+- The v0.10 launch bar along the bottom: CMDR list, profile list, a summary column with the server status, and a big button that says "LAUNCH (DRY RUN)" in dry run and turns into a red "STOP GAME" while the game runs.
+- The profile editor inside the Profiles page (list on the left, editor on the right, "changes save automatically") instead of a dialog.
+- Companion apps as a table: icon, name, "on in new profiles" or "opt-in per profile", mode, on exit, status, and Start, edit, move up/down, delete per row.
+- CMDRs as rows with alias, login state, Log in / Re-authenticate and delete. Bindings and graphics sets as rows with "used by" profiles and the date, Load into game, Rename, delete.
+
+**Framework.** The owner finds WinForms too dated. Compared on 2026-12-18:
+- **WPF with .NET's built-in Fluent theme** (`ThemeMode`, .NET 9+), recommended: Windows 11 look, light/dark, no NuGet package (part of the Windows Desktop runtime), single-file publish keeps working, mature, real modal dialogs, and it renders off-screen in tests (`RenderTargetBitmap` on an STA thread), so layouts can still be checked without running the app. `ThemeMode` is still experimental in .NET 10 (warning WPF0001, needs a decision to suppress).
+- **WinUI 3:** the most native look (`NavigationView` is the sidebar), but the Windows App SDK package and a Windows-version target framework (two decisions), unpackaged self-contained for Velopack, single-file unreliable (the zip becomes a folder), a bigger download, no off-screen rendering (every layout check moves to the smoke test), one in-window dialog at a time, its own `Main` so Velopack's hook runs first, check `dotnet build` on CI. Roughly 1–2 sessions more than WPF.
+- Either needs a recorded decision and the "WPF/Avalonia rewrite" line in `CLAUDE.md` changed. The window zoom (`FormZoom`/`WindowZoom`/`CodeLayout`) goes away; a `Viewbox` keeps the locked-ratio zoom if wanted.
+
+**WPF mockup (2026-12-18):** `docs/private/2.0-wpf-mockup/` (local only): a throwaway WPF app (source) that renders the window off-screen to PNG (`renders/`, dark and light, placeholder CMDR names). Learned from it:
+- The Fluent theme follows the Windows accent colour. The owner's is black, so accent buttons came out gray. The app must set its own accent: override the `Accent*` brushes in the application resources (`AccentButtonBackground*`, `AccentFillColor*Brush`, `AccentTextFillColorPrimaryBrush`, `TextOnAccentFillColorPrimaryBrush`); the mockup didn't yet cover the checkbox and list-selection keys. Setting `ThemeMode` on the window as well as the application hid the app-level overrides; set it on the application only.
+- The theme's critical red is pastel in dark mode: STOP GAME needs its own colour.
+- Fluent controls are taller than WinForms': the launch bar's lists need more height, and long pages need a `ScrollViewer`.
+
+**Review notes on the AI Studio mockups worth keeping:** dry run and the secondary window appear twice (sidebar and General), pick one place each; the bottom lists show 3 of 5 rows with no scroll cue, and v0.10 adds the Steam account entry; say "Saved login", not "Authenticated" (`LoginStatus` only knows a saved login exists); keep a confirmation on every delete; STOP GAME is a new feature (needs a decision: saves, auto-restart, restoring the swapped sets); auto-save in the profile editor needs answers for half-typed names, read-only secondary windows and edits while a game runs with sets swapped. The General page must keep v0.9's Updates box.
+
+**Estimate:** about 11–13 build sessions with v0.11 done (spike 1: WPF Fluent and WinUI 3 side by side with the sidebar and launch bar, Velopack, CI build, publish size, console speed, test rendering; shell, theme and launch bar 2; pages 4–5; dialogs and setup wizard 2; smoke test, docs, README screenshots 1). Split it into 2–3 versions so each smoke test (every page, light and dark, 100% and 150%) stays manageable.
+
+**Until then (owner, 2026-12-18):** new pre-1.0 features keep their logic in classes without UI, with tests, and only a thin WinForms layer on top, so 2.0 replaces only that layer: the control viewer's `.binds` parser and readable names, the News tab's fetching, ED-UP's ini reading and writing. No more WinForms polish.
 
 ## After the public release (left from the v0.8 design, 2026-12-10)
 v0.8 took the license, rename, repo files, CI, release workflow and README (`docs/decisions/v0.8.md`). Left here:

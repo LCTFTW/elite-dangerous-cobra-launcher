@@ -3,26 +3,29 @@ namespace ed_min_launcher_gui;
 /// <summary>Builds the min-ed-launcher argument list for a profile (see docs/launcher.md, "Invocation").</summary>
 internal static class LaunchArgs
 {
-    /// <summary>True when this launch logs in through Steam (<c>/steam</c>) rather than the CMDR's Frontier alias.</summary>
-    public static bool UsesSteamLogin(Profile profile, bool startedBySteam) =>
-        (profile.SteamCompatible || profile.SteamAccount) && startedBySteam;
+    /// <summary>
+    /// True when this launch logs in through Steam (<c>/steam</c>): the Steam account, in a GUI started by Steam (v0.10:
+    /// a CMDR always uses its Frontier alias; the profile's <see cref="Profile.SteamCompatible"/> is ignored).
+    /// </summary>
+    public static bool UsesSteamLogin(LaunchAccount? account, bool startedBySteam) => account is { IsSteam: true } && startedBySteam;
 
     /// <summary>
-    /// The arguments, or null if a Frontier login is needed and the profile's CMDR is missing, or the profile uses
-    /// the Steam account and the GUI wasn't started by Steam. A Steam login (see <see cref="UsesSteamLogin"/>)
-    /// doesn't need the CMDR.
+    /// The arguments for the profile launched with <paramref name="account"/>, or null when it can't launch (see
+    /// <see cref="WhyNot"/>): no account, a CMDR that is gone (<paramref name="cmdr"/> null), or the Steam account in a
+    /// GUI that Steam didn't start.
     /// </summary>
-    public static List<string>? Build(AppConfig config, Profile profile, Cmdr? cmdr, bool startedBySteam)
+    /// <param name="cmdr">The CMDR <paramref name="account"/> names, or null if it doesn't exist. Unused for Steam.</param>
+    public static List<string>? Build(AppConfig config, Profile profile, LaunchAccount? account, Cmdr? cmdr, bool startedBySteam)
     {
         // A bare /autoquit makes min-ed-launcher (0.11+) quit as soon as the game has started;
         // waitForExit keeps it running until the game exits, so auto-restart and auto-close wait for the game.
         var args = new List<string> { "/autorun", "/autoquit", "waitForExit" };
 
-        if (UsesSteamLogin(profile, startedBySteam))
+        if (UsesSteamLogin(account, startedBySteam))
         {
             args.Add("/steam");
         }
-        else if (cmdr == null || profile.SteamAccount)
+        else if (account is not { IsSteam: false, CmdrIndex: not null } || cmdr == null)
         {
             return null;
         }
@@ -50,6 +53,16 @@ internal static class LaunchArgs
         args.AddRange(SplitExtra(profile.ExtraArgs));
         return args;
     }
+
+    /// <summary>Why <see cref="Build"/> gave null, for the console and a message box.</summary>
+    public static string WhyNot(LaunchAccount? account, bool secondary) => account switch
+    {
+        { IsSteam: true } when secondary => "The Steam account launches only from a main window started by Steam.",
+        { IsSteam: true } => "The Steam account only works when Steam starts this launcher. Set it as the launch option of "
+            + "Elite Dangerous in Steam (see the README) and start the game from Steam.",
+        { CmdrIndex: not null } => "That CMDR no longer exists. Choose a CMDR.",
+        _ => "Choose a CMDR.",
+    };
 
     /// <summary>
     /// Splits a profile's extra arguments on whitespace. Double quotes group a part that contains spaces

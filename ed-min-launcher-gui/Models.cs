@@ -16,6 +16,10 @@ internal sealed record AppConfig
     [JsonPropertyName("autoRun")] public bool AutoRun { get; init; }
     [JsonPropertyName("autoClose")] public bool AutoClose { get; init; }
     [JsonPropertyName("lastProfileId")] public int? LastProfileId { get; init; }
+    /// <summary>v0.10: the CMDR of the last launch (see <see cref="LaunchAccount.Remembered"/>); null with the Steam account.</summary>
+    [JsonPropertyName("lastCmdrIndex")] public int? LastCmdrIndex { get; init; }
+    /// <summary>v0.10: the last launch used the Steam account.</summary>
+    [JsonPropertyName("lastSteamAccount")] public bool LastSteamAccount { get; init; }
     [JsonPropertyName("autoRunDelay")] public int AutoRunDelay { get; init; } = 5;
     /// <summary><c>system</c>, <c>light</c> or <c>dark</c> (see <see cref="ColorModes"/>). Applied at startup.</summary>
     [JsonPropertyName("colorMode")] public string ColorMode { get; init; } = ColorModes.System;
@@ -75,17 +79,22 @@ internal sealed record Profile
 {
     [JsonPropertyName("id")] public int Id { get; init; }
     [JsonPropertyName("name")] public string Name { get; init; } = "";
+    /// <summary>v0.10: the preferred CMDR, which clicking the profile pre-selects; the selected CMDR launches (null = none).</summary>
     [JsonPropertyName("CmdrIndex")] public int? CmdrIndex { get; init; }
     /// <summary><c>edo</c>, <c>edh4</c>, <c>edh</c> or null.</summary>
     [JsonPropertyName("product")] public string? Product { get; init; }
     [JsonPropertyName("vr")] public bool Vr { get; init; }
     [JsonPropertyName("AutoRestart")] public bool AutoRestart { get; init; }
     [JsonPropertyName("RestartDelay")] public int RestartDelay { get; init; } = 5;
-    /// <summary>Launch with <c>/steam</c> instead of <c>/frontier</c> when the GUI was started by Steam.</summary>
+    /// <summary>
+    /// v0.3–v0.9: launch with <c>/steam</c> instead of <c>/frontier</c> when the GUI was started by Steam. Ignored from
+    /// v0.10 (the Steam account is its own CMDR entry) but kept when a profile is saved, for older versions.
+    /// </summary>
     [JsonPropertyName("steamCompatible")] public bool SteamCompatible { get; init; }
     /// <summary>
     /// v0.4: logs in with the Steam account instead of a CMDR (<see cref="CmdrIndex"/> is null). Only works when the GUI
     /// was started by Steam. Saved with <see cref="SteamCompatible"/> true too, so v0.3 uses Steam for it as well.
+    /// v0.10: the preferred CMDR is the Steam account (pre-selects it, like <see cref="CmdrIndex"/>).
     /// </summary>
     [JsonPropertyName("steamAccount")] public bool SteamAccount { get; init; }
     /// <summary>Extra min-ed-launcher arguments, appended after the GUI's own (see <see cref="LaunchArgs.SplitExtra"/>).</summary>

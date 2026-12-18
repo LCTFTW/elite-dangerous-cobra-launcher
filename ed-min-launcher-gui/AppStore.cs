@@ -94,8 +94,14 @@ internal sealed class AppStore
         }
 
         // Never an index a profile still points at (a settings file edited by hand, or an older version's delete):
-        // that profile would silently launch on the new account.
+        // that profile would silently launch on the new account. Nor the last launch's CMDR (v0.10): it stays in the
+        // settings after a delete, so auto-run finds it missing instead of launching the new account.
         IEnumerable<int> taken = cmdrs.Select(c => c.Index).Concat(profiles.Where(p => p.CmdrIndex is not null).Select(p => p.CmdrIndex!.Value));
+        if (Config.LastCmdrIndex is int last)
+        {
+            taken = taken.Append(last);
+        }
+
         var cmdr = new Cmdr { Index = NextId(taken), Username = username, Alias = alias };
         SaveCmdrs([.. cmdrs, cmdr]);
         return true;
@@ -224,6 +230,14 @@ internal sealed class AppStore
             UpdateConfig(c => c with { LastProfileId = null });
         }
     }
+
+    /// <summary>The account of the last launch (see <see cref="LaunchAccount.Remembered"/>); it may no longer exist.</summary>
+    /// <param name="startedBySteam">Steam started this window: an old file's Steam-login profile then gives the Steam account.</param>
+    public LaunchAccount? RememberedAccount(bool startedBySteam = false) =>
+        LaunchAccount.Remembered(Config, GetProfile(Config.LastProfileId), startedBySteam);
+
+    /// <summary>Saves the pair a launch starts with: the auto-run target and the next start's selection (v0.10).</summary>
+    public void RememberLaunch(int profileId, LaunchAccount account) => UpdateConfig(c => account.RememberIn(c, profileId));
 
     /// <summary>
     /// Adds the app at the end with the next free id (its own <see cref="CompanionApp.Id"/> is ignored) and returns it.

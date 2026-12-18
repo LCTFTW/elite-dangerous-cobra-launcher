@@ -2,15 +2,15 @@
 
 # Cobra Launcher for Elite Dangerous
 
-Cobra Launcher is a Windows launcher for Elite Dangerous with profiles, bindings and graphics sets, and companion apps. It's a graphical front end for [min-ed-launcher](https://github.com/rfvgyhn/min-ed-launcher), the community command-line launcher: you set up your CMDRs and profiles once, then start any of them with one click.
+Cobra Launcher is a Windows launcher for Elite Dangerous with profiles, bindings and graphics sets, and companion apps. It's a graphical front end for [min-ed-launcher](https://github.com/rfvgyhn/min-ed-launcher), the community command-line launcher: you set up your CMDRs and profiles once, then pick a CMDR and a profile and start them with one click.
 
 ![The launcher with the profile editor open](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-cobra-launcher/main/docs/images/profile-editor.png)
 
 > **About this project:** much of the code was written with AI assistance (Claude). Everything sensitive (the Frontier login, your credentials, authenticating and starting the game) is done by min-ed-launcher, a well-maintained community project. This launcher never stores your password or login tokens.
 
 ## Features
-- **Flexible profiles:** as many as you like, each combining a CMDR with a game version (Odyssey, Horizons, Horizons legacy), VR or flat, bindings and graphics sets, companion apps and auto-restart. Clone a profile to make a variant; right-click one in the list to launch, edit or clone it.
-- **One-click launch** with min-ed-launcher's live output and Cancel at any point. Optionally auto-launch your last profile and close when the game exits.
+- **CMDRs and profiles, picked separately:** the main window lists your CMDRs next to your profiles, so three CMDRs and three setups are six entries, not nine profiles. A profile combines a game version (Odyssey, Horizons, Horizons legacy), VR or flat, bindings and graphics sets, companion apps and auto-restart, and can name a preferred CMDR that clicking it selects. Clone a profile to make a variant; right-click one in the list to launch, edit or clone it, or a CMDR to launch, log in or delete it.
+- **One-click launch** of the selected CMDR and profile, with min-ed-launcher's live output and Cancel at any point. Optionally auto-launch your last CMDR and profile and close when the game exits.
 - **Bindings sets:** each profile can use its own controls, for example HOTAS for one CMDR and keyboard for another.
 - **Graphics sets:** the same for graphics settings, including resolution, monitor, and VR or flat.
 - **Companion apps:** start EDMC, VoiceAttack, an ED-UP update and similar with a launch, and close them when the game quits. It finds EDMarketConnector, EDDiscovery, Odyssey Materials Helper, EDHM-UI, Elite Observatory, EDCoPilot, Elite Intel, Exploration Buddy, EDDI and ED-UP on your PC and adds the ones you tick.
@@ -52,7 +52,7 @@ On the first start a setup walks you through it: the game folder, min-ed-launche
 1. **Configuration → General:** check the game folder (usually found for you) and install min-ed-launcher with **Install selected version**.
 2. **Configuration → CMDRs:** add one CMDR per Frontier account. The *alias* is min-ed-launcher's name for that account's login.
 3. **Log in once per CMDR:** select it and press **Log in...**. min-ed-launcher opens in its own window; enter your email, password and the code Frontier sends you there, then close it. min-ed-launcher remembers the login; this launcher never sees it.
-4. **Configuration → Profiles:** add a profile (CMDR, game version, options), select it and press **LAUNCH**.
+4. **Configuration → Profiles:** add a profile (game version, options). Then pick a CMDR and a profile in the main window and press **LAUNCH**.
 
 ## Starting from Steam
 In Steam: Elite Dangerous → Properties → Launch Options. With the game in a Steam library, Configuration → General shows the line to paste, with a Copy button. It looks like this, with your path:
@@ -60,7 +60,7 @@ In Steam: Elite Dangerous → Properties → Launch Options. With the game in a 
 "C:\Users\<you>\AppData\Local\CobraLauncher\current\cobra-launcher.exe" %command%
 ```
 (installed with Setup; with a zip it's wherever you put the exe). The installed path stays the same across updates. If you installed v0.9 or v0.9.1 with Setup, copy the line again: theirs pointed at a file that doesn't exist.
-Tick "Use Steam login when started from Steam" in a profile to log in with your Steam account (and get the Steam overlay). Only the window Steam started uses it; secondary windows use the profile's CMDR.
+Started from Steam, the CMDR list shows **Steam account** at the top: pick it to log in with your Steam account (and get the Steam overlay). Every other CMDR logs in with its Frontier account. Only the window Steam started has it; secondary windows don't. (Up to v0.9 this was a "Use Steam login when started from Steam" tick in each profile; select Steam account instead.)
 
 **Upgrading from an older version** (a zip, or `elite-dangerous-advanced-launcher.exe` or `ed-min-launcher-gui.exe`, the old names): run Setup, or replace the exe with `cobra-launcher.exe`, and update the path in the launch option and any shortcuts. Your settings and sets carry over.
 
@@ -74,7 +74,7 @@ Tick "Use Steam login when started from Steam" in a profile to log in with your 
 To uninstall: Windows Settings → Apps → Cobra Launcher (installed), or delete the exe (zip). Your settings stay in `%LOCALAPPDATA%\ed-min-launcher-gui`; delete that folder too if you want them gone.
 
 ## Limitations
-- **Steam overlay:** only profiles that use the Steam login, started from Steam, get it. Profiles that log in with a Frontier account (alt accounts) have no overlay: the game loads it only with a Steam login.
+- **Steam overlay:** only launches with the Steam account, started from Steam, get it. Profiles that log in with a Frontier account (alt accounts) have no overlay: the game loads it only with a Steam login.
 - **Logging in** to a Frontier account happens in min-ed-launcher's own window, once per CMDR (**Log in...**, see Quick start).
 - **Epic Games:** no Epic login, and the game folder isn't found automatically.
 

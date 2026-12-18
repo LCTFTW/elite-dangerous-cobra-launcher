@@ -137,11 +137,11 @@ internal sealed class SetupWizard : Form
             new Label
             {
                 Text = "Paste this into Steam: Elite Dangerous > Properties > Launch Options. Then start the game from Steam: "
-                    + "Steam starts this launcher, and the profile logs in with your Steam account. It's also on Configuration > General.",
+                    + "Steam starts this launcher, with the Steam account at the top of the CMDR list. It's also on Configuration > General.",
                 Location = new Point(0, 30), Size = new Size(PageWidth, 48),
             },
         ]);
-        Panel accountPage = newPage("Account", "Which account should the first profile use?",
+        Panel accountPage = newPage("Account", "Which account should the launcher start with? You pick the CMDR and the profile separately.",
             [this.frontier, this.steam, this.frontierPanel, this.steamPanel]);
 
         // Page 4: companion apps.
@@ -169,7 +169,7 @@ internal sealed class SetupWizard : Form
 
         // Page 5: done.
         this.summary = new Label { Location = new Point(0, 64), Size = new Size(PageWidth, 36) };
-        Panel donePage = newPage("Done", "Finish creates this profile and opens it, so you can check its settings:",
+        Panel donePage = newPage("Done", "Finish selects this account, creates the profile and opens it, so you can check its settings:",
             [this.summary,
              new Label
              {
@@ -604,8 +604,10 @@ internal sealed class SetupWizard : Form
 
     // --- Done ---
 
-    private Profile newProfile() =>
-        FirstStartSetup.BuildProfile(this.account, this.account == SetupAccount.Frontier ? this.cmdr : null, this.tickedIds, this.store.Profiles.Select(p => p.Name));
+    private Profile newProfile() => FirstStartSetup.BuildProfile(this.tickedIds, this.store.Profiles.Select(p => p.Name));
+
+    /// <summary>The account selected with the new profile (v0.10). Only once the Frontier choice has a CMDR.</summary>
+    private LaunchAccount newAccount() => FirstStartSetup.Account(this.account, this.cmdr);
 
     private void showSummary()
     {
@@ -616,7 +618,7 @@ internal sealed class SetupWizard : Form
         }
 
         Profile profile = newProfile();
-        this.summary.Text = FirstStartSetup.Summary(profile, this.cmdr,
+        this.summary.Text = FirstStartSetup.Summary(newAccount(), this.cmdr, profile,
             [.. this.store.Companions.Where(c => profile.CompanionAppIds.Contains(c.Id)).Select(c => c.Name)]);
     }
 
@@ -633,6 +635,12 @@ internal sealed class SetupWizard : Form
         {
             return false;
         }
+
+        // The new pair is the last launched one (v0.10), so the main window and auto-run start on it. The profile is
+        // saved already: a failure here is reported and the setup still finishes, rather than adding it twice.
+        LaunchAccount launchAccount = newAccount();
+        int createdId = CreatedProfile!.Id;
+        Ui.TrySave(this, Title, () => this.store.RememberLaunch(createdId, launchAccount), log: this.log);
 
         DialogResult = DialogResult.OK;
         return false;
