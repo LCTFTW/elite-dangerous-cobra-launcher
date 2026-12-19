@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 
 namespace ed_min_launcher_gui;
@@ -30,6 +31,83 @@ internal sealed record ControllerInput(string Device, string Key, string? HalfKe
         var input = new InputKey(Device, HalfKey ?? Key);
         return devices.Describe(input) + ": " + devices.KeyName(input);
     }
+}
+
+/// <summary>
+/// Keyboard keys and mouse buttons in the game's terms (v0.12.1, "Filter by button"): <c>Key_A</c>, <c>Key_LeftShift</c>,
+/// <c>Mouse_1</c>, the wheel as <c>Mouse_ZAxis</c>. Pure, so it's tested.
+/// </summary>
+internal static class KeyboardMouse
+{
+    private static readonly Dictionary<Keys, string> Named = new()
+    {
+        [Keys.Space] = "Space",
+        [Keys.Enter] = "Enter",
+        [Keys.Tab] = "Tab",
+        [Keys.Back] = "Backspace",
+        [Keys.Insert] = "Insert",
+        [Keys.Delete] = "Delete",
+        [Keys.Home] = "Home",
+        [Keys.End] = "End",
+        [Keys.PageUp] = "PageUp",
+        [Keys.PageDown] = "PageDown",
+        [Keys.Up] = "UpArrow",
+        [Keys.Down] = "DownArrow",
+        [Keys.Left] = "LeftArrow",
+        [Keys.Right] = "RightArrow",
+        [Keys.CapsLock] = "CapsLock",
+        [Keys.OemMinus] = "Minus",
+        [Keys.Oemplus] = "Equals",
+        [Keys.OemOpenBrackets] = "LeftBracket",
+        [Keys.OemCloseBrackets] = "RightBracket",
+        [Keys.OemSemicolon] = "SemiColon",
+        [Keys.OemQuotes] = "Apostrophe",
+        [Keys.OemBackslash] = "BackSlash",
+        [Keys.OemPipe] = "BackSlash",
+        [Keys.Oemcomma] = "Comma",
+        [Keys.OemPeriod] = "Period",
+        [Keys.OemQuestion] = "Slash",
+        [Keys.Oemtilde] = "Grave",
+        [Keys.Add] = "Numpad_Add",
+        [Keys.Subtract] = "Numpad_Subtract",
+        [Keys.Multiply] = "Numpad_Multiply",
+        [Keys.Divide] = "Numpad_Divide",
+        [Keys.Decimal] = "Numpad_Decimal",
+    };
+
+    /// <summary>
+    /// The game's name for a key (<paramref name="key"/> without modifier flags), or null for one it has no name for.
+    /// <paramref name="right"/> says the right-hand Shift, Ctrl or Alt is down (Windows reports both as one key).
+    /// </summary>
+    public static string? Key(Keys key, bool right)
+    {
+        string? name = key switch
+        {
+            >= Keys.A and <= Keys.Z => key.ToString(),
+            >= Keys.D0 and <= Keys.D9 => ((int)(key - Keys.D0)).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            >= Keys.NumPad0 and <= Keys.NumPad9 => "Numpad_" + (int)(key - Keys.NumPad0),
+            >= Keys.F1 and <= Keys.F24 => key.ToString(),
+            Keys.ShiftKey or Keys.LShiftKey or Keys.RShiftKey => (right || key == Keys.RShiftKey ? "Right" : "Left") + "Shift",
+            Keys.ControlKey or Keys.LControlKey or Keys.RControlKey => (right || key == Keys.RControlKey ? "Right" : "Left") + "Control",
+            Keys.Menu or Keys.LMenu or Keys.RMenu => (right || key == Keys.RMenu ? "Right" : "Left") + "Alt",
+            _ => Named.GetValueOrDefault(key),
+        };
+        return name == null ? null : "Key_" + name;
+    }
+
+    /// <summary>A mouse button as the game names it (<c>Mouse_1</c> left, 2 right, 3 middle, 4 and 5 the side buttons), or null.</summary>
+    public static string? MouseButton(MouseButtons button) => button switch
+    {
+        MouseButtons.Left => "Mouse_1",
+        MouseButtons.Right => "Mouse_2",
+        MouseButtons.Middle => "Mouse_3",
+        MouseButtons.XButton1 => "Mouse_4",
+        MouseButtons.XButton2 => "Mouse_5",
+        _ => null,
+    };
+
+    /// <summary>The wheel turned up (positive <paramref name="delta"/>) or down.</summary>
+    public static ControllerInput Wheel(int delta) => new("Mouse", "Mouse_ZAxis", delta > 0 ? "Pos_Mouse_ZAxis" : "Neg_Mouse_ZAxis");
 }
 
 /// <summary>Reads the connected controllers (v0.12.1). The real one is <see cref="WinMmXInputSource"/>; tests pass their own.</summary>
@@ -208,7 +286,9 @@ internal static class ControllerStates
 /// <summary>
 /// The real controllers (v0.12.1): WinMM joysticks 0-15 (<c>joyGetPosEx</c>; 32 buttons and one hat each, decision
 /// 2026-12-19) and XInput pads 0-3. Device capabilities are read again every couple of seconds, so a stick plugged in
-/// while the test runs shows up. Only the app uses it; tests use their own source.
+/// while the test runs shows up. Only the app uses it; tests use their own source. Every WinMM and XInput call runs on
+/// one dedicated thread, shared by all instances: WinMM re-reads its devices when one is plugged in, and calling it from
+/// changing thread-pool threads then corrupted the heap (rc4 crashed when a controller was connected after start).
 /// </summary>
 internal sealed class WinMmXInputSource : IControllerSource
 {
@@ -227,7 +307,43 @@ internal sealed class WinMmXInputSource : IControllerSource
     private int polls;
     private bool noXInput;
 
+    private static readonly BlockingCollection<Action> Work = [];
+
+    private static readonly Lazy<Thread> Worker = new(() =>
+    {
+        var thread = new Thread(() =>
+        {
+            foreach (Action action in Work.GetConsumingEnumerable())
+            {
+                action();
+            }
+        })
+        { IsBackground = true, Name = "Controllers" };
+        thread.Start();
+        return thread;
+    });
+
+    /// <summary>Reads the controllers on the controller thread and waits for it (call it off the UI thread).</summary>
     public IReadOnlyList<ControllerState> Poll()
+    {
+        _ = Worker.Value;
+        var done = new TaskCompletionSource<IReadOnlyList<ControllerState>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Work.Add(() =>
+        {
+            try
+            {
+                done.SetResult(pollHere());
+            }
+            catch (Exception ex)
+            {
+                done.SetException(ex);
+            }
+        });
+        return done.Task.GetAwaiter().GetResult();
+    }
+
+    /// <summary>One read of every joystick and pad; only on the controller thread.</summary>
+    private IReadOnlyList<ControllerState> pollHere()
     {
         var states = new List<ControllerState>();
         bool refresh = this.polls++ % CapsEvery == 0;

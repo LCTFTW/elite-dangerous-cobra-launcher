@@ -128,6 +128,8 @@ public sealed class ControlTreeTests : IDisposable
         Assert.Equal(["All stop"], names(new ControllerInput("06A30255", "Joy_1")));
         Assert.Equal(["All stop"], names(new ControllerInput("XInput1", "GamePad_FaceDown")));
         Assert.Empty(names(new ControllerInput("231D0200", "Joy_11")));
+        Assert.Equal(["Yaw left"], names(new ControllerInput("Keyboard", "key_a")));
+        Assert.Empty(names(new ControllerInput("Mouse", "Key_A")));
     }
 
     [Fact]

@@ -144,4 +144,35 @@ public class ControllerInputTests
         Assert.Equal(("Saitek X52", DeviceNameSource.Game), (entries[2].Name, entries[2].Source));
         Assert.Equal(("Device 33440001", DeviceNameSource.None), (entries[3].Name, entries[3].Source));
     }
+
+    [Theory]
+    [InlineData(Keys.A, false, "Key_A")]
+    [InlineData(Keys.D7, false, "Key_7")]
+    [InlineData(Keys.NumPad3, false, "Key_Numpad_3")]
+    [InlineData(Keys.F12, false, "Key_F12")]
+    [InlineData(Keys.ShiftKey, false, "Key_LeftShift")]
+    [InlineData(Keys.ShiftKey, true, "Key_RightShift")]
+    [InlineData(Keys.ControlKey, true, "Key_RightControl")]
+    [InlineData(Keys.Menu, false, "Key_LeftAlt")]
+    [InlineData(Keys.Up, false, "Key_UpArrow")]
+    [InlineData(Keys.PageDown, false, "Key_PageDown")]
+    [InlineData(Keys.Back, false, "Key_Backspace")]
+    [InlineData(Keys.OemOpenBrackets, false, "Key_LeftBracket")]
+    [InlineData(Keys.Oem5, false, "Key_BackSlash")]
+    [InlineData(Keys.Add, false, "Key_Numpad_Add")]
+    [InlineData(Keys.Space, false, "Key_Space")]
+    [InlineData(Keys.LWin, false, null)]
+    public void Keyboard_GameNames(Keys key, bool right, string? expected) => Assert.Equal(expected, KeyboardMouse.Key(key, right));
+
+    [Fact]
+    public void Mouse_ButtonsAndWheel()
+    {
+        Assert.Equal("Mouse_1", KeyboardMouse.MouseButton(MouseButtons.Left));
+        Assert.Equal("Mouse_2", KeyboardMouse.MouseButton(MouseButtons.Right));
+        Assert.Equal("Mouse_5", KeyboardMouse.MouseButton(MouseButtons.XButton2));
+        Assert.Null(KeyboardMouse.MouseButton(MouseButtons.None));
+        Assert.Equal(new ControllerInput("Mouse", "Mouse_ZAxis", "Pos_Mouse_ZAxis"), KeyboardMouse.Wheel(120));
+        Assert.Equal("Mouse: Wheel −", KeyboardMouse.Wheel(-120).Describe(DeviceNames.None));
+        Assert.Equal("Keyboard: Left Shift", new ControllerInput("Keyboard", "Key_LeftShift").Describe(DeviceNames.None));
+    }
 }

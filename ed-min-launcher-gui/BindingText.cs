@@ -75,6 +75,10 @@ internal static class BindingText
         {
             words = "Hat " + hat.Groups[1].Value + " " + hat.Groups[2].Value.ToLowerInvariant();
         }
+        else if (prefix == "Mouse" && rest == "ZAxis")
+        {
+            words = "Wheel";
+        }
         else if ((prefix is "Joy" or "Mouse") && Axis.Match(rest) is { Success: true } axis)
         {
             words = axis.Groups[1].Value + " axis";

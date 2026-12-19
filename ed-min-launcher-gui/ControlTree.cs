@@ -181,7 +181,8 @@ internal static class ControlTree
             pad || string.Equals(device, input.Device, StringComparison.OrdinalIgnoreCase)
             || (game != null && string.Equals(devices.GameName(device), game, StringComparison.OrdinalIgnoreCase));
         bool uses(ControlRow row) => row.Inputs.Any(i =>
-            (i.Key == input.Key || (input.HalfKey != null && i.Key == input.HalfKey)) && sameDevice(i.Device));
+            (string.Equals(i.Key, input.Key, StringComparison.OrdinalIgnoreCase) || (input.HalfKey != null && string.Equals(i.Key, input.HalfKey, StringComparison.OrdinalIgnoreCase)))
+            && sameDevice(i.Device));
 
         var result = new List<TabNode>();
         foreach (TabNode tab in tabs)

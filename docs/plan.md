@@ -52,6 +52,7 @@ Branch `v0.12.1-joysticks`. Decisions: `docs/decisions/v0.12.1.md`. Backlog orig
 - As built: `InputWatcher` keeps the start and the last snapshot itself (`Next(current)`); an axis counts once it moves 0.35 of its range from its start (half the range would never be reached by a centred stick), and again only after coming back within 0.15. A device connected during the test starts from its first snapshot.
 - `ControlTree.FilterByInput(tabs, InputKey)` → the controls with that input in a primary, secondary or axis binding or as a modifier, all tabs, sections without matches dropped. A device matches by its id or its game name.
 - As built: an axis that WinMM reports as U or V shows as "U axis"/"V axis" (Elite's names); the smoke test tells whether the owner's thumb stick needs mapping to RX/RY. The viewer opens 680 wide so the search box can show the input.
+- As built (owner, after rc4): the toggle is **Filter by button** and also takes keyboard keys (every key goes to the filter, Esc stops) and mouse buttons and the wheel over the list. All WinMM and XInput calls run on one dedicated thread (rc4 crashed with heap corruption when a controller was plugged in after start).
 - The viewer: a "Press a button" toggle next to the search. On: the search box is disabled and shows "Press a button, move a stick..."; each new input replaces the filter and the box shows it ("VKB Gladiator: Button 10"). "No control uses <input>" when nothing matches. Off, Escape or closing the window stops polling and restores the search.
 
 ## Steps

@@ -17,7 +17,7 @@ internal sealed class ControlViewer : Form
     private readonly Label status = new() { Dock = DockStyle.Bottom, AutoEllipsis = true, Height = 20, TextAlign = ContentAlignment.MiddleLeft };
     private readonly Button upload = new() { Text = "Upload to EDRefCard", AutoSize = true, Dock = DockStyle.Right, TabIndex = 4 };
     private readonly Button devices = new() { Text = "Devices", AutoSize = true, Dock = DockStyle.Right, TabIndex = 3 };
-    private readonly CheckBox test = new() { Text = "Press a button", Appearance = Appearance.Button, AutoSize = true, Dock = DockStyle.Right, TabIndex = 1 };
+    private readonly CheckBox test = new() { Text = "Filter by button", Appearance = Appearance.Button, AutoSize = true, Dock = DockStyle.Right, TabIndex = 1 };
     private readonly Func<IControllerSource>? controllers;
 
     /// <summary>The device names the tree uses, for the device test's labels and matching.</summary>
@@ -91,6 +91,21 @@ internal sealed class ControlViewer : Form
         this.search.TextChanged += (_, _) => fill();
         this.hideUnbound.CheckedChanged += (_, _) => fill();
         this.tree.KeyDown += tree_KeyDown;
+        // Mouse buttons and the wheel count while filtering by button, when used over the list.
+        this.tree.MouseDown += (_, e) =>
+        {
+            if (this.test.Checked && KeyboardMouse.MouseButton(e.Button) is string button)
+            {
+                show([new ControllerInput("Mouse", button)]);
+            }
+        };
+        this.tree.MouseWheel += (_, e) =>
+        {
+            if (this.test.Checked && e.Delta != 0)
+            {
+                show([KeyboardMouse.Wheel(e.Delta)]);
+            }
+        };
         this.search.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.Down && this.tree.Nodes.Count > 0)
@@ -117,17 +132,45 @@ internal sealed class ControlViewer : Form
         KeyPreview = true;
     }
 
-    /// <summary>Escape stops the device test.</summary>
-    protected override void OnKeyDown(KeyEventArgs e)
+    /// <summary>
+    /// While filtering by button, every key goes to the filter (none moves the focus or the tree), and Escape stops it.
+    /// ProcessCmdKey sees each key first, Tab and the arrows included.
+    /// </summary>
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        if (e.KeyCode == Keys.Escape && this.test.Checked)
+        if (!this.test.Checked)
         {
-            this.test.Checked = false;
-            e.Handled = true;
+            return base.ProcessCmdKey(ref msg, keyData);
         }
 
-        base.OnKeyDown(e);
+        Keys key = keyData & Keys.KeyCode;
+        if (key == Keys.Escape)
+        {
+            this.test.Checked = false;
+        }
+        else if (KeyboardMouse.Key(key, rightHeld(key)) is string name)
+        {
+            show([new ControllerInput("Keyboard", name)]);
+        }
+
+        return true;
     }
+
+    /// <summary>Whether the right-hand Shift, Ctrl or Alt is down: Windows reports both as one key.</summary>
+    private static bool rightHeld(Keys key)
+    {
+        int vk = key switch
+        {
+            Keys.ShiftKey => 0xA1,
+            Keys.ControlKey => 0xA3,
+            Keys.Menu => 0xA5,
+            _ => 0,
+        };
+        return vk != 0 && (GetKeyState(vk) & 0x8000) != 0;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern short GetKeyState(int virtualKey);
 
     /// <summary>Closing stops the device test's polling.</summary>
     protected override void OnFormClosed(FormClosedEventArgs e)
@@ -254,7 +297,7 @@ internal sealed class ControlViewer : Form
             this.searchBeforeTest = this.search.Text;
             this.search.Enabled = false;
             this.hideUnbound.Enabled = false;
-            this.search.Text = "Waiting for a button, hat or axis...";
+            this.search.Text = "Waiting for a key, button or axis...";
             var cts = new CancellationTokenSource();
             this.testing = cts;
             _ = pollAsync(this.controllers(), cts);
@@ -295,11 +338,7 @@ internal sealed class ControlViewer : Form
                 IReadOnlyList<ControllerInput> inputs = watcher.Next(states);
                 if (inputs.Count > 0)
                 {
-                    // A pad can show up twice (XInput and WinMM): prefer an input some control uses, else the pad's own.
-                    this.testInput = inputs.FirstOrDefault(i => ControlTree.FilterByInput(this.tabs, i, this.names).Count > 0)
-                        ?? inputs.FirstOrDefault(i => i.Device.StartsWith(ControllerStates.PadPrefix, StringComparison.Ordinal)) ?? inputs[0];
-                    this.search.Text = this.testInput.Describe(this.names);
-                    fill();
+                    show(inputs);
                 }
 
                 await Task.Delay(50, cts.Token);
@@ -320,7 +359,7 @@ internal sealed class ControlViewer : Form
             if (!IsDisposed)
             {
                 this.test.Checked = false;
-                this.status.Text = "The device test stopped: " + ex.Message;
+                this.status.Text = "Filter by button stopped: " + ex.Message;
             }
         }
         finally
@@ -353,6 +392,15 @@ internal sealed class ControlViewer : Form
         }
 
         return [.. used.Select(d => entry(d, sticks.Any(s => same(s, d)))), .. sticks.Where(s => !used.Any(d => same(s, d))).Select(s => entry(s, true))];
+    }
+
+    /// <summary>Filters the tree by one of <paramref name="inputs"/> (filtering by button): one some control uses, else a pad's own (a pad shows up twice, through XInput and WinMM), else the first.</summary>
+    private void show(IReadOnlyList<ControllerInput> inputs)
+    {
+        this.testInput = inputs.FirstOrDefault(i => ControlTree.FilterByInput(this.tabs, i, this.names).Count > 0)
+            ?? inputs.FirstOrDefault(i => i.Device.StartsWith(ControllerStates.PadPrefix, StringComparison.Ordinal)) ?? inputs[0];
+        this.search.Text = this.testInput.Describe(this.names);
+        fill();
     }
 
     private void fill()
@@ -417,7 +465,7 @@ internal sealed class ControlViewer : Form
 
         if (deviceTest)
         {
-            this.status.Text = this.testInput == null ? "Device test: press a button or hat, or move an axis far. Escape stops."
+            this.status.Text = this.testInput == null ? "Press a key, a controller button or hat, or move an axis far; click or scroll in the list for the mouse. Esc stops."
                 : count == 0 ? "No control uses " + this.testInput.Describe(this.names) + "."
                 : count + (count == 1 ? " control uses " : " controls use ") + this.testInput.Describe(this.names) + ".";
             return;
