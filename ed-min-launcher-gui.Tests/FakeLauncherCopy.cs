@@ -65,6 +65,22 @@ internal sealed class FakeLauncherCopy : IDisposable
         return count;
     }
 
+    /// <summary>
+    /// <see cref="RunningCount"/> once it reaches 0, or after <paramref name="wait"/> (default 5 s): for a check right after
+    /// a close or exit. A process that has just exited can still be listed for a moment on a busy machine (a CI runner).
+    /// </summary>
+    public int RunningCountAfterExit(TimeSpan? wait = null)
+    {
+        var watch = Stopwatch.StartNew();
+        int count;
+        while ((count = RunningCount()) > 0 && watch.Elapsed < (wait ?? TimeSpan.FromSeconds(5)))
+        {
+            Thread.Sleep(100);
+        }
+
+        return count;
+    }
+
     public void Dispose()
     {
         foreach (Process process in fromThisCopy())

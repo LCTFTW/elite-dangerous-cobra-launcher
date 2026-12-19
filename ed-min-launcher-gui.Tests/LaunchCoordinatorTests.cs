@@ -94,7 +94,7 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.Equal(this.store.Cmdrs[0].Index, this.store.Config.LastCmdrIndex);
         Assert.Empty(this.host.Notices);
         Assert.False(this.host.AutoClosed);
-        Assert.Equal(0, this.fake.RunningCount());
+        Assert.Equal(0, this.fake.RunningCountAfterExit());
     });
 
     [Fact(Timeout = TimeoutMs)]
@@ -189,7 +189,7 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.False(launch.IsCompleted);
         Assert.Equal(LaunchState.Running, coordinator.State);
         Assert.Equal("END DRY RUN", coordinator.ButtonCountdown);
-        Assert.Equal(0, this.fake.RunningCount());
+        Assert.Equal(0, this.fake.RunningCountAfterExit());
 
         coordinator.Cancel();
         await launch.WaitAsync(TestContext.Current.CancellationToken);
@@ -262,7 +262,7 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.Contains(message, this.host.Logs);
         Assert.Equal(1, Runs);
         Assert.Equal(0, this.delays);
-        Assert.Equal(0, this.fake.RunningCount());
+        Assert.Equal(0, this.fake.RunningCountAfterExit());
     });
 
     [Fact(Timeout = TimeoutMs)]
@@ -445,7 +445,7 @@ public sealed class LaunchCoordinatorTests : IDisposable
 
         Assert.Contains(this.host.Logs, l => l.StartsWith("Starting Par with: --fake-script ", StringComparison.Ordinal));
         Assert.Contains("Closed Par.", this.host.Logs);
-        Assert.Equal(0, this.appFake.RunningCount());
+        Assert.Equal(0, this.appFake.RunningCountAfterExit());
         Assert.False(coordinator.HasStartedCompanions);
         Assert.Equal([true, false], this.host.LaunchActive);
     });
@@ -471,7 +471,7 @@ public sealed class LaunchCoordinatorTests : IDisposable
 
         Assert.Contains("Companion apps started by the launch close once Elite has closed.", this.host.Logs);
         Assert.Contains("Closed Par.", this.host.Logs);
-        Assert.Equal(0, this.appFake.RunningCount());
+        Assert.Equal(0, this.appFake.RunningCountAfterExit());
     });
 
     [Fact(Timeout = TimeoutMs)]
@@ -494,7 +494,8 @@ public sealed class LaunchCoordinatorTests : IDisposable
 
         this.eliteRunning = false;
         await coordinator.PendingCompanionClose!.WaitAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(0, this.appFake.RunningCount());
+        Assert.Contains("Closed Par.", this.host.Logs);
+        Assert.Equal(0, this.appFake.RunningCountAfterExit());
     });
 
     [Fact(Timeout = TimeoutMs)]

@@ -89,7 +89,7 @@ public sealed class LauncherProcessTests : IDisposable
         Assert.True(process.WasLoginRequired);
         Assert.EndsWith("Username (Email): ", Console);
         Assert.DoesNotContain("after the prompt", Console);
-        Assert.Equal(0, this.fake.RunningCount());
+        Assert.Equal(0, this.fake.RunningCountAfterExit());
     }
 
     [Fact(Timeout = TimeoutMs)]
@@ -116,7 +116,7 @@ public sealed class LauncherProcessTests : IDisposable
         await process.RunAsync(cancel.Token);
 
         Assert.Contains("started", Console);
-        Assert.Equal(0, this.fake.RunningCount());
+        Assert.Equal(0, this.fake.RunningCountAfterExit());
     }
 
     [Theory(Timeout = TimeoutMs)]
