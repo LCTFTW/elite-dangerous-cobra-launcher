@@ -92,9 +92,20 @@ internal sealed class DeviceTable
             return empty(FileName + " is made for a newer launcher (format " + file.Version + ").");
         }
 
-        static Dictionary<string, string> entries(Dictionary<string, string?>? source, int length) =>
-            (source ?? []).Where(e => e.Key.Length == length && !string.IsNullOrWhiteSpace(e.Value))
-                .ToDictionary(e => e.Key, e => e.Value!.Trim(), StringComparer.OrdinalIgnoreCase);
+        // A loop, not ToDictionary: ids that differ only in case would make that throw. The later one wins.
+        static Dictionary<string, string> entries(Dictionary<string, string?>? source, int length)
+        {
+            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach ((string id, string? name) in source ?? [])
+            {
+                if (id.Length == length && !string.IsNullOrWhiteSpace(name))
+                {
+                    result[id] = name.Trim();
+                }
+            }
+
+            return result;
+        }
 
         return new DeviceTable(entries(file.Vendors, 4), entries(file.Devices, 8), null);
     }

@@ -86,6 +86,34 @@ public class ControllerInputTests
     }
 
     [Fact]
+    public void Watcher_TwoIdenticalSticks_AreToldApartBySlot()
+    {
+        var watcher = new InputWatcher();
+        ControllerState a(uint buttons) => ControllerStates.Joystick("044FB10A", buttons, -1, [], slot: 0);
+        ControllerState b(uint buttons) => ControllerStates.Joystick("044FB10A", buttons, -1, [], slot: 1);
+        watcher.Next([a(1), b(0)]);
+
+        Assert.Empty(watcher.Next([a(1), b(0)]));
+        Assert.Empty(watcher.Next([a(1), b(0)]));
+        Assert.Equal([new ControllerInput("044FB10A", "Joy_2")], watcher.Next([a(1), b(2)]));
+    }
+
+    [Fact]
+    public void Watcher_DeviceThatCameBack_StartsAfresh()
+    {
+        var watcher = new InputWatcher();
+        watcher.Next([stick(z: 0)]);
+        watcher.Next([]);                                                    // unplugged
+
+        Assert.Empty(watcher.Next([stick(buttons: 1, z: 1000)]));            // back with the throttle up and a button held
+        Assert.Empty(watcher.Next([stick(buttons: 1, z: 1000)]));
+    }
+
+    [Fact]
+    public void DeviceTable_IdsInTwoCases_LaterWins_NoThrow() =>
+        Assert.Equal("Second", DeviceTable.Parse("""{ "version": 1, "devices": { "231D0200": "First", "231d0200": "Second" } }""").Name("231D0200"));
+
+    [Fact]
     public void Input_Describe_UsesTheHalfForAnAxis()
     {
         DeviceNames names = DeviceNames.None.With(NameMap.Create([new("231D0200", "Right stick")]));
@@ -98,13 +126,14 @@ public class ControllerInputTests
     [Fact]
     public void DeviceEntries_UsedThenConnected_MatchedByIdOrGameName_PadsLeftOut()
     {
-        DeviceNames names = DeviceNames.Parse("<Root><SaitekX52><PID>0255</PID><VID>06A3</VID></SaitekX52></Root>");
+        DeviceNames names = DeviceNames.Parse("<Root><SaitekX52><PID>0255</PID><VID>06A3</VID></SaitekX52><GamePad><PID>02FF</PID><VID>045E</VID></GamePad></Root>");
         ControllerState[] connected =
         [
             ControllerStates.Joystick("231D0200", 0, -1, []),
             ControllerStates.Joystick("06A30255", 0, -1, []),
             ControllerStates.Joystick("33440001", 0, -1, []),
             ControllerStates.Pad(0, 0, 0, 0, 0, 0, 0, 0),
+            ControllerStates.Joystick("045E02FF", 0, -1, []),
         ];
 
         List<DeviceEntry> entries = ControlViewer.DeviceEntries(["231D0200", "231D0201", "SaitekX52"], connected, names, NameMap.Create([new("231D0200", "Right stick")]));

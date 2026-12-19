@@ -276,7 +276,17 @@ internal sealed class ControlViewer : Form
         {
             while (!cts.IsCancellationRequested)
             {
-                IReadOnlyList<ControllerState> states = await Task.Run(source.Poll, cts.Token);
+                DeviceNames names = this.names;
+                IReadOnlyList<ControllerState> states = await Task.Run(() =>
+                {
+                    IReadOnlyList<ControllerState> read = source.Poll();
+                    foreach (ControllerState state in read.Where(s => !s.IsPad))
+                    {
+                        names.Lookup(state.Id);   // Windows' name from the registry, cached here rather than on the UI thread
+                    }
+
+                    return read;
+                }, cts.Token);
                 if (cts.IsCancellationRequested || IsDisposed)
                 {
                     return;
@@ -285,8 +295,9 @@ internal sealed class ControlViewer : Form
                 IReadOnlyList<ControllerInput> inputs = watcher.Next(states);
                 if (inputs.Count > 0)
                 {
-                    // A pad can show up twice (XInput and WinMM): prefer an input some control uses.
-                    this.testInput = inputs.FirstOrDefault(i => ControlTree.FilterByInput(this.tabs, i, this.names).Count > 0) ?? inputs[0];
+                    // A pad can show up twice (XInput and WinMM): prefer an input some control uses, else the pad's own.
+                    this.testInput = inputs.FirstOrDefault(i => ControlTree.FilterByInput(this.tabs, i, this.names).Count > 0)
+                        ?? inputs.FirstOrDefault(i => i.Device.StartsWith(ControllerStates.PadPrefix, StringComparison.Ordinal)) ?? inputs[0];
                     this.search.Text = this.testInput.Describe(this.names);
                     fill();
                 }
@@ -298,20 +309,40 @@ internal sealed class ControlViewer : Form
         {
             // Stopped.
         }
+        catch (Exception ex)
+        {
+            // Never silently: the test stops, says why, and the toggle comes back up.
+            if (this.testing == cts)
+            {
+                this.testing = null;
+            }
+
+            if (!IsDisposed)
+            {
+                this.test.Checked = false;
+                this.status.Text = "The device test stopped: " + ex.Message;
+            }
+        }
         finally
         {
+            if (this.testing == cts)
+            {
+                this.testing = null;
+            }
+
             cts.Dispose();
         }
     }
 
     /// <summary>
     /// The Devices dialog's list: the devices <paramref name="used"/> by the bindings, then connected joysticks they don't
-    /// use; a used device is connected when a connected one has its id or game name. Pads read through XInput aren't
-    /// listed (their keys show as "Gamepad").
+    /// use; a used device is connected when a connected one has its id or game name. Pads (read through XInput, or a
+    /// WinMM device the game calls GamePad) aren't listed (their keys show as "Gamepad").
     /// </summary>
     internal static List<DeviceEntry> DeviceEntries(IReadOnlyList<string> used, IReadOnlyList<ControllerState> connected, DeviceNames baseNames, NameMap yours)
     {
-        List<string> sticks = [.. connected.Where(c => !c.IsPad).Select(c => c.Id).Distinct(StringComparer.OrdinalIgnoreCase)];
+        // A pad also shows up through WinMM under an id the game calls GamePad: its keys show as "Gamepad", so it isn't listed.
+        List<string> sticks = [.. connected.Where(c => !c.IsPad && baseNames.GameName(c.Id) != "GamePad").Select(c => c.Id).Distinct(StringComparer.OrdinalIgnoreCase)];
         bool same(string a, string b) =>
             string.Equals(a, b, StringComparison.OrdinalIgnoreCase)
             || (baseNames.GameName(a) is string game && string.Equals(game, baseNames.GameName(b), StringComparison.OrdinalIgnoreCase));

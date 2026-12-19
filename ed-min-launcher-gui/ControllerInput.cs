@@ -6,10 +6,14 @@ namespace ed_min_launcher_gui;
 /// One connected controller at one moment (v0.12.1), in the game's terms: <paramref name="Id"/> is the device as
 /// <c>.binds</c> files write it (8 hex digits, vendor then product) or <c>XInput&lt;n&gt;</c> for an Xbox-style pad;
 /// <paramref name="Pressed"/> the keys held (<c>Joy_3</c>, <c>Joy_POV1Up</c>, <c>GamePad_FaceDown</c>);
-/// <paramref name="Axes"/> each axis key (<c>Joy_XAxis</c>, <c>GamePad_LStickX</c>) with its position from 0 to 1.
+/// <paramref name="Axes"/> each axis key (<c>Joy_XAxis</c>, <c>GamePad_LStickX</c>) with its position from 0 to 1;
+/// <paramref name="Slot"/> where it was read (the WinMM joystick number), which tells two identical devices apart.
 /// </summary>
-internal sealed record ControllerState(string Id, IReadOnlySet<string> Pressed, IReadOnlyDictionary<string, double> Axes)
+internal sealed record ControllerState(string Id, IReadOnlySet<string> Pressed, IReadOnlyDictionary<string, double> Axes, int Slot = 0)
 {
+    /// <summary>What the watcher keys a device by: its id and slot.</summary>
+    internal string Key => Id + "#" + Slot;
+
     /// <summary>An Xbox-style pad read through XInput: its keys are <c>GamePad_</c> keys, whatever device a file names.</summary>
     public bool IsPad => Id.StartsWith(ControllerStates.PadPrefix, StringComparison.Ordinal);
 }
@@ -53,23 +57,33 @@ internal sealed class InputWatcher
 
     /// <summary>
     /// The inputs that became active since the last snapshot, in device order. A device's first snapshot only sets its
-    /// start (an axis that's already pushed, or a button already held, doesn't count).
+    /// start (an axis that's already pushed, or a button already held, doesn't count). A device missing from a snapshot
+    /// is forgotten, so when it comes back it starts afresh. Devices are told apart by id and slot.
     /// </summary>
     public IReadOnlyList<ControllerInput> Next(IReadOnlyList<ControllerState> current)
     {
+        var present = new HashSet<string>(current.Select(s => s.Key), StringComparer.OrdinalIgnoreCase);
+        foreach (string gone in this.previous.Keys.Where(k => !present.Contains(k)).ToList())
+        {
+            this.previous.Remove(gone);
+            this.baseline.Remove(gone);
+            this.moved.RemoveWhere(m => string.Equals(m.Device, gone, StringComparison.OrdinalIgnoreCase));
+        }
+
         var inputs = new List<ControllerInput>();
         foreach (ControllerState state in current)
         {
-            if (!this.previous.TryGetValue(state.Id, out ControllerState? before))
+            string key = state.Key;
+            if (!this.previous.TryGetValue(key, out ControllerState? before))
             {
-                this.baseline[state.Id] = state;
-                this.previous[state.Id] = state;
+                this.baseline[key] = state;
+                this.previous[key] = state;
                 continue;
             }
 
             inputs.AddRange(state.Pressed.Where(k => !before.Pressed.Contains(k)).Order(StringComparer.Ordinal).Select(k => new ControllerInput(state.Id, k)));
 
-            ControllerState start = this.baseline[state.Id];
+            ControllerState start = this.baseline[key];
             foreach ((string axis, double value) in state.Axes.OrderBy(a => a.Key, StringComparer.Ordinal))
             {
                 if (!start.Axes.TryGetValue(axis, out double origin))
@@ -78,19 +92,19 @@ internal sealed class InputWatcher
                 }
 
                 double distance = value - origin;
-                bool wasMoved = this.moved.Contains((state.Id, axis));
+                bool wasMoved = this.moved.Contains((key, axis));
                 if (!wasMoved && Math.Abs(distance) > AxisMove)
                 {
-                    this.moved.Add((state.Id, axis));
+                    this.moved.Add((key, axis));
                     inputs.Add(new ControllerInput(state.Id, axis, (distance > 0 ? "Pos_" : "Neg_") + axis));
                 }
                 else if (wasMoved && Math.Abs(distance) < AxisRearm)
                 {
-                    this.moved.Remove((state.Id, axis));
+                    this.moved.Remove((key, axis));
                 }
             }
 
-            this.previous[state.Id] = state;
+            this.previous[key] = state;
         }
 
         return inputs;
@@ -118,7 +132,7 @@ internal static class ControllerStates
     /// degree, outside 0-35999 when centred) is <c>Joy_POV1Up/Right/Down/Left</c>, a diagonal both; each axis in
     /// <paramref name="axes"/> (key without <c>Joy_</c>, raw value and range) scaled to 0-1.
     /// </summary>
-    public static ControllerState Joystick(string id, uint buttons, int pov, IEnumerable<(string Axis, uint Value, uint Min, uint Max)> axes)
+    public static ControllerState Joystick(string id, uint buttons, int pov, IEnumerable<(string Axis, uint Value, uint Min, uint Max)> axes, int slot = 0)
     {
         var pressed = new HashSet<string>(StringComparer.Ordinal);
         for (int bit = 0; bit < 32; bit++)
@@ -162,7 +176,7 @@ internal static class ControllerStates
             }
         }
 
-        return new ControllerState(id, pressed, scaled);
+        return new ControllerState(id, pressed, scaled, slot);
     }
 
     /// <summary>An XInput pad (<paramref name="index"/> 0-3): its buttons, the triggers past half as buttons, the sticks scaled to 0-1.</summary>
@@ -206,6 +220,8 @@ internal sealed class WinMmXInputSource : IControllerSource
     private const uint HasU = 0x04;
     private const uint HasV = 0x08;
     private const uint HasPov = 0x10;
+    private const uint HasPovContinuous = 0x40;
+    private const uint JoyReturnPovContinuous = 0x200;
 
     private readonly JoyCaps?[] caps = new JoyCaps?[MaxJoysticks];
     private int polls;
@@ -230,7 +246,9 @@ internal sealed class WinMmXInputSource : IControllerSource
                     continue;
                 }
 
-                var info = new JoyInfoEx { Size = (uint)Marshal.SizeOf<JoyInfoEx>(), Flags = JoyReturnAll };
+                // The continuous hat position where the device has one, so diagonals (4500...) come through.
+                uint flags = JoyReturnAll | ((c.Caps & HasPovContinuous) != 0 ? JoyReturnPovContinuous : 0);
+                var info = new JoyInfoEx { Size = (uint)Marshal.SizeOf<JoyInfoEx>(), Flags = flags };
                 if (joyGetPosEx(index, ref info) != 0)
                 {
                     continue;
@@ -258,7 +276,7 @@ internal sealed class WinMmXInputSource : IControllerSource
                 }
 
                 int pov = (c.Caps & HasPov) != 0 ? (int)info.Pov : -1;
-                states.Add(ControllerStates.Joystick(ControllerStates.Id(c.Mid, c.Pid), info.Buttons, pov, axes));
+                states.Add(ControllerStates.Joystick(ControllerStates.Id(c.Mid, c.Pid), info.Buttons, pov, axes, (int)index));
             }
             catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
             {
