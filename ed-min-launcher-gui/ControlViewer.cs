@@ -17,6 +17,20 @@ internal sealed class ControlViewer : Form
     private readonly Label status = new() { Dock = DockStyle.Bottom, AutoEllipsis = true, Height = 20, TextAlign = ContentAlignment.MiddleLeft };
     private readonly Button upload = new() { Text = "Upload to EDRefCard", AutoSize = true, Dock = DockStyle.Right, TabIndex = 4 };
     private readonly Button devices = new() { Text = "Devices", AutoSize = true, Dock = DockStyle.Right, TabIndex = 3 };
+    private readonly CheckBox test = new() { Text = "Press a button", Appearance = Appearance.Button, AutoSize = true, Dock = DockStyle.Right, TabIndex = 1 };
+    private readonly Func<IControllerSource>? controllers;
+
+    /// <summary>The device names the tree uses, for the device test's labels and matching.</summary>
+    private DeviceNames names;
+
+    /// <summary>Stops the device test's polling; null while it's off.</summary>
+    private CancellationTokenSource? testing;
+
+    /// <summary>The device test's last input, or null (none yet, or the test is off).</summary>
+    private ControllerInput? testInput;
+
+    /// <summary>The search text from before the device test, put back when it stops.</summary>
+    private string searchBeforeTest = "";
     private readonly string source;
 
     /// <summary>Why <c>controls.json</c> couldn't be used fully, shown in the status line; or null.</summary>
@@ -24,15 +38,35 @@ internal sealed class ControlViewer : Form
 
     /// <param name="upload">What "Upload to EDRefCard" does; null hides the button (previews).</param>
     /// <param name="devices">What "Devices" does (v0.12.1); null hides the button.</param>
-    internal ControlViewer(string title, string source, IReadOnlyList<TabNode> tabs, string? tableProblem, Func<Control, Task>? upload = null, Func<ControlViewer, Task>? devices = null)
+    /// <param name="names">The device names the tree was built with (v0.12.1, the device test); null: none.</param>
+    /// <param name="controllers">Makes the controller reader for the device test (v0.12.1); null hides its button.</param>
+    internal ControlViewer(string title, string source, IReadOnlyList<TabNode> tabs, string? tableProblem, Func<Control, Task>? upload = null,
+        Func<ControlViewer, Task>? devices = null, DeviceNames? names = null, Func<IControllerSource>? controllers = null)
     {
         this.tabs = tabs;
         this.source = source;
+        this.names = names ?? DeviceNames.None;
+        this.controllers = controllers;
 
         SuspendLayout();
         var searchLabel = new Label { Text = "Search:", AutoSize = true, Dock = DockStyle.Left, Padding = new Padding(0, 4, 4, 0) };
         var top = new Panel { Dock = DockStyle.Top, Height = 26, Padding = new Padding(8, 4, 8, 0) };
         top.Controls.AddRange([this.search, this.hideUnbound, searchLabel]);
+        if (controllers != null)
+        {
+            // Between the search box and "Hide unbound": docking goes from the last child to the first, so these sit
+            // just before "Hide unbound" in the list (a spacer, then the toggle inside it).
+            var gap = new Panel { Dock = DockStyle.Right, Width = 6 };
+            top.Controls.Add(gap);
+            top.Controls.SetChildIndex(gap, top.Controls.GetChildIndex(this.hideUnbound));
+            top.Controls.Add(this.test);
+            top.Controls.SetChildIndex(this.test, top.Controls.GetChildIndex(gap));
+            var innerGap = new Panel { Dock = DockStyle.Right, Width = 6 };
+            top.Controls.Add(innerGap);
+            top.Controls.SetChildIndex(innerGap, top.Controls.GetChildIndex(this.test));
+            this.test.CheckedChanged += (_, _) => testChanged();
+        }
+
         // Right of "Hide unbound": docked controls added later sit further out.
         if (devices != null)
         {
@@ -74,17 +108,38 @@ internal sealed class ControlViewer : Form
         StartPosition = FormStartPosition.CenterParent;
         AutoScaleDimensions = new SizeF(6F, 13F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(560, 600);
+        ClientSize = new Size(680, 600);
         MinimumSize = new Size(360, 300);
         ResumeLayout(false);
         PerformLayout();
 
         this.tableProblem = tableProblem;
+        KeyPreview = true;
+    }
+
+    /// <summary>Escape stops the device test.</summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.KeyCode == Keys.Escape && this.test.Checked)
+        {
+            this.test.Checked = false;
+            e.Handled = true;
+        }
+
+        base.OnKeyDown(e);
+    }
+
+    /// <summary>Closing stops the device test's polling.</summary>
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        this.testing?.Cancel();
+        base.OnFormClosed(e);
     }
 
     /// <summary>Shows every binding again with <paramref name="names"/> (v0.12.1: after a device was renamed).</summary>
     internal void Relabel(DeviceNames names)
     {
+        this.names = names;
         this.tabs = ControlTree.Relabel(this.tabs, names);
         fill();
     }
@@ -149,7 +204,7 @@ internal sealed class ControlViewer : Form
 
         var viewer = new ControlViewer(title, bindingsFolder, tabs, names.Problem,
             near => EdRefCardUpload.RunAsync(near, title, bindingsFolder, gameDir, description, log),
-            v => renameDevicesAsync(v, store, baseNames, log));
+            v => renameDevicesAsync(v, store, baseNames, log, new WinMmXInputSource()), baseNames.With(yours), () => new WinMmXInputSource());
         double zoom = (form as MainForm)?.Zoom ?? 1.0;
         if (Math.Abs(zoom - 1.0) > 0.001)
         {
@@ -161,18 +216,15 @@ internal sealed class ControlViewer : Form
     }
 
     /// <summary>
-    /// "Devices" (v0.12.1): the dialog for the devices the shown bindings use; saves the names changed and redraws. The
-    /// Windows names are looked up off the UI thread (the registry).
+    /// "Devices" (v0.12.1): the dialog for the devices the shown bindings use and the connected joysticks (one read of
+    /// <paramref name="controllers"/>); saves the names changed and redraws. The controllers and Windows' names (the
+    /// registry) are read off the UI thread.
     /// </summary>
-    private static async Task renameDevicesAsync(ControlViewer viewer, AppStore store, DeviceNames baseNames, Action<string> log)
+    private static async Task renameDevicesAsync(ControlViewer viewer, AppStore store, DeviceNames baseNames, Action<string> log, IControllerSource controllers)
     {
         IReadOnlyList<string> used = ControlTree.Devices(viewer.Tabs);
         NameMap yours = store.Config.DeviceNames;
-        List<DeviceEntry> entries = await Task.Run(() => used.Select(d =>
-        {
-            (string name, DeviceNameSource source) = baseNames.Lookup(d);
-            return new DeviceEntry(d, name, source, false, yours.GetValueOrDefault(d));
-        }).ToList());
+        List<DeviceEntry> entries = await Task.Run(() => DeviceEntries(used, controllers.Poll(), baseNames, yours));
         if (viewer.IsDisposed || DeviceNamesDialog.Ask(viewer, entries, !store.ReadOnly) is not IReadOnlyDictionary<string, string> changed)
         {
             return;
@@ -188,10 +240,98 @@ internal sealed class ControlViewer : Form
         }
     }
 
+    /// <summary>
+    /// The device test (v0.12.1) on or off. On: the search box shows what to do, the reader is polled about every 50 ms
+    /// off the UI thread, and each new input filters the tree. Off: polling stops and the search comes back.
+    /// </summary>
+    private void testChanged()
+    {
+        this.testing?.Cancel();
+        this.testing = null;
+        this.testInput = null;
+        if (this.test.Checked && this.controllers != null)
+        {
+            this.searchBeforeTest = this.search.Text;
+            this.search.Enabled = false;
+            this.hideUnbound.Enabled = false;
+            this.search.Text = "Waiting for a button, hat or axis...";
+            var cts = new CancellationTokenSource();
+            this.testing = cts;
+            _ = pollAsync(this.controllers(), cts);
+        }
+        else
+        {
+            this.search.Enabled = true;
+            this.hideUnbound.Enabled = true;
+            this.search.Text = this.searchBeforeTest;
+        }
+
+        fill();
+    }
+
+    private async Task pollAsync(IControllerSource source, CancellationTokenSource cts)
+    {
+        var watcher = new InputWatcher();
+        try
+        {
+            while (!cts.IsCancellationRequested)
+            {
+                IReadOnlyList<ControllerState> states = await Task.Run(source.Poll, cts.Token);
+                if (cts.IsCancellationRequested || IsDisposed)
+                {
+                    return;
+                }
+
+                IReadOnlyList<ControllerInput> inputs = watcher.Next(states);
+                if (inputs.Count > 0)
+                {
+                    // A pad can show up twice (XInput and WinMM): prefer an input some control uses.
+                    this.testInput = inputs.FirstOrDefault(i => ControlTree.FilterByInput(this.tabs, i, this.names).Count > 0) ?? inputs[0];
+                    this.search.Text = this.testInput.Describe(this.names);
+                    fill();
+                }
+
+                await Task.Delay(50, cts.Token);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Stopped.
+        }
+        finally
+        {
+            cts.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// The Devices dialog's list: the devices <paramref name="used"/> by the bindings, then connected joysticks they don't
+    /// use; a used device is connected when a connected one has its id or game name. Pads read through XInput aren't
+    /// listed (their keys show as "Gamepad").
+    /// </summary>
+    internal static List<DeviceEntry> DeviceEntries(IReadOnlyList<string> used, IReadOnlyList<ControllerState> connected, DeviceNames baseNames, NameMap yours)
+    {
+        List<string> sticks = [.. connected.Where(c => !c.IsPad).Select(c => c.Id).Distinct(StringComparer.OrdinalIgnoreCase)];
+        bool same(string a, string b) =>
+            string.Equals(a, b, StringComparison.OrdinalIgnoreCase)
+            || (baseNames.GameName(a) is string game && string.Equals(game, baseNames.GameName(b), StringComparison.OrdinalIgnoreCase));
+        DeviceEntry entry(string device, bool isConnected)
+        {
+            (string name, DeviceNameSource source) = baseNames.Lookup(device);
+            return new DeviceEntry(device, name, source, isConnected, yours.GetValueOrDefault(device));
+        }
+
+        return [.. used.Select(d => entry(d, sticks.Any(s => same(s, d)))), .. sticks.Where(s => !used.Any(d => same(s, d))).Select(s => entry(s, true))];
+    }
+
     private void fill()
     {
-        IReadOnlyList<TabNode> shown = ControlTree.Filter(this.tabs, this.search.Text, this.hideUnbound.Checked);
-        bool searching = this.search.Text.Trim().Length > 0;
+        bool deviceTest = this.test.Checked;
+        IReadOnlyList<TabNode> shown =
+            !deviceTest ? ControlTree.Filter(this.tabs, this.search.Text, this.hideUnbound.Checked)
+            : this.testInput == null ? this.tabs
+            : ControlTree.FilterByInput(this.tabs, this.testInput, this.names);
+        bool searching = deviceTest ? this.testInput != null : this.search.Text.Trim().Length > 0;
         int count = 0;
         var expand = new List<TreeNode>();
 
@@ -242,6 +382,14 @@ internal sealed class ControlViewer : Form
         if (this.tree.Nodes.Count > 0)
         {
             this.tree.Nodes[0].EnsureVisible();
+        }
+
+        if (deviceTest)
+        {
+            this.status.Text = this.testInput == null ? "Device test: press a button or hat, or move an axis far. Escape stops."
+                : count == 0 ? "No control uses " + this.testInput.Describe(this.names) + "."
+                : count + (count == 1 ? " control uses " : " controls use ") + this.testInput.Describe(this.names) + ".";
+            return;
         }
 
         this.status.Text = (searching || this.hideUnbound.Checked ? count + " controls match" : count + " controls")

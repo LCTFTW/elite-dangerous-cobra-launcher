@@ -51,6 +51,7 @@ Branch `v0.12.1-joysticks`. Decisions: `docs/decisions/v0.12.1.md`. Backlog orig
 - `InputWatcher.Next(previous, current, baseline)` (pure) → the inputs that just went active: a button pressed, a hat direction entered, an axis that moved more than half its range from its value when the test started (as `Pos_`/`Neg_`, and the whole axis). XInput pads give `GamePad_` keys; triggers count as buttons past half.
 - As built: `InputWatcher` keeps the start and the last snapshot itself (`Next(current)`); an axis counts once it moves 0.35 of its range from its start (half the range would never be reached by a centred stick), and again only after coming back within 0.15. A device connected during the test starts from its first snapshot.
 - `ControlTree.FilterByInput(tabs, InputKey)` → the controls with that input in a primary, secondary or axis binding or as a modifier, all tabs, sections without matches dropped. A device matches by its id or its game name.
+- As built: an axis that WinMM reports as U or V shows as "U axis"/"V axis" (Elite's names); the smoke test tells whether the owner's thumb stick needs mapping to RX/RY. The viewer opens 680 wide so the search box can show the input.
 - The viewer: a "Press a button" toggle next to the search. On: the search box is disabled and shows "Press a button, move a stick..."; each new input replaces the filter and the box shows it ("VKB Gladiator: Button 10"). "No control uses <input>" when nothing matches. Off, Escape or closing the window stops polling and restores the search.
 
 ## Steps
@@ -59,7 +60,7 @@ Branch `v0.12.1-joysticks`. Decisions: `docs/decisions/v0.12.1.md`. Backlog orig
 ~~3. **Device names**: `devices.json` (and its build and release copy), the Windows name behind an interface, `deviceNames` in `gui_settings.json`, the naming order. Tests; `docs/data.md`.~~
 ~~4. **Devices dialog**: the dialog and the viewer button; render preview; smoke item.~~
 ~~5. **Controller reading**: `IControllerSource`, the WinMM/XInput P/Invoke source, `InputWatcher`; `ControlRow` inputs and `ControlTree.FilterByInput`. Tests with fake snapshots.~~
-6. **Device test in the viewer**: the toggle, polling, the filter; smoke item (the owner's sticks: buttons, the hat, each axis; the RX/RY/U/V check).
+~~6. **Device test in the viewer**: the toggle, polling, the filter; smoke item (the owner's sticks: buttons, the hat, each axis; the RX/RY/U/V check).~~
 7. **Docs**: README (features), `docs/architecture.md`, devlog.
 
 ## Done when

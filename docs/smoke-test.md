@@ -306,4 +306,10 @@ Use the latest `dist\0.12.1-rc<n>`, with your sticks plugged in.
 - [ ] View the Steam Controller set: Xbox labels ("A", "LB", "D-pad up", "Left stick X"), device "Gamepad (Steam Input)".
 - [ ] **Devices**: lists both sticks with their ids, "Name from: Windows" (or the brand list), and connected. Name one "Right stick", OK: the tree shows "Right stick: Button 10". Reopen Cobra Launcher and the viewer: the name stays. Clear it, OK: Windows' name is back.
 - [ ] In a secondary window, Devices says names aren't saved; a name given there is gone after it closes.
+- [ ] **Press a button** (the toggle next to the search box): the box says it's waiting and greys out. Press a stick button: the tree shows only the controls bound to it, and the box and status line name it ("Right stick: Button 10"). Press a button with nothing bound: "No control uses ...".
+- [ ] The hat: each direction shows its controls ("Hat 1 up"); a diagonal counts as two directions.
+- [ ] Each axis, pushed far one way: X, Y, the twist (RZ) and the small thumb stick. **Note what the thumb stick shows**: if it says "U axis" or "V axis" with no controls while your set binds RX/RY, tell Claude (the WinMM axes need mapping).
+- [ ] A gamepad (or the Steam Controller): "Gamepad: A" and its controls.
+- [ ] Escape or the toggle again stops the test and puts your search back; closing the viewer while it runs is fine.
+- [ ] **Devices** shows "Connected: Yes" for the sticks that are plugged in, and a connected stick the set doesn't use as an extra line.
 

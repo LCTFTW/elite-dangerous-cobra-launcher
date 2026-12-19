@@ -94,4 +94,25 @@ public class ControllerInputTests
         Assert.Equal("Right stick: X axis −", new ControllerInput("231D0200", "Joy_XAxis", "Neg_Joy_XAxis").Describe(names));
         Assert.Equal("Gamepad: A", new ControllerInput("XInput1", "GamePad_FaceDown").Describe(names));
     }
+
+    [Fact]
+    public void DeviceEntries_UsedThenConnected_MatchedByIdOrGameName_PadsLeftOut()
+    {
+        DeviceNames names = DeviceNames.Parse("<Root><SaitekX52><PID>0255</PID><VID>06A3</VID></SaitekX52></Root>");
+        ControllerState[] connected =
+        [
+            ControllerStates.Joystick("231D0200", 0, -1, []),
+            ControllerStates.Joystick("06A30255", 0, -1, []),
+            ControllerStates.Joystick("33440001", 0, -1, []),
+            ControllerStates.Pad(0, 0, 0, 0, 0, 0, 0, 0),
+        ];
+
+        List<DeviceEntry> entries = ControlViewer.DeviceEntries(["231D0200", "231D0201", "SaitekX52"], connected, names, NameMap.Create([new("231D0200", "Right stick")]));
+
+        Assert.Equal(["231D0200", "231D0201", "SaitekX52", "33440001"], entries.Select(e => e.Device));
+        Assert.Equal([true, false, true, true], entries.Select(e => e.Connected));
+        Assert.Equal("Right stick", entries[0].Yours);
+        Assert.Equal(("Saitek X52", DeviceNameSource.Game), (entries[2].Name, entries[2].Source));
+        Assert.Equal(("Device 33440001", DeviceNameSource.None), (entries[3].Name, entries[3].Source));
+    }
 }
