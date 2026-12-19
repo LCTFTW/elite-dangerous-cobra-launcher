@@ -75,6 +75,9 @@
             }
 #endif
 
+            // v0.12: unexpected errors are written to gui_crash.log here from now on.
+            CrashLog.Folder = folder;
+
             // v0.8.1: the setup shows on a fresh start (no settings files, checked before the store loads and after the
             // copy above, so upgrades never see it) or with --setup. Never in a secondary window.
             bool showSetup = !startup.Secondary && (startup.Setup || FirstStartSetup.IsFirstStart(folder));
@@ -113,6 +116,12 @@
             bool devFolder = !Paths.Same(store.FolderPath, AppFolders.Release()) && !Paths.Same(store.FolderPath, AppFolders.MinEdLauncher());
             mainForm.Text = AppTitle.For(startup.Secondary, devFolder ? store.FolderPath : null);
 
+            if (startup.TestCrash)
+            {
+                // Goes to the ThreadException handler like any unexpected error: the dialog and gui_crash.log.
+                mainForm.Shown += (_, _) => throw new InvalidOperationException("Test crash (" + StartupArgs.TestCrashOption + "): nothing is wrong.");
+            }
+
             Application.Run(mainForm);
         }
 
@@ -125,6 +134,14 @@
             return AppFolders.Ours();
         }
 
+        /// <summary>The error dialog's text: the message, then where the details were saved (v0.12).</summary>
+        internal static string CrashMessage(string? message, string? savedTo) =>
+            (string.IsNullOrWhiteSpace(message) ? "Unknown error." : message)
+            + Environment.NewLine + Environment.NewLine
+            + (savedTo != null
+                ? "The details were saved to " + savedTo + ". Attach that file to a bug report (check it for personal details first)."
+                : "The details couldn't be saved to " + CrashLog.FileName + ".");
+
         private static void ShowStartupError(string message) =>
             MessageBox.Show(message, AppTitle.Name + ": can't start", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
@@ -132,8 +149,9 @@
         {
             // Trace, not Debug: Debug.WriteLine is compiled out of Release builds, which lost the stack trace.
             System.Diagnostics.Trace.WriteLine(ex);
+            string? saved = CrashLog.Save(ex);
             MessageBox.Show(
-                ex?.Message ?? "Unknown error.",
+                CrashMessage(ex?.Message, saved),
                 AppTitle.Name + ": unexpected error",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);

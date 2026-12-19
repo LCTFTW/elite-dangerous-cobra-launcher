@@ -64,6 +64,7 @@ Branch `v0.12-control-viewer`. Decisions: `docs/decisions/v0.12.md`. Backlog ori
 
 ### Crash log
 - `Program.cs`'s unhandled exception handlers also append to `gui_crash.log` in the data folder: time, version, the exception with its stack trace and inner exceptions, and the last 50 console lines (masked). The dialog says where the file is. Writing it never throws.
+- As built: the console lines are kept in memory (`CrashLog.Recent`, fed the log file's masked text even when the log file is off). The hidden startup option `--test-crash` throws an error once the window shows, so the owner can check the dialog and the file in a release build.
 - `.github/ISSUE_TEMPLATE/bug_report.yml` asks for the file's last entry.
 
 ## Steps
@@ -73,7 +74,7 @@ Branch `v0.12-control-viewer`. Decisions: `docs/decisions/v0.12.md`. Backlog ori
 ~~4. **Tree and search**: `ControlTree` with tests.~~
 ~~5. **Viewer window**: `ControlViewer`, the Bindings tab button and menu items; render preview; smoke items.~~
 ~~6. **Upload to EDRefCard**: `EdRefCard`, the dialog, the button and menu item; tests with a fake handler; smoke item (one real upload by the owner).~~
-7. **Crash log**: the file, the dialog line, the bug template; tests for the text.
+~~7. **Crash log**: the file, the dialog line, the bug template; tests for the text.~~
 8. **Docs**: README (features), `docs/architecture.md`, `docs/data.md` (`controls.json`), devlog.
 
 ## Done when

@@ -287,3 +287,12 @@ Use the latest `dist\0.12.0-rc<n>`. Each upload makes a card on edrefcard.info t
 - [ ] Upload: the console says "Uploading Custom.4.2.binds to EDRefCard (unlisted)...", then the card's link; the card opens in the browser and shows the set's bindings. Devices EDRefCard doesn't know (the Steam Input pad) get a console line.
 - [ ] In a control viewer ("View game's controls..."), "Upload to EDRefCard..." at the top right uploads what that viewer shows.
 - [ ] With the network off (or the Wi-Fi disconnected), an upload shows "Couldn't reach EDRefCard: ..." and the console says it failed. Cancel in the dialog uploads nothing.
+
+## Z. Crash log (v0.12)
+
+Use the latest `dist\0.12.0-rc<n>`.
+
+- [ ] Start a secondary window with the test option: a shortcut or command line `cobra-launcher.exe --secondary --test-crash`. Once the window shows, an "unexpected error" dialog says "Test crash (--test-crash): nothing is wrong." and that the details were saved to `...\gui_crash.log` in the data folder.
+- [ ] Open that file: the time, the version, the exception with its stack trace, and the last console lines (the window's first lines). Nothing in it shows a password or token.
+- [ ] Do it a second time: the file gets a second entry below the first. The window keeps working after OK.
+- [ ] The bug report form on GitHub (New issue → Bug report) has a "Crash log" field.
