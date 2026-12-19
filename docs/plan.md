@@ -53,7 +53,7 @@ Branch `v0.12.1-joysticks`. Decisions: `docs/decisions/v0.12.1.md`. Backlog orig
 - The viewer: a "Press a button" toggle next to the search. On: the search box is disabled and shows "Press a button, move a stick..."; each new input replaces the filter and the box shows it ("VKB Gladiator: Button 10"). "No control uses <input>" when nothing matches. Off, Escape or closing the window stops polling and restores the search.
 
 ## Steps
-1. **Set version**: csproj `0.12.1`, this plan, the decisions, backlog move.
+~~1. **Set version**: csproj `0.12.1`, this plan, the decisions, backlog move.~~
 2. **Key names and button maps**: Xbox labels, joystick keys, `ButtonMaps`, Steam Input pad. Tests on temp files.
 3. **Device names**: `devices.json` (and its build and release copy), the Windows name behind an interface, `deviceNames` in `gui_settings.json`, the naming order. Tests; `docs/data.md`.
 4. **Devices dialog**: the dialog and the viewer button; render preview; smoke item.
