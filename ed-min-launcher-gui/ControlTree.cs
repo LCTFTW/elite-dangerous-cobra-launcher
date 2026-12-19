@@ -120,13 +120,14 @@ internal static class ControlTree
     }
 
     /// <summary>
-    /// The tree with only the controls whose name, game name or bindings contain every word of <paramref name="text"/>
-    /// (case-insensitive), and only bound ones when <paramref name="hideUnbound"/>. Empty sections drop out; a tab
+    /// The tree with only the controls where every word of <paramref name="text"/> starts a word of the name, the game
+    /// name or the bindings (case-insensitive: "shift x" finds "Left Shift + X", "yawleft" finds <c>YawLeftButton</c>),
+    /// and only bound ones when <paramref name="hideUnbound"/>. Empty sections drop out; a tab
     /// stays only if it has matches, or shows a problem and nothing is searched for.
     /// </summary>
     public static IReadOnlyList<TabNode> Filter(IReadOnlyList<TabNode> tabs, string text, bool hideUnbound)
     {
-        string[] words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        string[] words = splitWords(text);
         bool matches(ControlRow row)
         {
             if (hideUnbound && !row.IsBound)
@@ -134,8 +135,8 @@ internal static class ControlTree
                 return false;
             }
 
-            string haystack = row.Name + " " + row.RawName + " " + string.Join(" ", row.Bindings);
-            return words.All(w => haystack.Contains(w, StringComparison.OrdinalIgnoreCase));
+            string[] haystack = splitWords(row.Name + " " + row.RawName + " " + string.Join(" ", row.Bindings));
+            return words.All(w => haystack.Any(h => h.StartsWith(w, StringComparison.OrdinalIgnoreCase)));
         }
 
         var result = new List<TabNode>();
@@ -152,6 +153,9 @@ internal static class ControlTree
 
         return result;
     }
+
+    private static string[] splitWords(string text) =>
+        text.Split([.. text.Where(c => !char.IsLetterOrDigit(c)).Distinct()], StringSplitOptions.RemoveEmptyEntries);
 
     private static ControlRow row(BoundControl control, string name, DeviceNames devices)
     {

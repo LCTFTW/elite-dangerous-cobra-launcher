@@ -266,3 +266,14 @@ Debug build, Dry run on. Needs 3 CMDRs (at least one logged in) and 3 profiles; 
 
 - [ ] Dry run: after min-ed-launcher exits, the button reads END DRY RUN and the launch keeps running (a close-on-quit app stays, status "Running (started by launch)"). END DRY RUN: the app is closed, the sets go back, and with "Auto close" on the close countdown follows (its CANCEL CLOSE still works). With auto-restart on the profile, the restart countdown follows instead, and cancelling it ends the launch.
 - [ ] Close messages: a close-on-quit app closed after the game (or END DRY RUN): "Closed <app>." Close it by hand first, then end the run: "Failed to close <app>: not running." Kill on the Companion apps tab with the app not running: the same line.
+
+## X. Control viewer (v0.12)
+
+Use the latest `dist\0.12.0-rc<n>`. The viewer only reads files; nothing in `Options\Bindings` or the sets folder changes (compare the folders' modified times before and after if in doubt).
+
+- [ ] Configuration → Bindings: "View controls..." and "View game's controls..." on the second row, and right-click on a set offers "View controls...". The Graphics tab has neither.
+- [ ] "View game's controls...": the window lists General, Ship, SRV and On foot controls, each with the preset the game uses for it ("Ship controls (Custom)", "General controls (ConsoleX360, built-in)"). **Check against the game**: each tab here uses the same preset as the in-game Controls menu (the order of the four `StartPreset.4.start` lines is a guess), and the sections and their controls are on the tab where the game has them. Note every heading or control that's elsewhere in game.
+- [ ] Open a few sections: each control shows its bindings in plain words ("Keyboard: A", "Gamepad: L Bumper + R Bumper", an axis with "(inverted)" where it is). Unbound controls are grey. Hovering a control shows its game name (`YawLeftButton`).
+- [ ] Search: type a name ("boost"), a key ("shift x"), a device ("gamepad"): only matching controls show, opened. "Hide unbound" hides the grey ones. Clearing the search brings the full tree back. Ctrl+C on a line copies it.
+- [ ] A set: right-click → "View controls..." shows that set's controls (the window title names it). With the game folder unset (General → Game folder, empty it for a moment), tabs that use a built-in preset say they can't be read.
+- [ ] The window resizes, stays open next to the launcher, and several can be open at once. At 150% scaling and with the window zoom on, nothing is cut off.

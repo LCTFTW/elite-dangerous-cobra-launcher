@@ -223,6 +223,25 @@ internal static class PresetFiles
         return builtIn != null && File.Exists(builtIn) ? new PresetFile(builtIn, BuiltIn: true) : null;
     }
 
+    /// <summary>
+    /// The game's <c>ControlSchemes</c> folder under <paramref name="gameDir"/>: the 4.0 client's (Odyssey, Horizons 4.0)
+    /// first, then Horizons 3.8's; null when the game folder isn't set or has neither.
+    /// </summary>
+    public static string? ControlSchemesFor(string? gameDir)
+    {
+        foreach (string product in new[] { "edo", "edh" })
+        {
+            string? folder = ProductFolder.Detect(gameDir, product);
+            string? schemes = folder == null ? null : Path.Combine(folder, ControlSchemesFolder);
+            if (schemes != null && Directory.Exists(schemes))
+            {
+                return schemes;
+            }
+        }
+
+        return null;
+    }
+
     private static int number(string digits) =>
         int.TryParse(digits, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : int.MaxValue;
 }

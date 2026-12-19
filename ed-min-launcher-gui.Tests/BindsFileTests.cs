@@ -153,6 +153,23 @@ public sealed class BindsFileTests : IDisposable
         Assert.Null(PresetFiles.Find("ConsoleX360", bindings, null));
     }
 
+    [Fact]
+    public void ControlSchemes_TheOdysseyClientFirst_ThenHorizons()
+    {
+        string game = this.temp.Dir("Game");
+        string horizons = this.temp.Dir(@"Game\Products\elite-dangerous-64\ControlSchemes");
+        File.WriteAllText(Path.Combine(game, "Products", "elite-dangerous-64", "EliteDangerous64.exe"), "");
+
+        Assert.Equal(horizons, PresetFiles.ControlSchemesFor(game));
+
+        string odyssey = this.temp.Dir(@"Game\Products\elite-dangerous-odyssey-64\ControlSchemes");
+        File.WriteAllText(Path.Combine(game, "Products", "elite-dangerous-odyssey-64", "EliteDangerous64.exe"), "");
+
+        Assert.Equal(odyssey, PresetFiles.ControlSchemesFor(game));
+        Assert.Null(PresetFiles.ControlSchemesFor(null));
+        Assert.Null(PresetFiles.ControlSchemesFor(this.temp.Dir("Empty")));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("..\\x")]

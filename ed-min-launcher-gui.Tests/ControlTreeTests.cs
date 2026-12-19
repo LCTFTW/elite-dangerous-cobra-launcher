@@ -135,6 +135,8 @@ public sealed class ControlTreeTests : IDisposable
     [InlineData("YAWLEFT", new[] { "Yaw left" })]
     [InlineData("shift x", new[] { "All stop" })]
     [InlineData("keyboard", new[] { "All stop", "Yaw left", "Steer left", "Brand New Control" })]
+    [InlineData("keyboard a", new[] { "All stop", "Yaw left" })]
+    [InlineData("pad", new[] { "UI up" })]
     [InlineData("nothing matches", new string[0])]
     public void Filter_ByNameGameNameOrBinding_AllWords(string text, string[] expected)
     {

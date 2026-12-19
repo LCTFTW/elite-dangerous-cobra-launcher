@@ -70,7 +70,7 @@ Branch `v0.12-control-viewer`. Decisions: `docs/decisions/v0.12.md`. Backlog ori
 ~~2. **Reading bindings**: `BindsFile`, `StartPreset`, `PresetFiles`, with tests on temp files. Check the four `StartPreset` lines' sections against the owner's files.~~
 ~~3. **Names**: `controls.json` (all controls of the owner's `Custom.4.2.binds` and the built-in presets, names from EDRefCard2, tabs and sections drafted), `ControlNames`, `BindingText`, `THIRD-PARTY-NOTICES.md`, the build and release copy. Tests.~~
 ~~4. **Tree and search**: `ControlTree` with tests.~~
-5. **Viewer window**: `ControlViewer`, the Bindings tab button and menu items; render preview; smoke items.
+~~5. **Viewer window**: `ControlViewer`, the Bindings tab button and menu items; render preview; smoke items.~~
 6. **Upload to EDRefCard**: `EdRefCard`, the dialog, the button and menu item; tests with a fake handler; smoke item (one real upload by the owner).
 7. **Crash log**: the file, the dialog line, the bug template; tests for the text.
 8. **Docs**: README (features), `docs/architecture.md`, `docs/data.md` (`controls.json`), devlog.
