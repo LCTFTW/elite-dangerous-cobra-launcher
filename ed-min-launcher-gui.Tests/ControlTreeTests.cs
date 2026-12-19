@@ -121,6 +121,17 @@ public sealed class ControlTreeTests : IDisposable
     }
 
     [Fact]
+    public void StartPresetLocked_EveryTabSaysSo_NoThrow()
+    {
+        using var locked = new FileStream(Path.Combine(this.bindings, "StartPreset.4.start"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        IReadOnlyList<TabNode> tabs = build();
+
+        Assert.Equal(4, tabs.Count);
+        Assert.All(tabs, t => Assert.StartsWith("StartPreset.4.start couldn't be read", t.Problem));
+    }
+
+    [Fact]
     public void BrokenPreset_TabSaysSo()
     {
         File.WriteAllText(Path.Combine(this.bindings, "Custom.4.2.binds"), "<Root");

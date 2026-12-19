@@ -77,7 +77,7 @@ Shipped with the launcher (install folder, both zips; `CopyToPublishDirectory`, 
 - A detected app counts as already added when a companion app's path is any of its candidates (every uninstall-entry and `paths` location), not only the one found.
 
 ### `gui_crash.log` (v0.12)
-Plain text, appended, never read by the launcher. Each unexpected error (`Program`'s handlers) adds an entry: a `==== <time> | Cobra Launcher <version> | <Windows version>` line, the exception (`Exception.ToString()`: type, message, stack trace, inner exceptions) and the last 50 console lines as the log file has them (masked). Written to the data folder in use (`--data-dir` included, secondary windows too); the error dialog says where. Nothing trims it; users can delete it.
+Plain text, appended, never read by the launcher. Each unexpected error (`Program`'s handlers) adds an entry: a `==== <time> | Cobra Launcher <version> | <Windows version>` line, the exception (`Exception.ToString()`: type, message, stack trace, inner exceptions) and the last 50 console lines as the log file has them (masked). Written to the data folder in use (`--data-dir` included; not by a secondary window, which writes nothing there); the error dialog says where. Nothing trims it; users can delete it.
 
 ### `controls.json` (v0.12): next to the exe, not in this folder
 Shipped like `known-apps.json` (install folder, both zips, kept out of the single-file bundle). Read once per run by `ControlNames`; never written. The control viewer's table: the in-game Controls tabs, their sections in menu order, and each control's readable name. Names come from EDRefCard2's `controlsData.py` (MIT, `THIRD-PARTY-NOTICES.md`) in sentence case; tabs and sections were drafted from the game's menus.

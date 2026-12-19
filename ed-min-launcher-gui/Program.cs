@@ -75,8 +75,12 @@
             }
 #endif
 
-            // v0.12: unexpected errors are written to gui_crash.log here from now on.
-            CrashLog.Folder = folder;
+            // v0.12: unexpected errors are written to gui_crash.log here from now on. Not by a secondary window, which
+            // writes nothing to the data folder (v0.7).
+            if (!startup.Secondary)
+            {
+                CrashLog.Folder = folder;
+            }
 
             // v0.8.1: the setup shows on a fresh start (no settings files, checked before the store loads and after the
             // copy above, so upgrades never see it) or with --setup. Never in a secondary window.

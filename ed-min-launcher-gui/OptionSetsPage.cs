@@ -53,16 +53,16 @@ internal sealed class OptionSetsPage
         bool bindings = Kind == OptionsKind.Bindings;
         Button[] row1 = CodeLayout.PlaceRow(6, 6, font, factor, 100,
         [
-            Ui.NewButton("Save current " + noun + " as...", save_Click),
-            Ui.NewButton("Load into game...", load_Click),
-            Ui.NewButton("Rename...", rename_Click),
-            .. bindings ? new[] { Ui.NewButton("Upload to EDRefCard...", uploadSet_Click) } : [],
+            Ui.NewButton("Save current " + noun + " as", save_Click),
+            Ui.NewButton("Load into game", load_Click),
+            Ui.NewButton("Rename", rename_Click),
+            .. bindings ? new[] { Ui.NewButton("View controls", viewSet_Click), Ui.NewButton("Upload to EDRefCard", uploadSet_Click) } : [],
         ]);
         Button[] row2 = CodeLayout.PlaceRow(6, 35, font, factor, 100,
         [
             Ui.NewButton("Open sets folder", openSets_Click),
             Ui.NewButton("Open game folder", openGame_Click),
-            .. bindings ? new[] { Ui.NewButton("View controls...", viewSet_Click), Ui.NewButton("View game's controls...", viewGame_Click) } : [],
+            .. bindings ? new[] { Ui.NewButton("View active controls", viewGame_Click) } : [],
         ]);
         Button[] delete = CodeLayout.PlaceRow(6, 6, font, factor, 121, Ui.NewButton("Delete selected", delete_Click));
         CodeLayout.AlignRight(width - 6, delete);
@@ -84,16 +84,16 @@ internal sealed class OptionSetsPage
         if (bindings)
         {
             var menu = new ContextMenuStrip();
-            menu.Items.Add("View controls...", null, viewSet_Click);
-            menu.Items.Add("Upload to EDRefCard...", null, uploadSet_Click);
+            menu.Items.Add("View controls", null, viewSet_Click);
+            menu.Items.Add("Upload to EDRefCard", null, uploadSet_Click);
             this.list.ContextMenuStrip = menu;
-            // A right-click selects the set under the mouse first, so the menu acts on it.
+            // A right-click selects the set under the mouse first, so the menu acts on it; one on empty space selects
+            // nothing, so the menu never acts on a set that was selected before.
             this.list.MouseDown += (_, e) =>
             {
-                int index = this.list.IndexFromPoint(e.Location);
-                if (e.Button == MouseButtons.Right && index >= 0)
+                if (e.Button == MouseButtons.Right)
                 {
-                    this.list.SelectedIndex = index;
+                    this.list.SelectedIndex = this.list.IndexFromPoint(e.Location);
                 }
             };
             page.Disposed += (_, _) => menu.Dispose();
@@ -110,6 +110,9 @@ internal sealed class OptionSetsPage
     public OptionsKind Kind => Swap.Kind;
 
     private bool closing => this.page.IsDisposed || this.page.Disposing;
+
+    /// <summary>An EDRefCard upload is running (it can take a minute): a second click doesn't start another.</summary>
+    private bool uploading;
 
     /// <summary>The set names, or none if the folder can't be read (the error goes to the console).</summary>
     public IReadOnlyList<string> ListSets()
@@ -336,7 +339,21 @@ internal sealed class OptionSetsPage
             return;
         }
 
-        await EdRefCardUpload.RunAsync(this.page, "set " + set, Swap.SetFolder(set), this.store.Config.GameDir, set, this.log);
+        if (this.uploading)
+        {
+            Ui.Info(this.page, "An upload to EDRefCard is already running.", "Upload to EDRefCard");
+            return;
+        }
+
+        this.uploading = true;
+        try
+        {
+            await EdRefCardUpload.RunAsync(this.page, "set " + set, Swap.SetFolder(set), this.store.Config.GameDir, set, this.log);
+        }
+        finally
+        {
+            this.uploading = false;
+        }
     }
 
     /// <summary>The control viewer for the game's own bindings folder, or the set linked in for a running game (v0.12).</summary>
@@ -346,7 +363,7 @@ internal sealed class OptionSetsPage
         if (!Directory.Exists(folder))
         {
             Ui.Info(this.page, "The game's bindings folder doesn't exist yet: " + folder + Environment.NewLine
-                + "Elite creates it once you change a setting in game.", "View game's controls");
+                + "Elite creates it once you change a setting in game.", "View active controls");
             return;
         }
 

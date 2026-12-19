@@ -36,7 +36,11 @@ internal static class ControlTree
     /// </summary>
     public static IReadOnlyList<TabNode> Build(ControlNames names, string bindingsFolder, string? controlSchemesFolder, DeviceNames devices)
     {
-        IReadOnlyList<string?> presets = StartPreset.Load(bindingsFolder);
+        if (!StartPreset.TryLoad(bindingsFolder, out IReadOnlyList<string?> presets, out string? startProblem))
+        {
+            return [.. names.Tabs.Select(t => new TabNode(t.Name, null, false, startProblem, []))];
+        }
+
         var loaded = new Dictionary<string, (PresetFile? File, BindsFile? Binds, string? Problem)>(StringComparer.OrdinalIgnoreCase);
 
         (PresetFile? File, BindsFile? Binds, string? Problem) open(string preset)

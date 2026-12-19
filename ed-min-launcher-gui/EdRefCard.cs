@@ -66,7 +66,8 @@ internal sealed class EdRefCard
         {
             using HttpContent content = Content(Path.GetFileName(path), bytes, description, listed);
             using HttpResponseMessage response = await this.client.PostAsync(Endpoint, content, token);
-            string body = await response.Content.ReadAsStringAsync(token);
+            // As UTF-8 whatever the charset says: ReadAsStringAsync throws on a charset it doesn't know.
+            string body = System.Text.Encoding.UTF8.GetString(await response.Content.ReadAsByteArrayAsync(token));
             return Read(response.StatusCode, body);
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)

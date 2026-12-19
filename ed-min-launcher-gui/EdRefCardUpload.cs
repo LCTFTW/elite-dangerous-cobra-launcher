@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace ed_min_launcher_gui;
 
 /// <summary>
-/// "Upload to EDRefCard..." (v0.12): asks which preset file to send, a description and whether to list the card, then
+/// "Upload to EDRefCard" (v0.12): asks which preset file to send, a description and whether to list the card, then
 /// uploads it with <see cref="EdRefCard"/> and opens the card. Used by the Bindings tab and the control viewer.
 /// </summary>
 internal sealed class EdRefCardUpload : Form
@@ -78,7 +78,9 @@ internal sealed class EdRefCardUpload : Form
         bool listed;
         using (var dialog = new EdRefCardUpload(files, defaultDescription))
         {
-            FormZoom.ZoomDialog(dialog, (near.FindForm() as MainForm)?.Zoom ?? 1.0);
+            // From a control viewer, the main window is the viewer's owner.
+            Form? nearForm = near.FindForm();
+            FormZoom.ZoomDialog(dialog, (nearForm as MainForm ?? nearForm?.Owner as MainForm)?.Zoom ?? 1.0);
             if (dialog.ShowDialog(Ui.OwnerOf(near)) != DialogResult.OK || dialog.file.SelectedItem is not Item item)
             {
                 return;
@@ -91,7 +93,6 @@ internal sealed class EdRefCardUpload : Form
 
         log("Uploading " + Path.GetFileName(path) + " to EDRefCard" + (listed ? " (listed)" : " (unlisted)") + "...");
         Form? form = near.FindForm();
-        Cursor? cursor = form?.Cursor;
         if (form != null)
         {
             form.UseWaitCursor = true;

@@ -139,6 +139,22 @@ public sealed class EdRefCardTests : IDisposable
         Assert.Equal("Couldn't reach EDRefCard: No such host is known.", result.Error);
     }
 
+    [Fact]
+    public async Task Upload_UnknownCharset_StillRead()
+    {
+        this.temp.Write("a.binds", "<Root />");
+        var handler = new FakeHandler(_ =>
+        {
+            var content = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(Card));
+            content.Headers.TryAddWithoutValidation("Content-Type", "application/json; charset=nonsense");
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+        });
+
+        EdRefCardResult result = await new EdRefCard(handler).UploadAsync(this.temp.File("a.binds"), "", false, CancellationToken.None);
+
+        Assert.Equal("https://edrefcard.info/binds/abcdef", result.Url);
+    }
+
     private sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
     {
         public List<HttpRequestMessage> Requests { get; } = [];

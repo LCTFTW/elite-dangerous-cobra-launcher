@@ -150,6 +150,26 @@ internal static class StartPreset
         return new string?[Sections];
     }
 
+    /// <summary>
+    /// <see cref="Load"/> that doesn't throw: false, with no presets and the reason in <paramref name="problem"/>, when the
+    /// file exists but can't be read (the game writing it, no access).
+    /// </summary>
+    public static bool TryLoad(string bindingsFolder, out IReadOnlyList<string?> presets, out string? problem)
+    {
+        try
+        {
+            presets = Load(bindingsFolder);
+            problem = null;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            presets = new string?[Sections];
+            problem = "StartPreset.4.start couldn't be read: " + ex.Message;
+            return false;
+        }
+    }
+
     /// <summary>The presets from the file's text (see <see cref="Load"/>).</summary>
     public static IReadOnlyList<string?> Parse(string text)
     {
@@ -195,23 +215,37 @@ internal static class PresetFiles
         var pattern = new Regex("^" + Regex.Escape(preset) + @"(?:\.(\d+)\.(\d+))?\.binds$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         string? best = null;
         (int, int) bestVersion = (-1, -1);
-        if (Directory.Exists(bindingsFolder))
+        try
         {
-            foreach (string file in Directory.EnumerateFiles(bindingsFolder, "*.binds"))
+            if (Directory.Exists(bindingsFolder))
             {
-                Match match = pattern.Match(Path.GetFileName(file));
-                if (!match.Success)
+                foreach (string file in Directory.EnumerateFiles(bindingsFolder, "*.binds"))
                 {
-                    continue;
-                }
+                    Match match = pattern.Match(Path.GetFileName(file));
+                    if (!match.Success)
+                    {
+                        continue;
+                    }
 
-                (int, int) version = match.Groups[1].Success ? (number(match.Groups[1].Value), number(match.Groups[2].Value)) : (0, 0);
-                if (version.CompareTo(bestVersion) > 0)
-                {
-                    best = file;
-                    bestVersion = version;
+                    // A version too big for an int isn't one the game writes: skipped, not taken as the highest.
+                    (int, int) version = (0, 0);
+                    if (match.Groups[1].Success && !(number(match.Groups[1].Value, out version.Item1) && number(match.Groups[2].Value, out version.Item2)))
+                    {
+                        continue;
+                    }
+
+                    if (version.CompareTo(bestVersion) > 0)
+                    {
+                        best = file;
+                        bestVersion = version;
+                    }
                 }
             }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The folder can't be listed (a broken link to a set, no access): nothing custom found there.
+            best = null;
         }
 
         if (best != null)
@@ -229,7 +263,12 @@ internal static class PresetFiles
     /// </summary>
     public static IReadOnlyList<PresetFile> Used(string bindingsFolder, string? controlSchemesFolder)
     {
-        List<PresetFile> found = [.. StartPreset.Load(bindingsFolder).OfType<string>()
+        if (!StartPreset.TryLoad(bindingsFolder, out IReadOnlyList<string?> presets, out _))
+        {
+            return [];
+        }
+
+        List<PresetFile> found = [.. presets.OfType<string>()
             .Select(p => Find(p, bindingsFolder, controlSchemesFolder)).OfType<PresetFile>()
             .DistinctBy(f => f.Path, StringComparer.OrdinalIgnoreCase)];
         return [.. found.Where(f => !f.BuiltIn), .. found.Where(f => f.BuiltIn)];
@@ -254,6 +293,6 @@ internal static class PresetFiles
         return null;
     }
 
-    private static int number(string digits) =>
-        int.TryParse(digits, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : int.MaxValue;
+    private static bool number(string digits, out int value) =>
+        int.TryParse(digits, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out value);
 }

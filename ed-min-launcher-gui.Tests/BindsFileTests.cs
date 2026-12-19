@@ -191,4 +191,27 @@ public sealed class BindsFileTests : IDisposable
             PresetFiles.Used(bindings, schemes));
         Assert.Empty(PresetFiles.Used(this.temp.Dir("Empty"), schemes));
     }
+
+    [Fact]
+    public void PresetFiles_VersionTooBig_Skipped()
+    {
+        string bindings = this.temp.Dir("Bindings");
+        File.WriteAllText(Path.Combine(bindings, "Custom.4.2.binds"), Sample);
+        File.WriteAllText(Path.Combine(bindings, "Custom.99999999999.0.binds"), Sample);
+
+        Assert.Equal(Path.Combine(bindings, "Custom.4.2.binds"), PresetFiles.Find("Custom", bindings, null)?.Path);
+    }
+
+    [Fact]
+    public void PresetFiles_Used_StartPresetLocked_None()
+    {
+        string bindings = this.temp.Dir("Bindings");
+        File.WriteAllText(Path.Combine(bindings, "StartPreset.4.start"), "Custom\r\n");
+        File.WriteAllText(Path.Combine(bindings, "Custom.4.2.binds"), Sample);
+        using var locked = new FileStream(Path.Combine(bindings, "StartPreset.4.start"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        Assert.Empty(PresetFiles.Used(bindings, null));
+        Assert.False(StartPreset.TryLoad(bindings, out _, out string? problem));
+        Assert.StartsWith("StartPreset.4.start couldn't be read", problem);
+    }
 }

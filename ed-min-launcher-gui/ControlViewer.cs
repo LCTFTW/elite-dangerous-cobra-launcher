@@ -13,13 +13,13 @@ internal sealed class ControlViewer : Form
     // ShowNodeToolTips here, not later: setting it recreates the tree's window, which closes every open node.
     private readonly TreeView tree = new() { Dock = DockStyle.Fill, HideSelection = false, ShowNodeToolTips = true, TabIndex = 2 };
     private readonly Label status = new() { Dock = DockStyle.Bottom, AutoEllipsis = true, Height = 20, TextAlign = ContentAlignment.MiddleLeft };
-    private readonly Button upload = new() { Text = "Upload to EDRefCard...", AutoSize = true, Dock = DockStyle.Right, TabIndex = 3 };
+    private readonly Button upload = new() { Text = "Upload to EDRefCard", AutoSize = true, Dock = DockStyle.Right, TabIndex = 3 };
     private readonly string source;
 
     /// <summary>Why <c>controls.json</c> couldn't be used fully, shown in the status line; or null.</summary>
     private readonly string? tableProblem;
 
-    /// <param name="upload">What "Upload to EDRefCard..." does; null hides the button (previews).</param>
+    /// <param name="upload">What "Upload to EDRefCard" does; null hides the button (previews).</param>
     internal ControlViewer(string title, string source, IReadOnlyList<TabNode> tabs, string? tableProblem, Func<Control, Task>? upload = null)
     {
         this.tabs = tabs;
