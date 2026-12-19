@@ -228,6 +228,26 @@ public sealed class OptionSetsTests : IDisposable
     }
 
     [Fact]
+    public void Rename_VersionsThatCantMove_StillRenamesTheSet_AndWarns()
+    {
+        List<string> warned = [];
+        var swap = new OptionsSwap(OptionsKind.Bindings, this.temp.Dir("Options"), this.temp.Dir("ours"), () => false) { Warn = warned.Add };
+        var sets = new OptionSets(swap);
+        Write(swap.SetFolder("Pad"), "a.binds", "A");
+        string leftover = Path.Combine(swap.BackupsFolder, "HOTAS", "20261208-201530");
+        Write(leftover, "a.binds", "old");
+
+        // An open file without delete sharing: the leftover folder can't be moved aside.
+        using (OpenHandle.Hold(Path.Combine(leftover, "a.binds"), 0x1 | 0x2))
+        {
+            Assert.Equal("HOTAS", sets.Rename("Pad", "HOTAS"));
+        }
+
+        Assert.Equal(["HOTAS"], sets.List());
+        Assert.Contains("couldn't be moved along", Assert.Single(warned));
+    }
+
+    [Fact]
     public void Rename_OntoLeftoverVersions_MovesThemAside_AndKeepsItsOwn()
     {
         Write(this.swap.SetFolder("Pad"), "a.binds", "A");

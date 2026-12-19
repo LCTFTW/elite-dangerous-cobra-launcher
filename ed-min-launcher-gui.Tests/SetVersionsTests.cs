@@ -177,6 +177,28 @@ public sealed class SetVersionsTests : IDisposable
     }
 
     [Fact]
+    public void Restore_AVersionWithoutBindsFiles_IsRefused()
+    {
+        Setup();
+        string empty = Path.Combine(this.swap.BackupsFolder, "HOTAS", "20261201-100000");
+        Write(empty, SetVersions.InfoFile, "{ \"kind\": \"manual\", \"note\": \"\" }");
+
+        Assert.Throws<IOException>(() => this.versions.Restore("HOTAS", SetVersions.Read(empty)!));
+        Assert.Equal("hotas", Read(Set, "Custom.4.2.binds"));
+        Assert.Single(this.versions.List("HOTAS"));
+    }
+
+    [Fact]
+    public void Save_WhileTheSetIsLinkedIn_IsRefused()
+    {
+        Setup();
+        Assert.True(this.swap.SwapIn("HOTAS", Log));
+
+        Assert.Throws<IOException>(() => this.versions.Save("HOTAS", ""));
+        Assert.Empty(this.versions.List("HOTAS"));
+    }
+
+    [Fact]
     public void Restore_AVersionSameAsNow_CopiesNothing()
     {
         Setup();

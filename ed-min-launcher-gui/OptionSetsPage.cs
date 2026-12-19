@@ -472,7 +472,7 @@ internal sealed class OptionSetsPage
 
         bool inUse = string.Equals(linked, set, StringComparison.OrdinalIgnoreCase);
         string text = problem
-            ?? (inUse ? "Set " + set + " is linked in for the running game; restore a version after the game has closed."
+            ?? (inUse ? "Set " + set + " is linked in for the running game; save or restore a version after the game has closed."
                 : found.Count == 0 ? "No versions yet. One is kept when the game changes the set, or save one now."
                 : "Versions of set " + set + ", newest first. Restore keeps the current files as a version first.");
         showVersions(set, found, text, select, inUse);
@@ -505,11 +505,11 @@ internal sealed class OptionSetsPage
 
         list.EndUpdate();
         list.SelectedItems.Cast<ListViewItem>().FirstOrDefault()?.EnsureVisible();
-        this.versionButtons[0].Enabled = set != null;
+        this.versionButtons[0].Enabled = set != null && !inUse;
         updateVersionButtons();
     }
 
-    /// <summary>Save version needs a set; the others a selected version. Restore also needs the set not linked in.</summary>
+    /// <summary>Save version needs a set (set in showVersions); the others a selected version. Save and Restore also need the set not linked in.</summary>
     private void updateVersionButtons()
     {
         if (this.versionButtons.Length == 0)

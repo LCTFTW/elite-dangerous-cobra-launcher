@@ -52,6 +52,12 @@ internal sealed class SetVersions(OptionsSwap swap)
     /// <summary>Copies the set as a version saved by hand, with an optional note (trimmed, at most <see cref="MaxNoteLength"/>).</summary>
     public SetVersion Save(string set, string note) => Swap.Locked(() =>
     {
+        // The game may be writing the set's files right now.
+        if (string.Equals(Swap.LinkedSet(), set, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new IOException($"Set {set} is in use for a launch right now. Save a version after the game has closed.");
+        }
+
         string setFolder = Swap.SetFolder(set);
         if (!Directory.Exists(setFolder))
         {
@@ -103,6 +109,12 @@ internal sealed class SetVersions(OptionsSwap swap)
             throw new IOException($"The version of {Describe(version.When)} is gone (looked in {version.Folder}).");
         }
 
+        Dictionary<string, string> wanted = OptionsSwap.MatchingFiles(version.Folder, Swap.Kind.ComparedPatterns);
+        if (wanted.Count == 0)
+        {
+            throw new IOException($"The version of {Describe(version.When)} has no {Swap.Kind.FolderName.ToLowerInvariant()} files, so restoring it would empty the set. Nothing was changed.");
+        }
+
         // Already the set's files: a "Before restore" copy would only be a duplicate.
         if (OptionsSwap.SameFiles(setFolder, version.Folder, Swap.Kind.ComparedPatterns))
         {
@@ -123,7 +135,6 @@ internal sealed class SetVersions(OptionsSwap swap)
 
         try
         {
-            Dictionary<string, string> wanted = OptionsSwap.MatchingFiles(version.Folder, Swap.Kind.ComparedPatterns);
             foreach ((string relative, string path) in OptionsSwap.MatchingFiles(setFolder, Swap.Kind.ComparedPatterns))
             {
                 if (!wanted.ContainsKey(relative))

@@ -97,17 +97,24 @@ internal sealed class OptionSets(OptionsSwap swap)
         return trimmed;
     });
 
-    /// <summary>Renames the set and its backups folder. Refused while the set is linked in. Returns the trimmed new name.</summary>
-    /// <remarks>Runs under the swap's lock, so the set can't be linked in between the check and the move.</remarks>
+    /// <summary>
+    /// Renames the set and its versions folder. Versions left under the new name by a deleted set move to
+    /// <see cref="OptionsSwap.DeletedBackupsFolder"/> first. Refused while the set is linked in. Returns the trimmed new name.
+    /// </summary>
+    /// <remarks>
+    /// Runs under the swap's lock, so the set can't be linked in between the check and the move. Only the set folder's
+    /// move can fail the rename: a failed versions move after it only warns, so profiles are never left on a set
+    /// that was renamed anyway.
+    /// </remarks>
     public string Rename(string oldName, string newName) => Swap.Locked(() =>
     {
         string trimmed = Valid(newName, renaming: oldName);
         RefuseIfLinked(oldName, "renamed");
         string from = Swap.SetFolder(oldName);
         string to = Swap.SetFolder(trimmed);
-        Wrap($"Couldn't rename set {oldName}", () =>
+        Wrap($"Couldn't rename set {oldName}", () => MoveFolder(from, to));
+        try
         {
-            MoveFolder(from, to);
             string backupsFrom = Path.Combine(Swap.BackupsFolder, oldName);
             string backupsTo = Path.Combine(Swap.BackupsFolder, trimmed);
             if (Directory.Exists(backupsTo) && !SameIgnoringCase(oldName, trimmed))
@@ -120,7 +127,12 @@ internal sealed class OptionSets(OptionsSwap swap)
             {
                 MoveFolder(backupsFrom, backupsTo);
             }
-        });
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Swap.Warn?.Invoke($"Set {oldName} is now called {trimmed}, but its versions couldn't be moved along (they stay in {Path.Combine(Swap.BackupsFolder, oldName)}): {e.Message}");
+        }
+
         return trimmed;
     });
 
