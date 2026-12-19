@@ -66,7 +66,7 @@ public sealed class ControlTreeTests : IDisposable
         IReadOnlyList<TabNode> tabs = build();
 
         Assert.Equal(["General (Pad, built-in)", "Ship (Custom)", "SRV (Custom)", "On foot (Missing)", "Other (Custom)"], tabs.Select(t => t.Title));
-        Assert.Equal("UI up: Gamepad: D Pad Up", tabs[0].Sections.Single().Controls.Single().Text);
+        Assert.Equal("UI up: Gamepad: D-pad up", tabs[0].Sections.Single().Controls.Single().Text);
     }
 
     [Fact]

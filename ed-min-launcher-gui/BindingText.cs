@@ -1,131 +1,59 @@
 using System.Text.RegularExpressions;
-using System.Xml;
-using System.Xml.Linq;
 
 namespace ed_min_launcher_gui;
 
-/// <summary>
-/// Device names for bindings (v0.12): a <c>.binds</c> file names a device by the name in the game's
-/// <c>DeviceMappings.xml</c> (<c>GamePad</c>, <c>ThrustMasterWarthogJoystick</c>) or by its vendor and product id
-/// (<c>231D0200</c>), which that file maps to a name where it knows the device.
-/// </summary>
-internal sealed class DeviceNames
-{
-    /// <summary>The game's device list, in its <c>ControlSchemes</c> folder.</summary>
-    public const string FileName = "DeviceMappings.xml";
-
-    private readonly Dictionary<string, string> byId;
-
-    private DeviceNames(Dictionary<string, string> byId) => this.byId = byId;
-
-    /// <summary>No device list: devices show by their own names or ids.</summary>
-    public static DeviceNames None { get; } = new(new(StringComparer.OrdinalIgnoreCase));
-
-    /// <summary>Reads <c>DeviceMappings.xml</c> from <paramref name="controlSchemesFolder"/>; <see cref="None"/> when it can't.</summary>
-    public static DeviceNames Load(string? controlSchemesFolder)
-    {
-        if (controlSchemesFolder == null)
-        {
-            return None;
-        }
-
-        try
-        {
-            return Parse(StartPreset.ReadShared(Path.Combine(controlSchemesFolder, FileName)));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return None;
-        }
-    }
-
-    /// <summary>Parses the device list: each element of the root is a device, with its PID/VID and alternatives.</summary>
-    public static DeviceNames Parse(string text)
-    {
-        var byId = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        XDocument doc;
-        try
-        {
-            using var reader = XmlReader.Create(new StringReader(text), new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
-            doc = XDocument.Load(reader);
-        }
-        catch (XmlException)
-        {
-            return None;
-        }
-
-        foreach (XElement device in doc.Root?.Elements() ?? [])
-        {
-            string name = device.Name.LocalName;
-            foreach (XElement ids in new[] { device }.Concat(device.Elements("Alternative")))
-            {
-                string vid = ((string?)ids.Element("VID") ?? "").Trim();
-                string pid = ((string?)ids.Element("PID") ?? "").Trim();
-                if (vid.Length > 0 && pid.Length > 0)
-                {
-                    byId.TryAdd(vid + pid, name);
-                }
-            }
-        }
-
-        return new DeviceNames(byId);
-    }
-
-    /// <summary>The device's readable name: "Keyboard", "Mouse", "Gamepad", a known device's name split into words, or "Device &lt;id&gt;".</summary>
-    public string Describe(InputKey input)
-    {
-        if (input.Key.StartsWith("GamePad_", StringComparison.Ordinal))
-        {
-            return "Gamepad";
-        }
-
-        string device = input.Device;
-        if (device is "Keyboard" or "Mouse")
-        {
-            return device;
-        }
-
-        string? name = this.byId.GetValueOrDefault(device) ?? (Regex.IsMatch(device, "^[0-9A-Fa-f]{8}$") ? null : device);
-        return name == null ? "Device " + device : name == "GamePad" ? "Gamepad" : BindingText.Words(name);
-    }
-}
-
-/// <summary>Bindings in plain words (v0.12): "Keyboard: Left Shift + A", "Gamepad: L Bumper", "Saitek X52: Button 5".</summary>
+/// <summary>Bindings in plain words (v0.12): "Keyboard: Left Shift + A", "Gamepad: LB", "Saitek X52: Button 5".</summary>
 internal static class BindingText
 {
     private static readonly Regex WordBreak = new("(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|_+", RegexOptions.CultureInvariant);
+    private static readonly Regex Hat = new("^POV([0-9]+)(Up|Down|Left|Right)$", RegexOptions.CultureInvariant);
+    private static readonly Regex Axis = new("^([A-Z]+)Axis$", RegexOptions.CultureInvariant);
+
+    /// <summary>Gamepad keys with Xbox labels (v0.12.1, decision: Xbox only).</summary>
+    private static readonly Dictionary<string, string> GamePad = new(StringComparer.Ordinal)
+    {
+        ["FaceDown"] = "A",
+        ["FaceRight"] = "B",
+        ["FaceLeft"] = "X",
+        ["FaceUp"] = "Y",
+        ["LBumper"] = "LB",
+        ["RBumper"] = "RB",
+        ["LTrigger"] = "LT",
+        ["RTrigger"] = "RT",
+        ["LThumb"] = "Left stick press",
+        ["RThumb"] = "Right stick press",
+        ["LStickX"] = "Left stick X",
+        ["LStickY"] = "Left stick Y",
+        ["RStickX"] = "Right stick X",
+        ["RStickY"] = "Right stick Y",
+        ["DPadUp"] = "D-pad up",
+        ["DPadDown"] = "D-pad down",
+        ["DPadLeft"] = "D-pad left",
+        ["DPadRight"] = "D-pad right",
+        ["Back"] = "View",
+        ["Start"] = "Menu",
+    };
 
     /// <summary>A button binding: the device, then the modifiers and the key joined with " + ".</summary>
     public static string Describe(Binding binding, DeviceNames devices)
     {
         string device = devices.Describe(binding.Input);
-        IEnumerable<string> modifiers = binding.Modifiers.Select(m => devices.Describe(m) == device ? Key(m.Key) : devices.Describe(m) + " " + Key(m.Key));
-        return device + ": " + string.Join(" + ", modifiers.Append(Key(binding.Input.Key)));
+        IEnumerable<string> modifiers = binding.Modifiers.Select(m => devices.Describe(m) == device ? devices.KeyName(m) : devices.Describe(m) + " " + devices.KeyName(m));
+        return device + ": " + string.Join(" + ", modifiers.Append(devices.KeyName(binding.Input)));
     }
 
     /// <summary>An axis binding: the device and the axis, and " (inverted)" when it is.</summary>
     public static string Describe(AxisBinding axis, DeviceNames devices) =>
-        devices.Describe(axis.Input) + ": " + Key(axis.Input.Key) + (axis.Inverted ? " (inverted)" : "");
+        devices.Describe(axis.Input) + ": " + devices.KeyName(axis.Input) + (axis.Inverted ? " (inverted)" : "");
 
     /// <summary>
-    /// A key in plain words: the device prefix dropped and the name split (<c>Key_LeftShift</c> → "Left Shift",
-    /// <c>GamePad_LBumper</c> → "L Bumper", <c>Joy_5</c> → "Button 5", <c>Joy_RZAxis</c> → "RZ Axis",
-    /// <c>Neg_Joy_XAxis</c> → "X Axis −"). v0.12.1 names gamepad and joystick keys properly.
+    /// A key in plain words: the device prefix dropped and the name split (<c>Key_LeftShift</c> → "Left Shift"), gamepad
+    /// keys with Xbox labels (<c>GamePad_LBumper</c> → "LB"), joystick keys named (v0.12.1: <c>Joy_5</c> → "Button 5",
+    /// <c>Joy_POV1Up</c> → "Hat 1 up", <c>Joy_RZAxis</c> → "RZ axis", <c>Neg_Joy_XAxis</c> → "X axis −").
     /// </summary>
     public static string Key(string key)
     {
-        string sign = "";
-        if (key.StartsWith("Pos_", StringComparison.Ordinal))
-        {
-            sign = " +";
-            key = key[4..];
-        }
-        else if (key.StartsWith("Neg_", StringComparison.Ordinal))
-        {
-            sign = " −";
-            key = key[4..];
-        }
-
+        (key, string sign) = SplitSign(key);
         int underscore = key.IndexOf('_');
         string prefix = underscore > 0 ? key[..underscore] : "";
         string rest = underscore > 0 ? key[(underscore + 1)..] : key;
@@ -134,9 +62,36 @@ internal static class BindingText
             return key + sign;
         }
 
-        string words = (prefix is "Joy" or "Mouse") && rest.All(char.IsAsciiDigit) ? "Button " + rest : Words(rest);
+        string words;
+        if (prefix == "GamePad" && GamePad.TryGetValue(rest, out string? label))
+        {
+            words = label;
+        }
+        else if ((prefix is "Joy" or "Mouse") && rest.All(char.IsAsciiDigit))
+        {
+            words = "Button " + rest;
+        }
+        else if (prefix == "Joy" && Hat.Match(rest) is { Success: true } hat)
+        {
+            words = "Hat " + hat.Groups[1].Value + " " + hat.Groups[2].Value.ToLowerInvariant();
+        }
+        else if ((prefix is "Joy" or "Mouse") && Axis.Match(rest) is { Success: true } axis)
+        {
+            words = axis.Groups[1].Value + " axis";
+        }
+        else
+        {
+            words = Words(rest);
+        }
+
         return words + sign;
     }
+
+    /// <summary>A half-axis key without its <c>Pos_</c>/<c>Neg_</c> prefix, and the sign that stands for it (" +", " −" or "").</summary>
+    public static (string Key, string Sign) SplitSign(string key) =>
+        key.StartsWith("Pos_", StringComparison.Ordinal) ? (key[4..], " +")
+        : key.StartsWith("Neg_", StringComparison.Ordinal) ? (key[4..], " −")
+        : (key, "");
 
     /// <summary>A name split into words at case changes and underscores ("ThrustMasterWarthog" → "Thrust Master Warthog").</summary>
     public static string Words(string name) => WordBreak.Replace(name, " ").Trim();

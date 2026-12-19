@@ -5,7 +5,7 @@ internal sealed record ControlRow(string Name, string RawName, IReadOnlyList<str
 {
     public bool IsBound => Bindings.Count > 0;
 
-    /// <summary>"Yaw left: Keyboard: A | Gamepad: L Bumper", or "Yaw left: not bound".</summary>
+    /// <summary>"Yaw left: Keyboard: A | Gamepad: LB", or "Yaw left: not bound".</summary>
     public string Text => Name + ": " + (IsBound ? string.Join(" | ", Bindings) : "not bound");
 }
 

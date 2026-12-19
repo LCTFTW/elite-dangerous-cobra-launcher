@@ -111,7 +111,7 @@ internal sealed class ControlViewer : Form
         IReadOnlyList<TabNode> tabs = await Task.Run(() =>
         {
             string? schemes = PresetFiles.ControlSchemesFor(gameDir);
-            return ControlTree.Build(names, bindingsFolder, schemes, DeviceNames.Load(schemes));
+            return ControlTree.Build(names, bindingsFolder, schemes, DeviceNames.Load(schemes, bindingsFolder));
         });
 
         if (owner.IsDisposed || owner.FindForm() is not Form form || form.IsDisposed)
