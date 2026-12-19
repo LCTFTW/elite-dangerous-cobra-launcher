@@ -76,6 +76,17 @@ Shipped with the launcher (install folder, both zips; `CopyToPublishDirectory`, 
 - v0.9 lists ED-UP only (EDUP, else EDVR, under `%LOCALAPPDATA%`). v0.9.1 adds EDMarketConnector, EDDiscovery, Odyssey Materials Helper (its program exe, not the launcher), EDHM-UI, Elite Observatory, EDCoPilot (`LaunchEDCoPilot.exe`), Elite Intel, Exploration Buddy and EDDI (`docs/decisions/v0.9.1.md`).
 - A detected app counts as already added when a companion app's path is any of its candidates (every uninstall-entry and `paths` location), not only the one found.
 
+### `gui_crash.log` (v0.12)
+Plain text, appended, never read by the launcher. Each unexpected error (`Program`'s handlers) adds an entry: a `==== <time> | Cobra Launcher <version> | <Windows version>` line, the exception (`Exception.ToString()`: type, message, stack trace, inner exceptions) and the last 50 console lines as the log file has them (masked). Written to the data folder in use (`--data-dir` included, secondary windows too); the error dialog says where. Nothing trims it; users can delete it.
+
+### `controls.json` (v0.12): next to the exe, not in this folder
+Shipped like `known-apps.json` (install folder, both zips, kept out of the single-file bundle). Read once per run by `ControlNames`; never written. The control viewer's table: the in-game Controls tabs, their sections in menu order, and each control's readable name. Names come from EDRefCard2's `controlsData.py` (MIT, `THIRD-PARTY-NOTICES.md`) in sentence case; tabs and sections were drafted from the game's menus.
+`{ "version": 1, "tabs": [ { "id", "name", "preset": 0-3, "sections": [ { "id", "name" } ] } ], "controls": { "<.binds element>": { "section": "<section id>", "name": string } } }`
+- `preset`: which `StartPreset.4.start` line the tab follows (assumed: 0 General, 1 Ship, 2 SRV, 3 On foot; checked in the smoke test). Clamped to 0-3.
+- Section ids are unique across tabs; a control names one. Entries without an id or name, a section listed twice, or a control with an unknown section are skipped, and the viewer's status line says how many. A missing or broken file, or a `version` above 1, gives an empty table: every control then shows under "Other" with its element name.
+- Controls a `.binds` file has that the table doesn't know go to an "Other" tab, by element name.
+- The viewer reads the game's files read-only: `StartPreset.4.start`, `<preset>.<major>.<minor>.binds` in the set or `Options\Bindings` folder, else `<game>\Products\<product>\ControlSchemes\<preset>.binds` and `DeviceMappings.xml` there. It never writes a `.binds` file. **Upload to EDRefCard** sends one of those files to `https://edrefcard.info/api/v1/generate` (`docs/decisions/v0.12.md`).
+
 ### Bindings and graphics sets (v0.4): not in this folder
 `%LOCALAPPDATA%\ed-min-launcher-gui\` (Debug builds: `ed-min-launcher-gui-dev\`):
 - `bindings\<set>\`: one folder per set, a copy of the game's `Options\Bindings` (without `*.backup` and `*.log`).

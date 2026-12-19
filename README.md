@@ -12,6 +12,7 @@ Cobra Launcher is a Windows launcher for Elite Dangerous with profiles, bindings
 - **CMDRs and profiles, picked separately:** the main window lists your CMDRs next to your profiles, so three CMDRs and three setups are six entries, not nine profiles. A profile combines a game version (Odyssey, Horizons, Horizons legacy), VR or flat, bindings and graphics sets, companion apps and auto-restart, and can name a preferred CMDR that clicking it selects. Clone a profile to make a variant; right-click one in the list to launch, edit or clone it, or a CMDR to launch, log in or delete it.
 - **One-click launch** of the selected CMDR and profile, with min-ed-launcher's live output and Cancel at any point. Optionally auto-launch your last CMDR and profile and close when the game exits.
 - **Bindings sets:** each profile can use its own controls, for example HOTAS for one CMDR and keyboard for another.
+- **Control viewer:** see a bindings set's controls, or the game's current ones, sorted like the in-game Controls tabs, with each control's primary and secondary binding. Search by control name, key or device. **Upload to EDRefCard** makes a printable reference card of a set on [edrefcard.info](https://edrefcard.info/) and opens it.
 - **Graphics sets:** the same for graphics settings, including resolution, monitor, and VR or flat.
 - **Companion apps:** start EDMC, VoiceAttack, an ED-UP update and similar with a launch, and close them when the game quits. It finds EDMarketConnector, EDDiscovery, Odyssey Materials Helper, EDHM-UI, Elite Observatory, EDCoPilot, Elite Intel, Exploration Buddy, EDDI and ED-UP on your PC and adds the ones you tick.
 - **Several accounts at once:** secondary windows launch another CMDR alongside the first.
@@ -65,10 +66,10 @@ Started from Steam, the CMDR list shows **Steam account** at the top: pick it to
 **Upgrading from an older version** (a zip, or `elite-dangerous-advanced-launcher.exe` or `ed-min-launcher-gui.exe`, the old names): run Setup, or replace the exe with `cobra-launcher.exe`, and update the path in the launch option and any shortcuts. Your settings and sets carry over.
 
 ## What it changes on your PC
-- Its settings (`gui_*.json`), bindings and graphics sets, and their backups, all in `%LOCALAPPDATA%\ed-min-launcher-gui`. Settings from earlier versions (in min-ed-launcher's folder) are copied over on the first start and left in place there. It never changes min-ed-launcher's own files.
+- Its settings (`gui_*.json`), bindings and graphics sets, their backups, and `gui_crash.log` (details of unexpected errors, for bug reports), all in `%LOCALAPPDATA%\ed-min-launcher-gui`. Settings from earlier versions (in min-ed-launcher's folder) are copied over on the first start and left in place there. It never changes min-ed-launcher's own files.
 - While a profile with a set is running, the game's `Options\Bindings` or `Options\Graphics` folder is a link to that set; the game's own folder comes back after the game closes.
 - The installer puts the program in `%LOCALAPPDATA%\CobraLauncher` (its own folder; updates replace what's inside), with shortcuts. The zips change nothing until you start the exe.
-- Network: only GitHub (to list and download min-ed-launcher releases, to check for updates once a day, and to download a Cobra Launcher update when you click Update) and `ed-server-status.orerve.net` (server status, every 5 minutes while the window is open). Downloaded min-ed-launcher releases are checked against GitHub's checksum. Logins go through min-ed-launcher to Frontier, not through this launcher.
+- Network: only GitHub (to list and download min-ed-launcher releases, to check for updates once a day, and to download a Cobra Launcher update when you click Update) `ed-server-status.orerve.net` (server status, every 5 minutes while the window is open), and `edrefcard.info` (only when you click **Upload to EDRefCard**: it sends that bindings file, and anyone with the card's link can see it). Downloaded min-ed-launcher releases are checked against GitHub's checksum. Logins go through min-ed-launcher to Frontier, not through this launcher.
 - Companion apps it can find are listed in `known-apps.json` next to the exe. It only looks for those: at the paths listed there and in Windows' list of installed programs, which it reads but never changes.
 
 To uninstall: Windows Settings → Apps → Cobra Launcher (installed), or delete the exe (zip). Your settings stay in `%LOCALAPPDATA%\ed-min-launcher-gui`; delete that folder too if you want them gone.
@@ -85,6 +86,6 @@ Needs the .NET 10 SDK or newer: `dotnet build ed-min-launcher-gui.sln -c Release
 Use the [issue forms](https://github.com/LCTFTW/elite-dangerous-cobra-launcher/issues/new/choose). Problems with logging in or starting the game itself are usually for [min-ed-launcher](https://github.com/rfvgyhn/min-ed-launcher/issues).
 
 ## Credits and license
-min-ed-launcher is made by [rfvgyhn](https://github.com/rfvgyhn). This launcher is released under the [MIT license](https://github.com/LCTFTW/elite-dangerous-cobra-launcher/blob/main/LICENSE).
+min-ed-launcher is made by [rfvgyhn](https://github.com/rfvgyhn). The control names come from [EDRefCard](https://github.com/brammmers/edrefcard2) (MIT, see `THIRD-PARTY-NOTICES.md`). This launcher is released under the [MIT license](https://github.com/LCTFTW/elite-dangerous-cobra-launcher/blob/main/LICENSE).
 
 Elite Dangerous is a trademark of Frontier Developments plc. This project is not affiliated with or endorsed by Frontier.
