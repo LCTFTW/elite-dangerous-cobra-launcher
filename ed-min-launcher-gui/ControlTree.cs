@@ -168,6 +168,36 @@ internal static class ControlTree
         return result;
     }
 
+    /// <summary>
+    /// The tree with only the controls that use <paramref name="input"/> (v0.12.1, the device test): as an axis, a key or
+    /// a modifier, or a button on the half of the axis that moved. A device matches by its id or the game's name for it
+    /// (<paramref name="devices"/>); a gamepad key matches on any device. Tabs and sections without matches drop out.
+    /// </summary>
+    public static IReadOnlyList<TabNode> FilterByInput(IReadOnlyList<TabNode> tabs, ControllerInput input, DeviceNames devices)
+    {
+        bool pad = input.Key.StartsWith("GamePad_", StringComparison.Ordinal);
+        string? game = devices.GameName(input.Device);
+        bool sameDevice(string device) =>
+            pad || string.Equals(device, input.Device, StringComparison.OrdinalIgnoreCase)
+            || (game != null && string.Equals(devices.GameName(device), game, StringComparison.OrdinalIgnoreCase));
+        bool uses(ControlRow row) => row.Inputs.Any(i =>
+            (i.Key == input.Key || (input.HalfKey != null && i.Key == input.HalfKey)) && sameDevice(i.Device));
+
+        var result = new List<TabNode>();
+        foreach (TabNode tab in tabs)
+        {
+            List<SectionNode> sections = [.. tab.Sections
+                .Select(s => s with { Controls = [.. s.Controls.Where(uses)] })
+                .Where(s => s.Controls.Count > 0)];
+            if (sections.Count > 0)
+            {
+                result.Add(tab with { Sections = sections });
+            }
+        }
+
+        return result;
+    }
+
     /// <summary>The tree with every binding described again with <paramref name="devices"/> (v0.12.1: after a device is renamed).</summary>
     public static IReadOnlyList<TabNode> Relabel(IReadOnlyList<TabNode> tabs, DeviceNames devices) =>
         [.. tabs.Select(t => t with

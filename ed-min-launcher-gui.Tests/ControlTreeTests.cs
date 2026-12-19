@@ -105,6 +105,32 @@ public sealed class ControlTreeTests : IDisposable
     }
 
     [Fact]
+    public void FilterByInput_KeyModifierAxisHalfAndGameName()
+    {
+        File.WriteAllText(Path.Combine(this.schemes, DeviceNames.FileName), "<Root><SaitekX52><PID>0255</PID><VID>06A3</VID></SaitekX52></Root>");
+        File.WriteAllText(Path.Combine(this.bindings, "Custom.4.3.binds"), """
+            <Root PresetName="Custom" MajorVersion="4" MinorVersion="3">
+              <YawLeftButton><Primary Device="231D0200" Key="Joy_10" /><Secondary Device="Keyboard" Key="Key_A" /></YawLeftButton>
+              <PitchUpButton><Primary Device="Keyboard" Key="Key_W"><Modifier Device="231D0200" Key="Joy_10" /></Primary><Secondary Device="231D0200" Key="Pos_Joy_YAxis" /></PitchUpButton>
+              <SetSpeedZero><Primary Device="SaitekX52" Key="Joy_1" /><Secondary Device="GamePad" Key="GamePad_FaceDown" /></SetSpeedZero>
+              <SteerLeftButton><Primary Device="231D0201" Key="Joy_10" /><Secondary Device="{NoDevice}" Key="" /></SteerLeftButton>
+            </Root>
+            """);
+        DeviceNames devices = DeviceNames.Load(this.schemes);
+        IReadOnlyList<TabNode> tabs = ControlTree.Build(Names, this.bindings, this.schemes, devices);
+        string[] names(ControllerInput input) =>
+            [.. ControlTree.FilterByInput(tabs, input, devices).SelectMany(t => t.Sections).SelectMany(s => s.Controls).Select(c => c.Name)];
+
+        Assert.Equal(["Yaw left", "Pitch up"], names(new ControllerInput("231D0200", "Joy_10")));
+        Assert.Equal(["Steer left"], names(new ControllerInput("231d0201", "Joy_10")));
+        Assert.Equal(["Pitch up"], names(new ControllerInput("231D0200", "Joy_YAxis", "Pos_Joy_YAxis")));
+        Assert.Empty(names(new ControllerInput("231D0200", "Joy_YAxis", "Neg_Joy_YAxis")));
+        Assert.Equal(["All stop"], names(new ControllerInput("06A30255", "Joy_1")));
+        Assert.Equal(["All stop"], names(new ControllerInput("XInput1", "GamePad_FaceDown")));
+        Assert.Empty(names(new ControllerInput("231D0200", "Joy_11")));
+    }
+
+    [Fact]
     public void MissingPreset_TabSaysSo()
     {
         TabNode foot = build()[3];
