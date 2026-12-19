@@ -81,4 +81,15 @@ public sealed class StartupArgsTests
         Assert.Null(parsed.DataDir);
         Assert.True(parsed.Setup);
     }
+
+    [Theory]
+    [InlineData("--test-crash")]
+    [InlineData("--data-dir", @"C:\data", "--Test-Crash")]
+    [InlineData("--data-dir", "C:\\da\0ta", "--TEST-CRASH")]
+    public void TestCrash_InAnyOrderAndCase(params string[] args) =>
+        Assert.True(StartupArgs.Parse(args).TestCrash);
+
+    [Fact]
+    public void TestCrash_IsOffByDefault() =>
+        Assert.False(StartupArgs.Parse(["--setup", "--secondary", "-test-crash"]).TestCrash);
 }

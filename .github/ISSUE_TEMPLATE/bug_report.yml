@@ -57,3 +57,9 @@ body:
       label: Console output
       description: From the Console tab or the log file. Check that it contains no personal details.
       render: text
+  - type: textarea
+    id: crash
+    attributes:
+      label: Crash log (if there was an "unexpected error")
+      description: The newest entry of gui_crash.log; the error dialog says where the file is. Check that it contains no personal details.
+      render: text

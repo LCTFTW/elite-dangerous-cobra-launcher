@@ -1,0 +1,1947 @@
+{
+  "version": 1,
+  "tabs": [
+    {
+      "id": "general",
+      "name": "General controls",
+      "preset": 0,
+      "sections": [
+        {
+          "id": "interface",
+          "name": "Interface mode"
+        },
+        {
+          "id": "galaxy-map",
+          "name": "Galaxy map"
+        },
+        {
+          "id": "vehicle-cameras",
+          "name": "Vehicle cameras"
+        },
+        {
+          "id": "free-camera",
+          "name": "Free camera"
+        },
+        {
+          "id": "holo-me",
+          "name": "Holo-Me"
+        },
+        {
+          "id": "galnet-audio",
+          "name": "Galnet audio"
+        },
+        {
+          "id": "store",
+          "name": "Store"
+        },
+        {
+          "id": "settlement",
+          "name": "Settlement placement"
+        }
+      ]
+    },
+    {
+      "id": "ship",
+      "name": "Ship controls",
+      "preset": 1,
+      "sections": [
+        {
+          "id": "mouse",
+          "name": "Mouse controls"
+        },
+        {
+          "id": "flight-rotation",
+          "name": "Flight rotation"
+        },
+        {
+          "id": "flight-thrust",
+          "name": "Flight thrust"
+        },
+        {
+          "id": "alternate-flight",
+          "name": "Alternate flight controls"
+        },
+        {
+          "id": "flight-throttle",
+          "name": "Flight throttle"
+        },
+        {
+          "id": "landing-overrides",
+          "name": "Flight landing overrides"
+        },
+        {
+          "id": "flight-misc",
+          "name": "Flight miscellaneous"
+        },
+        {
+          "id": "targeting",
+          "name": "Targeting"
+        },
+        {
+          "id": "weapons",
+          "name": "Weapons"
+        },
+        {
+          "id": "cooling",
+          "name": "Cooling"
+        },
+        {
+          "id": "ship-misc",
+          "name": "Miscellaneous"
+        },
+        {
+          "id": "ship-modes",
+          "name": "Mode switches"
+        },
+        {
+          "id": "headlook",
+          "name": "Headlook mode"
+        },
+        {
+          "id": "multicrew",
+          "name": "Multi-crew"
+        },
+        {
+          "id": "fighter-orders",
+          "name": "Fighter orders"
+        },
+        {
+          "id": "fss",
+          "name": "Full spectrum system scanner"
+        },
+        {
+          "id": "dss",
+          "name": "Detailed surface scanner"
+        }
+      ]
+    },
+    {
+      "id": "srv",
+      "name": "SRV controls",
+      "preset": 2,
+      "sections": [
+        {
+          "id": "driving",
+          "name": "Driving"
+        },
+        {
+          "id": "srv-weapons",
+          "name": "Weapons and targeting"
+        },
+        {
+          "id": "turret",
+          "name": "Turret"
+        },
+        {
+          "id": "driving-throttle",
+          "name": "Driving throttle"
+        },
+        {
+          "id": "srv-misc",
+          "name": "Miscellaneous"
+        },
+        {
+          "id": "srv-modes",
+          "name": "Mode switches"
+        }
+      ]
+    },
+    {
+      "id": "on-foot",
+      "name": "On foot controls",
+      "preset": 3,
+      "sections": [
+        {
+          "id": "movement",
+          "name": "Movement"
+        },
+        {
+          "id": "wheels",
+          "name": "Wheels"
+        },
+        {
+          "id": "combat",
+          "name": "Combat"
+        },
+        {
+          "id": "tools",
+          "name": "Tools and suit"
+        },
+        {
+          "id": "on-foot-modes",
+          "name": "Mode switches"
+        },
+        {
+          "id": "emotes",
+          "name": "Emotes"
+        }
+      ]
+    }
+  ],
+  "controls": {
+    "UI_Up": {
+      "section": "interface",
+      "name": "UI up"
+    },
+    "UI_Down": {
+      "section": "interface",
+      "name": "UI down"
+    },
+    "UI_Left": {
+      "section": "interface",
+      "name": "UI left"
+    },
+    "UI_Right": {
+      "section": "interface",
+      "name": "UI right"
+    },
+    "UI_Select": {
+      "section": "interface",
+      "name": "UI select"
+    },
+    "UI_Back": {
+      "section": "interface",
+      "name": "UI back"
+    },
+    "UI_Toggle": {
+      "section": "interface",
+      "name": "UI toggle"
+    },
+    "CycleNextPanel": {
+      "section": "interface",
+      "name": "Next panel"
+    },
+    "CyclePreviousPanel": {
+      "section": "interface",
+      "name": "Previous panel"
+    },
+    "CycleNextPage": {
+      "section": "interface",
+      "name": "Next page"
+    },
+    "CyclePreviousPage": {
+      "section": "interface",
+      "name": "Previous page"
+    },
+    "CamPitchAxis": {
+      "section": "galaxy-map",
+      "name": "Galaxy map pitch"
+    },
+    "CamPitchUp": {
+      "section": "galaxy-map",
+      "name": "Galaxy map pitch up"
+    },
+    "CamPitchDown": {
+      "section": "galaxy-map",
+      "name": "Galaxy map pitch down"
+    },
+    "CamYawAxis": {
+      "section": "galaxy-map",
+      "name": "Galaxy map yaw"
+    },
+    "CamYawLeft": {
+      "section": "galaxy-map",
+      "name": "Galaxy map yaw left"
+    },
+    "CamYawRight": {
+      "section": "galaxy-map",
+      "name": "Galaxy map yaw right"
+    },
+    "CamTranslateYAxis": {
+      "section": "galaxy-map",
+      "name": "Galaxy map Y"
+    },
+    "CamTranslateForward": {
+      "section": "galaxy-map",
+      "name": "Galaxy map forward"
+    },
+    "CamTranslateBackward": {
+      "section": "galaxy-map",
+      "name": "Galaxy map backward"
+    },
+    "CamTranslateXAxis": {
+      "section": "galaxy-map",
+      "name": "Galaxy map X"
+    },
+    "CamTranslateLeft": {
+      "section": "galaxy-map",
+      "name": "Galaxy map left"
+    },
+    "CamTranslateRight": {
+      "section": "galaxy-map",
+      "name": "Galaxy map right"
+    },
+    "CamTranslateZAxis": {
+      "section": "galaxy-map",
+      "name": "Galaxy map Z"
+    },
+    "CamTranslateUp": {
+      "section": "galaxy-map",
+      "name": "Galaxy map up"
+    },
+    "CamTranslateDown": {
+      "section": "galaxy-map",
+      "name": "Galaxy map down"
+    },
+    "CamZoomAxis": {
+      "section": "galaxy-map",
+      "name": "Galaxy map zoom"
+    },
+    "CamZoomIn": {
+      "section": "galaxy-map",
+      "name": "Galaxy map zoom in"
+    },
+    "CamZoomOut": {
+      "section": "galaxy-map",
+      "name": "Galaxy map zoom out"
+    },
+    "CamTranslateZHold": {
+      "section": "galaxy-map",
+      "name": "Galaxy map Z hold"
+    },
+    "GalaxyMapHome": {
+      "section": "galaxy-map",
+      "name": "Galaxy map home"
+    },
+    "PhotoCameraToggle": {
+      "section": "vehicle-cameras",
+      "name": "External cam"
+    },
+    "PhotoCameraToggle_Buggy": {
+      "section": "vehicle-cameras",
+      "name": "External cam"
+    },
+    "PhotoCameraToggle_Humanoid": {
+      "section": "vehicle-cameras",
+      "name": "External cam"
+    },
+    "VanityCameraScrollLeft": {
+      "section": "vehicle-cameras",
+      "name": "Previous cam"
+    },
+    "VanityCameraScrollRight": {
+      "section": "vehicle-cameras",
+      "name": "Next cam"
+    },
+    "ToggleFreeCam": {
+      "section": "vehicle-cameras",
+      "name": "Free cam"
+    },
+    "VanityCameraOne": {
+      "section": "vehicle-cameras",
+      "name": "Camera - cockpit front"
+    },
+    "VanityCameraTwo": {
+      "section": "vehicle-cameras",
+      "name": "Camera - cockpit back"
+    },
+    "VanityCameraThree": {
+      "section": "vehicle-cameras",
+      "name": "Camera - commander 1"
+    },
+    "VanityCameraFour": {
+      "section": "vehicle-cameras",
+      "name": "Camera - commander 2"
+    },
+    "VanityCameraFive": {
+      "section": "vehicle-cameras",
+      "name": "Camera - co-pilot 1"
+    },
+    "VanityCameraSix": {
+      "section": "vehicle-cameras",
+      "name": "Camera - co-pilot 2"
+    },
+    "VanityCameraSeven": {
+      "section": "vehicle-cameras",
+      "name": "Camera - front"
+    },
+    "VanityCameraEight": {
+      "section": "vehicle-cameras",
+      "name": "Camera - back"
+    },
+    "VanityCameraNine": {
+      "section": "vehicle-cameras",
+      "name": "Camera - low"
+    },
+    "VanityCameraTen": {
+      "section": "vehicle-cameras",
+      "name": "Camera - back low"
+    },
+    "FreeCamToggleHUD": {
+      "section": "free-camera",
+      "name": "Toggle HUD"
+    },
+    "FreeCamSpeedInc": {
+      "section": "free-camera",
+      "name": "Increase camera speed"
+    },
+    "FreeCamSpeedDec": {
+      "section": "free-camera",
+      "name": "Decrease camera speed"
+    },
+    "MoveFreeCamY": {
+      "section": "free-camera",
+      "name": "Camera Y"
+    },
+    "ToggleReverseThrottleInputFreeCam": {
+      "section": "free-camera",
+      "name": "Camera reverse"
+    },
+    "MoveFreeCamForward": {
+      "section": "free-camera",
+      "name": "Camera forwards"
+    },
+    "MoveFreeCamBackwards": {
+      "section": "free-camera",
+      "name": "Camera backwards"
+    },
+    "MoveFreeCamX": {
+      "section": "free-camera",
+      "name": "Camera X"
+    },
+    "MoveFreeCamRight": {
+      "section": "free-camera",
+      "name": "Camera right"
+    },
+    "MoveFreeCamLeft": {
+      "section": "free-camera",
+      "name": "Camera left"
+    },
+    "MoveFreeCamZ": {
+      "section": "free-camera",
+      "name": "Camera Z"
+    },
+    "MoveFreeCamUpAxis": {
+      "section": "free-camera",
+      "name": "Camera up axis"
+    },
+    "MoveFreeCamDownAxis": {
+      "section": "free-camera",
+      "name": "Camera down axis"
+    },
+    "MoveFreeCamUp": {
+      "section": "free-camera",
+      "name": "Camera up"
+    },
+    "MoveFreeCamDown": {
+      "section": "free-camera",
+      "name": "Camera down"
+    },
+    "PitchCamera": {
+      "section": "free-camera",
+      "name": "Camera pitch"
+    },
+    "PitchCameraUp": {
+      "section": "free-camera",
+      "name": "Camera pitch up"
+    },
+    "PitchCameraDown": {
+      "section": "free-camera",
+      "name": "Camera pitch down"
+    },
+    "YawCamera": {
+      "section": "free-camera",
+      "name": "Camera yaw"
+    },
+    "YawCameraLeft": {
+      "section": "free-camera",
+      "name": "Camera yaw left"
+    },
+    "YawCameraRight": {
+      "section": "free-camera",
+      "name": "Camera yaw right"
+    },
+    "RollCamera": {
+      "section": "free-camera",
+      "name": "Camera roll"
+    },
+    "RollCameraLeft": {
+      "section": "free-camera",
+      "name": "Camera roll left"
+    },
+    "RollCameraRight": {
+      "section": "free-camera",
+      "name": "Camera roll right"
+    },
+    "ToggleRotationLock": {
+      "section": "free-camera",
+      "name": "Camera rotation lock"
+    },
+    "FixCameraRelativeToggle": {
+      "section": "free-camera",
+      "name": "Lock to vehicle"
+    },
+    "FixCameraWorldToggle": {
+      "section": "free-camera",
+      "name": "Lock to world"
+    },
+    "QuitCamera": {
+      "section": "free-camera",
+      "name": "Exit free cam"
+    },
+    "ToggleAdvanceMode": {
+      "section": "free-camera",
+      "name": "Advanced cam"
+    },
+    "FreeCamZoomIn": {
+      "section": "free-camera",
+      "name": "Zoom in"
+    },
+    "FreeCamZoomOut": {
+      "section": "free-camera",
+      "name": "Zoom out"
+    },
+    "FStopDec": {
+      "section": "free-camera",
+      "name": "Decrease blur"
+    },
+    "FStopInc": {
+      "section": "free-camera",
+      "name": "Increase blur"
+    },
+    "CommanderCreator_Undo": {
+      "section": "holo-me",
+      "name": "Undo Holo-Me"
+    },
+    "CommanderCreator_Redo": {
+      "section": "holo-me",
+      "name": "Redo Holo-Me"
+    },
+    "CommanderCreator_Rotation_MouseToggle": {
+      "section": "holo-me",
+      "name": "Toggle Holo-Me rotation"
+    },
+    "CommanderCreator_Rotation": {
+      "section": "holo-me",
+      "name": "Rotate Holo-Me"
+    },
+    "GalnetAudio_Play_Pause": {
+      "section": "galnet-audio",
+      "name": "Play/Pause audio"
+    },
+    "GalnetAudio_SkipForward": {
+      "section": "galnet-audio",
+      "name": "Next audio track"
+    },
+    "GalnetAudio_SkipBackward": {
+      "section": "galnet-audio",
+      "name": "Previous audio track"
+    },
+    "GalnetAudio_ClearQueue": {
+      "section": "galnet-audio",
+      "name": "Clear audio queue"
+    },
+    "StoreEnableRotation": {
+      "section": "store",
+      "name": "Store camera rotation"
+    },
+    "StorePitchCamera": {
+      "section": "store",
+      "name": "Store camera pitch"
+    },
+    "StoreYawCamera": {
+      "section": "store",
+      "name": "Store camera yaw"
+    },
+    "StoreCamZoomIn": {
+      "section": "store",
+      "name": "Store camera zoom in"
+    },
+    "StoreCamZoomOut": {
+      "section": "store",
+      "name": "Store camera zoom out"
+    },
+    "StoreToggle": {
+      "section": "store",
+      "name": "Store toggle preview"
+    },
+    "PlaceSettlement": {
+      "section": "settlement",
+      "name": "Place settlement"
+    },
+    "ChangeConstructionOption": {
+      "section": "settlement",
+      "name": "Construction option"
+    },
+    "RotateSettlement": {
+      "section": "settlement",
+      "name": "Rotate settlement"
+    },
+    "RotateSettlementLeft": {
+      "section": "settlement",
+      "name": "Settlement left"
+    },
+    "RotateSettlementRight": {
+      "section": "settlement",
+      "name": "Settlement right"
+    },
+    "ExitSettlementPlacementCamera": {
+      "section": "settlement",
+      "name": "Exit settlement cam"
+    },
+    "MovePlacementCamY": {
+      "section": "settlement",
+      "name": "Placement camera Y"
+    },
+    "MovePlacementCamForward": {
+      "section": "settlement",
+      "name": "Placement camera forward"
+    },
+    "MovePlacementCamBackwards": {
+      "section": "settlement",
+      "name": "Placement camera backwards"
+    },
+    "MovePlacementCamX": {
+      "section": "settlement",
+      "name": "Placement camera X"
+    },
+    "MovePlacementCamRight": {
+      "section": "settlement",
+      "name": "Placement camera right"
+    },
+    "MovePlacementCamLeft": {
+      "section": "settlement",
+      "name": "Placement camera left"
+    },
+    "MovePlacementCamZ": {
+      "section": "settlement",
+      "name": "Placement camera Z"
+    },
+    "MovePlacementCamUp": {
+      "section": "settlement",
+      "name": "Placement camera up"
+    },
+    "MovePlacementCamDown": {
+      "section": "settlement",
+      "name": "Placement camera down"
+    },
+    "MovePlacementCamUpAxis": {
+      "section": "settlement",
+      "name": "Placement camera up axis"
+    },
+    "MovePlacementCamDownAxis": {
+      "section": "settlement",
+      "name": "Placement camera down axis"
+    },
+    "PitchPlacementCamera": {
+      "section": "settlement",
+      "name": "Pitch placement cam"
+    },
+    "PitchPlacementCameraUp": {
+      "section": "settlement",
+      "name": "Pitch placement camera up"
+    },
+    "PitchPlacementCameraDown": {
+      "section": "settlement",
+      "name": "Pitch placement camera down"
+    },
+    "YawPlacementCamera": {
+      "section": "settlement",
+      "name": "Yaw placement cam"
+    },
+    "YawPlacementCameraRight": {
+      "section": "settlement",
+      "name": "Yaw placement camera right"
+    },
+    "YawPlacementCameraLeft": {
+      "section": "settlement",
+      "name": "Yaw placement camera left"
+    },
+    "PlacementCamSpeedInc": {
+      "section": "settlement",
+      "name": "Increase placement camera speed"
+    },
+    "PlacementCamSpeedDec": {
+      "section": "settlement",
+      "name": "Decrease placement camera speed"
+    },
+    "MouseReset": {
+      "section": "mouse",
+      "name": "Reset mouse"
+    },
+    "BlockMouseDecay": {
+      "section": "mouse",
+      "name": "Block mouse decay"
+    },
+    "YawAxisRaw": {
+      "section": "flight-rotation",
+      "name": "Yaw"
+    },
+    "YawLeftButton": {
+      "section": "flight-rotation",
+      "name": "Yaw left"
+    },
+    "YawRightButton": {
+      "section": "flight-rotation",
+      "name": "Yaw right"
+    },
+    "YawToRollButton": {
+      "section": "flight-rotation",
+      "name": "Yaw to roll"
+    },
+    "RollAxisRaw": {
+      "section": "flight-rotation",
+      "name": "Roll"
+    },
+    "RollLeftButton": {
+      "section": "flight-rotation",
+      "name": "Roll left"
+    },
+    "RollRightButton": {
+      "section": "flight-rotation",
+      "name": "Roll right"
+    },
+    "PitchAxisRaw": {
+      "section": "flight-rotation",
+      "name": "Pitch"
+    },
+    "PitchUpButton": {
+      "section": "flight-rotation",
+      "name": "Pitch up"
+    },
+    "PitchDownButton": {
+      "section": "flight-rotation",
+      "name": "Pitch down"
+    },
+    "LateralThrustRaw": {
+      "section": "flight-thrust",
+      "name": "Lateral thrust"
+    },
+    "LeftThrustButton": {
+      "section": "flight-thrust",
+      "name": "Thrust left"
+    },
+    "RightThrustButton": {
+      "section": "flight-thrust",
+      "name": "Thrust right"
+    },
+    "VerticalThrustRaw": {
+      "section": "flight-thrust",
+      "name": "Vertical thrust"
+    },
+    "UpThrustButton": {
+      "section": "flight-thrust",
+      "name": "Thrust up"
+    },
+    "DownThrustButton": {
+      "section": "flight-thrust",
+      "name": "Thrust down"
+    },
+    "AheadThrust": {
+      "section": "flight-thrust",
+      "name": "Forward thrust"
+    },
+    "ForwardThrustButton": {
+      "section": "flight-thrust",
+      "name": "Forward thrust"
+    },
+    "BackwardThrustButton": {
+      "section": "flight-thrust",
+      "name": "Reverse thrust"
+    },
+    "UseAlternateFlightValuesToggle": {
+      "section": "alternate-flight",
+      "name": "Alternate controls"
+    },
+    "YawAxisAlternate": {
+      "section": "alternate-flight",
+      "name": "Yaw (alternate)"
+    },
+    "RollAxisAlternate": {
+      "section": "alternate-flight",
+      "name": "Roll (alternate)"
+    },
+    "PitchAxisAlternate": {
+      "section": "alternate-flight",
+      "name": "Pitch (alternate)"
+    },
+    "LateralThrustAlternate": {
+      "section": "alternate-flight",
+      "name": "Lateral thrust (alternate)"
+    },
+    "VerticalThrustAlternate": {
+      "section": "alternate-flight",
+      "name": "Vertical thrust (alternate)"
+    },
+    "ThrottleAxis": {
+      "section": "flight-throttle",
+      "name": "Throttle"
+    },
+    "ToggleReverseThrottleInput": {
+      "section": "flight-throttle",
+      "name": "Reverse"
+    },
+    "ForwardKey": {
+      "section": "flight-throttle",
+      "name": "Forward thrust"
+    },
+    "BackwardKey": {
+      "section": "flight-throttle",
+      "name": "Reverse thrust"
+    },
+    "SetSpeedMinus100": {
+      "section": "flight-throttle",
+      "name": "100% reverse"
+    },
+    "SetSpeedMinus75": {
+      "section": "flight-throttle",
+      "name": "75% reverse"
+    },
+    "SetSpeedMinus50": {
+      "section": "flight-throttle",
+      "name": "50% reverse"
+    },
+    "SetSpeedMinus25": {
+      "section": "flight-throttle",
+      "name": "25% reverse"
+    },
+    "SetSpeedZero": {
+      "section": "flight-throttle",
+      "name": "All stop"
+    },
+    "SetSpeed25": {
+      "section": "flight-throttle",
+      "name": "25% throttle"
+    },
+    "SetSpeed50": {
+      "section": "flight-throttle",
+      "name": "50% throttle"
+    },
+    "SetSpeed75": {
+      "section": "flight-throttle",
+      "name": "75% throttle"
+    },
+    "SetSpeed100": {
+      "section": "flight-throttle",
+      "name": "100% throttle"
+    },
+    "YawAxis_Landing": {
+      "section": "landing-overrides",
+      "name": "Yaw"
+    },
+    "YawLeftButton_Landing": {
+      "section": "landing-overrides",
+      "name": "Yaw left (landing)"
+    },
+    "YawRightButton_Landing": {
+      "section": "landing-overrides",
+      "name": "Yaw right (landing)"
+    },
+    "PitchAxis_Landing": {
+      "section": "landing-overrides",
+      "name": "Pitch (landing)"
+    },
+    "PitchUpButton_Landing": {
+      "section": "landing-overrides",
+      "name": "Pitch up (landing)"
+    },
+    "PitchDownButton_Landing": {
+      "section": "landing-overrides",
+      "name": "Pitch down (landing)"
+    },
+    "RollAxis_Landing": {
+      "section": "landing-overrides",
+      "name": "Roll (landing)"
+    },
+    "RollLeftButton_Landing": {
+      "section": "landing-overrides",
+      "name": "Roll left (landing)"
+    },
+    "RollRightButton_Landing": {
+      "section": "landing-overrides",
+      "name": "Roll right (landing)"
+    },
+    "LateralThrust_Landing": {
+      "section": "landing-overrides",
+      "name": "Lateral thrust (landing)"
+    },
+    "LeftThrustButton_Landing": {
+      "section": "landing-overrides",
+      "name": "Thrust left (landing)"
+    },
+    "RightThrustButton_Landing": {
+      "section": "landing-overrides",
+      "name": "Thrust right (landing)"
+    },
+    "VerticalThrust_Landing": {
+      "section": "landing-overrides",
+      "name": "Vertical thrust (landing)"
+    },
+    "UpThrustButton_Landing": {
+      "section": "landing-overrides",
+      "name": "Thrust up (landing)"
+    },
+    "DownThrustButton_Landing": {
+      "section": "landing-overrides",
+      "name": "Thrust down (landing)"
+    },
+    "AheadThrust_Landing": {
+      "section": "landing-overrides",
+      "name": "Forward thrust (landing)"
+    },
+    "ForwardThrustButton_Landing": {
+      "section": "landing-overrides",
+      "name": "Forward thrust (landing)"
+    },
+    "BackwardThrustButton_Landing": {
+      "section": "landing-overrides",
+      "name": "Reverse thrust (landing)"
+    },
+    "ToggleFlightAssist": {
+      "section": "flight-misc",
+      "name": "Flight assist"
+    },
+    "UseBoostJuice": {
+      "section": "flight-misc",
+      "name": "Boost"
+    },
+    "HyperSuperCombination": {
+      "section": "flight-misc",
+      "name": "Frame shift"
+    },
+    "Supercruise": {
+      "section": "flight-misc",
+      "name": "Supercruise"
+    },
+    "Hyperspace": {
+      "section": "flight-misc",
+      "name": "Hyperspace"
+    },
+    "DisableRotationCorrectToggle": {
+      "section": "flight-misc",
+      "name": "Rotational correction"
+    },
+    "OrbitLinesToggle": {
+      "section": "flight-misc",
+      "name": "Orbit lines"
+    },
+    "SelectTarget": {
+      "section": "targeting",
+      "name": "Target ahead"
+    },
+    "CycleNextTarget": {
+      "section": "targeting",
+      "name": "Next contact"
+    },
+    "CyclePreviousTarget": {
+      "section": "targeting",
+      "name": "Previous contact"
+    },
+    "SelectHighestThreat": {
+      "section": "targeting",
+      "name": "Highest threat"
+    },
+    "CycleNextHostileTarget": {
+      "section": "targeting",
+      "name": "Next hostile"
+    },
+    "CyclePreviousHostileTarget": {
+      "section": "targeting",
+      "name": "Previous hostile"
+    },
+    "TargetWingman0": {
+      "section": "targeting",
+      "name": "Wingman 1"
+    },
+    "TargetWingman1": {
+      "section": "targeting",
+      "name": "Wingman 2"
+    },
+    "TargetWingman2": {
+      "section": "targeting",
+      "name": "Wingman 3"
+    },
+    "SelectTargetsTarget": {
+      "section": "targeting",
+      "name": "Wingman's target"
+    },
+    "WingNavLock": {
+      "section": "targeting",
+      "name": "Wingman navlock"
+    },
+    "CycleNextSubsystem": {
+      "section": "targeting",
+      "name": "Next subsystem"
+    },
+    "CyclePreviousSubsystem": {
+      "section": "targeting",
+      "name": "Previous subsystem"
+    },
+    "TargetNextRouteSystem": {
+      "section": "targeting",
+      "name": "Next jump dest"
+    },
+    "PrimaryFire": {
+      "section": "weapons",
+      "name": "Fire 1"
+    },
+    "SecondaryFire": {
+      "section": "weapons",
+      "name": "Fire 2"
+    },
+    "CycleFireGroupNext": {
+      "section": "weapons",
+      "name": "Next fire group"
+    },
+    "CycleFireGroupPrevious": {
+      "section": "weapons",
+      "name": "Previous fire group"
+    },
+    "DeployHardpointToggle": {
+      "section": "weapons",
+      "name": "Hardpoints"
+    },
+    "ToggleButtonUpInput": {
+      "section": "cooling",
+      "name": "Silent running"
+    },
+    "DeployHeatSink": {
+      "section": "cooling",
+      "name": "Heatsink"
+    },
+    "ShipSpotLightToggle": {
+      "section": "ship-misc",
+      "name": "Lights"
+    },
+    "RadarRangeAxis": {
+      "section": "ship-misc",
+      "name": "Sensor range"
+    },
+    "RadarIncreaseRange": {
+      "section": "ship-misc",
+      "name": "Increase sensor range"
+    },
+    "RadarDecreaseRange": {
+      "section": "ship-misc",
+      "name": "Decrease sensor range"
+    },
+    "IncreaseEnginesPower": {
+      "section": "ship-misc",
+      "name": "Engines power"
+    },
+    "IncreaseWeaponsPower": {
+      "section": "ship-misc",
+      "name": "Weapons power"
+    },
+    "IncreaseSystemsPower": {
+      "section": "ship-misc",
+      "name": "Systems power"
+    },
+    "ResetPowerDistribution": {
+      "section": "ship-misc",
+      "name": "Reset power distribution"
+    },
+    "HMDReset": {
+      "section": "ship-misc",
+      "name": "Reset HMD orientation"
+    },
+    "ToggleCargoScoop": {
+      "section": "ship-misc",
+      "name": "Cargo scoop"
+    },
+    "EjectAllCargo": {
+      "section": "ship-misc",
+      "name": "Eject all cargo"
+    },
+    "LandingGearToggle": {
+      "section": "ship-misc",
+      "name": "Landing gear"
+    },
+    "MicrophoneMute": {
+      "section": "ship-misc",
+      "name": "Microphone"
+    },
+    "UseShieldCell": {
+      "section": "ship-misc",
+      "name": "Shield cell"
+    },
+    "FireChaffLauncher": {
+      "section": "ship-misc",
+      "name": "Chaff"
+    },
+    "TriggerFieldNeutraliser": {
+      "section": "ship-misc",
+      "name": "Field neutraliser"
+    },
+    "ChargeECM": {
+      "section": "ship-misc",
+      "name": "ECM"
+    },
+    "WeaponColourToggle": {
+      "section": "ship-misc",
+      "name": "Weapon colour"
+    },
+    "EngineColourToggle": {
+      "section": "ship-misc",
+      "name": "Engine colour"
+    },
+    "NightVisionToggle": {
+      "section": "ship-misc",
+      "name": "Night vision"
+    },
+    "TriggerColonisationModule": {
+      "section": "ship-misc",
+      "name": "Trigger colony"
+    },
+    "UIFocus": {
+      "section": "ship-modes",
+      "name": "UI focus"
+    },
+    "FocusLeftPanel": {
+      "section": "ship-modes",
+      "name": "Nav panel"
+    },
+    "FocusCommsPanel": {
+      "section": "ship-modes",
+      "name": "Comms panel"
+    },
+    "QuickCommsPanel": {
+      "section": "ship-modes",
+      "name": "Quick comms"
+    },
+    "FocusRadarPanel": {
+      "section": "ship-modes",
+      "name": "Role panel"
+    },
+    "FocusRightPanel": {
+      "section": "ship-modes",
+      "name": "Systems panel"
+    },
+    "GalaxyMapOpen": {
+      "section": "ship-modes",
+      "name": "Galaxy map"
+    },
+    "SystemMapOpen": {
+      "section": "ship-modes",
+      "name": "System map"
+    },
+    "ShowPGScoreSummaryInput": {
+      "section": "ship-modes",
+      "name": "CQC score"
+    },
+    "HeadLookToggle": {
+      "section": "ship-modes",
+      "name": "Toggle headlook"
+    },
+    "Pause": {
+      "section": "ship-modes",
+      "name": "Main menu"
+    },
+    "FriendsMenu": {
+      "section": "ship-modes",
+      "name": "Friends"
+    },
+    "OpenCodexGoToDiscovery": {
+      "section": "ship-modes",
+      "name": "Codex"
+    },
+    "PlayerHUDModeToggle": {
+      "section": "ship-modes",
+      "name": "HUD mode"
+    },
+    "ExplorationFSSEnter": {
+      "section": "ship-modes",
+      "name": "Enter FSS"
+    },
+    "HeadLookReset": {
+      "section": "headlook",
+      "name": "Reset headlook"
+    },
+    "HeadLookPitchUp": {
+      "section": "headlook",
+      "name": "Look up"
+    },
+    "HeadLookPitchDown": {
+      "section": "headlook",
+      "name": "Look down"
+    },
+    "HeadLookPitchAxisRaw": {
+      "section": "headlook",
+      "name": "Look up/down"
+    },
+    "HeadLookYawLeft": {
+      "section": "headlook",
+      "name": "Look left"
+    },
+    "HeadLookYawRight": {
+      "section": "headlook",
+      "name": "Look right"
+    },
+    "HeadLookYawAxis": {
+      "section": "headlook",
+      "name": "Look left/right"
+    },
+    "MultiCrewToggleMode": {
+      "section": "multicrew",
+      "name": "Multicrew mode"
+    },
+    "MultiCrewPrimaryFire": {
+      "section": "multicrew",
+      "name": "Fire 1"
+    },
+    "MultiCrewSecondaryFire": {
+      "section": "multicrew",
+      "name": "Fire 2"
+    },
+    "MultiCrewPrimaryUtilityFire": {
+      "section": "multicrew",
+      "name": "Primary utility"
+    },
+    "MultiCrewSecondaryUtilityFire": {
+      "section": "multicrew",
+      "name": "Secondary utility"
+    },
+    "MultiCrewThirdPersonYawAxisRaw": {
+      "section": "multicrew",
+      "name": "Yaw"
+    },
+    "MultiCrewThirdPersonYawLeftButton": {
+      "section": "multicrew",
+      "name": "Yaw left"
+    },
+    "MultiCrewThirdPersonYawRightButton": {
+      "section": "multicrew",
+      "name": "Yaw right"
+    },
+    "MultiCrewThirdPersonPitchAxisRaw": {
+      "section": "multicrew",
+      "name": "Pitch"
+    },
+    "MultiCrewThirdPersonPitchUpButton": {
+      "section": "multicrew",
+      "name": "Pitch up"
+    },
+    "MultiCrewThirdPersonPitchDownButton": {
+      "section": "multicrew",
+      "name": "Pitch down"
+    },
+    "MultiCrewThirdPersonFovAxisRaw": {
+      "section": "multicrew",
+      "name": "Field of view"
+    },
+    "MultiCrewThirdPersonFovOutButton": {
+      "section": "multicrew",
+      "name": "Field of view out"
+    },
+    "MultiCrewThirdPersonFovInButton": {
+      "section": "multicrew",
+      "name": "Field of view in"
+    },
+    "MultiCrewCockpitUICycleForward": {
+      "section": "multicrew",
+      "name": "UI forward"
+    },
+    "MultiCrewCockpitUICycleBackward": {
+      "section": "multicrew",
+      "name": "UI backward"
+    },
+    "OrderRequestDock": {
+      "section": "fighter-orders",
+      "name": "Dock SLF"
+    },
+    "OrderDefensiveBehaviour": {
+      "section": "fighter-orders",
+      "name": "Be defensive"
+    },
+    "OrderAggressiveBehaviour": {
+      "section": "fighter-orders",
+      "name": "Be aggressive"
+    },
+    "OrderFocusTarget": {
+      "section": "fighter-orders",
+      "name": "Attack my target"
+    },
+    "OrderHoldFire": {
+      "section": "fighter-orders",
+      "name": "Hold fire"
+    },
+    "OrderHoldPosition": {
+      "section": "fighter-orders",
+      "name": "Hold position"
+    },
+    "OrderFollow": {
+      "section": "fighter-orders",
+      "name": "Follow"
+    },
+    "OpenOrders": {
+      "section": "fighter-orders",
+      "name": "Crew orders"
+    },
+    "ExplorationFSSCameraPitch": {
+      "section": "fss",
+      "name": "FSS pitch"
+    },
+    "ExplorationFSSCameraPitchIncreaseButton": {
+      "section": "fss",
+      "name": "FSS pitch up"
+    },
+    "ExplorationFSSCameraPitchDecreaseButton": {
+      "section": "fss",
+      "name": "FSS pitch down"
+    },
+    "ExplorationFSSCameraYaw": {
+      "section": "fss",
+      "name": "FSS yaw"
+    },
+    "ExplorationFSSCameraYawIncreaseButton": {
+      "section": "fss",
+      "name": "FSS yaw right"
+    },
+    "ExplorationFSSCameraYawDecreaseButton": {
+      "section": "fss",
+      "name": "FSS yaw left"
+    },
+    "ExplorationFSSZoomIn": {
+      "section": "fss",
+      "name": "Zoom FSS in"
+    },
+    "ExplorationFSSZoomOut": {
+      "section": "fss",
+      "name": "Zoom FSS out"
+    },
+    "ExplorationFSSMiniZoomIn": {
+      "section": "fss",
+      "name": "Step zoom FSS in"
+    },
+    "ExplorationFSSMiniZoomOut": {
+      "section": "fss",
+      "name": "Step zoom FSS out"
+    },
+    "ExplorationFSSRadioTuningX_Raw": {
+      "section": "fss",
+      "name": "FSS tuning"
+    },
+    "ExplorationFSSRadioTuningX_Increase": {
+      "section": "fss",
+      "name": "FSS tune right"
+    },
+    "ExplorationFSSRadioTuningX_Decrease": {
+      "section": "fss",
+      "name": "FSS tune left"
+    },
+    "ExplorationFSSRadioTuningAbsoluteX": {
+      "section": "fss",
+      "name": "FSS tuning"
+    },
+    "ExplorationFSSDiscoveryScan": {
+      "section": "fss",
+      "name": "FSS discovery scan"
+    },
+    "ExplorationFSSQuit": {
+      "section": "fss",
+      "name": "Exit FSS"
+    },
+    "ExplorationFSSTarget": {
+      "section": "fss",
+      "name": "Target FSS"
+    },
+    "ExplorationFSSShowHelp": {
+      "section": "fss",
+      "name": "FSS help"
+    },
+    "ExplorationSAAChangeScannedAreaViewToggle": {
+      "section": "dss",
+      "name": "Toggle planet front/back"
+    },
+    "ExplorationSAAExitThirdPerson": {
+      "section": "dss",
+      "name": "Exit DSS"
+    },
+    "ExplorationSAANextGenus": {
+      "section": "dss",
+      "name": "Next signal (DSS)"
+    },
+    "ExplorationSAAPreviousGenus": {
+      "section": "dss",
+      "name": "Previous signal (DSS)"
+    },
+    "SAAThirdPersonYawAxisRaw": {
+      "section": "dss",
+      "name": "DSS yaw"
+    },
+    "SAAThirdPersonYawLeftButton": {
+      "section": "dss",
+      "name": "Yaw left (DSS)"
+    },
+    "SAAThirdPersonYawRightButton": {
+      "section": "dss",
+      "name": "Yaw right (DSS)"
+    },
+    "SAAThirdPersonPitchAxisRaw": {
+      "section": "dss",
+      "name": "Pitch (DSS)"
+    },
+    "SAAThirdPersonPitchUpButton": {
+      "section": "dss",
+      "name": "Pitch up (DSS)"
+    },
+    "SAAThirdPersonPitchDownButton": {
+      "section": "dss",
+      "name": "Pitch down (DSS)"
+    },
+    "SAAThirdPersonFovAxisRaw": {
+      "section": "dss",
+      "name": "DSS field of view"
+    },
+    "SAAThirdPersonFovOutButton": {
+      "section": "dss",
+      "name": "DSS field of view out"
+    },
+    "SAAThirdPersonFovInButton": {
+      "section": "dss",
+      "name": "DSS field of view in"
+    },
+    "ToggleDriveAssist": {
+      "section": "driving",
+      "name": "Drive assist"
+    },
+    "SteeringAxis": {
+      "section": "driving",
+      "name": "SRV steer"
+    },
+    "SteerLeftButton": {
+      "section": "driving",
+      "name": "Steer left"
+    },
+    "SteerRightButton": {
+      "section": "driving",
+      "name": "Steer right"
+    },
+    "BuggyRollAxisRaw": {
+      "section": "driving",
+      "name": "Roll"
+    },
+    "BuggyRollLeftButton": {
+      "section": "driving",
+      "name": "Roll left"
+    },
+    "BuggyRollRightButton": {
+      "section": "driving",
+      "name": "Roll right"
+    },
+    "BuggyPitchAxis": {
+      "section": "driving",
+      "name": "Pitch"
+    },
+    "BuggyPitchUpButton": {
+      "section": "driving",
+      "name": "Pitch up"
+    },
+    "BuggyPitchDownButton": {
+      "section": "driving",
+      "name": "Pitch down"
+    },
+    "VerticalThrustersButton": {
+      "section": "driving",
+      "name": "Vertical thrusters"
+    },
+    "BuggyPrimaryFireButton": {
+      "section": "srv-weapons",
+      "name": "Primary weapons"
+    },
+    "BuggySecondaryFireButton": {
+      "section": "srv-weapons",
+      "name": "Secondary weapons"
+    },
+    "AutoBreakBuggyButton": {
+      "section": "srv-weapons",
+      "name": "Handbrake"
+    },
+    "HeadlightsBuggyButton": {
+      "section": "srv-weapons",
+      "name": "Lights"
+    },
+    "ToggleBuggyTurretButton": {
+      "section": "srv-weapons",
+      "name": "Turret mode"
+    },
+    "BuggyCycleFireGroupNext": {
+      "section": "srv-weapons",
+      "name": "Next fire group"
+    },
+    "BuggyCycleFireGroupPrevious": {
+      "section": "srv-weapons",
+      "name": "Previous fire group"
+    },
+    "SelectTarget_Buggy": {
+      "section": "srv-weapons",
+      "name": "Target ahead"
+    },
+    "BuggyTurretYawAxisRaw": {
+      "section": "turret",
+      "name": "Turret yaw"
+    },
+    "BuggyTurretYawLeftButton": {
+      "section": "turret",
+      "name": "Turret left"
+    },
+    "BuggyTurretYawRightButton": {
+      "section": "turret",
+      "name": "Turret right"
+    },
+    "BuggyTurretPitchAxisRaw": {
+      "section": "turret",
+      "name": "Turret pitch"
+    },
+    "BuggyTurretPitchUpButton": {
+      "section": "turret",
+      "name": "Turret up"
+    },
+    "BuggyTurretPitchDownButton": {
+      "section": "turret",
+      "name": "Turret down"
+    },
+    "DriveSpeedAxis": {
+      "section": "driving-throttle",
+      "name": "Speed"
+    },
+    "BuggyToggleReverseThrottleInput": {
+      "section": "driving-throttle",
+      "name": "Reverse"
+    },
+    "IncreaseSpeedButtonMax": {
+      "section": "driving-throttle",
+      "name": "Maximum speed"
+    },
+    "DecreaseSpeedButtonMax": {
+      "section": "driving-throttle",
+      "name": "Zero speed"
+    },
+    "IncreaseSpeedButtonPartial": {
+      "section": "driving-throttle",
+      "name": "Increase speed"
+    },
+    "DecreaseSpeedButtonPartial": {
+      "section": "driving-throttle",
+      "name": "Decrease speed"
+    },
+    "IncreaseEnginesPower_Buggy": {
+      "section": "srv-misc",
+      "name": "Engines power"
+    },
+    "IncreaseWeaponsPower_Buggy": {
+      "section": "srv-misc",
+      "name": "Weapons power"
+    },
+    "IncreaseSystemsPower_Buggy": {
+      "section": "srv-misc",
+      "name": "Systems power"
+    },
+    "ResetPowerDistribution_Buggy": {
+      "section": "srv-misc",
+      "name": "Reset power distribution"
+    },
+    "ToggleCargoScoop_Buggy": {
+      "section": "srv-misc",
+      "name": "Cargo scoop"
+    },
+    "EjectAllCargo_Buggy": {
+      "section": "srv-misc",
+      "name": "Eject all cargo"
+    },
+    "RecallDismissShip": {
+      "section": "srv-misc",
+      "name": "Recall/Dismiss ship"
+    },
+    "UIFocus_Buggy": {
+      "section": "srv-modes",
+      "name": "UI focus"
+    },
+    "FocusLeftPanel_Buggy": {
+      "section": "srv-modes",
+      "name": "Nav panel"
+    },
+    "FocusCommsPanel_Buggy": {
+      "section": "srv-modes",
+      "name": "Comms panel"
+    },
+    "QuickCommsPanel_Buggy": {
+      "section": "srv-modes",
+      "name": "Quick comms"
+    },
+    "FocusRadarPanel_Buggy": {
+      "section": "srv-modes",
+      "name": "Role panel"
+    },
+    "FocusRightPanel_Buggy": {
+      "section": "srv-modes",
+      "name": "Systems panel"
+    },
+    "GalaxyMapOpen_Buggy": {
+      "section": "srv-modes",
+      "name": "Galaxy map"
+    },
+    "SystemMapOpen_Buggy": {
+      "section": "srv-modes",
+      "name": "System map"
+    },
+    "OpenCodexGoToDiscovery_Buggy": {
+      "section": "srv-modes",
+      "name": "Codex"
+    },
+    "PlayerHUDModeToggle_Buggy": {
+      "section": "srv-modes",
+      "name": "HUD mode"
+    },
+    "HeadLookToggle_Buggy": {
+      "section": "srv-modes",
+      "name": "Toggle headlook"
+    },
+    "HumanoidForwardAxis": {
+      "section": "movement",
+      "name": "Forward/back"
+    },
+    "HumanoidForwardButton": {
+      "section": "movement",
+      "name": "Forward"
+    },
+    "HumanoidBackwardButton": {
+      "section": "movement",
+      "name": "Back"
+    },
+    "HumanoidStrafeAxis": {
+      "section": "movement",
+      "name": "Strafe"
+    },
+    "HumanoidStrafeLeftButton": {
+      "section": "movement",
+      "name": "Strafe left"
+    },
+    "HumanoidStrafeRightButton": {
+      "section": "movement",
+      "name": "Strafe right"
+    },
+    "HumanoidRotateAxis": {
+      "section": "movement",
+      "name": "Turn"
+    },
+    "HumanoidRotateLeftButton": {
+      "section": "movement",
+      "name": "Turn left"
+    },
+    "HumanoidRotateRightButton": {
+      "section": "movement",
+      "name": "Turn right"
+    },
+    "HumanoidPitchAxis": {
+      "section": "movement",
+      "name": "Pitch"
+    },
+    "HumanoidPitchUpButton": {
+      "section": "movement",
+      "name": "Pitch up"
+    },
+    "HumanoidPitchDownButton": {
+      "section": "movement",
+      "name": "Pitch down"
+    },
+    "HumanoidSprintButton": {
+      "section": "movement",
+      "name": "Sprint"
+    },
+    "HumanoidWalkButton": {
+      "section": "movement",
+      "name": "Walk"
+    },
+    "HumanoidCrouchButton": {
+      "section": "movement",
+      "name": "Crouch"
+    },
+    "HumanoidJumpButton": {
+      "section": "movement",
+      "name": "Jump"
+    },
+    "HumanoidPrimaryInteractButton": {
+      "section": "movement",
+      "name": "Interact"
+    },
+    "HumanoidSecondaryInteractButton": {
+      "section": "movement",
+      "name": "Interact 2"
+    },
+    "HumanoidItemWheelButton": {
+      "section": "wheels",
+      "name": "Item wheel"
+    },
+    "HumanoidEmoteWheelButton": {
+      "section": "wheels",
+      "name": "Emote wheel"
+    },
+    "HumanoidUtilityWheelCycleMode": {
+      "section": "wheels",
+      "name": "Utility wheel"
+    },
+    "HumanoidItemWheelButton_XAxis": {
+      "section": "wheels",
+      "name": "Item left/right"
+    },
+    "HumanoidItemWheelButton_XLeft": {
+      "section": "wheels",
+      "name": "Item left"
+    },
+    "HumanoidItemWheelButton_XRight": {
+      "section": "wheels",
+      "name": "Item right"
+    },
+    "HumanoidItemWheelButton_YAxis": {
+      "section": "wheels",
+      "name": "Item up/down"
+    },
+    "HumanoidItemWheelButton_YUp": {
+      "section": "wheels",
+      "name": "Item up"
+    },
+    "HumanoidItemWheelButton_YDown": {
+      "section": "wheels",
+      "name": "Item down"
+    },
+    "HumanoidPrimaryFireButton": {
+      "section": "combat",
+      "name": "Fire"
+    },
+    "HumanoidZoomButton": {
+      "section": "combat",
+      "name": "Zoom"
+    },
+    "HumanoidThrowGrenadeButton": {
+      "section": "combat",
+      "name": "Throw grenade"
+    },
+    "HumanoidMeleeButton": {
+      "section": "combat",
+      "name": "Melee"
+    },
+    "HumanoidReloadButton": {
+      "section": "combat",
+      "name": "Reload"
+    },
+    "HumanoidSwitchWeapon": {
+      "section": "combat",
+      "name": "Switch weapon"
+    },
+    "HumanoidSelectPrimaryWeaponButton": {
+      "section": "combat",
+      "name": "Primary weapon"
+    },
+    "HumanoidSelectSecondaryWeaponButton": {
+      "section": "combat",
+      "name": "Secondary weapon"
+    },
+    "HumanoidSelectUtilityWeaponButton": {
+      "section": "combat",
+      "name": "Select utility weapon"
+    },
+    "HumanoidSelectNextWeaponButton": {
+      "section": "combat",
+      "name": "Next weapon"
+    },
+    "HumanoidSelectPreviousWeaponButton": {
+      "section": "combat",
+      "name": "Previous weapon"
+    },
+    "HumanoidHideWeaponButton": {
+      "section": "combat",
+      "name": "Holster"
+    },
+    "HumanoidSelectNextGrenadeTypeButton": {
+      "section": "combat",
+      "name": "Next grenade"
+    },
+    "HumanoidSelectPreviousGrenadeTypeButton": {
+      "section": "combat",
+      "name": "Previous grenade"
+    },
+    "HumanoidToggleFlashlightButton": {
+      "section": "tools",
+      "name": "Flashlight"
+    },
+    "HumanoidToggleNightVisionButton": {
+      "section": "tools",
+      "name": "Night vision"
+    },
+    "HumanoidToggleShieldsButton": {
+      "section": "tools",
+      "name": "Shields"
+    },
+    "HumanoidClearAuthorityLevel": {
+      "section": "tools",
+      "name": "Clear authority level"
+    },
+    "HumanoidHealthPack": {
+      "section": "tools",
+      "name": "Health pack"
+    },
+    "HumanoidBattery": {
+      "section": "tools",
+      "name": "Battery pack"
+    },
+    "HumanoidSelectFragGrenade": {
+      "section": "tools",
+      "name": "Frag grenade"
+    },
+    "HumanoidSelectEMPGrenade": {
+      "section": "tools",
+      "name": "EMP grenade"
+    },
+    "HumanoidSelectShieldGrenade": {
+      "section": "tools",
+      "name": "Shield grenade"
+    },
+    "HumanoidSwitchToRechargeTool": {
+      "section": "tools",
+      "name": "Recharge tool"
+    },
+    "HumanoidSwitchToCompAnalyser": {
+      "section": "tools",
+      "name": "Composition analyser"
+    },
+    "HumanoidSwitchToSuitTool": {
+      "section": "tools",
+      "name": "Suit tool"
+    },
+    "HumanoidToggleToolModeButton": {
+      "section": "tools",
+      "name": "Tool mode"
+    },
+    "HumanoidToggleMissionHelpPanelButton": {
+      "section": "tools",
+      "name": "Mission help"
+    },
+    "HumanoidPing": {
+      "section": "tools",
+      "name": "Ping"
+    },
+    "GalaxyMapOpen_Humanoid": {
+      "section": "on-foot-modes",
+      "name": "Galaxy map"
+    },
+    "SystemMapOpen_Humanoid": {
+      "section": "on-foot-modes",
+      "name": "System map"
+    },
+    "FocusCommsPanel_Humanoid": {
+      "section": "on-foot-modes",
+      "name": "Comms panel"
+    },
+    "QuickCommsPanel_Humanoid": {
+      "section": "on-foot-modes",
+      "name": "Quick comms"
+    },
+    "HumanoidOpenAccessPanelButton": {
+      "section": "on-foot-modes",
+      "name": "Open access panel"
+    },
+    "HumanoidConflictContextualUIButton": {
+      "section": "on-foot-modes",
+      "name": "Combat UI"
+    },
+    "HumanoidEmoteSlot1": {
+      "section": "emotes",
+      "name": "Emote 1"
+    },
+    "HumanoidEmoteSlot2": {
+      "section": "emotes",
+      "name": "Emote 2"
+    },
+    "HumanoidEmoteSlot3": {
+      "section": "emotes",
+      "name": "Emote 3"
+    },
+    "HumanoidEmoteSlot4": {
+      "section": "emotes",
+      "name": "Emote 4"
+    },
+    "HumanoidEmoteSlot5": {
+      "section": "emotes",
+      "name": "Emote 5"
+    },
+    "HumanoidEmoteSlot6": {
+      "section": "emotes",
+      "name": "Emote 6"
+    },
+    "HumanoidEmoteSlot7": {
+      "section": "emotes",
+      "name": "Emote 7"
+    },
+    "HumanoidEmoteSlot8": {
+      "section": "emotes",
+      "name": "Emote 8"
+    },
+    "FocusDistanceDec": {
+      "section": "free-camera",
+      "name": "Focus distance down"
+    },
+    "FocusDistanceInc": {
+      "section": "free-camera",
+      "name": "Focus distance up"
+    },
+    "HumanoidActivateSuitAbilityButton": {
+      "section": "tools",
+      "name": "Suit ability"
+    },
+    "HumanoidConflictContextualUI": {
+      "section": "on-foot-modes",
+      "name": "Combat UI"
+    },
+    "HumanoidIncreaseEnginesPowerButton": {
+      "section": "tools",
+      "name": "Increase engines power"
+    },
+    "HumanoidIncreaseSystemsPowerButton": {
+      "section": "tools",
+      "name": "Increase systems power"
+    },
+    "HumanoidIncreaseWeaponsPowerButton": {
+      "section": "tools",
+      "name": "Increase weapons power"
+    },
+    "HumanoidPulseScanButton": {
+      "section": "tools",
+      "name": "Pulse scan"
+    },
+    "HumanoidResetPowerDistributionButton": {
+      "section": "tools",
+      "name": "Reset power distribution"
+    },
+    "HumanoidToggleJumpAssistModuleButton": {
+      "section": "tools",
+      "name": "Jump assist"
+    },
+    "HumanoidToggleShieldBoosterModuleButton": {
+      "section": "tools",
+      "name": "Shield booster"
+    },
+    "HumanoidToggleWeaponBoosterModuleButton": {
+      "section": "tools",
+      "name": "Weapon booster"
+    },
+    "StorePitchCameraDown": {
+      "section": "store",
+      "name": "Store camera pitch down"
+    },
+    "StorePitchCameraUp": {
+      "section": "store",
+      "name": "Store camera pitch up"
+    },
+    "StoreYawCameraLeft": {
+      "section": "store",
+      "name": "Store camera yaw left"
+    },
+    "StoreYawCameraRight": {
+      "section": "store",
+      "name": "Store camera yaw right"
+    },
+    "ToggleVanityCamera": {
+      "section": "vehicle-cameras",
+      "name": "Ship cameras"
+    },
+    "ToggleVanityCamera_Buggy": {
+      "section": "vehicle-cameras",
+      "name": "SRV cameras"
+    },
+    "TriggerScanNeutraliser": {
+      "section": "ship-misc",
+      "name": "Scan neutraliser"
+    }
+  }
+}

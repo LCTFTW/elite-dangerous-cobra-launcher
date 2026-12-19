@@ -84,6 +84,8 @@ namespace ed_min_launcher_gui
 
             if (logText.Length > 0)
             {
+                // The masked text, as in the log file: kept for gui_crash.log even when the log file is off (v0.12).
+                CrashLog.Recent.Feed(logText);
                 writeLogFile(logText);
             }
 

@@ -29,6 +29,7 @@ Versions are `v0.<n>` (v0.1 = the original prototype). Only one version is in pr
 ## 3. Build
 
 - Do the steps in order. When a step lands, strike it through in `docs/plan.md` (`~~3. ...~~`) in the same commit.
+- Push the branch to `origin` after every commit (owner, 2026-12-19), so CI runs on each step.
 - Stop and ask on anything unclear, contradictory or bigger than planned. Record the answer in the decisions file.
 - Per session, add `## YYYY-MM-DD` at the bottom of `docs/devlog/v<version>.md` with **Done / Open / Next**.
 - New traps go into `docs/gotchas.md`. Bugs found but not fixed go into `docs/known-bugs.md`.
@@ -57,5 +58,5 @@ Review is not part of building. When the build is done, tell the owner it's read
 ## 6. Finish (only when the owner asks)
 
 1. `git switch main`, then `git merge --no-ff v<version>-<slug>`.
-2. `git tag v<version>`. Push the branch, main and the tag when asked.
+2. `git tag v<version>`. Push the branch, main and the tag to `origin`, then main and the tag to `public` (the whole version is merged, so no need to ask; `CLAUDE.md`, Commits).
 3. Tell the owner what a release needs: the `dotnet publish` command from `CLAUDE.md`, where the exe ends up, and any runtime or login steps from `docs/private/human-todo.md`.

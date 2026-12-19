@@ -68,7 +68,7 @@ Build with `build-release.ps1`, then copy each exe on its own into an empty fold
 
 ## J. Bindings sets (v0.4)
 Before starting: copy `%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Options\Bindings` somewhere safe by hand. A Debug build keeps its sets in `%LOCALAPPDATA%\ed-min-launcher-gui-dev`, a release exe in `...\ed-min-launcher-gui`; the game's folder is the real one either way.
-- [ ] Configuration → Bindings → **Save current bindings as...** "Test": the set appears in the list ("no profile uses it"), **Open sets folder** opens the folder with all sets, **Open game folder** opens the game's `Options\Bindings`; the Test folder in the sets folder has the `.binds` files without `*.backup` or `.log` files.
+- [ ] Configuration → Bindings → **Save current bindings as** "Test": the set appears in the list ("no profile uses it"), **Open sets folder** opens the folder with all sets, **Open game folder** opens the game's `Options\Bindings`; the Test folder in the sets folder has the `.binds` files without `*.backup` or `.log` files.
 - [ ] Bad names are refused with a message: empty, `a/b`, `CON`, the name of an existing set in other case.
 - [ ] Edit a profile: the Bindings dropdown has "Don't switch" and Test. Pick Test, save; the Bindings tab now lists the profile next to Test.
 - [ ] **Dry run** launch of that profile: the console shows "first switch ... backed up once", "using set Test", then after min-ed-launcher exits "set Test unlinked". Afterwards `Options\Bindings` is a normal folder again, there is no `Bindings.edgui-original`, and `backups\original-bindings-<time>` exists once.
@@ -76,18 +76,18 @@ Before starting: copy `%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Opti
 - [ ] Start the game again with a profile set to "Don't switch": it has its own (unchanged) bindings.
 - [ ] Launch a profile with a set while Elite is already running (second account): the console says Elite is already running and nothing is switched; the launch goes ahead.
 - [ ] Close the GUI while the game runs with a set linked in, quit the game, start the GUI: the console says the set was unlinked, and `Options\Bindings` is the game's own again.
-- [ ] With Elite closed, change a binding in the Test folder's copy (or save a second set from different bindings), select it, **Load into game...**, answer Yes: the console names a backup in `backups\game-bindings\<time>`, and the game's `Options\Bindings` now has the set's `.binds` (the old ones are in the backup). With Elite running, Load is refused with a message.
+- [ ] With Elite closed, change a binding in the Test folder's copy (or save a second set from different bindings), select it, **Load into game**, answer Yes: the console names a backup in `backups\game-bindings\<time>`, and the game's `Options\Bindings` now has the set's `.binds` (the old ones are in the backup). With Elite running, Load is refused with a message.
 - [ ] Rename Test while no game runs: the profile follows the new name. Delete is refused while a profile uses the set.
-- [ ] Layout: Save current and Load into game are the first two buttons, Rename next to them, Delete on the right; Open sets folder and Open game folder on a second row.
+- [ ] Layout: Save current and Load into game are the first two buttons, Rename next to them (on the Bindings tab then View controls), Delete on the right; Open sets folder and Open game folder on a second row (on the Bindings tab then View active controls). No button text ends in "..." (v0.12).
 - [ ] Layout with Windows display scaling at 125% and at 150% (sign out and in after changing it), Bindings and Graphics tabs: the two button rows, the explanation and the list don't overlap, no button text is cut off, and the list ends inside the tab. (v0.7)
 
 ## K. Graphics sets (v0.4)
 Before starting: copy `Options\Graphics` somewhere safe by hand (same folder as J).
-- [ ] Configuration → Graphics looks like the Bindings tab. **Save current graphics settings as...** "Flat": the Flat folder has `Settings.xml`, `DisplaySettings.xml` and the game's other graphics files.
+- [ ] Configuration → Graphics looks like the Bindings tab. **Save current graphics settings as** "Flat": the Flat folder has `Settings.xml`, `DisplaySettings.xml` and the game's other graphics files.
 - [ ] Edit a profile: the Graphics dropdown sits under Bindings, with "Don't switch" and Flat. Pick Flat for one profile and a bindings set too.
 - [ ] **Dry run** launch: the console shows both "Bindings: ... using set" and "Graphics: ... using set" lines and both are unlinked afterwards. `backups\original-graphics-<time>` exists once.
 - [ ] **Real launch**: change a graphics setting in game (e.g. a quality preset), quit. The console says set Flat was changed, the Flat set has the change, the game's own `Graphics` doesn't.
-- [ ] **Load into game...** on the Graphics tab with Elite closed: the game's `Options\Graphics` now has the set's files, the old ones are in `backups\game-graphics\<time>`.
+- [ ] **Load into game** on the Graphics tab with Elite closed: the game's `Options\Graphics` now has the set's files, the old ones are in `backups\game-graphics\<time>`.
 
 ## M. Companion apps (v0.6)
 Debug build, dry run on unless an item says otherwise. Use two harmless test programs (for example `notepad.exe` copied to a folder of its own, and a small console program or `cmd.exe` copy for pre-launch).
@@ -129,8 +129,8 @@ Debug build is fine. Close the GUI between items that restart it.
 - [ ] Aero Snap (drag the title bar to a screen edge) and Win+arrow keys: the window ends up at its own shape, not stretched, with the layout matching.
 - [ ] Only with two monitors at different scaling: move the window across. It stays at the same zoom, the layout isn't double-sized or tiny, and text is sharp.
 - [ ] (v0.7) Only with two monitors at different scaling: zoom the window large on the monitor that is **not** the main one, close, start. It opens there at the same zoom (not smaller), fully on screen.
-- [ ] At a zoom other than 100%: Add CMDR, Add/Edit profile and Bindings → Rename... open at the same zoom, centred on the main window.
-- [ ] (v0.7) At 100% zoom: Bindings → Save current bindings as... and Companion apps → Add... are a little larger than before (like Add CMDR); nothing clipped or overlapping. Again with Windows display scaling at 125% and at 150%.
+- [ ] At a zoom other than 100%: Add CMDR, Add/Edit profile and Bindings → Rename open at the same zoom, centred on the main window.
+- [ ] (v0.7) At 100% zoom: Bindings → Save current bindings as and Companion apps → Add... are a little larger than before (like Add CMDR); nothing clipped or overlapping. Again with Windows display scaling at 125% and at 150%.
 
 ## N. Secondary windows (v0.7)
 Debug build is fine (both windows use the dev folder). Needs two CMDRs that are logged in. Before starting, note the "Date modified" of every `gui_*.json` in the data folder and of `Options\Bindings` and `Options\Graphics`.
@@ -266,3 +266,34 @@ Debug build, Dry run on. Needs 3 CMDRs (at least one logged in) and 3 profiles; 
 
 - [ ] Dry run: after min-ed-launcher exits, the button reads END DRY RUN and the launch keeps running (a close-on-quit app stays, status "Running (started by launch)"). END DRY RUN: the app is closed, the sets go back, and with "Auto close" on the close countdown follows (its CANCEL CLOSE still works). With auto-restart on the profile, the restart countdown follows instead, and cancelling it ends the launch.
 - [ ] Close messages: a close-on-quit app closed after the game (or END DRY RUN): "Closed <app>." Close it by hand first, then end the run: "Failed to close <app>: not running." Kill on the Companion apps tab with the app not running: the same line.
+
+## X. Control viewer (v0.12)
+
+Use the latest `dist\0.12.0-rc<n>`. The viewer only reads files; nothing in `Options\Bindings` or the sets folder changes (compare the folders' modified times before and after if in doubt).
+
+- [ ] Configuration → Bindings: "View controls" on the first row after Rename, "View active controls" on the second row, and right-click on a set offers "View controls". The Graphics tab has neither.
+- [ ] "View active controls": the window lists General, Ship, SRV and On foot controls, each with the preset the game uses for it ("Ship controls (Custom)", "General controls (ConsoleX360, built-in)"). **Check against the game**: each tab here uses the same preset as the in-game Controls menu (the order of the four `StartPreset.4.start` lines is a guess), and the sections and their controls are on the tab where the game has them. Note every heading or control that's elsewhere in game.
+- [ ] Open a few sections: each control shows its bindings in plain words ("Keyboard: A", "Gamepad: L Bumper + R Bumper", an axis with "(inverted)" where it is). Unbound controls are grey. Hovering a control shows its game name (`YawLeftButton`).
+- [ ] Search: type a name ("boost"), a key ("shift x"), a device ("gamepad"): only matching controls show, opened. "Hide unbound" hides the grey ones. Clearing the search brings the full tree back. Ctrl+C on a line copies it.
+- [ ] A set: right-click → "View controls" shows that set's controls (the window title names it). With the game folder unset (General → Game folder, empty it for a moment), tabs that use a built-in preset say they can't be read.
+- [ ] The window resizes, stays open next to the launcher, and several can be open at once. At 150% scaling and with the window zoom on, nothing is cut off.
+
+## Y. Upload to EDRefCard (v0.12)
+
+Use the latest `dist\0.12.0-rc<n>`. Each upload makes a card on edrefcard.info that anyone with its link can open: upload a set without anything private in its description. EDRefCard takes 30 uploads an hour.
+
+- [ ] Configuration → Bindings has no upload button or menu item: the upload is in the control viewer only. A right-click on empty space below the sets selects none, so "View controls" says to select one.
+- [ ] Select a set, "View controls", then "Upload to EDRefCard" at the viewer's top right (disabled while it uploads): the dialog lists the set's preset files (custom first, e.g. "Custom (Custom.4.2.binds)", then "ConsoleX360 (built-in)"), the description holds the set's name, "List it in EDRefCard's public catalogue" is off.
+- [ ] Upload: the console says "Uploading Custom.4.2.binds to EDRefCard (unlisted)...", then the card's link; the card opens in the browser and shows the set's bindings. Devices EDRefCard doesn't know (the Steam Input pad) get a console line.
+- [ ] In a control viewer ("View active controls"), "Upload to EDRefCard" at the top right uploads what that viewer shows. At a window zoom other than 100%, its dialog opens at the same zoom.
+- [ ] With the network off (or the Wi-Fi disconnected), an upload shows "Couldn't reach EDRefCard: ..." and the console says it failed. Cancel in the dialog uploads nothing.
+
+## Z. Crash log (v0.12)
+
+Use the latest `dist\0.12.0-rc<n>`.
+
+- [ ] Turn **Auto-launch** off and close Cobra Launcher. Start it with the test option: a shortcut or command line `cobra-launcher.exe --test-crash`. Once the window shows, an "unexpected error" dialog says "Test crash (--test-crash): nothing is wrong." and that the details were saved to `...\gui_crash.log` in the data folder.
+- [ ] Open that file: the time, the version, the exception with its stack trace, and the last console lines (the window's first lines). Nothing in it shows a password or token.
+- [ ] Do it a second time: the file gets a second entry below the first. The window keeps working after OK.
+- [ ] A secondary window (`--secondary --test-crash`) shows the dialog but writes nothing: it says the details couldn't be saved.
+- [ ] The bug report form on GitHub (New issue → Bug report) has a "Crash log" field.

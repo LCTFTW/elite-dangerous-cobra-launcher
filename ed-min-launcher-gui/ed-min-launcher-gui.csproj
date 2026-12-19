@@ -13,7 +13,7 @@
     <AssemblyName>cobra-launcher</AssemblyName>
     <!-- Built from icon\*.svg by tools\build-icon.ps1; the forms' .resx files hold the same .ico. -->
     <ApplicationIcon>icon\cobra-launcher.ico</ApplicationIcon>
-    <Version>0.11.0</Version>
+    <Version>0.12.0</Version>
     <Product>Cobra Launcher for Elite Dangerous</Product>
     <Description>A launcher GUI for min-ed-launcher (Elite Dangerous)</Description>
     <Authors>LCTFTW</Authors>
@@ -35,6 +35,8 @@
   <!-- v0.9: the known companion apps, read from next to the exe (KnownApps). Kept out of the single-file bundle. -->
   <ItemGroup>
     <None Update="known-apps.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Update="controls.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
   <!-- v0.9: the app's only package (decision in docs/decisions/v0.9.md): install and updates. Keep vpk in

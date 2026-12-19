@@ -49,13 +49,21 @@ internal sealed class OptionSetsPage
         // Row 1: what you do with sets, Save and Load first (owner, 2026-12-08). Row 2: the two folders.
         // Placed straight on the page: a FlowLayoutPanel starts at 200x100 and doesn't shrink, so it hid row 2 and the label.
         Font font = page.Font;
+        // v0.12: the control viewer, for bindings only. The EDRefCard upload is in the viewer (owner, 2026-12-19).
+        bool bindings = Kind == OptionsKind.Bindings;
         Button[] row1 = CodeLayout.PlaceRow(6, 6, font, factor, 100,
-            Ui.NewButton("Save current " + noun + " as...", save_Click),
-            Ui.NewButton("Load into game...", load_Click),
-            Ui.NewButton("Rename...", rename_Click));
+        [
+            Ui.NewButton("Save current " + noun + " as", save_Click),
+            Ui.NewButton("Load into game", load_Click),
+            Ui.NewButton("Rename", rename_Click),
+            .. bindings ? new[] { Ui.NewButton("View controls", viewSet_Click) } : [],
+        ]);
         Button[] row2 = CodeLayout.PlaceRow(6, 35, font, factor, 100,
+        [
             Ui.NewButton("Open sets folder", openSets_Click),
-            Ui.NewButton("Open game folder", openGame_Click));
+            Ui.NewButton("Open game folder", openGame_Click),
+            .. bindings ? new[] { Ui.NewButton("View active controls", viewGame_Click) } : [],
+        ]);
         Button[] delete = CodeLayout.PlaceRow(6, 6, font, factor, 121, Ui.NewButton("Delete selected", delete_Click));
         CodeLayout.AlignRight(width - 6, delete);
 
@@ -73,6 +81,22 @@ internal sealed class OptionSetsPage
             Location = new Point(7, 97),
             Size = new Size(width - 13, height - 103),
         };
+        if (bindings)
+        {
+            var menu = new ContextMenuStrip();
+            menu.Items.Add("View controls", null, viewSet_Click);
+            this.list.ContextMenuStrip = menu;
+            // A right-click selects the set under the mouse first, so the menu acts on it; one on empty space selects
+            // nothing, so the menu never acts on a set that was selected before.
+            this.list.MouseDown += (_, e) =>
+            {
+                if (e.Button == MouseButtons.Right)
+                {
+                    this.list.SelectedIndex = this.list.IndexFromPoint(e.Location);
+                }
+            };
+            page.Disposed += (_, _) => menu.Dispose();
+        }
 
         // No anchors: the window zoom lays out every control from its snapshot (docs/gotchas.md).
         Control[] controls = [.. row1, .. row2, .. delete, label, this.list];
@@ -286,6 +310,35 @@ internal sealed class OptionSetsPage
         }
 
         Ui.OpenInExplorer(folder);
+    }
+
+    /// <summary>The control viewer for the selected set (v0.12). Read-only.</summary>
+    private async void viewSet_Click(object? sender, EventArgs e)
+    {
+        string? set = selectedSet();
+        if (set == null)
+        {
+            Ui.Info(this.page, "Select a set first.", "View controls");
+            return;
+        }
+
+        await ControlViewer.ShowFor(this.page, "set " + set, Swap.SetFolder(set), this.store.Config.GameDir, set, this.log);
+    }
+
+    /// <summary>The control viewer for the game's own bindings folder, or the set linked in for a running game (v0.12).</summary>
+    private async void viewGame_Click(object? sender, EventArgs e)
+    {
+        string folder = Swap.GameFolder;
+        if (!Directory.Exists(folder))
+        {
+            Ui.Info(this.page, "The game's bindings folder doesn't exist yet: " + folder + Environment.NewLine
+                + "Elite creates it once you change a setting in game.", "View active controls");
+            return;
+        }
+
+        string? linked = Swap.LinkedSet();
+        await ControlViewer.ShowFor(this.page, linked == null ? "game's current bindings" : "game's current bindings (set " + linked + " is linked in)",
+            folder, this.store.Config.GameDir, linked ?? "", this.log);
     }
 
     /// <summary>
