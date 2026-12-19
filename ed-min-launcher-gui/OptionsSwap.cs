@@ -71,7 +71,8 @@ internal sealed class OptionsSwap
     public const string GameProcessName = "EliteDangerous64";
     public const int KeptBackups = 10;
 
-    private const string StampFormat = "yyyyMMdd-HHmmss";
+    /// <summary>Backup and version folder names: local time to the second.</summary>
+    internal const string StampFormat = "yyyyMMdd-HHmmss";
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     private readonly object gate = new();
@@ -115,6 +116,9 @@ internal sealed class OptionsSwap
     public string StateFile { get; }
 
     public string SetFolder(string set) => Path.Combine(SetsFolder, set);
+
+    /// <summary>Local time, for backup and version names (tests fix it).</summary>
+    internal DateTime Now() => this.now();
 
     /// <summary><c>backups\game-bindings\&lt;time&gt;</c>: the game's own folder as it was before a set was loaded into it.</summary>
     public string GameBackupsFolder => Path.Combine(this.ourFolder, "backups", "game-" + Kind.OurName);
@@ -512,7 +516,7 @@ internal sealed class OptionsSwap
                 {
                     log($"{Kind.FolderName} set {set} was changed in game; the previous version is in {state.Snapshot}.");
                     dropState(keepSnapshot: true);
-                    pruneBackups(set);
+                    SetVersions.Prune(this, set);
                     return;
                 }
             }
@@ -595,9 +599,10 @@ internal sealed class OptionsSwap
         log($"{Kind.FolderName}: first switch, so the game's own folder was backed up once to {target}.");
     }
 
-    private void pruneBackups(string set) => PruneFolder(Path.Combine(BackupsFolder, set));
-
-    /// <summary>Keeps the <see cref="KeptBackups"/> newest sub-folders (names are timestamps) and deletes the rest.</summary>
+    /// <summary>
+    /// Keeps the <see cref="KeptBackups"/> newest sub-folders (names are timestamps) and deletes the rest. For
+    /// <see cref="GameBackupsFolder"/>; a set's versions are pruned by <see cref="SetVersions.Prune"/>.
+    /// </summary>
     private static void PruneFolder(string folder)
     {
         foreach (string old in Directory.GetDirectories(folder).Order(StringComparer.Ordinal).Reverse().Skip(KeptBackups))
@@ -659,7 +664,7 @@ internal sealed class OptionsSwap
         File.WriteAllText(StateFile, JsonSerializer.Serialize(state, JsonOptions));
     }
 
-    private static string UniqueFolder(string folder)
+    internal static string UniqueFolder(string folder)
     {
         string candidate = folder;
         for (int i = 2; Path.Exists(candidate); i++)
@@ -701,7 +706,8 @@ internal sealed class OptionsSwap
             && left.All(kv => right.TryGetValue(kv.Key, out string? other) && File.ReadAllBytes(kv.Value).AsSpan().SequenceEqual(File.ReadAllBytes(other)));
     }
 
-    private static Dictionary<string, string> MatchingFiles(string folder, string[] patterns) =>
+    /// <summary>The files under <paramref name="folder"/> matching <paramref name="patterns"/>, by relative path.</summary>
+    internal static Dictionary<string, string> MatchingFiles(string folder, string[] patterns) =>
         Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
             .Where(f => patterns.Any(p => FileSystemName.MatchesSimpleExpression(p, Path.GetFileName(f))))
             .ToDictionary(f => Path.GetRelativePath(folder, f), f => f, StringComparer.OrdinalIgnoreCase);
