@@ -11,7 +11,7 @@ Branch `v0.12-control-viewer`. Decisions: `docs/decisions/v0.12.md`. Backlog ori
 - Editing bindings (the backlog's "Keybind editor"). The viewer never writes a `.binds` file, nor anything in the game's `Options` folder.
 - v0.12.1: readable gamepad and joystick names, the device test. v0.12 shows gamepad and joystick keys in a plain form (`GamePad_LBumper` → "LBumper", `Joy_5` → "Button 5").
 - Deadzones, toggle settings, mouse settings.
-- A viewer for graphics sets.
+- A viewer for graphics sets (v0.13, `docs/decisions/v0.12.md` "Road to 1.0 after v0.12").
 
 ## For the builder
 - **Read-only, always.** The viewer reads files from a set folder, the game's `Options\Bindings` and the game folder's `ControlSchemes`. It opens them for reading with sharing (the game may have them open). Never write there.
