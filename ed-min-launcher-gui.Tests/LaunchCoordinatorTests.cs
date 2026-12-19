@@ -166,6 +166,88 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.Equal(0, this.delays);
     });
 
+    /// <summary>Waits until min-ed-launcher (the fake) has exited <paramref name="count"/> times.</summary>
+    private async Task waitForExits(int count)
+    {
+        while (this.host.Logs.Count(l => l == "min-ed-launcher exited: 0") < count)
+        {
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+    }
+
+    [Fact(Timeout = TimeoutMs)]
+    public Task DryRun_StaysRunningAfterTheExit_ThenEndingItCountsAsTheGameClosing() => UiThread.Run(async () =>
+    {
+        this.store.UpdateConfig(c => c with { DryRun = true, AutoClose = true, AutoRunDelay = 2 });
+        Profile profile = addProfile([]);
+        LaunchCoordinator coordinator = create();
+
+        Task launch = coordinator.RunAsync(profile.Id, Cmdr, 0);
+        await waitForExits(1);
+        Assert.False(launch.IsCompleted);
+        Assert.Equal(LaunchState.Running, coordinator.State);
+        Assert.Equal("END DRY RUN", coordinator.ButtonCountdown);
+        Assert.Equal(0, this.fake.RunningCount());
+
+        coordinator.Cancel();
+        await launch.WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, Runs);
+        Assert.Contains("Dry run ended: the game counts as closed.", this.host.Logs);
+        Assert.Equal(["END DRY RUN", "CANCEL CLOSE (2s)", "CANCEL CLOSE (1s)", "CANCEL CLOSE (0s)"], this.host.ButtonTexts);
+        Assert.True(this.host.AutoClosed);
+        Assert.Equal(LaunchState.Idle, coordinator.State);
+    });
+
+    [Fact(Timeout = TimeoutMs)]
+    public Task DryRun_WithAutoRestart_RestartsAfterEachEnd_UntilTheRestartIsCancelled() => UiThread.Run(async () =>
+    {
+        this.store.UpdateConfig(c => c with { DryRun = true });
+        Profile profile = addProfile([], autoRestart: true);
+        LaunchCoordinator coordinator = create();
+        // Restart delay 2 s: the 3rd second is the second restart's countdown, cancelled there.
+        this.onDelay = n =>
+        {
+            if (n == 3)
+            {
+                coordinator.Cancel();
+            }
+        };
+
+        Task launch = coordinator.RunAsync(profile.Id, Cmdr, 0);
+        await waitForExits(1);
+        coordinator.Cancel();
+        await waitForExits(2);
+        coordinator.Cancel();
+        await launch.WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, Runs);
+        Assert.Contains("Restart cancelled.", this.host.Logs);
+        Assert.Equal(LaunchState.Idle, coordinator.State);
+    });
+
+    [Fact(Timeout = TimeoutMs)]
+    public Task DryRun_WindowClosingDuringTheHold_CancelsTheLaunch() => UiThread.Run(async () =>
+    {
+        this.store.UpdateConfig(c => c with { DryRun = true, AutoClose = true, AutoRunDelay = 2 });
+        Profile profile = addProfile([], autoRestart: true);
+        LaunchCoordinator coordinator = create();
+
+        Task launch = coordinator.RunAsync(profile.Id, Cmdr, 0);
+        await waitForExits(1);
+        coordinator.WindowClosing();
+        await launch.WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, Runs);
+        Assert.Contains("Cancelled.", this.host.Logs);
+        Assert.Equal(0, this.delays);   // no restart and no auto-close countdown
+        Assert.False(this.host.AutoClosed);
+        Assert.Null(coordinator.ButtonCountdown);
+        Assert.Equal(LaunchState.Idle, coordinator.State);
+    });
+
     [Fact(Timeout = TimeoutMs)]
     public Task LoginPrompt_EndsTheLaunch_WithTheLoginNotice() => UiThread.Run(async () =>
     {

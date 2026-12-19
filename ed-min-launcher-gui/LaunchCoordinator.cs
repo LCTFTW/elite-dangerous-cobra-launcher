@@ -65,6 +65,9 @@ internal sealed partial class LaunchCoordinator
     /// <summary>One per launch (countdown, runs, restarts, auto-close); Cancel and closing the window cancel it.</summary>
     private CancellationTokenSource? launchCts;
 
+    /// <summary>A dry run's wait after min-ed-launcher exited, standing in for the game; <see cref="Cancel"/> ends it.</summary>
+    private CancellationTokenSource? dryRunHold;
+
     /// <param name="tracker">The processes behind the companion apps the GUI started (shared with the Companion apps tab).</param>
     /// <param name="swapRunners">The Bindings and Graphics swaps (not used in a secondary window).</param>
     /// <param name="isEliteRunning">Whether the game runs (<see cref="OptionsSwap.IsEliteRunning"/>; tests pass their own). Called off the UI thread.</param>
@@ -84,14 +87,24 @@ internal sealed partial class LaunchCoordinator
 
     public LaunchState State { get; private set; } = LaunchState.Idle;
 
-    /// <summary>The launch button's text during a countdown ("CANCEL CLOSE (5s)"), or null.</summary>
+    /// <summary>The launch button's text during a countdown ("CANCEL CLOSE (5s)") or a dry run's hold ("END DRY RUN"), or null.</summary>
     public string? ButtonCountdown { get; private set; }
 
     /// <summary>Set by the first launch; auto-launch at startup is skipped when the user got there first.</summary>
     public bool LaunchedSinceStart { get; private set; }
 
-    /// <summary>Ends the launch in progress, if any.</summary>
-    public void Cancel() => this.launchCts?.Cancel();
+    /// <summary>Ends the launch in progress, if any; during a dry run's hold, only the hold (the game counts as closed).</summary>
+    public void Cancel()
+    {
+        if (this.dryRunHold is CancellationTokenSource hold)
+        {
+            hold.Cancel();
+        }
+        else
+        {
+            this.launchCts?.Cancel();
+        }
+    }
 
     /// <summary>
     /// The window is closing (past its confirmation): companion apps are left running, so no close wait, and the launch's
@@ -357,6 +370,40 @@ internal sealed partial class LaunchCoordinator
             // fail the same way, so stop here instead of looping.
             log("min-ed-launcher reported an error, so it won't be restarted. See the output above.");
             return RunOutcome.Failed;
+        }
+
+        if (config.DryRun)
+        {
+            // No game runs in a dry run, so min-ed-launcher exits as soon as its flow is done. The run stays up as if the
+            // game ran, until the button ends it: that counts as the game closing, so restart and auto-close follow as
+            // after a real game (v0.11, owner). Closing the window cancels the launch as before.
+            log("Dry run: no game was started. The launch carries on as if it had been; END DRY RUN counts as closing the game.");
+            using var hold = CancellationTokenSource.CreateLinkedTokenSource(token);
+            this.dryRunHold = hold;
+            this.ButtonCountdown = "END DRY RUN";
+            this.host.StateChanged();
+            try
+            {
+                await Task.Delay(Timeout.Infinite, hold.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                // Ended by the button, or the launch was cancelled.
+            }
+            finally
+            {
+                this.dryRunHold = null;
+                this.ButtonCountdown = null;
+                this.host.StateChanged();
+            }
+
+            if (token.IsCancellationRequested)
+            {
+                log("Cancelled.");
+                return RunOutcome.Cancelled;
+            }
+
+            log("Dry run ended: the game counts as closed.");
         }
 
         return RunOutcome.Completed;
