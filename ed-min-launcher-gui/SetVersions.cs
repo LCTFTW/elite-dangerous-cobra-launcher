@@ -82,7 +82,8 @@ internal sealed class SetVersions(OptionsSwap swap)
     /// <summary>
     /// Puts the version's <c>*.binds</c> and <c>*.start</c> back into the set, after keeping the set's current files as
     /// a "Before restore" version. Compared files the version doesn't have are removed; other files stay. Refused
-    /// while the set is linked in for a launch. Returns the "Before restore" version.
+    /// while the set is linked in for a launch. Returns the "Before restore" version, or <paramref name="version"/>
+    /// itself when it already matches the set (then nothing is copied).
     /// </summary>
     public SetVersion Restore(string set, SetVersion version) => Swap.Locked(() =>
     {
@@ -100,6 +101,12 @@ internal sealed class SetVersions(OptionsSwap swap)
         if (!IsVersionOf(set, version.Folder) || !Directory.Exists(version.Folder))
         {
             throw new IOException($"The version of {Describe(version.When)} is gone (looked in {version.Folder}).");
+        }
+
+        // Already the set's files: a "Before restore" copy would only be a duplicate.
+        if (OptionsSwap.SameFiles(setFolder, version.Folder, Swap.Kind.ComparedPatterns))
+        {
+            return version;
         }
 
         string safety = newFolder(set);
@@ -139,7 +146,8 @@ internal sealed class SetVersions(OptionsSwap swap)
 
         try
         {
-            Prune(Swap, set);
+            // Never the version just restored, even when the safety copy pushes it past the limit.
+            Prune(Swap, set, keep: version.Folder);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -168,11 +176,12 @@ internal sealed class SetVersions(OptionsSwap swap)
 
     /// <summary>
     /// Keeps the <see cref="OptionsSwap.KeptBackups"/> newest automatic versions of the set (changed in game, before
-    /// restore) and deletes older ones. Versions saved by hand and a running launch's snapshot are never deleted.
+    /// restore) and deletes older ones. Versions saved by hand, a running launch's snapshot and <paramref name="keep"/>
+    /// are never deleted.
     /// </summary>
-    public static void Prune(OptionsSwap swap, string set)
+    public static void Prune(OptionsSwap swap, string set, string? keep = null)
     {
-        foreach (SetVersion old in list(swap, set).Where(v => v.Kind != SetVersionKind.Manual).Skip(OptionsSwap.KeptBackups))
+        foreach (SetVersion old in list(swap, set).Where(v => v.Kind != SetVersionKind.Manual && !SamePath(keep, v.Folder)).Skip(OptionsSwap.KeptBackups))
         {
             Directory.Delete(old.Folder, recursive: true);
         }

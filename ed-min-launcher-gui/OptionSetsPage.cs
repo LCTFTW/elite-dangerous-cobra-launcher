@@ -109,6 +109,12 @@ internal sealed class OptionSetsPage
                 Ui.NewButton("Delete", deleteVersion_Click),
                 Ui.NewButton("Open folder", openVersion_Click),
             ];
+            // Until the first refresh has a set to show (showVersions enables them).
+            foreach (Button button in this.versionButtons)
+            {
+                button.Enabled = false;
+            }
+
             pane = [buildVersionsPane(font, factor, new Rectangle(PaneLeft, 97, width - 6 - PaneLeft, height - 103), out this.versionsList, out this.versionsStatus)];
             this.list.SelectedIndexChanged += (_, _) => RefreshVersions();
         }
@@ -268,7 +274,7 @@ internal sealed class OptionSetsPage
             return;
         }
 
-        if (!Ui.Confirm(this.page, "Delete " + this.noun + " set " + set + "? Its versions stay in " + Swap.BackupsFolder + ". This can't be undone.", title))
+        if (!Ui.Confirm(this.page, "Delete " + this.noun + " set " + set + "? Its versions move to " + Swap.DeletedBackupsFolder + ". This can't be undone.", title))
         {
             return;
         }
@@ -487,7 +493,8 @@ internal sealed class OptionSetsPage
                 SetVersionKind.BeforeRestore => "Before restore",
                 _ => "Changed in game",
             };
-            var item = new ListViewItem([SetVersions.Describe(version.When), same ? why + ", same as now" : why, version.Note]) { Tag = version };
+            // The note column is a sub-item, which ShowItemToolTips doesn't cover on its own.
+            var item = new ListViewItem([SetVersions.Describe(version.When), same ? why + ", same as now" : why, version.Note]) { Tag = version, ToolTipText = version.Note };
             list.Items.Add(item);
             if (string.Equals(version.Folder, select, StringComparison.OrdinalIgnoreCase))
             {
@@ -562,7 +569,9 @@ internal sealed class OptionSetsPage
             return;
         }
 
-        this.log("Restored " + this.noun + " set " + set + " to the version of " + when + "; its files from before are kept as the newest version.");
+        this.log(string.Equals(safety, version.Folder, StringComparison.OrdinalIgnoreCase)
+            ? "Set " + set + " already has the files of the version of " + when + "; nothing to restore."
+            : "Restored " + this.noun + " set " + set + " to the version of " + when + "; its files from before are kept as the newest version.");
         RefreshVersions(version.Folder);
     }
 

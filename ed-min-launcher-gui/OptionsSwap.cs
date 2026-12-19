@@ -124,6 +124,12 @@ internal sealed class OptionsSwap
     public string GameBackupsFolder => Path.Combine(this.ourFolder, "backups", "game-" + Kind.OurName);
 
     /// <summary>
+    /// <c>backups\deleted-bindings\&lt;set&gt; &lt;time&gt;</c> (v0.12.2): the versions of a deleted set, moved out of
+    /// <see cref="BackupsFolder"/> so a new set with the same name doesn't show them as its own.
+    /// </summary>
+    public string DeletedBackupsFolder => Path.Combine(this.ourFolder, "backups", "deleted-" + Kind.OurName);
+
+    /// <summary>
     /// Copies <paramref name="set"/> over the game's own folder for good (owner, 2026-12-08: "load bindings"), after
     /// backing the folder up to <see cref="GameBackupsFolder"/>. Files the set compares (<c>*.binds</c>, <c>*.start</c>)
     /// that the set doesn't have are removed; other files (the game's backups and logs) stay. Unlike the swap methods
@@ -516,7 +522,16 @@ internal sealed class OptionsSwap
                 {
                     log($"{Kind.FolderName} set {set} was changed in game; the previous version is in {state.Snapshot}.");
                     dropState(keepSnapshot: true);
-                    SetVersions.Prune(this, set);
+                    try
+                    {
+                        SetVersions.Prune(this, set);
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                    {
+                        // The compare worked and the version is kept; only the tidying failed.
+                        log($"Could not delete old versions of {Kind.FolderName.ToLowerInvariant()} set {set}: {e.Message}");
+                    }
+
                     return;
                 }
             }

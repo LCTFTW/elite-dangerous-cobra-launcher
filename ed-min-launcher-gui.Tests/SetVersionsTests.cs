@@ -159,6 +159,34 @@ public sealed class SetVersionsTests : IDisposable
     }
 
     [Fact]
+    public void Restore_TheOldestOfTenAutomatic_KeepsIt()
+    {
+        Setup();
+        for (int i = 0; i < OptionsSwap.KeptBackups; i++)
+        {
+            OldBackup($"202612{10 + i:00}-100000", "old " + i);
+        }
+
+        SetVersion oldest = this.versions.List("HOTAS")[^1];
+        SetVersion safety = this.versions.Restore("HOTAS", oldest);
+
+        IReadOnlyList<SetVersion> list = this.versions.List("HOTAS");
+        Assert.Contains(oldest, list);
+        Assert.Contains(safety, list);
+        Assert.Equal("old 0", Read(Set, "Custom.4.2.binds"));
+    }
+
+    [Fact]
+    public void Restore_AVersionSameAsNow_CopiesNothing()
+    {
+        Setup();
+        SetVersion same = SetVersions.Read(OldBackup("20261201-100000", "hotas"))!;
+
+        Assert.Equal(same, this.versions.Restore("HOTAS", same));
+        Assert.Equal([same], this.versions.List("HOTAS"));
+    }
+
+    [Fact]
     public void Restore_WhileTheSetIsLinkedIn_IsRefused_AndChangesNothing()
     {
         Setup();

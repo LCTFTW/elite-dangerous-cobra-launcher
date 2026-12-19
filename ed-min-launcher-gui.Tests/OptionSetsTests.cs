@@ -195,15 +195,48 @@ public sealed class OptionSetsTests : IDisposable
         Assert.Equal(["HOTAS"], this.sets.List());
     }
 
+    /// <summary>The folders in backups\deleted-bindings, each with its version folders.</summary>
+    private string[] Deleted() =>
+        Directory.Exists(this.swap.DeletedBackupsFolder)
+            ? [.. Directory.GetDirectories(this.swap.DeletedBackupsFolder).SelectMany(d => Directory.GetDirectories(d).Select(v => Path.GetFileName(d)!.Split(' ')[0] + "/" + Path.GetFileName(v)))]
+            : [];
+
     [Fact]
-    public void Delete_RemovesTheSet_BackupsStay()
+    public void Delete_RemovesTheSet_VersionsMoveAside()
     {
         Write(this.swap.SetFolder("HOTAS"), "a.binds", "A");
-        string backup = this.temp.Dir(Path.Combine("ours", "backups", "bindings", "HOTAS", "20261208-201530"));
+        this.temp.Dir(Path.Combine("ours", "backups", "bindings", "HOTAS", "20261208-201530"));
 
         this.sets.Delete("HOTAS");
 
         Assert.Empty(this.sets.List());
-        Assert.True(Directory.Exists(backup));
+        Assert.False(Directory.Exists(Path.Combine(this.swap.BackupsFolder, "HOTAS")));
+        Assert.Equal(["HOTAS/20261208-201530"], Deleted());
+    }
+
+    [Fact]
+    public void SaveCurrentAs_OverLeftoverVersions_MovesThemAside()
+    {
+        GameBindings();
+        // Left by a set of this name deleted before v0.12.2.
+        this.temp.Dir(Path.Combine("ours", "backups", "bindings", "HOTAS", "20261208-201530"));
+
+        this.sets.SaveCurrentAs("HOTAS");
+
+        Assert.Empty(new SetVersions(this.swap).List("HOTAS"));
+        Assert.Equal(["HOTAS/20261208-201530"], Deleted());
+    }
+
+    [Fact]
+    public void Rename_OntoLeftoverVersions_MovesThemAside_AndKeepsItsOwn()
+    {
+        Write(this.swap.SetFolder("Pad"), "a.binds", "A");
+        this.temp.Dir(Path.Combine("ours", "backups", "bindings", "Pad", "20261210-100000"));
+        this.temp.Dir(Path.Combine("ours", "backups", "bindings", "HOTAS", "20261208-201530"));
+
+        this.sets.Rename("Pad", "HOTAS");
+
+        Assert.Equal(["20261210-100000"], new SetVersions(this.swap).List("HOTAS").Select(v => Path.GetFileName(v.Folder)));
+        Assert.Equal(["HOTAS/20261208-201530"], Deleted());
     }
 }

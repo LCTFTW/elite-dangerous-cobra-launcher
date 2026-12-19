@@ -321,6 +321,7 @@ Needs: a bindings set that a launch has changed before (it has backups), the lat
 - [ ] Select the set: its existing backups show as "Changed in game", newest first; the one with the same files as the set says ", same as now". No set selected (or none at all): "Select a set to see its versions." and the buttons are greyed out.
 - [ ] **Save version** with a note ("before remap"): a new top row "Saved by you" with the note, "same as now". A blank note works too. A note over 80 characters is refused.
 - [ ] Select an older version, **Restore**, Yes: the set's bindings are that version's (View controls shows them), a new top row "Before restore" appears, and the restored one says "same as now". Restore the "Before restore" row: back to how it was.
+- [ ] Delete a set that has versions, then save a new set with the same name: its Versions tab is empty, and the old versions are in `backups\deleted-bindings`.
 - [ ] **Delete** a version: asks first, then it's gone. **Open folder** (or a double-click) opens the version's folder in Explorer.
 - [ ] Launch a profile that uses the set: while the game runs the line says the set is linked in and Restore is greyed out. Change a binding in game and quit: after the game closes a "Changed in game" row appears on its own.
 - [ ] Save more than 10 versions by hand and then play: the hand-saved ones are never removed (only the 10 newest automatic ones are kept).
