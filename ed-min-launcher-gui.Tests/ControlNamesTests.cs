@@ -79,14 +79,28 @@ public sealed class ControlNamesTests
     [InlineData("Key_LeftShift", "Left Shift")]
     [InlineData("Key_Numpad_7", "Numpad 7")]
     [InlineData("Key_F12", "F12")]
-    [InlineData("GamePad_LBumper", "L Bumper")]
-    [InlineData("GamePad_DPadUp", "D Pad Up")]
+    [InlineData("GamePad_LBumper", "LB")]
+    [InlineData("GamePad_FaceDown", "A")]
+    [InlineData("GamePad_FaceRight", "B")]
+    [InlineData("GamePad_FaceLeft", "X")]
+    [InlineData("GamePad_FaceUp", "Y")]
+    [InlineData("GamePad_RTrigger", "RT")]
+    [InlineData("GamePad_LThumb", "Left stick press")]
+    [InlineData("GamePad_RStickY", "Right stick Y")]
+    [InlineData("GamePad_DPadUp", "D-pad up")]
+    [InlineData("GamePad_Back", "View")]
+    [InlineData("GamePad_Start", "Menu")]
+    [InlineData("GamePad_SomethingNew", "Something New")]
     [InlineData("Joy_5", "Button 5")]
-    [InlineData("Joy_RZAxis", "RZ Axis")]
-    [InlineData("Joy_POV1Up", "POV1 Up")]
+    [InlineData("Joy_29", "Button 29")]
+    [InlineData("Joy_RZAxis", "RZ axis")]
+    [InlineData("Joy_UAxis", "U axis")]
+    [InlineData("Joy_POV1Up", "Hat 1 up")]
+    [InlineData("Joy_POV2Left", "Hat 2 left")]
     [InlineData("Mouse_2", "Button 2")]
-    [InlineData("Neg_Joy_XAxis", "X Axis −")]
-    [InlineData("Pos_Mouse_YAxis", "Y Axis +")]
+    [InlineData("Neg_Joy_XAxis", "X axis −")]
+    [InlineData("Pos_Joy_RZAxis", "RZ axis +")]
+    [InlineData("Pos_Mouse_YAxis", "Y axis +")]
     [InlineData("Odd", "Odd")]
     [InlineData("Key_", "Key_")]
     public void Key_InPlainWords(string key, string expected) => Assert.Equal(expected, BindingText.Key(key));
@@ -101,7 +115,8 @@ public sealed class ControlNamesTests
     [Theory]
     [InlineData("Keyboard", "Key_A", "Keyboard")]
     [InlineData("Mouse", "Mouse_1", "Mouse")]
-    [InlineData("28DE11FF", "GamePad_FaceDown", "Gamepad")]
+    [InlineData("28DE11FF", "GamePad_FaceDown", "Gamepad (Steam Input)")]
+    [InlineData("045E028E", "GamePad_FaceDown", "Gamepad")]
     [InlineData("GamePad", "Joy_1", "Gamepad")]
     [InlineData("SaitekX52", "Joy_1", "Saitek X52")]
     [InlineData("06A3075C", "Joy_1", "Saitek X52")]
@@ -115,13 +130,87 @@ public sealed class ControlNamesTests
         var binding = new Binding(new InputKey("28DE11FF", "GamePad_RBumper"),
             [new InputKey("28DE11FF", "GamePad_LBumper"), new InputKey("Keyboard", "Key_LeftShift")]);
 
-        Assert.Equal("Gamepad: L Bumper + Keyboard Left Shift + R Bumper", BindingText.Describe(binding, Devices));
+        Assert.Equal("Gamepad (Steam Input): LB + Keyboard Left Shift + RB", BindingText.Describe(binding, Devices));
         Assert.Equal("Keyboard: A", BindingText.Describe(new Binding(new InputKey("Keyboard", "Key_A"), []), DeviceNames.None));
     }
 
     [Fact]
     public void Axis_WithInverted() =>
-        Assert.Equal("Gamepad: R Stick X (inverted)", BindingText.Describe(new AxisBinding(new InputKey("28DE11FF", "GamePad_RStickX"), true), Devices));
+        Assert.Equal("Gamepad (Steam Input): Right stick X (inverted)", BindingText.Describe(new AxisBinding(new InputKey("28DE11FF", "GamePad_RStickX"), true), Devices));
+
+    [Fact]
+    public void ButtonMaps_NameKeys_ForTheGameDevice_BindingsFolderWins()
+    {
+        using var temp = new TempFolder();
+        string schemes = temp.Dir("ControlSchemes");
+        string bindings = temp.Dir("Bindings");
+        File.WriteAllText(Path.Combine(schemes, DeviceNames.FileName), """
+            <Root><SaitekX52><PID>0255</PID><VID>06A3</VID></SaitekX52></Root>
+            """);
+        Directory.CreateDirectory(Path.Combine(schemes, ButtonMaps.FolderName));
+        Directory.CreateDirectory(Path.Combine(bindings, ButtonMaps.FolderName));
+        File.WriteAllText(Path.Combine(schemes, ButtonMaps.FolderName, "SaitekX52.buttonMap"), """
+            <Root><Joy_1>Trigger</Joy_1><Joy_2>Fire A</Joy_2><Joy_3>[x360A]</Joy_3><Joy_4> </Joy_4><Joy_XAxis>Stick X</Joy_XAxis></Root>
+            """);
+        File.WriteAllText(Path.Combine(bindings, ButtonMaps.FolderName, "SaitekX52.buttonMap"), "<Root><Joy_2>Missile</Joy_2></Root>");
+        File.WriteAllText(Path.Combine(bindings, ButtonMaps.FolderName, "Broken.buttonMap"), "<Root>");
+
+        DeviceNames devices = DeviceNames.Load(schemes, bindings);
+
+        Assert.Equal("Saitek X52: Trigger", BindingText.Describe(new Binding(new InputKey("06A30255", "Joy_1"), []), devices));
+        Assert.Equal("Saitek X52: Missile", BindingText.Describe(new Binding(new InputKey("SaitekX52", "Joy_2"), []), devices));
+        Assert.Equal("Saitek X52: Button 3", BindingText.Describe(new Binding(new InputKey("SaitekX52", "Joy_3"), []), devices));
+        Assert.Equal("Saitek X52: Button 4", BindingText.Describe(new Binding(new InputKey("SaitekX52", "Joy_4"), []), devices));
+        Assert.Equal("Saitek X52: Stick X + (inverted)", BindingText.Describe(new AxisBinding(new InputKey("SaitekX52", "Pos_Joy_XAxis"), true), devices));
+        Assert.Equal("Device 231D0200: Button 1", BindingText.Describe(new Binding(new InputKey("231D0200", "Joy_1"), []), devices));
+    }
+
+    [Fact]
+    public void ButtonMaps_NoFolders_NoNames()
+    {
+        using var temp = new TempFolder();
+
+        Assert.Null(ButtonMaps.Load(temp.Path, null).Name("SaitekX52", "Joy_1"));
+        Assert.Null(ButtonMaps.Load(null, Path.Combine(temp.Path, "missing")).Name("SaitekX52", "Joy_1"));
+    }
+
+    [Fact]
+    public void Lookup_Order_Yours_Game_Windows_Table_Id()
+    {
+        var table = DeviceTable.Parse("""{ "version": 1, "vendors": { "231D": "VKB", "12": "bad" }, "devices": { "231D0201": "VKB Gladiator (left)", "0001": "bad" } }""");
+        var windows = new Dictionary<string, string> { ["231D0200"] = "VKB-Sim Gladiator EVO R", ["06A30255"] = "Windows X52" };
+        DeviceNames devices = Devices.With(NameMap.Create([new("SaitekX52", "My X52"), new("3344AAAA", "My Virpil")]), windows.GetValueOrDefault, table);
+
+        Assert.Equal(("My X52", DeviceNameSource.Yours), devices.Lookup("06A30255"));
+        Assert.Equal(("My X52", DeviceNameSource.Yours), devices.Lookup("SaitekX52"));
+        Assert.Equal(("My Virpil", DeviceNameSource.Yours), devices.Lookup("3344AAAA"));
+        Assert.Equal(("Gamepad", DeviceNameSource.Game), devices.Lookup("045E028E"));
+        Assert.Equal(("VKB-Sim Gladiator EVO R", DeviceNameSource.Windows), devices.Lookup("231D0200"));
+        Assert.Equal(("VKB Gladiator (left)", DeviceNameSource.Table), devices.Lookup("231D0201"));
+        Assert.Equal(("VKB device 0203", DeviceNameSource.Table), devices.Lookup("231d0203"));
+        Assert.Equal(("Device 12340000", DeviceNameSource.None), devices.Lookup("12340000"));
+        Assert.Equal("VKB-Sim Gladiator EVO R: Button 10", BindingText.Describe(new Binding(new InputKey("231D0200", "Joy_10"), []), devices));
+    }
+
+    [Theory]
+    [InlineData("{ \"version\": 2 }", "newer launcher")]
+    [InlineData("{ nope", "is broken")]
+    [InlineData("null", "is empty")]
+    public void DeviceTable_Problems(string text, string problem)
+    {
+        DeviceTable table = DeviceTable.Parse(text);
+        Assert.Contains(problem, table.Problem);
+        Assert.Null(table.Name("231D0200"));
+    }
+
+    [Fact]
+    public void DeviceTable_Shipped_LoadsWithoutProblems()
+    {
+        DeviceTable table = DeviceTable.Load(Path.Combine(AppContext.BaseDirectory, DeviceTable.FileName));
+        Assert.Null(table.Problem);
+        Assert.Equal("VKB device 0200", table.Name("231D0200"));
+        Assert.Contains("is missing", DeviceTable.Load(Path.Combine(AppContext.BaseDirectory, "nope.json")).Problem);
+    }
 
     [Fact]
     public void DeviceList_Broken_IsNone() =>

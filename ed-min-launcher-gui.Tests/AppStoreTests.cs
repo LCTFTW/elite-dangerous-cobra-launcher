@@ -317,6 +317,29 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void DeviceNames_EmptyWhenMissingOrNotAnObject_AndRoundTrip()
+    {
+        dir.Write(AppStore.SettingsFile, """{ "dryRun": true }""");
+        Assert.Empty(new AppStore(dir.Path).Config.DeviceNames);
+        dir.Write(AppStore.SettingsFile, """{ "deviceNames": null }""");
+        Assert.Empty(new AppStore(dir.Path).Config.DeviceNames);
+        dir.Write(AppStore.SettingsFile, """{ "deviceNames": [1, 2], "dryRun": true }""");
+        Assert.Empty(new AppStore(dir.Path).Config.DeviceNames);
+        Assert.True(new AppStore(dir.Path).Config.DryRun);
+        dir.Write(AppStore.SettingsFile, """{ "deviceNames": { "231D0200": " Right stick ", "231D0201": 5, "": "x", "SaitekX52": "" } }""");
+        var store = new AppStore(dir.Path);
+        Assert.Equal([new("231D0200", "Right stick")], store.Config.DeviceNames);
+
+        store.UpdateConfig(c => c with { DeviceNames = c.DeviceNames.With("231d0201", "Left stick").With("231D0200", " ") });
+
+        var reloaded = new AppStore(dir.Path);
+        Assert.Equal([new("231d0201", "Left stick")], reloaded.Config.DeviceNames);
+        Assert.Equal("Left stick", reloaded.Config.DeviceNames["231D0201"]);
+        Assert.Equal(store.Config, reloaded.Config);
+        Assert.Contains("\"deviceNames\": {", dir.Read(AppStore.SettingsFile));
+    }
+
+    [Fact]
     public void LogToFile_DefaultsToFalse_AndRoundTrips()
     {
         dir.Write(AppStore.SettingsFile, """{ "dryRun": true }""");

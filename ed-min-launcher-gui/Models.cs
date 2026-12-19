@@ -41,6 +41,11 @@ internal sealed record AppConfig
     [JsonPropertyName("checkForUpdates")] public bool CheckForUpdates { get; init; } = true;
     /// <summary>v0.9: when the last update check worked; null = never. Only the start-up check reads it.</summary>
     [JsonPropertyName("lastUpdateCheck")] public DateTimeOffset? LastUpdateCheck { get; init; }
+    /// <summary>
+    /// v0.12.1: the user's own names for controller devices, by the device as <c>.binds</c> files write it (an id such as
+    /// <c>231D0200</c>, or the game's name). Empty when missing.
+    /// </summary>
+    [JsonPropertyName("deviceNames")] public NameMap DeviceNames { get; init; } = NameMap.Empty;
 }
 
 /// <summary>One entry of gui_companions.json (v0.6): an exe the GUI starts around a launch.</summary>
@@ -151,6 +156,105 @@ internal sealed class IdList : IReadOnlyList<int>, IEquatable<IdList>
 
     public IEnumerator<int> GetEnumerator() => ((IEnumerable<int>)items).GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => items.GetEnumerator();
+}
+
+/// <summary>
+/// A read-only string-to-string map with value equality (v0.12.1), so <see cref="AppConfig"/> still compares by value.
+/// Keys are case-insensitive; empty keys and names are dropped. Saved as a JSON object, sorted by key; a JSON null or
+/// anything that isn't an object of strings reads as empty.
+/// </summary>
+[JsonConverter(typeof(NameMapConverter))]
+internal sealed class NameMap : IReadOnlyDictionary<string, string>, IEquatable<NameMap>
+{
+    private readonly SortedDictionary<string, string> items;
+
+    private NameMap(SortedDictionary<string, string> items) => this.items = items;
+
+    public static NameMap Empty { get; } = new(new(StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>The entries, trimmed; blank keys or names are left out, and a later key wins over an earlier one.</summary>
+    public static NameMap Create(IEnumerable<KeyValuePair<string, string>> entries)
+    {
+        var items = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach ((string key, string name) in entries)
+        {
+            if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(name))
+            {
+                items[key.Trim()] = name.Trim();
+            }
+        }
+
+        return new(items);
+    }
+
+    /// <summary>This map with <paramref name="key"/> set to <paramref name="name"/>, or removed when the name is blank.</summary>
+    public NameMap With(string key, string? name) =>
+        Create(this.items.Where(e => !string.Equals(e.Key, key.Trim(), StringComparison.OrdinalIgnoreCase))
+            .Append(new KeyValuePair<string, string>(key, name ?? "")));
+
+    public int Count => this.items.Count;
+    public string this[string key] => this.items[key];
+    public IEnumerable<string> Keys => this.items.Keys;
+    public IEnumerable<string> Values => this.items.Values;
+    public bool ContainsKey(string key) => this.items.ContainsKey(key);
+    public bool TryGetValue(string key, [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out string value) => this.items.TryGetValue(key, out value);
+
+    public bool Equals(NameMap? other) =>
+        other is not null && other.Count == Count && this.items.All(e => other.TryGetValue(e.Key, out string? v) && string.Equals(v, e.Value, StringComparison.Ordinal));
+
+    public override bool Equals(object? obj) => Equals(obj as NameMap);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        foreach ((string key, string value) in this.items)
+        {
+            hash.Add(key, StringComparer.OrdinalIgnoreCase);
+            hash.Add(value);
+        }
+
+        return hash.ToHashCode();
+    }
+
+    public IEnumerator<KeyValuePair<string, string>> GetEnumerator() => this.items.GetEnumerator();
+    IEnumerator IEnumerable.GetEnumerator() => this.items.GetEnumerator();
+}
+
+internal sealed class NameMapConverter : JsonConverter<NameMap>
+{
+    public override bool HandleNull => true;
+
+    public override NameMap Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject)
+        {
+            reader.Skip();
+            return NameMap.Empty;
+        }
+
+        var entries = new List<KeyValuePair<string, string>>();
+        using JsonDocument doc = JsonDocument.ParseValue(ref reader);
+        foreach (JsonProperty property in doc.RootElement.EnumerateObject())
+        {
+            if (property.Value.ValueKind == JsonValueKind.String)
+            {
+                entries.Add(new(property.Name, property.Value.GetString()!));
+            }
+        }
+
+        return NameMap.Create(entries);
+    }
+
+    public override void Write(Utf8JsonWriter writer, NameMap value, JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        foreach ((string key, string name) in value)
+        {
+            writer.WriteString(key, name);
+        }
+
+        writer.WriteEndObject();
+    }
 }
 
 internal sealed class IdListConverter : JsonConverter<IdList>

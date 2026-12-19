@@ -32,6 +32,7 @@ All files are owned by the GUI, and their field names are fixed (existing user f
 | `companionAppsEnabled` | bool (v0.6): the Companion apps tab's global switch | false. Adding an app to an **empty** list switches it on (saved); adding to a non-empty list never changes it |
 | `checkForUpdates` | bool (v0.9): check for Cobra Launcher and min-ed-launcher updates at start, at most once a day | **true** (also when missing) |
 | `lastUpdateCheck` | DateTimeOffset? (v0.9): when the last Cobra Launcher check worked; only the start-up check reads it | null = never; a time in the future counts as due |
+| `deviceNames` | object (v0.12.1): the user's own names for controller devices, `{ "<device>": "<name>" }`, the device as `.binds` files write it (`231D0200`, or the game's name such as `SaitekX52`); keys case-insensitive, saved sorted (`NameMap`) | `{}`; a null, a non-object, non-string values and blank keys or names read as missing |
 
 **The last pair (v0.10, `LaunchAccount.Remembered`):** the main window starts on `lastProfileId` and the remembered account: `lastSteamAccount`, else `lastCmdrIndex`. A file from before v0.10 has neither; then the account is the one that version launched the last profile with: the Steam account for `steamAccount`, or for `steamCompatible` when Steam started the window, else `CmdrIndex`. The file isn't rewritten until the next launch. Deleting the CMDR `lastCmdrIndex` names keeps the field (auto-run then finds it missing instead of launching another account), and a new CMDR never gets that index.
 
@@ -86,6 +87,13 @@ Shipped like `known-apps.json` (install folder, both zips, kept out of the singl
 - Section ids are unique across tabs; a control names one. Entries without an id or name, a section listed twice, or a control with an unknown section are skipped, and the viewer's status line says how many. A missing or broken file, or a `version` above 1, gives an empty table: every control then shows under "Other" with its element name.
 - Controls a `.binds` file has that the table doesn't know go to an "Other" tab, by element name.
 - The viewer reads the game's files read-only: `StartPreset.4.start`, `<preset>.<major>.<minor>.binds` in the set or `Options\Bindings` folder, else `<game>\Products\<product>\ControlSchemes\<preset>.binds` and `DeviceMappings.xml` there. It never writes a `.binds` file. **Upload to EDRefCard** sends one of those files to `https://edrefcard.info/api/v1/generate` (`docs/decisions/v0.12.md`).
+
+### `devices.json` (v0.12.1): next to the exe, not in this folder
+Shipped like `controls.json`. Read once per run by `DeviceTable`; never written. Names for controller devices the game's `DeviceMappings.xml` doesn't know.
+`{ "version": 1, "vendors": { "<4-digit vendor id>": "<brand>" }, "devices": { "<vendor id><product id>": "<model>" } }`
+- A device id is 8 hex digits, vendor then product, as `.binds` files write it. A listed model wins; else a known vendor gives "<brand> device <product id>". Ids of the wrong length and blank names are skipped. A missing or broken file, or a `version` above 1, gives no names.
+- Models are added only once checked against a real device (the name Windows shows).
+- The viewer names a device in this order: `deviceNames` in `gui_settings.json`, the game's `DeviceMappings.xml`, Windows' name (the registry's `MediaProperties\PrivateProperties\Joystick\OEM\VID_xxxx&PID_xxxx\OEMName`, read only), this table, else "Device <id>". Key names can come from the game's `DeviceButtonMaps\<device>.buttonMap` files (in `ControlSchemes` and in the bindings folder, the latter winning), read only.
 
 ### Bindings and graphics sets (v0.4): not in this folder
 `%LOCALAPPDATA%\ed-min-launcher-gui\` (Debug builds: `ed-min-launcher-gui-dev\`):

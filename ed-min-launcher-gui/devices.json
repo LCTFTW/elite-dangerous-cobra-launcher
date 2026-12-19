@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "vendors": {
+    "045E": "Microsoft",
+    "046D": "Logitech",
+    "044F": "Thrustmaster",
+    "054C": "Sony",
+    "068E": "CH Products",
+    "06A3": "Saitek",
+    "0738": "Mad Catz",
+    "231D": "VKB",
+    "28DE": "Valve",
+    "3344": "Virpil",
+    "4098": "WinWing"
+  },
+  "devices": {
+  }
+}

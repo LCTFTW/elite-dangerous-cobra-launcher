@@ -273,7 +273,7 @@ Use the latest `dist\0.12.0-rc<n>`. The viewer only reads files; nothing in `Opt
 
 - [ ] Configuration → Bindings: "View controls" on the first row after Rename, "View active controls" on the second row, and right-click on a set offers "View controls". The Graphics tab has neither.
 - [ ] "View active controls": the window lists General, Ship, SRV and On foot controls, each with the preset the game uses for it ("Ship controls (Custom)", "General controls (ConsoleX360, built-in)"). **Check against the game**: each tab here uses the same preset as the in-game Controls menu (the order of the four `StartPreset.4.start` lines is a guess), and the sections and their controls are on the tab where the game has them. Note every heading or control that's elsewhere in game.
-- [ ] Open a few sections: each control shows its bindings in plain words ("Keyboard: A", "Gamepad: L Bumper + R Bumper", an axis with "(inverted)" where it is). Unbound controls are grey. Hovering a control shows its game name (`YawLeftButton`).
+- [ ] Open a few sections: each control shows its bindings in plain words ("Keyboard: A", "Gamepad: LB + RB", "<stick>: Button 10", "Hat 1 up", an axis with "(inverted)" where it is). Unbound controls are grey. Hovering a control shows its game name (`YawLeftButton`).
 - [ ] Search: type a name ("boost"), a key ("shift x"), a device ("gamepad"): only matching controls show, opened. "Hide unbound" hides the grey ones. Clearing the search brings the full tree back. Ctrl+C on a line copies it.
 - [ ] A set: right-click → "View controls" shows that set's controls (the window title names it). With the game folder unset (General → Game folder, empty it for a moment), tabs that use a built-in preset say they can't be read.
 - [ ] The window resizes, stays open next to the launcher, and several can be open at once. At 150% scaling and with the window zoom on, nothing is cut off.
@@ -297,3 +297,21 @@ Use the latest `dist\0.12.0-rc<n>`.
 - [ ] Do it a second time: the file gets a second entry below the first. The window keeps working after OK.
 - [ ] A secondary window (`--secondary --test-crash`) shows the dialog but writes nothing: it says the details couldn't be saved.
 - [ ] The bug report form on GitHub (New issue → Bug report) has a "Crash log" field.
+
+## AA. Joysticks in the control viewer (v0.12.1)
+
+Use the latest `dist\0.12.1-rc<n>`, with your sticks plugged in.
+
+- [ ] View controls for your HOTAS set: stick bindings read like "<stick>: Button 10", "Hat 1 up", "RZ axis +"; the sticks show Windows' names (as in Windows' Game Controllers panel, `joy.cpl`), not "Device 231D0200". Note which id is the left and which the right stick.
+- [ ] View the Steam Controller set: Xbox labels ("A", "LB", "D-pad up", "Left stick X"), device "Gamepad (Steam Input)".
+- [ ] **Devices**: lists both sticks with their ids, "Name from: Windows" (or the brand list), and connected. Name one "Right stick", OK: the tree shows "Right stick: Button 10". Reopen Cobra Launcher and the viewer: the name stays. Clear it, OK: Windows' name is back.
+- [ ] In a secondary window, Devices says names aren't saved; a name given there is gone after it closes.
+- [ ] **Filter by button** with a controller plugged in only after Cobra Launcher started (rc4 crashed there): no crash, the controller's buttons work.
+- [ ] **Filter by button** (the toggle next to the search box): the box says it's waiting and greys out. Press a keyboard key (Shift, A, an arrow, Tab): its controls show, and the key doesn't move the focus. Click or scroll in the list: "Mouse: Button 1", "Mouse: Wheel +". Left and right Shift are told apart.
+- [ ] Still filtering: press a stick button: the tree shows only the controls bound to it, and the box and status line name it ("Right stick: Button 10"). Press a button with nothing bound: "No control uses ...".
+- [ ] The hat: each direction shows its controls ("Hat 1 up"); a diagonal counts as two directions.
+- [ ] Each axis, pushed far one way: X, Y, the twist (RZ) and the small thumb stick. **Note what the thumb stick shows**: if it says "U axis" or "V axis" with no controls while your set binds RX/RY, tell Claude (the WinMM axes need mapping).
+- [ ] A gamepad (or the Steam Controller): "Gamepad: A" and its controls.
+- [ ] Escape or the toggle again stops the test and puts your search back; closing the viewer while it runs is fine.
+- [ ] **Devices** shows "Connected: Yes" for the sticks that are plugged in, and a connected stick the set doesn't use as an extra line.
+
