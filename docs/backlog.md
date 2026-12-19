@@ -6,8 +6,8 @@ Not in scope until moved into `docs/plan.md` during a version's design phase. Ne
 The first real release is 1.0. Before it, besides v0.8.2 (rename, icon), v0.9 (installer, updates, download checks, known apps; `docs/decisions/v0.9.md`) and v0.9.1 (the known apps list, `docs/plan.md`):
 - **v0.11 (done 2026-12-19):** the launch moved out of `MainForm` into `LaunchCoordinator`, tested against `FakeLauncher` (`docs/changelog.md`). The items below are built the way "2.0 UI" asks (logic in classes without UI).
 - **More known apps (owner 2026-12-17):** **2026-12-18:** EDCodex's tool list was checked for more presets ("More known apps from EDCodex"); none is widely used or recent enough to need adding before 1.0 (owner). Since v0.9.1 a preset is only an entry in `known-apps.json`, so any of these can go in later. EDEngineer, SRVSurvey and VoiceAttack were left out of v0.9.1's list: no confirmed install folder or exe name (EDEngineer: a `setup.exe` that downloads the app, repo archived 2025; SRVSurvey: Microsoft Store or a zip with `setup.exe`; VoiceAttack: Steam or its own installer). Add each once someone has it installed and sends the exe path and its uninstall entry name (`docs/decisions/v0.9.1.md`).
-- **v0.12 (owner, 2026-12-18): "Open EDRefCard" button, and a local control viewer:** see "Keybinds follow-ups". The viewer shows a bindings set's controls inside the launcher, without uploading anything.
-  - **Crash log (owner, 2026-12-18):** `Program.cs` catches unhandled exceptions but only shows a dialog and a trace line, which goes nowhere in a Release build. Write the exception (with the version and the last console lines) to our own file, e.g. `gui_crash.log` in the data folder, never min-ed-launcher's files. Gives the "Unexplained exit" known bug a trace, and the bug report template (`.github/ISSUE_TEMPLATE/bug_report.yml`) can ask for it.
+- **v0.12 (owner, 2026-12-18): "Open EDRefCard" button, a local control viewer, and the crash log:** designed 2026-12-19, `docs/plan.md` (moved there with the keybinds items below).
+- **v0.12.1 (owner, 2026-12-19): better controller support:** gamepad names (A/B/X/Y and LB/RB, PlayStation's own, the Steam Input virtual pad named), HOTAS and joystick names (buttons, hats, axes, per device where known), and a device test (press a button on a connected controller and the viewer jumps to its control). The device test reads controllers live: decide how (a Windows API such as XInput/DirectInput through P/Invoke, or a new library, which needs a decision) at design. Not a controller picture (`docs/decisions/v0.12.md`).
 - **Polish update, the last before 1.0 (owner, 2026-12-18):**
   - **Two known bugs:** "Launch log hides argument boundaries" (quote empty or spaced arguments in the log line) and "Countdown can fall back to one number after another" (fresh line when the console tail doesn't match). The log-order bug can wait.
   - **Open the exe's folder (owner, 2026-12-18):** an "Open folder" item in the Companion apps tab's right-click menu, opening the selected app's exe folder in Explorer (the folder only; nothing is run).
@@ -49,8 +49,8 @@ The owner wants a workaround (2026-12-08, again after v0.3 testing). Options loo
 
 ## Keybinds follow-ups (from the v0.4 keybinds item)
 Bindings sets per profile shipped in v0.4. Left from the owner's original item:
-- **"Open EDRefCard" button:** quick win. Open the EDRefCard site and the bindings folder (or the profile's `.binds` file) so it can be uploaded.
-- **Local control viewer (owner, 2026-12-14: before 1.0):** read a set's `.binds` XML and show the controls (action, keyboard key or device button/axis) in a list or card inside the launcher, like EDRefCard but local. Read-only. Needs readable names for the actions and devices.
+- **"Open EDRefCard" button:** moved to v0.12 (`docs/plan.md`).
+- **Local control viewer:** moved to v0.12 (`docs/plan.md`), readable controller names and a device test to v0.12.1 ("Before 1.0").
 - **Keybind editor:** a much bigger separate item. The `.binds` XML is documented by the community, but joystick and controller input (DirectInput/XInput device and axis names, capturing button presses) is most of the work.
 
 ## ED-UP support (owner, 2026-12-08)

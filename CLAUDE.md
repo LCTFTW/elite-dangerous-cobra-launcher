@@ -79,6 +79,6 @@ Stop and ask whenever the plan is unclear or wrong. Don't improvise scope.
 - One commit per plan step. Subject: `v0.2: <imperative summary>`, ≤ 72 chars.
 - End every message with the `Co-Authored-By` trailer.
 - Check `git status` before committing. Stage files by name, not with `git add -A`.
-- Don't merge, tag or push unless the owner asks.
-- Two remotes. `origin` is the private dev repo: pushes go there by default (branches, main, tags). `public` (`git@github-lctftw:LCTFTW/elite-dangerous-cobra-launcher.git`, through the `github-lctftw` SSH alias) is the public repo: only `main` and version tags, and only after asking the owner each time a version is merged into `main`.
+- Push the version branch to `origin` after every commit (owner, 2026-12-19), so CI runs on each step. Merge and tag only when the owner asks.
+- Two remotes. `origin` is the private dev repo: pushes go there by default (branches, main, tags). `public` (`git@github-lctftw:LCTFTW/elite-dangerous-cobra-launcher.git`, through the `github-lctftw` SSH alias) is the public repo: only `main` and version tags, pushed when a whole version is merged into `main` (owner, 2026-12-19: no need to ask each time). Never a version branch or an unmerged commit.
 - Commits are authored as `LCTFTW <LCTFTW@pm.me>` (repo-level git config). No last name or other identifying info in files, commit messages or history.
