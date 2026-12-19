@@ -81,6 +81,30 @@ public sealed class ControlTreeTests : IDisposable
     }
 
     [Fact]
+    public void Devices_Inputs_AndRelabel_ForJoysticks()
+    {
+        File.WriteAllText(Path.Combine(this.bindings, "Custom.4.3.binds"), """
+            <Root PresetName="Custom" MajorVersion="4" MinorVersion="3">
+              <YawLeftButton><Primary Device="231D0200" Key="Joy_10"><Modifier Device="231d0201" Key="Joy_1" /></Primary><Secondary Device="Keyboard" Key="Key_A" /></YawLeftButton>
+              <SetSpeedZero><Primary Device="28DE11FF" Key="GamePad_FaceDown" /><Secondary Device="{NoDevice}" Key="" /></SetSpeedZero>
+              <SteerLeftButton><Primary Device="Mouse" Key="Mouse_1" /><Secondary Device="{NoDevice}" Key="" /></SteerLeftButton>
+            </Root>
+            """);
+        IReadOnlyList<TabNode> tabs = build();
+        ControlRow yaw = tabs[1].Sections.Single(s => s.Name == "Rotation").Controls.Single();
+
+        Assert.Equal(["231D0200", "231d0201"], ControlTree.Devices(tabs));
+        Assert.Equal([new InputKey("231d0201", "Joy_1"), new InputKey("231D0200", "Joy_10"), new InputKey("Keyboard", "Key_A")], yaw.Inputs);
+        Assert.Equal("Yaw left: Device 231D0200: Device 231d0201 Button 1 + Button 10 | Keyboard: A", yaw.Text);
+
+        DeviceNames named = DeviceNames.None.With(NameMap.Create([new("231D0200", "Right stick"), new("231D0201", "Left stick")]));
+        ControlRow relabelled = ControlTree.Relabel(tabs, named)[1].Sections.Single(s => s.Name == "Rotation").Controls.Single();
+
+        Assert.Equal("Yaw left: Right stick: Left stick Button 1 + Button 10 | Keyboard: A", relabelled.Text);
+        Assert.Equal(yaw.Control, relabelled.Control);
+    }
+
+    [Fact]
     public void MissingPreset_TabSaysSo()
     {
         TabNode foot = build()[3];

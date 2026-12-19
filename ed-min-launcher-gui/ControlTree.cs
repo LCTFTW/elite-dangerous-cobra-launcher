@@ -1,9 +1,19 @@
 namespace ed_min_launcher_gui;
 
-/// <summary>One control as the viewer shows it (v0.12): readable name, game name, and its bindings in plain words.</summary>
-internal sealed record ControlRow(string Name, string RawName, IReadOnlyList<string> Bindings)
+/// <summary>
+/// One control as the viewer shows it (v0.12): readable name, game name, and its bindings in plain words. v0.12.1 keeps
+/// the control itself (<paramref name="Control"/>), so the words can be redone with other device names and the device
+/// test can match inputs.
+/// </summary>
+internal sealed record ControlRow(string Name, string RawName, IReadOnlyList<string> Bindings, BoundControl? Control = null)
 {
     public bool IsBound => Bindings.Count > 0;
+
+    /// <summary>Every input of the control's bindings: axis, primary and secondary keys and their modifiers.</summary>
+    public IEnumerable<InputKey> Inputs =>
+        Control == null ? []
+        : new[] { Control.Axis?.Input }.OfType<InputKey>()
+            .Concat(new[] { Control.Primary, Control.Secondary }.OfType<Binding>().SelectMany(b => b.Modifiers.Append(b.Input)));
 
     /// <summary>"Yaw left: Keyboard: A | Gamepad: LB", or "Yaw left: not bound".</summary>
     public string Text => Name + ": " + (IsBound ? string.Join(" | ", Bindings) : "not bound");
@@ -158,6 +168,22 @@ internal static class ControlTree
         return result;
     }
 
+    /// <summary>The tree with every binding described again with <paramref name="devices"/> (v0.12.1: after a device is renamed).</summary>
+    public static IReadOnlyList<TabNode> Relabel(IReadOnlyList<TabNode> tabs, DeviceNames devices) =>
+        [.. tabs.Select(t => t with
+        {
+            Sections = [.. t.Sections.Select(s => s with { Controls = [.. s.Controls.Select(r => r.Control == null ? r : row(r.Control, r.Name, devices))] })],
+        })];
+
+    /// <summary>
+    /// The controller devices the tree's bindings use, as the files write them (v0.12.1), sorted: not the keyboard or
+    /// mouse, and not a device only used with gamepad keys (those show as "Gamepad").
+    /// </summary>
+    public static IReadOnlyList<string> Devices(IReadOnlyList<TabNode> tabs) =>
+        [.. tabs.SelectMany(t => t.Sections).SelectMany(s => s.Controls).SelectMany(r => r.Inputs)
+            .Where(i => i.Device is not ("Keyboard" or "Mouse") && !i.Key.StartsWith("GamePad_", StringComparison.Ordinal))
+            .Select(i => i.Device).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+
     private static string[] splitWords(string text) =>
         text.Split([.. text.Where(c => !char.IsLetterOrDigit(c)).Distinct()], StringSplitOptions.RemoveEmptyEntries);
 
@@ -179,6 +205,6 @@ internal static class ControlTree
             bindings.Add(BindingText.Describe(control.Secondary, devices));
         }
 
-        return new ControlRow(name, control.Name, bindings);
+        return new ControlRow(name, control.Name, bindings, control);
     }
 }

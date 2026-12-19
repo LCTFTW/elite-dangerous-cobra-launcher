@@ -107,6 +107,9 @@ internal sealed class DeviceNames
     /// </summary>
     public DeviceNames With(NameMap yours, Func<string, string?> windows, DeviceTable table) => new(this.byId, this.buttons, yours, windows, table);
 
+    /// <summary>These names with <paramref name="yours"/> as the user's own.</summary>
+    public DeviceNames With(NameMap yours) => new(this.byId, this.buttons, yours, this.windows, this.table);
+
     /// <summary>
     /// A device's name and where it comes from: the user's name (for the device as written, or its game name), the game's
     /// list split into words, Windows' name, the table, else "Device &lt;id&gt;". Not for keyboard, mouse or gamepad keys

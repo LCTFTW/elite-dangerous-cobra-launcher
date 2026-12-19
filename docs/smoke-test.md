@@ -297,3 +297,13 @@ Use the latest `dist\0.12.0-rc<n>`.
 - [ ] Do it a second time: the file gets a second entry below the first. The window keeps working after OK.
 - [ ] A secondary window (`--secondary --test-crash`) shows the dialog but writes nothing: it says the details couldn't be saved.
 - [ ] The bug report form on GitHub (New issue → Bug report) has a "Crash log" field.
+
+## AA. Joysticks in the control viewer (v0.12.1)
+
+Use the latest `dist\0.12.1-rc<n>`, with your sticks plugged in.
+
+- [ ] View controls for your HOTAS set: stick bindings read like "<stick>: Button 10", "Hat 1 up", "RZ axis +"; the sticks show Windows' names (as in Windows' Game Controllers panel, `joy.cpl`), not "Device 231D0200". Note which id is the left and which the right stick.
+- [ ] View the Steam Controller set: Xbox labels ("A", "LB", "D-pad up", "Left stick X"), device "Gamepad (Steam Input)".
+- [ ] **Devices**: lists both sticks with their ids, "Name from: Windows" (or the brand list), and connected. Name one "Right stick", OK: the tree shows "Right stick: Button 10". Reopen Cobra Launcher and the viewer: the name stays. Clear it, OK: Windows' name is back.
+- [ ] In a secondary window, Devices says names aren't saved; a name given there is gone after it closes.
+
