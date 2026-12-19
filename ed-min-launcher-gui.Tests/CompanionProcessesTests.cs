@@ -59,6 +59,14 @@ public sealed class CompanionProcessesTests
     [InlineData("  ")]
     public void BlankExePath_MatchesNothing(string exe) =>
         Assert.False(CompanionProcesses.IsRunning(exe, [new(1, null, ""), new(2, @"C:\x.exe", "x")]));
+
+    [Theory]
+    [InlineData(0, 0, "Failed to close EDMC: not running.")]
+    [InlineData(2, 1, "Failed to close EDMC: 1 of 2 process(es) still running (see above).")]
+    [InlineData(1, 0, "Closed EDMC.")]
+    [InlineData(3, 0, "Closed EDMC (3 processes).")]
+    public void CloseResult_Message(int found, int left, string expected) =>
+        Assert.Equal(expected, new CloseResult(found, left).Message("EDMC"));
 }
 
 public sealed class LinePrefixerTests

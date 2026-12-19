@@ -234,14 +234,7 @@ internal sealed partial class LaunchCoordinator
                     ?? Path.GetFileNameWithoutExtension(path);
                 List<ProcessNode> tracked = this.tracker.For(path);
                 CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(path, name, appendConsole, tracked));
-                if (result.Left > 0)
-                {
-                    log(name + " couldn't be closed: " + result.Left + " process(es) still running.");
-                }
-                else if (result.Found > 0)
-                {
-                    log("Closed " + name + ".");
-                }
+                log(result.Message(name));
             }
 
             this.host.CompanionsChanged();

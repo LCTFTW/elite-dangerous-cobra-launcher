@@ -632,9 +632,7 @@ internal sealed class CompanionAppsPage
             return;
         }
 
-        this.log(result.Found == 0 ? app.Name + " wasn't running."
-            : result.Left > 0 ? app.Name + ": " + result.Left + " of " + result.Found + " process(es) still running (see above)."
-            : "Closed " + app.Name + " (" + result.Found + " process(es)).");
+        this.log(result.Message(app.Name));
 
         await RefreshStatusAsync(force: true);
     }
