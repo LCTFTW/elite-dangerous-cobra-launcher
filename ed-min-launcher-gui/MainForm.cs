@@ -13,30 +13,21 @@
         private Label label_server_status => this.launchPanel.ServerStatus;
         private Button button_launch => this.launchPanel.LaunchButton;
 
-        private enum LaunchState { Idle, CountingDown, Running, Restarting, Closing }
-
-        private enum RunOutcome { Completed, Cancelled, LoginRequired, Failed }
-
         /// <summary>The console keeps at most this many characters; older text is trimmed from the top.</summary>
         private const int ConsoleMaxChars = 200_000;
         private const int ConsoleTrimToChars = 150_000;
 
-        private LaunchState launchState = LaunchState.Idle;
+        /// <summary>Runs the launches (v0.11): countdowns, companion apps, set swaps, runs, restarts and auto-close.</summary>
+        private readonly LaunchCoordinator launch;
 
-        /// <summary>The launch button's text during a countdown ("CANCEL CLOSE (5s)"), or null.</summary>
-        private string? buttonCountdown;
-
-        /// <summary>Set by the first launch; auto-launch at startup is skipped when the user got there first.</summary>
-        private bool launchedSinceStart;
+        /// <summary>The processes behind the companion apps the GUI started, shared by the launch and the Companion apps tab.</summary>
+        private readonly CompanionTracker companionTracker = new();
 
         /// <summary>True while code rebinds the launch panel's profile list, so a selection change there isn't the user's (v0.10).</summary>
         private bool rebindingLaunchLists;
 
         /// <summary>True while config controls are being filled from the config, so their handlers don't write it back.</summary>
         private bool refreshingConfig;
-
-        /// <summary>One per launch (countdown, runs, restarts, auto-close); Cancel and closing the form cancel it.</summary>
-        private CancellationTokenSource? launchCts;
 
         /// <summary>Set when auto-close closes the form, so closing doesn't ask for confirmation.</summary>
         private bool closingByAutoClose;
@@ -93,12 +84,15 @@
             this.secondary = secondary;
             this.startupNote = startupNote;
             this.showSetupAtStart = showSetup && !secondary;
+            // Before InitializeComponent too: its handlers can read the launch state. The swaps only keep the log for later.
+            this.bindingsSwap = newSwapRunner(OptionsKind.Bindings);
+            this.graphicsSwap = newSwapRunner(OptionsKind.Graphics);
+            this.launch = new LaunchCoordinator(store, this, startedBySteam, secondary, this.companionTracker,
+                [this.bindingsSwap, this.graphicsSwap], OptionsSwap.IsEliteRunning);
 
             InitializeComponent();
             // The version is here and in the console's first line, not in the title bar (v0.8.2).
             this.label_version.Text = AppTitle.WithVersion(AppVersion.Current);
-            this.bindingsSwap = newSwapRunner(OptionsKind.Bindings);
-            this.graphicsSwap = newSwapRunner(OptionsKind.Graphics);
             this.bindingsPage = newOptionsPage(this.tabPage_config_bindings, this.bindingsSwap, "bindings", "HOTAS or Keyboard",
                 "A set is a saved copy of the game's bindings. A profile that uses a set gets it for its launches; "
                 + "changes you make in game are saved into the set. Load into game copies a set over the game's own bindings for good (after a backup).");
@@ -119,7 +113,7 @@
             this.updatesGroup = new UpdatesGroup(this.tabPage_config_general, this.store, log, trySaveSetting, updateBlockReason,
                 closeForUpdate: Close, enabled: !this.secondary);
             this.companionsPage = new CompanionAppsPage(this.tabPage_companions, this.store, log, appendConsole,
-                () => this.store.GetProfile(this.listBox_profiles.SelectedValue as int?));
+                () => this.store.GetProfile(this.listBox_profiles.SelectedValue as int?), tracker: this.companionTracker);
             initCompanions();
             if (this.secondary)
             {
@@ -239,7 +233,7 @@
                 }
 
                 // The user may have started a launch by hand while the startup checks ran.
-                if (this.launchState != LaunchState.Idle || this.launchedSinceStart)
+                if (this.launch.State != LaunchState.Idle || this.launch.LaunchedSinceStart)
                 {
                     return;
                 }
@@ -251,7 +245,7 @@
                     return;
                 }
 
-                await runLaunchAsync(lastProfile.Id, account, LaunchDelay.AutoLaunch(launcherConfig.AutoRunDelay));
+                await this.launch.RunAsync(lastProfile.Id, account, LaunchDelay.AutoLaunch(launcherConfig.AutoRunDelay));
             }
         }
 
@@ -308,11 +302,11 @@
             // Shows in Visual Studio's Output window (and DebugView): who closed the window, if a close ever surprises us.
             System.Diagnostics.Trace.WriteLine("MainForm closing, reason " + e.CloseReason + ":" + Environment.NewLine + Environment.StackTrace);
 
-            if (this.launchState == LaunchState.Running && !this.closingByAutoClose && e.CloseReason == CloseReason.UserClosing)
+            if (this.launch.State == LaunchState.Running && !this.closingByAutoClose && e.CloseReason == CloseReason.UserClosing)
             {
                 DialogResult answer = MessageBox.Show(
                     "min-ed-launcher is still running. Closing stops it (a game that has already started keeps running)."
-                    + (this.companionsStarted.Count > 0 ? " Companion apps started by the launch keep running." : "") + " Close anyway?",
+                    + (this.launch.HasStartedCompanions ? " Companion apps started by the launch keep running." : "") + " Close anyway?",
                     "Close " + AppTitle.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
 
                 if (answer != DialogResult.Yes)
@@ -338,8 +332,7 @@
 
             // Closing leaves companion apps running: no close wait, and the launch's end doesn't start one.
             this.formClosingConfirmed = true;
-            this.companionCloseCts?.Cancel();
-            this.launchCts?.Cancel();
+            this.launch.WindowClosing();
             this.installCts?.Cancel();
             this.companionsPage.StopManualRuns();
 

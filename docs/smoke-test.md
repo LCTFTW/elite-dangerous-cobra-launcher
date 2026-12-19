@@ -261,3 +261,8 @@ Debug build, Dry run on. Needs 3 CMDRs (at least one logged in) and 3 profiles; 
 - [ ] An old settings file (from v0.9, or remove `lastCmdrIndex` and `lastSteamAccount` from `gui_settings.json` by hand): it starts on the last profile's own CMDR; started from Steam with a profile that had the old Steam-login tick, on the Steam account.
 - [ ] Profile editor: "Preferred CMDR" with None / the CMDRs / Steam account; each saves and reopens as chosen; no Steam checkbox. Nothing overlaps at 100% and 150%.
 - [ ] `--setup` on a new `--data-dir`: after Finish, profile "Odyssey" and the new CMDR are selected; restart: still selected.
+
+## W. Launch coordinator (v0.11)
+
+- [ ] Dry run: after min-ed-launcher exits, the button reads END DRY RUN and the launch keeps running (a close-on-quit app stays, status "Running (started by launch)"). END DRY RUN: the app is closed, the sets go back, and with "Auto close" on the close countdown follows (its CANCEL CLOSE still works). With auto-restart on the profile, the restart countdown follows instead, and cancelling it ends the launch.
+- [ ] Close messages: a close-on-quit app closed after the game (or END DRY RUN): "Closed <app>." Close it by hand first, then end the run: "Failed to close <app>: not running." Kill on the Companion apps tab with the app not running: the same line.

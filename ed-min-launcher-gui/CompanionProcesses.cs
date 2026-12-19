@@ -9,7 +9,18 @@ namespace ed_min_launcher_gui;
 internal readonly record struct ProcessEntry(int Id, string? Path, string Name);
 
 /// <summary>What <see cref="CompanionProcesses.CloseAllAsync"/> did: instances found, and how many of them still run.</summary>
-internal readonly record struct CloseResult(int Found, int Left);
+internal readonly record struct CloseResult(int Found, int Left)
+{
+    /// <summary>
+    /// The console line for closing <paramref name="name"/> (v0.11): "Closed X." or "Failed to close X: reason". A
+    /// refused kill's own reason (access denied) is logged above it by the close.
+    /// </summary>
+    public string Message(string name) =>
+        Found == 0 ? "Failed to close " + name + ": not running."
+        : Left > 0 ? "Failed to close " + name + ": " + Left + " of " + Found + " process(es) still running (see above)."
+        : Found == 1 ? "Closed " + name + "."
+        : "Closed " + name + " (" + Found + " processes).";
+}
 
 /// <summary>
 /// Finds, starts and closes companion apps. An app is identified by its exe path, not a PID: many apps are stubs
@@ -198,7 +209,7 @@ internal static class CompanionProcesses
         }
 
         var ids = new HashSet<int>(sure.Select(e => e.Id));
-        ids.UnionWith(ProcessTree.Alive(tracked ?? [], ProcessTree.CreatedOf).Select(n => n.Id));
+        ids.UnionWith(ProcessTree.Alive(tracked ?? [], ProcessTree.RunningCreatedOf).Select(n => n.Id));
         var processes = new List<Process>();
         foreach (int id in ids)
         {

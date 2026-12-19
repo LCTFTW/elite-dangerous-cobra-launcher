@@ -27,7 +27,7 @@ Users see it as **Cobra Launcher** (`cobra-launcher.exe`, since v0.8.2). The pro
 
 ## Stack
 
-C# / WinForms on **`net10.0-windows`**: SDK-style csproj, nullable enabled everywhere (no `#nullable disable` left), System.Text.Json. The app has **one NuGet package, Velopack** (install and updates, v0.9, `docs/decisions/v0.9.md`; its `vpk` tool is pinned in `dotnet-tools.json` at the same version). The test project `ed-min-launcher-gui.Tests` uses xUnit (decision in `docs/decisions/v0.3.md`). (v0.1 was .NET Framework 4.8 with Newtonsoft.Json; v0.2 migrated it.) Only the .NET **11** SDK is installed on the dev machine. It builds `net10.0` fine. `global.json` asks for SDK `10.0.100` with `rollForward: latestMajor`, so CI uses 10 and the dev machine 11. User-facing docs are in `README.md`.
+C# / WinForms on **`net10.0-windows`**: SDK-style csproj, nullable enabled everywhere (no `#nullable disable` left), System.Text.Json. The app has **one NuGet package, Velopack** (install and updates, v0.9, `docs/decisions/v0.9.md`; its `vpk` tool is pinned in `dotnet-tools.json` at the same version). The test project `ed-min-launcher-gui.Tests` uses xUnit (decision in `docs/decisions/v0.3.md`). `FakeLauncher` (v0.11) is a small `net10.0` project, a `WinExe` so it opens no console window (keep it so), that stands in for min-ed-launcher and companion apps in tests; it is never published or shipped. (v0.1 was .NET Framework 4.8 with Newtonsoft.Json; v0.2 migrated it.) Only the .NET **11** SDK is installed on the dev machine. It builds `net10.0` fine. `global.json` asks for SDK `10.0.100` with `rollForward: latestMajor`, so CI uses 10 and the dev machine 11. User-facing docs are in `README.md`.
 
 ## Commands
 
@@ -38,11 +38,12 @@ dotnet test ed-min-launcher-gui.sln                  # unit tests
 dotnet test ed-min-launcher-gui.sln --filter "FullyQualifiedName~AppStoreTests"   # one test class
 dotnet publish ed-min-launcher-gui -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 powershell -ExecutionPolicy Bypass -File build-release.ps1      # release: tests + both exes + zips in dist\<version>\
+powershell -ExecutionPolicy Bypass -File build-release.ps1 -Rc  # owner's test build: dist\<version>-rc<n>\ (after every app change)
 ```
 
-Verification is build + format + unit tests + `docs/smoke-test.md`, which the owner runs. Unit tests (xUnit, `ed-min-launcher-gui.Tests`, from v0.3 on) cover the logic without UI: the data store, argument building, prompt matching, game folder detection and similar. UI, process handling and anything that needs a real install stay in the smoke test. GitHub Actions run the same build, format and test checks on every push (`.github/workflows/ci.yml`), and `release.yml` builds a draft release from a `v*` tag. There is no fake launcher or UI automation (backlog).
+Verification is build + format + unit tests + `docs/smoke-test.md`, which the owner runs. Unit tests (xUnit, `ed-min-launcher-gui.Tests`, from v0.3 on) cover the logic without UI: the data store, argument building, prompt matching, game folder detection and similar. From v0.11, process handling and the launch (`LauncherProcess`, `LaunchCoordinator`) are tested against `FakeLauncher`. UI and anything that needs a real install stay in the smoke test. GitHub Actions run the same build, format and test checks on every push (`.github/workflows/ci.yml`), and `release.yml` builds a draft release from a `v*` tag. There is no UI automation (backlog).
 
-Never run the app or `MinEdLauncher.exe` yourself (both are denied in settings). Auto-run can start the real game on a real account, and you can't drive the GUI anyway. Running the unit tests is fine, but **tests must not touch real machine state**: no `%LOCALAPPDATA%\min-ed-launcher` or dev data folder, no registry, Steam or Program Files lookups, no started processes. Pass temp folders, paths and environment values in as parameters, and delete the temp folders afterwards. Code that only works against the real machine needs a parameterised overload first.
+Never run the app or `MinEdLauncher.exe` yourself (both are denied in settings). Auto-run can start the real game on a real account, and you can't drive the GUI anyway. Running the unit tests is fine, but **tests must not touch real machine state**: no `%LOCALAPPDATA%\min-ed-launcher` or dev data folder, no registry, Steam or Program Files lookups, no started processes. The one exception (`docs/decisions/v0.11.md`): tests may start the `FakeLauncher` exe the solution builds, from a temp copy, and close only processes they started from it. Never the real min-ed-launcher, the game or a real companion app. Pass temp folders, paths and environment values in as parameters, and delete the temp folders afterwards. Code that only works against the real machine needs a parameterised overload first.
 
 ## Invariants
 
@@ -60,7 +61,7 @@ The guard hook (`.claude/hooks/guard-git.ps1`) enforces the git rules: no amend/
 
 ## Out of scope (until moved from `docs/backlog.md`)
 
-In-GUI Frontier login, a WPF/Avalonia rewrite, non-Windows support, a fake min-ed-launcher, UI automation.
+In-GUI Frontier login, a WPF/Avalonia rewrite, non-Windows support, UI automation.
 
 ## Workflow
 

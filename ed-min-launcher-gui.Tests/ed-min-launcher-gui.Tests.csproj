@@ -23,6 +23,16 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ed-min-launcher-gui\ed-min-launcher-gui.csproj" />
+    <!-- Built first, not referenced: its output is copied to FakeLauncher\ next to the tests (FakeLauncherCopy). -->
+    <ProjectReference Include="..\FakeLauncher\FakeLauncher.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
+
+  <Target Name="CopyFakeLauncher" AfterTargets="Build">
+    <ItemGroup>
+      <FakeLauncherFiles Include="$(MSBuildThisFileDirectory)..\FakeLauncher\bin\$(Configuration)\net10.0\FakeLauncher.*" />
+    </ItemGroup>
+    <Error Condition="'@(FakeLauncherFiles)' == ''" Text="FakeLauncher's build output wasn't found." />
+    <Copy SourceFiles="@(FakeLauncherFiles)" DestinationFolder="$(OutDir)FakeLauncher" SkipUnchangedFiles="true" />
+  </Target>
 
 </Project>

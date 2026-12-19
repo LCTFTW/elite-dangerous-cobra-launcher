@@ -8,13 +8,16 @@
 # Flavours:
 #   standalone:      self-contained single exe, no .NET needed (big)
 #   needs-dotnet10:  framework-dependent single exe, needs the .NET 10 Desktop Runtime (small); Setup installs the runtime
-# Usage (from anywhere): powershell -ExecutionPolicy Bypass -File build-release.ps1 [-PackVersion 0.9.0-rc1] [-Deltas]
+# Usage (from anywhere): powershell -ExecutionPolicy Bypass -File build-release.ps1 [-PackVersion 0.9.0-rc1] [-Deltas] [-Rc]
 #   -PackVersion: the installer's version (default: the csproj <Version>); release.yml passes the tag's, -rc suffix included.
+#   -Rc: a test build for the owner (v0.11): dist\<version>-rc<n>\, n one past the highest already there; the exe shows
+#       v<version>-rc<n>, and the zips, Setup and packages carry it too. Earlier rc folders are kept.
 #   -Deltas: first download the latest published release from the public repo, so vpk also builds a delta update.
 # Windows PowerShell 5.1 compatible. Stops at the first failing step.
 param(
     [string]$PackVersion = '',
-    [switch]$Deltas
+    [switch]$Deltas,
+    [switch]$Rc
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,9 +30,19 @@ $publicRepo = 'https://github.com/LCTFTW/elite-dangerous-cobra-launcher'
 [xml]$csproj = Get-Content -Raw $project
 $version = ($csproj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
 if (-not $version) { throw "No <Version> in $project" }
+$folder = $version
+$versionArgs = @()
+if ($Rc) {
+    $taken = Get-ChildItem (Join-Path $root 'dist') -Directory -ErrorAction SilentlyContinue |
+        ForEach-Object { if ($_.Name -match ('^' + [regex]::Escape($version) + '-rc(\d+)$')) { [int]$Matches[1] } } |
+        Measure-Object -Maximum
+    $folder = "$version-rc$(1 + [int]$taken.Maximum)"
+    $versionArgs = @("-p:InformationalVersion=$folder")
+    if (-not $PackVersion) { $PackVersion = $folder }
+}
 if (-not $PackVersion) { $PackVersion = $version }
 
-$dist = Join-Path $root "dist\$version"
+$dist = Join-Path $root "dist\$folder"
 if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
 New-Item -ItemType Directory -Force $dist | Out-Null
 
@@ -50,7 +63,7 @@ foreach ($build in $builds) {
     $name = $build.Name
     $publish = Join-Path $dist "publish-$name"
     Write-Host "== Publish $name"
-    Invoke-Dotnet publish $project -c Release -r win-x64 -p:PublishSingleFile=true -p:DebugType=None -o $publish @($build.Args)
+    Invoke-Dotnet publish $project -c Release -r win-x64 -p:PublishSingleFile=true -p:DebugType=None -o $publish @($build.Args) @versionArgs
 
     $out = Join-Path $dist $name
     New-Item -ItemType Directory -Force $out | Out-Null
@@ -58,7 +71,7 @@ foreach ($build in $builds) {
     # v0.9: the known companion apps, read from next to the exe (kept out of the single-file bundle).
     Copy-Item (Join-Path $publish 'known-apps.json') $out
     Copy-Item (Join-Path $root 'README.md') $out
-    Compress-Archive -Path (Join-Path $out '*') -DestinationPath (Join-Path $dist "cobra-launcher-$version-$name.zip")
+    Compress-Archive -Path (Join-Path $out '*') -DestinationPath (Join-Path $dist "cobra-launcher-$folder-$name.zip")
     Remove-Item (Join-Path $out 'README.md')
     Remove-Item -Recurse -Force $publish
 }

@@ -44,7 +44,7 @@ internal sealed class CompanionTracker
         this.starts.ToDictionary(e => e.Key, e => e.Value.SelectMany(s => s.Counted).ToList(), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether one of <paramref name="tracked"/> still runs. Reads processes: call off the UI thread.</summary>
-    public static bool AnyAlive(IEnumerable<ProcessNode> tracked) => ProcessTree.Alive(tracked, ProcessTree.CreatedOf).Count > 0;
+    public static bool AnyAlive(IEnumerable<ProcessNode> tracked) => ProcessTree.Alive(tracked, ProcessTree.RunningCreatedOf).Count > 0;
 
     /// <summary>True if <paramref name="path"/> runs, as itself or as the app its launcher stub started.</summary>
     public async Task<bool> IsRunningAsync(string path)
@@ -70,7 +70,7 @@ internal sealed class CompanionTracker
                 List<ProcessNode> before = [.. start.Nodes];
                 (List<ProcessNode> found, bool rootAlive) = await Task.Run(() => (
                     ProcessTree.Follow(before, ProcessTree.Snapshot(), ProcessTree.CreatedOf),
-                    ProcessTree.Alive([start.Root], ProcessTree.CreatedOf).Count > 0), token);
+                    ProcessTree.Alive([start.Root], ProcessTree.RunningCreatedOf).Count > 0), token);
                 start.Update(found, rootAlive);
             }
 

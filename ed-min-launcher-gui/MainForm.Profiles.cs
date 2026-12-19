@@ -106,7 +106,7 @@
         {
             showLaunchButtonText();
             Profile? profile = this.store.GetProfile(this.listBox_profiles.SelectedValue as int?);
-            this.launchPanel.Summary.Text = LaunchTexts.Summary(profile, profile == null ? 0 : companionAppsFor(profile).Count, this.secondary);
+            this.launchPanel.Summary.Text = LaunchTexts.Summary(profile, profile == null ? 0 : this.launch.CompanionAppCount(profile), this.secondary);
         }
 
         private void MainForm_Activated(object? sender, EventArgs e)
@@ -182,7 +182,7 @@
         private void openLogin(Cmdr cmdr, Control near)
         {
             string title = "Log in CMDR " + cmdr.Username;
-            if (this.launchState != LaunchState.Idle)
+            if (this.launch.State != LaunchState.Idle)
             {
                 Ui.Info(near, "Stop the current launch first.", title);
                 return;
@@ -310,7 +310,7 @@
                 this.listBox_cmdrs.SelectedIndex = index;
                 menu.Font = this.listBox_cmdrs.Font;   // follows the window zoom
                 bool cmdr = selectedAccount() is { IsSteam: false };
-                launch.Enabled = this.button_launch.Enabled && this.launchState == LaunchState.Idle;
+                launch.Enabled = this.button_launch.Enabled && this.launch.State == LaunchState.Idle;
                 login.Visible = cmdr;
                 delete.Visible = cmdr;
             };
@@ -357,7 +357,7 @@
 
                 this.listBox_profiles.SelectedIndex = index;
                 menu.Font = this.listBox_profiles.Font;   // follows the window zoom
-                launch.Enabled = this.button_launch.Enabled && this.launchState == LaunchState.Idle;
+                launch.Enabled = this.button_launch.Enabled && this.launch.State == LaunchState.Idle;
                 edit.Enabled = this.button_config_profiles_edit.Enabled;
                 clone.Enabled = this.button_config_profiles_clone.Enabled;
             };

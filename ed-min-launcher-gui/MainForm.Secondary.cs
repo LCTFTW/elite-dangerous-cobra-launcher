@@ -34,27 +34,6 @@ namespace ed_min_launcher_gui
             };
         }
 
-        /// <summary>Once per launch in a secondary window, when the profile has a set that a main window would switch in.</summary>
-        private void logSetsNotSwitched(int profileId)
-        {
-            Profile? profile = this.store.GetProfile(profileId);
-            if (!this.secondary || profile == null)
-            {
-                return;
-            }
-
-            foreach (OptionsKind kind in new[] { OptionsKind.Bindings, OptionsKind.Graphics })
-            {
-                string set = profile.OptionsSet(kind);
-                if (set.Length > 0)
-                {
-                    string noun = kind.FolderName.ToLowerInvariant();
-                    log("Secondary window: " + noun + " set " + set + " isn't switched in, so the game uses its current " + noun
-                        + ". Switching sets happens only in the main window.");
-                }
-            }
-        }
-
         /// <summary>Starts this exe again as a secondary window on the same settings folder.</summary>
         private void button_open_secondary_Click(object? sender, EventArgs e)
         {

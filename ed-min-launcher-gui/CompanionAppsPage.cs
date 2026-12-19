@@ -47,10 +47,12 @@ internal sealed class CompanionAppsPage
     /// <param name="appendConsole">Console text as-is (companion output, already split into lines).</param>
     /// <param name="currentProfile">The profile selected on the main window, for the folder tokens of a manual Start.</param>
     /// <param name="detectApps">The known apps installed on this PC; <see cref="KnownApps.DetectReal"/> when null (tests and previews pass their own).</param>
+    /// <param name="tracker">The started apps' processes, shared with the launch (v0.11, <see cref="LaunchCoordinator"/>); a new one when null.</param>
     public CompanionAppsPage(TabPage page, AppStore store, Action<string> log, Action<string> appendConsole, Func<Profile?> currentProfile,
-        Func<IReadOnlyList<DetectedApp>>? detectApps = null)
+        Func<IReadOnlyList<DetectedApp>>? detectApps = null, CompanionTracker? tracker = null)
     {
         this.detectApps = detectApps ?? KnownApps.DetectReal;
+        this.Tracker = tracker ?? new();
         this.page = page;
         this.store = store;
         this.log = log;
@@ -128,12 +130,12 @@ internal sealed class CompanionAppsPage
     }
 
     /// <summary>The processes behind the apps the GUI started, launcher stubs' apps included (v0.8).</summary>
-    public CompanionTracker Tracker { get; } = new();
+    public CompanionTracker Tracker { get; }
 
-    /// <summary>Whether the launch started this exe path (status "Running (started by launch)"). Set by the launch code.</summary>
+    /// <summary>Whether the launch started this exe path (status "Running (started by launch)"). Set by the main window.</summary>
     public Func<string, bool> StartedByLaunch { get; set; } = _ => false;
 
-    /// <summary>Starts an app as part of the running launch ("Start for this launch"). Set by the launch code.</summary>
+    /// <summary>Starts an app as part of the running launch ("Start for this launch"). Set by the main window.</summary>
     public Func<CompanionApp, Task>? StartForLaunch { get; set; }
 
     /// <summary>Whether a launch is in progress: enables "Start for this launch" (unless it's busy starting one).</summary>
@@ -630,9 +632,7 @@ internal sealed class CompanionAppsPage
             return;
         }
 
-        this.log(result.Found == 0 ? app.Name + " wasn't running."
-            : result.Left > 0 ? app.Name + ": " + result.Left + " of " + result.Found + " process(es) still running (see above)."
-            : "Closed " + app.Name + " (" + result.Found + " process(es)).");
+        this.log(result.Message(app.Name));
 
         await RefreshStatusAsync(force: true);
     }

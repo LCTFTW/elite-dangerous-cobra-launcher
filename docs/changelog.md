@@ -2,6 +2,17 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.11: the launch out of MainForm (2026-12-19)
+Branch `v0.11-launch-coordinator`. Decisions: `docs/decisions/v0.11.md`. Devlog: `docs/devlog/v0.11.md`.
+- **`LaunchCoordinator`** runs a whole launch without UI (countdowns, companion apps, set swaps, runs, restarts, auto-close) and reports through `ILaunchHost`, which `MainForm` implements. A pure move: texts and order unchanged.
+- **`FakeLauncher`**, a `WinExe` in the solution that stands in for min-ed-launcher and companion apps; tests may start temp copies of it and nothing else (`CLAUDE.md`). Never shipped. `LauncherProcessTests` and `LaunchCoordinatorTests` run against it, CI too.
+- **Fix:** an exited companion app that some program still held a handle to counted as running (since v0.8), so a closed app could stay "Running" and a launcher stub's app could be missed (`ProcessTree.RunningCreatedOf`).
+- **Dry run:** after min-ed-launcher exits, the launch keeps running until END DRY RUN, which counts as the game closing (restart and auto-close follow).
+- **Close messages:** "Closed X." or "Failed to close X: reason" (not running, processes left).
+- **`build-release.ps1 -Rc`:** numbered test builds `dist\<version>-rc<n>\`, one after every app change.
+- Merged on the owner's request (2026-12-19): "tested enough from this bug hunting" (rc1 to rc4); smoke items not reported one by one stay open in `docs/private/human-todo.md`.
+- 688 unit tests.
+
 ## v0.10: CMDRs and profiles picked separately (2026-12-18)
 Branch `v0.10-cmdr-split`. Decisions: `docs/decisions/v0.10.md`. Devlog: `docs/devlog/v0.10.md`.
 - **Twin lists:** the bottom of the main window is a `LaunchPanel` user control with the CMDR list next to the profile list, a launch summary (game, VR, sets, companion apps) with the server status, and LAUNCH naming the pair (`LAUNCH — CMDR X · Profile`). The selected CMDR launches; a profile's CMDR is now only a preferred one that selecting or clicking it pre-selects. Right-click menus on both lists; the "Edit…" button went again (owner).
