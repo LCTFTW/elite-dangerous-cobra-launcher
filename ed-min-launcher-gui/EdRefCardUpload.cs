@@ -4,7 +4,7 @@ namespace ed_min_launcher_gui;
 
 /// <summary>
 /// "Upload to EDRefCard" (v0.12): asks which preset file to send, a description and whether to list the card, then
-/// uploads it with <see cref="EdRefCard"/> and opens the card. Used by the Bindings tab and the control viewer.
+/// uploads it with <see cref="EdRefCard"/> and opens the card. Used by the control viewer's button.
 /// </summary>
 internal sealed class EdRefCardUpload : Form
 {

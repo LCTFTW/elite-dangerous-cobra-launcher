@@ -78,7 +78,7 @@ Before starting: copy `%LOCALAPPDATA%\Frontier Developments\Elite Dangerous\Opti
 - [ ] Close the GUI while the game runs with a set linked in, quit the game, start the GUI: the console says the set was unlinked, and `Options\Bindings` is the game's own again.
 - [ ] With Elite closed, change a binding in the Test folder's copy (or save a second set from different bindings), select it, **Load into game**, answer Yes: the console names a backup in `backups\game-bindings\<time>`, and the game's `Options\Bindings` now has the set's `.binds` (the old ones are in the backup). With Elite running, Load is refused with a message.
 - [ ] Rename Test while no game runs: the profile follows the new name. Delete is refused while a profile uses the set.
-- [ ] Layout: Save current and Load into game are the first two buttons, Rename next to them (on the Bindings tab then View controls and Upload to EDRefCard), Delete on the right; Open sets folder and Open game folder on a second row (on the Bindings tab then View active controls). No button text ends in "..." (v0.12).
+- [ ] Layout: Save current and Load into game are the first two buttons, Rename next to them (on the Bindings tab then View controls), Delete on the right; Open sets folder and Open game folder on a second row (on the Bindings tab then View active controls). No button text ends in "..." (v0.12).
 - [ ] Layout with Windows display scaling at 125% and at 150% (sign out and in after changing it), Bindings and Graphics tabs: the two button rows, the explanation and the list don't overlap, no button text is cut off, and the list ends inside the tab. (v0.7)
 
 ## K. Graphics sets (v0.4)
@@ -282,8 +282,8 @@ Use the latest `dist\0.12.0-rc<n>`. The viewer only reads files; nothing in `Opt
 
 Use the latest `dist\0.12.0-rc<n>`. Each upload makes a card on edrefcard.info that anyone with its link can open: upload a set without anything private in its description. EDRefCard takes 30 uploads an hour.
 
-- [ ] Configuration → Bindings: "Upload to EDRefCard" on the first row after View controls, and in the right-click menu of a set. The Graphics tab has neither. With no set selected, the button says to select one; a right-click on empty space below the sets selects none, so its menu says the same. Clicking it again during an upload says one is already running.
-- [ ] Select a set, "Upload to EDRefCard": the dialog lists the set's preset files (custom first, e.g. "Custom (Custom.4.2.binds)", then "ConsoleX360 (built-in)"), the description holds the set's name, "List it in EDRefCard's public catalogue" is off.
+- [ ] Configuration → Bindings has no upload button or menu item: the upload is in the control viewer only. A right-click on empty space below the sets selects none, so "View controls" says to select one.
+- [ ] Select a set, "View controls", then "Upload to EDRefCard" at the viewer's top right (disabled while it uploads): the dialog lists the set's preset files (custom first, e.g. "Custom (Custom.4.2.binds)", then "ConsoleX360 (built-in)"), the description holds the set's name, "List it in EDRefCard's public catalogue" is off.
 - [ ] Upload: the console says "Uploading Custom.4.2.binds to EDRefCard (unlisted)...", then the card's link; the card opens in the browser and shows the set's bindings. Devices EDRefCard doesn't know (the Steam Input pad) get a console line.
 - [ ] In a control viewer ("View active controls"), "Upload to EDRefCard" at the top right uploads what that viewer shows. At a window zoom other than 100%, its dialog opens at the same zoom.
 - [ ] With the network off (or the Wi-Fi disconnected), an upload shows "Couldn't reach EDRefCard: ..." and the console says it failed. Cancel in the dialog uploads nothing.
