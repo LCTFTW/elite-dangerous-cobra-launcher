@@ -82,16 +82,29 @@ public sealed class CodeLayoutTests : IDisposable
         using Font font = scaledFont(factor);
         using var page = new TabPage { Font = font };
         page.ClientSize = new Size(CodeLayout.Scaled(797, factor), CodeLayout.Scaled(523, factor));
-        var swap = new OptionsSwap(OptionsKind.Bindings, this.temp.Dir("Options"), this.temp.Dir("ours"), () => false);
+        bool bindings = noun == "bindings";
+        var swap = new OptionsSwap(bindings ? OptionsKind.Bindings : OptionsKind.Graphics, this.temp.Dir("Options"), this.temp.Dir("ours"), () => false);
         var runner = new OptionsSwapRunner(swap, _ => { });
 
-        _ = new OptionSetsPage(page, runner, new AppStore(this.temp.Dir("data")), _ => { }, noun, "A or B", "Some explanation.");
+        var sets = new OptionSetsPage(page, runner, new AppStore(this.temp.Dir("data")), _ => { }, noun, "A or B", "Some explanation.");
 
         Assert.Empty(CodeLayout.Overlaps(page));
         Assert.Empty(CodeLayout.Outside(page));
         // Not grown by AutoSize in the scaled font (that pushed row 1 into row 2). Scale rounds both edges, so +-1.
         int height = CodeLayout.Scaled(CodeLayout.ButtonHeight, factor);
         Assert.All(page.Controls.OfType<Button>(), b => Assert.InRange(b.Height, height - 1, height + 1));
+
+        // v0.12.2: the versions pane on the Bindings page only, its tab's controls inside the tab.
+        if (!bindings)
+        {
+            Assert.Null(sets.Pane);
+            return;
+        }
+
+        TabPage versions = Assert.Single(sets.Pane!.TabPages.Cast<TabPage>());
+        Assert.Empty(CodeLayout.Overlaps(versions));
+        Assert.Empty(CodeLayout.Outside(versions));
+        Assert.All(versions.Controls.OfType<Button>(), b => Assert.InRange(b.Height, height - 1, height + 1));
     }
 
     [Theory]

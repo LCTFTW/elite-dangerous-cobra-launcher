@@ -45,11 +45,12 @@ Branch `v0.12.2-set-versions`. Decisions: `docs/decisions/v0.12.2.md`. Backlog o
 - **Save version** asks for the note with `NamePrompt` (optional, may be blank), saves, selects the new row. **Restore** asks first ("Restore set X to the version of <when>? The current files are kept as a version first."), then refreshes; disabled while the set is linked in, and the line says why. **Delete** asks first. **Open folder** opens the version's folder in Explorer.
 - The pane refreshes when the selected set changes, after the swap's restore (`runner.Restored`), and after its own actions. File work runs off the UI thread through the page's `busy` like the other buttons.
 - A secondary window (v0.7 rule: it doesn't change files): the pane lists versions, its buttons except Open folder are disabled.
+- As built: a secondary window has no Configuration tab at all (v0.7), so it never shows the pane. The pane starts at 340 (100% units) so the Why column fits "Changed in game, same as now"; cut-off cells show a tooltip; a double-click opens the version's folder.
 
 ## Steps
 ~~1. **Set version**: csproj `0.12.2`, this plan, the decisions, backlog move.~~
 ~~2. **`SetVersions`**: list, `version.json`, save, restore, delete, prune; `compareWithSnapshot` uses the new prune. Tests on temp folders (old backups without `version.json`, manual ones survive pruning, the running snapshot hidden and kept, restore refused while linked, the safety copy). `docs/data.md`.~~
-3. **The split Bindings tab**: the list on the left, the `TabControl` with the Versions tab and its buttons, the secondary-window rule. No-overlap test, render preview, smoke item.
+~~3. **The split Bindings tab**: the list on the left, the `TabControl` with the Versions tab and its buttons, the secondary-window rule. No-overlap test, render preview, smoke item.~~
 4. **Docs**: README (features), `docs/architecture.md`, backlog's v0.12.3 entry (now only the primary bindings tab), devlog.
 
 ## Done when
