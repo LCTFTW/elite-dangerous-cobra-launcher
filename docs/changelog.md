@@ -2,6 +2,14 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.12.1: joystick support in the viewer (2026-12-19)
+Branch `v0.12.1-joysticks`. Decisions: `docs/decisions/v0.12.1.md`. Devlog: `docs/devlog/v0.12.1.md`.
+- **Readable keys:** gamepad keys with Xbox labels (A, LB, "D-pad up", View, Menu), joystick keys as "Button 10", "Hat 1 up", "RZ axis +", the mouse wheel as "Wheel", and the game's own per-device names from `DeviceButtonMaps` (the game's and the set's). The Steam Input pad shows as "Gamepad (Steam Input)".
+- **Device names:** yours (`deviceNames` in `gui_settings.json`), the game's `DeviceMappings.xml`, Windows' Game Controllers name (registry `OEMName`), the shipped `devices.json` (brands by vendor id), else the id. A **Devices** dialog in the viewer lists the set's and the connected devices, where each name comes from, and renames them (main window only).
+- **Filter by button:** a toggle in the viewer; a controller button, hat or axis moved far (WinMM + XInput through P/Invoke, no new package), a keyboard key (left and right modifiers apart) or a mouse button or the wheel over the list filters the tree to what it does. Esc stops. Controllers are read on one dedicated thread (rc4 crashed with heap corruption on a hot-plugged controller).
+- Merged on the owner's request after rc5 ("That works", 2026-12-19), pushed to the private repo only. Open from smoke AA: what the VKB thumb sticks report (U/V or RX/RY), the sticks' Windows names and which id is left and right, before models go into `devices.json`.
+- 852 unit tests.
+
 ## v0.12: bindings improvements and the control viewer (2026-12-19)
 Branch `v0.12-control-viewer`. Decisions: `docs/decisions/v0.12.md`. Devlog: `docs/devlog/v0.12.md`.
 - **Control viewer:** Configuration → Bindings → "View controls" (a set) or "View active controls" (the game's `Options\Bindings`) opens a read-only window: the controls as a tree in the in-game tabs and sections, each tab following its preset in `StartPreset.4.start` (custom or built-in), primary and secondary binding per control, search by name or binding, "Hide unbound", Ctrl+C. Names from `controls.json` (441 controls, readable names from EDRefCard2, MIT, `THIRD-PARTY-NOTICES.md`); devices named from the game's `DeviceMappings.xml`, others by id (joysticks: v0.12.1). Never writes a file.
