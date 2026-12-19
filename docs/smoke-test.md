@@ -277,3 +277,13 @@ Use the latest `dist\0.12.0-rc<n>`. The viewer only reads files; nothing in `Opt
 - [ ] Search: type a name ("boost"), a key ("shift x"), a device ("gamepad"): only matching controls show, opened. "Hide unbound" hides the grey ones. Clearing the search brings the full tree back. Ctrl+C on a line copies it.
 - [ ] A set: right-click → "View controls..." shows that set's controls (the window title names it). With the game folder unset (General → Game folder, empty it for a moment), tabs that use a built-in preset say they can't be read.
 - [ ] The window resizes, stays open next to the launcher, and several can be open at once. At 150% scaling and with the window zoom on, nothing is cut off.
+
+## Y. Upload to EDRefCard (v0.12)
+
+Use the latest `dist\0.12.0-rc<n>`. Each upload makes a card on edrefcard.info that anyone with its link can open: upload a set without anything private in its description. EDRefCard takes 30 uploads an hour.
+
+- [ ] Configuration → Bindings: "Upload to EDRefCard..." on the first row after Rename, and in the right-click menu of a set. The Graphics tab has neither. With no set selected, the button says to select one.
+- [ ] Select a set, "Upload to EDRefCard...": the dialog lists the set's preset files (custom first, e.g. "Custom (Custom.4.2.binds)", then "ConsoleX360 (built-in)"), the description holds the set's name, "List it in EDRefCard's public catalogue" is off.
+- [ ] Upload: the console says "Uploading Custom.4.2.binds to EDRefCard (unlisted)...", then the card's link; the card opens in the browser and shows the set's bindings. Devices EDRefCard doesn't know (the Steam Input pad) get a console line.
+- [ ] In a control viewer ("View game's controls..."), "Upload to EDRefCard..." at the top right uploads what that viewer shows.
+- [ ] With the network off (or the Wi-Fi disconnected), an upload shows "Couldn't reach EDRefCard: ..." and the console says it failed. Cancel in the dialog uploads nothing.

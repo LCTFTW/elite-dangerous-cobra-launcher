@@ -49,12 +49,15 @@ internal sealed class OptionSetsPage
         // Row 1: what you do with sets, Save and Load first (owner, 2026-12-08). Row 2: the two folders.
         // Placed straight on the page: a FlowLayoutPanel starts at 200x100 and doesn't shrink, so it hid row 2 and the label.
         Font font = page.Font;
+        // v0.12: the control viewer and the EDRefCard upload, for bindings only.
+        bool bindings = Kind == OptionsKind.Bindings;
         Button[] row1 = CodeLayout.PlaceRow(6, 6, font, factor, 100,
+        [
             Ui.NewButton("Save current " + noun + " as...", save_Click),
             Ui.NewButton("Load into game...", load_Click),
-            Ui.NewButton("Rename...", rename_Click));
-        // v0.12: the control viewer, for bindings only.
-        bool bindings = Kind == OptionsKind.Bindings;
+            Ui.NewButton("Rename...", rename_Click),
+            .. bindings ? new[] { Ui.NewButton("Upload to EDRefCard...", uploadSet_Click) } : [],
+        ]);
         Button[] row2 = CodeLayout.PlaceRow(6, 35, font, factor, 100,
         [
             Ui.NewButton("Open sets folder", openSets_Click),
@@ -82,6 +85,7 @@ internal sealed class OptionSetsPage
         {
             var menu = new ContextMenuStrip();
             menu.Items.Add("View controls...", null, viewSet_Click);
+            menu.Items.Add("Upload to EDRefCard...", null, uploadSet_Click);
             this.list.ContextMenuStrip = menu;
             // A right-click selects the set under the mouse first, so the menu acts on it.
             this.list.MouseDown += (_, e) =>
@@ -319,7 +323,20 @@ internal sealed class OptionSetsPage
             return;
         }
 
-        await ControlViewer.ShowFor(this.page, "set " + set, Swap.SetFolder(set), this.store.Config.GameDir);
+        await ControlViewer.ShowFor(this.page, "set " + set, Swap.SetFolder(set), this.store.Config.GameDir, set, this.log);
+    }
+
+    /// <summary>Uploads the selected set's bindings file to EDRefCard and opens the card (v0.12).</summary>
+    private async void uploadSet_Click(object? sender, EventArgs e)
+    {
+        string? set = selectedSet();
+        if (set == null)
+        {
+            Ui.Info(this.page, "Select a set first.", "Upload to EDRefCard");
+            return;
+        }
+
+        await EdRefCardUpload.RunAsync(this.page, "set " + set, Swap.SetFolder(set), this.store.Config.GameDir, set, this.log);
     }
 
     /// <summary>The control viewer for the game's own bindings folder, or the set linked in for a running game (v0.12).</summary>
@@ -335,7 +352,7 @@ internal sealed class OptionSetsPage
 
         string? linked = Swap.LinkedSet();
         await ControlViewer.ShowFor(this.page, linked == null ? "game's current bindings" : "game's current bindings (set " + linked + " is linked in)",
-            folder, this.store.Config.GameDir);
+            folder, this.store.Config.GameDir, linked ?? "", this.log);
     }
 
     /// <summary>

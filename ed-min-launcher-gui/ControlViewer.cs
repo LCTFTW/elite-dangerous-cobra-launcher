@@ -13,12 +13,14 @@ internal sealed class ControlViewer : Form
     // ShowNodeToolTips here, not later: setting it recreates the tree's window, which closes every open node.
     private readonly TreeView tree = new() { Dock = DockStyle.Fill, HideSelection = false, ShowNodeToolTips = true, TabIndex = 2 };
     private readonly Label status = new() { Dock = DockStyle.Bottom, AutoEllipsis = true, Height = 20, TextAlign = ContentAlignment.MiddleLeft };
+    private readonly Button upload = new() { Text = "Upload to EDRefCard...", AutoSize = true, Dock = DockStyle.Right, TabIndex = 3 };
     private readonly string source;
 
     /// <summary>Why <c>controls.json</c> couldn't be used fully, shown in the status line; or null.</summary>
     private readonly string? tableProblem;
 
-    internal ControlViewer(string title, string source, IReadOnlyList<TabNode> tabs, string? tableProblem)
+    /// <param name="upload">What "Upload to EDRefCard..." does; null hides the button (previews).</param>
+    internal ControlViewer(string title, string source, IReadOnlyList<TabNode> tabs, string? tableProblem, Func<Control, Task>? upload = null)
     {
         this.tabs = tabs;
         this.source = source;
@@ -27,6 +29,29 @@ internal sealed class ControlViewer : Form
         var searchLabel = new Label { Text = "Search:", AutoSize = true, Dock = DockStyle.Left, Padding = new Padding(0, 4, 4, 0) };
         var top = new Panel { Dock = DockStyle.Top, Height = 26, Padding = new Padding(8, 4, 8, 0) };
         top.Controls.AddRange([this.search, this.hideUnbound, searchLabel]);
+        if (upload != null)
+        {
+            // Right of "Hide unbound": docked controls added later sit further out.
+            top.Height = 30;
+            top.Controls.Add(new Panel { Dock = DockStyle.Right, Width = 8 });
+            top.Controls.Add(this.upload);
+            this.upload.Click += async (_, _) =>
+            {
+                this.upload.Enabled = false;
+                try
+                {
+                    await upload(this);
+                }
+                finally
+                {
+                    if (!IsDisposed)
+                    {
+                        this.upload.Enabled = true;
+                    }
+                }
+            };
+        }
+
         this.status.Padding = new Padding(8, 0, 8, 0);
         if (tableProblem != null)
         {
@@ -78,7 +103,9 @@ internal sealed class ControlViewer : Form
     /// </summary>
     /// <param name="title">"Set HOTAS", "game's current bindings".</param>
     /// <param name="gameDir">The configured game folder, for the built-in presets and device names.</param>
-    public static async Task ShowFor(Control owner, string title, string bindingsFolder, string? gameDir)
+    /// <param name="description">The description an EDRefCard upload starts with.</param>
+    /// <param name="log">The console, for the upload.</param>
+    public static async Task ShowFor(Control owner, string title, string bindingsFolder, string? gameDir, string description, Action<string> log)
     {
         ControlNames names = ControlNames.Real;
         IReadOnlyList<TabNode> tabs = await Task.Run(() =>
@@ -92,7 +119,8 @@ internal sealed class ControlViewer : Form
             return;
         }
 
-        var viewer = new ControlViewer(title, bindingsFolder, tabs, names.Problem);
+        var viewer = new ControlViewer(title, bindingsFolder, tabs, names.Problem,
+            near => EdRefCardUpload.RunAsync(near, title, bindingsFolder, gameDir, description, log));
         double zoom = (form as MainForm)?.Zoom ?? 1.0;
         if (Math.Abs(zoom - 1.0) > 0.001)
         {

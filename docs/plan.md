@@ -59,6 +59,7 @@ Branch `v0.12-control-viewer`. Decisions: `docs/decisions/v0.12.md`. Backlog ori
 
 ### Upload to EDRefCard (`EdRefCard`)
 - "Upload to EDRefCard..." on the Bindings tab (button and right-click item) for the selected set or the game's current bindings. A dialog first: the file (the custom `.binds` file the set's tabs use; a choice when there is more than one, and a message when every tab uses a built-in preset), a description (prefilled with the set's name, at most 190 characters), a "List it in EDRefCard's public catalogue" tick (off by default), and the note "The card can be seen by anyone with its link". Upload, then the card opens in the browser and its link goes to the console. Unsupported devices and warnings from the answer go to the console too.
+- As built: the file list holds every preset file the four tabs use, custom ones first, then built-in ones ("ConsoleX360 (built-in)"), so a built-in preset can be uploaded too; the message comes only when none is found. The game's current bindings are uploaded from the viewer's "Upload to EDRefCard..." button (every viewer has it, for what it shows).
 - `EdRefCard.UploadAsync(file, description, listed, token)` → the card URL, or an error text for each failure (no connection, timeout, 400, 413 "too big", 429 "try again in an hour", other). The request and the answer's parsing are pure and unit-tested; the HTTP goes through an injected handler.
 
 ### Crash log
@@ -71,7 +72,7 @@ Branch `v0.12-control-viewer`. Decisions: `docs/decisions/v0.12.md`. Backlog ori
 ~~3. **Names**: `controls.json` (all controls of the owner's `Custom.4.2.binds` and the built-in presets, names from EDRefCard2, tabs and sections drafted), `ControlNames`, `BindingText`, `THIRD-PARTY-NOTICES.md`, the build and release copy. Tests.~~
 ~~4. **Tree and search**: `ControlTree` with tests.~~
 ~~5. **Viewer window**: `ControlViewer`, the Bindings tab button and menu items; render preview; smoke items.~~
-6. **Upload to EDRefCard**: `EdRefCard`, the dialog, the button and menu item; tests with a fake handler; smoke item (one real upload by the owner).
+~~6. **Upload to EDRefCard**: `EdRefCard`, the dialog, the button and menu item; tests with a fake handler; smoke item (one real upload by the owner).~~
 7. **Crash log**: the file, the dialog line, the bug template; tests for the text.
 8. **Docs**: README (features), `docs/architecture.md`, `docs/data.md` (`controls.json`), devlog.
 

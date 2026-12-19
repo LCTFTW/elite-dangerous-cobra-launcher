@@ -176,4 +176,19 @@ public sealed class BindsFileTests : IDisposable
     [InlineData("a/b")]
     public void PresetFiles_OddNames_FindNothing(string preset) =>
         Assert.Null(PresetFiles.Find(preset, this.temp.Path, this.temp.Path));
+
+    [Fact]
+    public void PresetFiles_Used_CustomFirst_EachOnce_MissingLeftOut()
+    {
+        string bindings = this.temp.Dir("Bindings");
+        string schemes = this.temp.Dir("ControlSchemes");
+        File.WriteAllText(Path.Combine(bindings, "StartPreset.4.start"), "ConsoleX360\r\nCustom\r\nMissing\r\nConsoleX360\r\n");
+        File.WriteAllText(Path.Combine(bindings, "Custom.4.2.binds"), Sample);
+        File.WriteAllText(Path.Combine(schemes, "ConsoleX360.binds"), Sample);
+
+        Assert.Equal(
+            [new PresetFile(Path.Combine(bindings, "Custom.4.2.binds"), BuiltIn: false), new PresetFile(Path.Combine(schemes, "ConsoleX360.binds"), BuiltIn: true)],
+            PresetFiles.Used(bindings, schemes));
+        Assert.Empty(PresetFiles.Used(this.temp.Dir("Empty"), schemes));
+    }
 }

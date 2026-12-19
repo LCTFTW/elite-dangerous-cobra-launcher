@@ -224,6 +224,18 @@ internal static class PresetFiles
     }
 
     /// <summary>
+    /// The preset files the game uses for <paramref name="bindingsFolder"/> (its <c>StartPreset</c> lines), each once:
+    /// custom ones first, then built-in ones, each in line order. Presets that can't be found are left out.
+    /// </summary>
+    public static IReadOnlyList<PresetFile> Used(string bindingsFolder, string? controlSchemesFolder)
+    {
+        List<PresetFile> found = [.. StartPreset.Load(bindingsFolder).OfType<string>()
+            .Select(p => Find(p, bindingsFolder, controlSchemesFolder)).OfType<PresetFile>()
+            .DistinctBy(f => f.Path, StringComparer.OrdinalIgnoreCase)];
+        return [.. found.Where(f => !f.BuiltIn), .. found.Where(f => f.BuiltIn)];
+    }
+
+    /// <summary>
     /// The game's <c>ControlSchemes</c> folder under <paramref name="gameDir"/>: the 4.0 client's (Odyssey, Horizons 4.0)
     /// first, then Horizons 3.8's; null when the game folder isn't set or has neither.
     /// </summary>
