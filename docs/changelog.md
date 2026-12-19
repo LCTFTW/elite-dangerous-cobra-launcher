@@ -2,6 +2,17 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.12: bindings improvements and the control viewer (2026-12-19)
+Branch `v0.12-control-viewer`. Decisions: `docs/decisions/v0.12.md`. Devlog: `docs/devlog/v0.12.md`.
+- **Control viewer:** Configuration → Bindings → "View controls" (a set) or "View active controls" (the game's `Options\Bindings`) opens a read-only window: the controls as a tree in the in-game tabs and sections, each tab following its preset in `StartPreset.4.start` (custom or built-in), primary and secondary binding per control, search by name or binding, "Hide unbound", Ctrl+C. Names from `controls.json` (441 controls, readable names from EDRefCard2, MIT, `THIRD-PARTY-NOTICES.md`); devices named from the game's `DeviceMappings.xml`, others by id (joysticks: v0.12.1). Never writes a file.
+- **Upload to EDRefCard:** the viewer's button posts the `.binds` file to EDRefCard's API and opens the card; unlisted unless ticked. Only in the viewer (owner).
+- **Crash log:** unexpected errors append to `gui_crash.log` in the data folder with the last 50 masked console lines; the dialog says where (a secondary window writes nothing). Hidden `--test-crash` option for testing; the bug form asks for the entry.
+- **Bindings tab buttons:** "View controls" on the top row, "View active controls" on the second; no button or menu item ends in "..." any more.
+- **Tests:** a process count right after a kill polls briefly (`RunningCountAfterExit`), after a flaky CI run.
+- Road to 1.0 recorded: v0.12.1 joysticks, v0.12.2 set backups, v0.12.3 split Bindings tab, v0.13 the same for graphics, Profiles and CMDRs in one tab.
+- Merged on the owner's request (2026-12-19), pushed to the private repo only; smoke X, Y, Z stay open in `docs/private/human-todo.md` until reported.
+- 790 unit tests.
+
 ## v0.11: the launch out of MainForm (2026-12-19)
 Branch `v0.11-launch-coordinator`. Decisions: `docs/decisions/v0.11.md`. Devlog: `docs/devlog/v0.11.md`.
 - **`LaunchCoordinator`** runs a whole launch without UI (countdowns, companion apps, set swaps, runs, restarts, auto-close) and reports through `ILaunchHost`, which `MainForm` implements. A pure move: texts and order unchanged.
