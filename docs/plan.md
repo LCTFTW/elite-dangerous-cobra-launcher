@@ -47,7 +47,7 @@ Branch `v0.12.2-set-versions`. Decisions: `docs/decisions/v0.12.2.md`. Backlog o
 - A secondary window (v0.7 rule: it doesn't change files): the pane lists versions, its buttons except Open folder are disabled.
 
 ## Steps
-1. **Set version**: csproj `0.12.2`, this plan, the decisions, backlog move.
+~~1. **Set version**: csproj `0.12.2`, this plan, the decisions, backlog move.~~
 2. **`SetVersions`**: list, `version.json`, save, restore, delete, prune; `compareWithSnapshot` uses the new prune. Tests on temp folders (old backups without `version.json`, manual ones survive pruning, the running snapshot hidden and kept, restore refused while linked, the safety copy). `docs/data.md`.
 3. **The split Bindings tab**: the list on the left, the `TabControl` with the Versions tab and its buttons, the secondary-window rule. No-overlap test, render preview, smoke item.
 4. **Docs**: README (features), `docs/architecture.md`, backlog's v0.12.3 entry (now only the primary bindings tab), devlog.
