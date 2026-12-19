@@ -105,13 +105,15 @@ internal sealed class ControlViewer : Form
     /// <param name="gameDir">The configured game folder, for the built-in presets and device names.</param>
     /// <param name="description">The description an EDRefCard upload starts with.</param>
     /// <param name="log">The console, for the upload.</param>
-    public static async Task ShowFor(Control owner, string title, string bindingsFolder, string? gameDir, string description, Action<string> log)
+    /// <param name="deviceNames">The user's own device names (v0.12.1).</param>
+    public static async Task ShowFor(Control owner, string title, string bindingsFolder, string? gameDir, string description, Action<string> log, NameMap deviceNames)
     {
         ControlNames names = ControlNames.Real;
         IReadOnlyList<TabNode> tabs = await Task.Run(() =>
         {
             string? schemes = PresetFiles.ControlSchemesFor(gameDir);
-            return ControlTree.Build(names, bindingsFolder, schemes, DeviceNames.Load(schemes, bindingsFolder));
+            DeviceNames devices = DeviceNames.Load(schemes, bindingsFolder).With(deviceNames, WindowsDeviceNames.Real, DeviceTable.Real);
+            return ControlTree.Build(names, bindingsFolder, schemes, devices);
         });
 
         if (owner.IsDisposed || owner.FindForm() is not Form form || form.IsDisposed)

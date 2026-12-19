@@ -4,11 +4,22 @@ using System.Xml.Linq;
 
 namespace ed_min_launcher_gui;
 
+/// <summary>Where a device's name comes from (v0.12.1), in the order they're tried.</summary>
+internal enum DeviceNameSource
+{
+    Yours,
+    Game,
+    Windows,
+    Table,
+    None,
+}
+
 /// <summary>
 /// Device names for bindings (v0.12): a <c>.binds</c> file names a device by the name in the game's
 /// <c>DeviceMappings.xml</c> (<c>GamePad</c>, <c>ThrustMasterWarthogJoystick</c>) or by its vendor and product id
 /// (<c>231D0200</c>), which that file maps to a name where it knows the device. v0.12.1 adds the game's per-device
-/// button names (<see cref="ButtonMaps"/>).
+/// button names (<see cref="ButtonMaps"/>) and, for devices the list doesn't know, the user's names, Windows' names and
+/// <see cref="DeviceTable"/> (<see cref="Lookup"/>).
 /// </summary>
 internal sealed class DeviceNames
 {
@@ -22,15 +33,21 @@ internal sealed class DeviceNames
 
     private readonly Dictionary<string, string> byId;
     private readonly ButtonMaps buttons;
+    private readonly NameMap yours;
+    private readonly Func<string, string?> windows;
+    private readonly DeviceTable table;
 
-    private DeviceNames(Dictionary<string, string> byId, ButtonMaps buttons)
+    private DeviceNames(Dictionary<string, string> byId, ButtonMaps buttons, NameMap yours, Func<string, string?> windows, DeviceTable table)
     {
         this.byId = byId;
         this.buttons = buttons;
+        this.yours = yours;
+        this.windows = windows;
+        this.table = table;
     }
 
     /// <summary>No device list: devices show by their own names or ids.</summary>
-    public static DeviceNames None { get; } = new(new(StringComparer.OrdinalIgnoreCase), ButtonMaps.None);
+    public static DeviceNames None { get; } = new(new(StringComparer.OrdinalIgnoreCase), ButtonMaps.None, NameMap.Empty, _ => null, DeviceTable.Empty);
 
     /// <summary>
     /// Reads <c>DeviceMappings.xml</c> from <paramref name="controlSchemesFolder"/> and the button names from it and from
@@ -78,11 +95,44 @@ internal sealed class DeviceNames
             }
         }
 
-        return new DeviceNames(byId, ButtonMaps.None);
+        return new DeviceNames(byId, ButtonMaps.None, NameMap.Empty, _ => null, DeviceTable.Empty);
     }
 
     /// <summary>These names with <paramref name="buttons"/> as the button names.</summary>
-    public DeviceNames With(ButtonMaps buttons) => new(this.byId, buttons);
+    public DeviceNames With(ButtonMaps buttons) => new(this.byId, buttons, this.yours, this.windows, this.table);
+
+    /// <summary>
+    /// These names with the user's own (<paramref name="yours"/>), Windows' (<paramref name="windows"/>, given an
+    /// 8-digit id) and <paramref name="table"/> for devices the game's list doesn't name.
+    /// </summary>
+    public DeviceNames With(NameMap yours, Func<string, string?> windows, DeviceTable table) => new(this.byId, this.buttons, yours, windows, table);
+
+    /// <summary>
+    /// A device's name and where it comes from: the user's name (for the device as written, or its game name), the game's
+    /// list split into words, Windows' name, the table, else "Device &lt;id&gt;". Not for keyboard, mouse or gamepad keys
+    /// (<see cref="Describe"/>).
+    /// </summary>
+    public (string Name, DeviceNameSource Source) Lookup(string device)
+    {
+        string? game = GameName(device);
+        string? own = this.yours.GetValueOrDefault(device) ?? (game == null ? null : this.yours.GetValueOrDefault(game));
+        if (own != null)
+        {
+            return (own, DeviceNameSource.Yours);
+        }
+
+        if (game != null)
+        {
+            return (game == "GamePad" ? "Gamepad" : BindingText.Words(game), DeviceNameSource.Game);
+        }
+
+        if (this.windows(device) is string fromWindows)
+        {
+            return (fromWindows, DeviceNameSource.Windows);
+        }
+
+        return this.table.Name(device) is string fromTable ? (fromTable, DeviceNameSource.Table) : ("Device " + device, DeviceNameSource.None);
+    }
 
     /// <summary>The game's name for a device: its own when the file uses one, else the device list's for its id, else null.</summary>
     public string? GameName(string device) =>
@@ -105,8 +155,7 @@ internal sealed class DeviceNames
             return device;
         }
 
-        string? name = GameName(device);
-        return name == null ? "Device " + device : name == "GamePad" ? "Gamepad" : BindingText.Words(name);
+        return Lookup(device).Name;
     }
 
     /// <summary>The key's name: the game's button name for the device when it has one (v0.12.1), else <see cref="BindingText.Key"/>.</summary>

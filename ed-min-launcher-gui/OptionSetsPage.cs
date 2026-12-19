@@ -322,7 +322,7 @@ internal sealed class OptionSetsPage
             return;
         }
 
-        await ControlViewer.ShowFor(this.page, "set " + set, Swap.SetFolder(set), this.store.Config.GameDir, set, this.log);
+        await ControlViewer.ShowFor(this.page, "set " + set, Swap.SetFolder(set), this.store.Config.GameDir, set, this.log, this.store.Config.DeviceNames);
     }
 
     /// <summary>The control viewer for the game's own bindings folder, or the set linked in for a running game (v0.12).</summary>
@@ -338,7 +338,7 @@ internal sealed class OptionSetsPage
 
         string? linked = Swap.LinkedSet();
         await ControlViewer.ShowFor(this.page, linked == null ? "game's current bindings" : "game's current bindings (set " + linked + " is linked in)",
-            folder, this.store.Config.GameDir, linked ?? "", this.log);
+            folder, this.store.Config.GameDir, linked ?? "", this.log, this.store.Config.DeviceNames);
     }
 
     /// <summary>

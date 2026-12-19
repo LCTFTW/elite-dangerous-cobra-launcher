@@ -175,6 +175,44 @@ public sealed class ControlNamesTests
     }
 
     [Fact]
+    public void Lookup_Order_Yours_Game_Windows_Table_Id()
+    {
+        var table = DeviceTable.Parse("""{ "version": 1, "vendors": { "231D": "VKB", "12": "bad" }, "devices": { "231D0201": "VKB Gladiator (left)", "0001": "bad" } }""");
+        var windows = new Dictionary<string, string> { ["231D0200"] = "VKB-Sim Gladiator EVO R", ["06A30255"] = "Windows X52" };
+        DeviceNames devices = Devices.With(NameMap.Create([new("SaitekX52", "My X52"), new("3344AAAA", "My Virpil")]), windows.GetValueOrDefault, table);
+
+        Assert.Equal(("My X52", DeviceNameSource.Yours), devices.Lookup("06A30255"));
+        Assert.Equal(("My X52", DeviceNameSource.Yours), devices.Lookup("SaitekX52"));
+        Assert.Equal(("My Virpil", DeviceNameSource.Yours), devices.Lookup("3344AAAA"));
+        Assert.Equal(("Gamepad", DeviceNameSource.Game), devices.Lookup("045E028E"));
+        Assert.Equal(("VKB-Sim Gladiator EVO R", DeviceNameSource.Windows), devices.Lookup("231D0200"));
+        Assert.Equal(("VKB Gladiator (left)", DeviceNameSource.Table), devices.Lookup("231D0201"));
+        Assert.Equal(("VKB device 0203", DeviceNameSource.Table), devices.Lookup("231d0203"));
+        Assert.Equal(("Device 12340000", DeviceNameSource.None), devices.Lookup("12340000"));
+        Assert.Equal("VKB-Sim Gladiator EVO R: Button 10", BindingText.Describe(new Binding(new InputKey("231D0200", "Joy_10"), []), devices));
+    }
+
+    [Theory]
+    [InlineData("{ \"version\": 2 }", "newer launcher")]
+    [InlineData("{ nope", "is broken")]
+    [InlineData("null", "is empty")]
+    public void DeviceTable_Problems(string text, string problem)
+    {
+        DeviceTable table = DeviceTable.Parse(text);
+        Assert.Contains(problem, table.Problem);
+        Assert.Null(table.Name("231D0200"));
+    }
+
+    [Fact]
+    public void DeviceTable_Shipped_LoadsWithoutProblems()
+    {
+        DeviceTable table = DeviceTable.Load(Path.Combine(AppContext.BaseDirectory, DeviceTable.FileName));
+        Assert.Null(table.Problem);
+        Assert.Equal("VKB device 0200", table.Name("231D0200"));
+        Assert.Contains("is missing", DeviceTable.Load(Path.Combine(AppContext.BaseDirectory, "nope.json")).Problem);
+    }
+
+    [Fact]
     public void DeviceList_Broken_IsNone() =>
         Assert.Equal("Device 06A3075C", DeviceNames.Parse("<Root").Describe(new InputKey("06A3075C", "Joy_1")));
 }
