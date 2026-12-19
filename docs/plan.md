@@ -68,7 +68,7 @@ Branch `v0.12-control-viewer`. Decisions: `docs/decisions/v0.12.md`. Backlog ori
 ## Steps
 ~~1. **Set version**: csproj `0.12.0`, this plan, the decisions, backlog moves (v0.12 and the keybinds items; v0.12.1 added).~~
 ~~2. **Reading bindings**: `BindsFile`, `StartPreset`, `PresetFiles`, with tests on temp files. Check the four `StartPreset` lines' sections against the owner's files.~~
-3. **Names**: `controls.json` (all controls of the owner's `Custom.4.2.binds` and the built-in presets, names from EDRefCard2, tabs and sections drafted), `ControlNames`, `BindingText`, `THIRD-PARTY-NOTICES.md`, the build and release copy. Tests.
+~~3. **Names**: `controls.json` (all controls of the owner's `Custom.4.2.binds` and the built-in presets, names from EDRefCard2, tabs and sections drafted), `ControlNames`, `BindingText`, `THIRD-PARTY-NOTICES.md`, the build and release copy. Tests.~~
 4. **Tree and search**: `ControlTree` with tests.
 5. **Viewer window**: `ControlViewer`, the Bindings tab button and menu items; render preview; smoke items.
 6. **Upload to EDRefCard**: `EdRefCard`, the dialog, the button and menu item; tests with a fake handler; smoke item (one real upload by the owner).

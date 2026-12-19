@@ -1,6 +1,6 @@
 # Builds the release files into dist\<version>\ (see docs/plan.md, v0.4 and v0.9):
 #   dist\<version>\<flavour>\cobra-launcher.exe   (same file name every version, to update by replacing it; v0.8.2 renamed it)
-#   dist\<version>\cobra-launcher-<version>-<flavour>.zip   (the exe, known-apps.json and README.md)
+#   dist\<version>\cobra-launcher-<version>-<flavour>.zip   (the exe, known-apps.json, controls.json, THIRD-PARTY-NOTICES.md and README.md)
 #   dist\<version>\cobra-launcher-<packVersion>-setup.exe   (v0.9: Velopack's installer, from the needs-dotnet10 build)
 #   dist\<version>\CobraLauncher-<packVersion>-full.nupkg (+ -delta.nupkg with -Deltas), releases.win.json   (v0.9: what
 #       installed copies update from; uploaded to the GitHub release next to Setup)
@@ -70,13 +70,16 @@ foreach ($build in $builds) {
     Copy-Item (Join-Path $publish $exe) $out
     # v0.9: the known companion apps, read from next to the exe (kept out of the single-file bundle).
     Copy-Item (Join-Path $publish 'known-apps.json') $out
+    # v0.12: the control viewer's names, and the notice for the names taken from EDRefCard.
+    Copy-Item (Join-Path $publish 'controls.json') $out
+    Copy-Item (Join-Path $publish 'THIRD-PARTY-NOTICES.md') $out
     Copy-Item (Join-Path $root 'README.md') $out
     Compress-Archive -Path (Join-Path $out '*') -DestinationPath (Join-Path $dist "cobra-launcher-$folder-$name.zip")
     Remove-Item (Join-Path $out 'README.md')
     Remove-Item -Recurse -Force $publish
 }
 
-# v0.9: the installer and update package, from the needs-dotnet10 folder (the exe and known-apps.json). vpk is the local
+# v0.9: the installer and update package, from the needs-dotnet10 folder (the exe and its JSON and notice files). vpk is the local
 # tool pinned in dotnet-tools.json, at the Velopack package's version.
 Write-Host "== Velopack pack $PackVersion"
 Invoke-Dotnet tool restore
