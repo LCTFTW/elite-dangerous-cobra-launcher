@@ -97,6 +97,15 @@ Shipped like `controls.json`. Read once per run by `DeviceTable`; never written.
 - Models are added only once checked against a real device (the name Windows shows).
 - The viewer names a device in this order: `deviceNames` in `gui_settings.json`, the game's `DeviceMappings.xml`, Windows' name (the registry's `MediaProperties\PrivateProperties\Joystick\OEM\VID_xxxx&PID_xxxx\OEMName`, read only), this table, else "Device <id>". Key names can come from the game's `DeviceButtonMaps\<device>.buttonMap` files (in `ControlSchemes` and in the bindings folder, the latter winning), read only.
 
+### `graphics.json` (v0.13): next to the exe, not in this folder
+Shipped like `controls.json`. Read once per run by `GraphicsNames`; never written. The graphics viewer's and the Key settings tab's names.
+`{ "version": 1, "sections": [ { "id", "name" } ], "settings": [ { "id": "<file>:<element>", "name": string, "section": "<section id>", "values": { "<raw>": "<label>" }, "flag": bool } ], "key": [ { "name": string, "settings": ["<file>:<element>", ...], "format": string, "compute": "hz" | "fpscap" | "hud" } ] }`
+- `<file>`: `display` (`DisplaySettings.xml`), `settings` (`Settings.xml`), `quality` (the active preset's `.fxcfg`: the set's newest `Custom.<major>.<minor>.fxcfg`, or the game's `Products\<product>\OptionDefaults\<preset>.fxcfg`).
+- `values` (optional) labels raw values; `flag` shows 0/1 as No/Yes; `true`/`false` always show as Yes/No. A raw value without a label shows as it is (decimals trimmed). Labels are a draft until checked against the game's menu.
+- Sections in viewer order; a setting names one, and settings show in table order within it. Elements the table doesn't know go to the `other` section (or a last "Other" section) by element name.
+- `key`: the Key settings rows. `format` is a `string.Format` over the shown values (default: joined with spaces); `compute` derives the value: `hz` (numerator / denominator as Hz), `fpscap` (the limit, or "off"), `hud` (whether `GraphicsConfigurationOverride.xml` has a `GUIColour` element; needs no settings).
+- Entries without an id or name, a bad id, an unknown section or compute, or listed twice are skipped and counted in the status text. A missing or broken file, or a `version` above 1, gives an empty table: every value shows under "Other" by element name.
+
 ### Bindings and graphics sets (v0.4): not in this folder
 `%LOCALAPPDATA%\ed-min-launcher-gui\` (Debug builds: `ed-min-launcher-gui-dev\`):
 - `bindings\<set>\`: one folder per set, a copy of the game's `Options\Bindings` (without `*.backup` and `*.log`).

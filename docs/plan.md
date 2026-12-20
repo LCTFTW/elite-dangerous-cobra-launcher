@@ -35,11 +35,10 @@ Decisions: `docs/decisions/v0.13.md`. Branch: `v0.13-graphics-sets`.
   "version": 1,
   "sections": [ { "id": "display", "name": "Display" }, { "id": "quality", "name": "Quality" } ],
   "settings": [
-    { "file": "display", "key": "ScreenWidth", "name": "Screen width", "section": "display" },
-    { "file": "display", "key": "FullScreen", "name": "Window mode", "section": "display",
+    { "id": "display:ScreenWidth", "name": "Screen width", "section": "display" },
+    { "id": "display:FullScreen", "name": "Window mode", "section": "display",
       "values": { "0": "Windowed", "1": "Fullscreen", "2": "Borderless" } },
-    { "file": "quality", "key": "DirectionalShadowQuality", "name": "Shadow quality", "section": "quality",
-      "values": { "0": "Off", "1": "Low", "2": "Medium", "3": "High", "4": "Ultra" } }
+    { "id": "quality:DOFEnabled", "name": "Depth of field", "section": "quality", "flag": true }
   ],
   "key": [
     { "name": "Resolution", "settings": ["display:ScreenWidth", "display:ScreenHeight"], "format": "{0} x {1}" },
@@ -47,9 +46,9 @@ Decisions: `docs/decisions/v0.13.md`. Branch: `v0.13-graphics-sets`.
   ]
 }
 ```
-- `file`: `display` (`DisplaySettings.xml`), `settings` (`Settings.xml`), `quality` (the active preset's `.fxcfg`). Sections in table order: Display, Quality, Camera and view, VR, Other. Settings in table order within a section.
+- `id`: `file:element`, with `file` one of `display` (`DisplaySettings.xml`), `settings` (`Settings.xml`), `quality` (the active preset's `.fxcfg`). Sections in table order: Display, Quality, Camera and view, VR, Other. Settings in table order within a section.
 - `values` optional; a value without a label shows raw. Booleans show as Yes / No.
-- `key`: rows of the Key settings tab, each one or more `file:key` settings and an optional `format` (`string.Format` with the shown values); without it, the values joined with " ".
+- `key`: rows of the Key settings tab, each one or more `file:key` settings and an optional `format` (`string.Format` with the shown values) or `compute` (`hz`, `fpscap`, `hud`, step 2); without either, the values joined with " ". Quality levels get no labels until the owner checks them (numbers shown raw).
 - `GraphicsNames.Parse` like `ControlNames.Parse`: bad entries skipped and counted in `Problem`; a missing file gives an empty table with a problem.
 
 ### `GraphicsSettings` (no UI)
@@ -75,7 +74,7 @@ Resolution (ScreenWidth x ScreenHeight), Window mode (FullScreen), Monitor (Moni
 
 ## Steps
 ~~1. **set version**: csproj `<Version>0.13</Version>`, this heading, open `docs/devlog/v0.13.md`.~~
-2. **graphics.json and GraphicsNames**: the table (every element seen in the owner's `Settings.xml`, `DisplaySettings.xml`, `Custom.4.5.fxcfg` and the built-in `High.fxcfg`), parsing, shipping in the output and the release folder. Tests (valid, missing file, bad entries, the shipped table parses with no problem and its key rows name known settings). `docs/data.md`.
+~~2. **graphics.json and GraphicsNames**: the table (every element seen in the owner's `Settings.xml`, `DisplaySettings.xml`, `Custom.4.5.fxcfg` and the built-in `High.fxcfg`), parsing, shipping in the output and the release folder. Tests (valid, missing file, bad entries, the shipped table parses with no problem and its key rows name known settings). `docs/data.md`.~~
 3. **GraphicsSettings**: reading a folder, following the preset (custom newest by version number, built-in from the game folder, missing game folder or preset file), unknown elements under Other, the overrides row, key rows. Tests over temp folders.
 4. **Split Graphics tab**: the pane for both kinds, Key settings first with the async refresh, Versions for graphics. Layout tests for both kinds; render check.
 5. **Graphics viewer**: the window, the two buttons, the right-click menu, double-click from Key settings at the row. Render check.
