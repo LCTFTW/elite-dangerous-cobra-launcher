@@ -28,6 +28,60 @@ public sealed class ControlNamesTests
     }
 
     [Fact]
+    public void ShippedTable_PrimaryList_KnownControlsInTheirOwnTab()
+    {
+        ControlNames names = Shipped;
+        Dictionary<string, string> tabOfSection = names.Tabs.SelectMany(t => t.Sections.Select(s => (Section: s.Id, Tab: t.Id))).ToDictionary(x => x.Section, x => x.Tab);
+
+        Assert.NotEmpty(names.Primary);
+        Assert.Equal(["ship", "srv", "on-foot", "general"], names.Primary.Select(p => p.Tab).Distinct());
+        Assert.All(names.Primary, entry => Assert.All(entry.Controls, control =>
+        {
+            ControlInfo? info = names.For(control);
+            Assert.NotNull(info);
+            Assert.Equal(entry.Tab, tabOfSection[info.Section]);
+        }));
+        Assert.Equal(["YawAxisRaw", "YawLeftButton", "YawRightButton"], names.Primary.Single(p => p.Tab == "ship" && p.Name == "Yaw").Controls);
+    }
+
+    [Fact]
+    public void Parse_Primary_KeepsGoodEntriesInOrder_SkipsBadOnes()
+    {
+        ControlNames names = ControlNames.Parse("""
+            {
+              "version": 1,
+              "tabs": [ { "id": "ship", "name": "Ship", "preset": 1, "sections": [ { "id": "a", "name": "A" } ] } ],
+              "controls": { "Yaw": { "section": "a", "name": "Yaw" } },
+              "primary": [
+                { "tab": "ship", "name": "Yaw", "controls": ["Yaw", "YawLeft", "Yaw", ""] },
+                { "tab": "ship", "name": "Unknown control kept", "controls": ["NotInTable"] },
+                { "tab": "nowhere", "name": "Bad tab", "controls": ["Yaw"] },
+                { "tab": "ship", "name": "No controls", "controls": [] },
+                { "tab": "ship", "controls": ["Yaw"] },
+                null
+              ]
+            }
+            """);
+
+        Assert.Equal(2, names.Primary.Count);
+        Assert.Equal(("ship", "Yaw"), (names.Primary[0].Tab, names.Primary[0].Name));
+        Assert.Equal(["Yaw", "YawLeft"], names.Primary[0].Controls);
+        Assert.Equal("Unknown control kept", names.Primary[1].Name);
+        Assert.Equal(["NotInTable"], names.Primary[1].Controls);
+        Assert.Contains("4 entries skipped", names.Problem);
+    }
+
+    [Fact]
+    public void Parse_NoPrimary_EmptyListAndNoProblem()
+    {
+        ControlNames names = ControlNames.Parse("""{ "version": 1, "tabs": [], "controls": {} }""");
+
+        Assert.Empty(names.Primary);
+        Assert.Null(names.Problem);
+        Assert.Empty(ControlNames.Parse("not json").Primary);
+    }
+
+    [Fact]
     public void Parse_SkipsBadEntries_AndSaysSo()
     {
         ControlNames names = ControlNames.Parse("""
