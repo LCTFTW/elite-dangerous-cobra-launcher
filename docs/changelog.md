@@ -2,6 +2,16 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.12.2: versions of bindings sets (2026-12-20)
+Branch `v0.12.2-set-versions`. Decisions: `docs/decisions/v0.12.2.md`. Devlog: `docs/devlog/v0.12.2.md`.
+- **Split Bindings tab:** the sets list on the left, a **Versions** tab on the right (v0.12.3 adds the primary bindings tab next to it). The Graphics tab is unchanged.
+- **Versions** (`SetVersions`, no UI): a set's copies in `backups\bindings\<set>\<time>` listed with When / Why ("Changed in game", "Saved by you", "Before restore", ", same as now") / Note. **Save version** with an optional note; **Restore** keeps the current files as a "Before restore" version first, so it can be undone; **Delete**; **Open folder**. Save and Restore are refused while the set is linked in for a launch; a version without bindings files can't be restored. Kind and note in `version.json`.
+- **Kept:** the 10 newest automatic versions per set; hand-saved ones until deleted; never the version just restored.
+- **Deleted sets' versions** move to `backups\deleted-bindings\<set> <time>`, so a new set of the same name starts empty (also leftovers found when saving or renaming onto a name).
+- Two review rounds (6 and 5 findings), all fixed.
+- Merged on the owner's request (2026-12-20), pushed to the private repo only; smoke AB stays open in `docs/private/human-todo.md` until reported.
+- 871 unit tests.
+
 ## v0.12.1: joystick support in the viewer (2026-12-19)
 Branch `v0.12.1-joysticks`. Decisions: `docs/decisions/v0.12.1.md`. Devlog: `docs/devlog/v0.12.1.md`.
 - **Readable keys:** gamepad keys with Xbox labels (A, LB, "D-pad up", View, Menu), joystick keys as "Button 10", "Hat 1 up", "RZ axis +", the mouse wheel as "Wheel", and the game's own per-device names from `DeviceButtonMaps` (the game's and the set's). The Steam Input pad shows as "Gamepad (Steam Input)".

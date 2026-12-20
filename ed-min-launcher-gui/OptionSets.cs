@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace ed_min_launcher_gui;
 
 /// <summary>
@@ -90,38 +92,89 @@ internal sealed class OptionSets(OptionsSwap swap)
             throw new IOException($"Couldn't save set {trimmed}: {e.Message}", e);
         }
 
+        // Versions left by an earlier set of this name (deleted before v0.12.2) aren't this set's.
+        tryMoveVersionsAside(trimmed);
         return trimmed;
     });
 
-    /// <summary>Renames the set and its backups folder. Refused while the set is linked in. Returns the trimmed new name.</summary>
-    /// <remarks>Runs under the swap's lock, so the set can't be linked in between the check and the move.</remarks>
+    /// <summary>
+    /// Renames the set and its versions folder. Versions left under the new name by a deleted set move to
+    /// <see cref="OptionsSwap.DeletedBackupsFolder"/> first. Refused while the set is linked in. Returns the trimmed new name.
+    /// </summary>
+    /// <remarks>
+    /// Runs under the swap's lock, so the set can't be linked in between the check and the move. Only the set folder's
+    /// move can fail the rename: a failed versions move after it only warns, so profiles are never left on a set
+    /// that was renamed anyway.
+    /// </remarks>
     public string Rename(string oldName, string newName) => Swap.Locked(() =>
     {
         string trimmed = Valid(newName, renaming: oldName);
         RefuseIfLinked(oldName, "renamed");
         string from = Swap.SetFolder(oldName);
         string to = Swap.SetFolder(trimmed);
-        Wrap($"Couldn't rename set {oldName}", () =>
+        Wrap($"Couldn't rename set {oldName}", () => MoveFolder(from, to));
+        try
         {
-            MoveFolder(from, to);
             string backupsFrom = Path.Combine(Swap.BackupsFolder, oldName);
             string backupsTo = Path.Combine(Swap.BackupsFolder, trimmed);
-            if (Directory.Exists(backupsFrom) && (!Directory.Exists(backupsTo) || SameIgnoringCase(oldName, trimmed)))
+            if (Directory.Exists(backupsTo) && !SameIgnoringCase(oldName, trimmed))
+            {
+                // Left by a deleted set of the new name: not this set's versions.
+                moveVersionsAside(trimmed);
+            }
+
+            if (Directory.Exists(backupsFrom))
             {
                 MoveFolder(backupsFrom, backupsTo);
             }
-        });
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Swap.Warn?.Invoke($"Set {oldName} is now called {trimmed}, but its versions couldn't be moved along (they stay in {Path.Combine(Swap.BackupsFolder, oldName)}): {e.Message}");
+        }
+
         return trimmed;
     });
 
-    /// <summary>Deletes the set (its backups stay). Refused while the set is linked in.</summary>
+    /// <summary>
+    /// Deletes the set. Its versions move to <see cref="OptionsSwap.DeletedBackupsFolder"/>, so a new set with the same
+    /// name starts without them. Refused while the set is linked in.
+    /// </summary>
     /// <remarks>Runs under the swap's lock, so the set can't be linked in between the check and the delete.</remarks>
     public void Delete(string name) => Swap.Locked(() =>
     {
         RefuseIfLinked(name, "deleted");
         Wrap($"Couldn't delete set {name}", () => Directory.Delete(Swap.SetFolder(name), recursive: true));
+        tryMoveVersionsAside(name);
         return true;
     });
+
+    /// <summary>Moves <c>backups\bindings\&lt;name&gt;</c>, if any, to <c>backups\deleted-bindings\&lt;name&gt; &lt;time&gt;</c>.</summary>
+    private void moveVersionsAside(string name)
+    {
+        string versions = Path.Combine(Swap.BackupsFolder, name);
+        if (!Directory.Exists(versions))
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(Swap.DeletedBackupsFolder);
+        string target = OptionsSwap.UniqueFolder(Path.Combine(Swap.DeletedBackupsFolder, name + " " + Swap.Now().ToString(OptionsSwap.StampFormat, CultureInfo.InvariantCulture)));
+        Directory.Move(versions, target);
+    }
+
+    /// <summary><see cref="moveVersionsAside"/> after the set change itself worked: a failure only warns.</summary>
+    private void tryMoveVersionsAside(string name)
+    {
+        try
+        {
+            moveVersionsAside(name);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Swap.Warn?.Invoke($"Could not move the old versions of set {name} to {Swap.DeletedBackupsFolder}: {e.Message}");
+        }
+    }
 
     private string Valid(string name, string? renaming)
     {

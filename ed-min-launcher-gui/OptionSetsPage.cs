@@ -4,7 +4,8 @@ namespace ed_min_launcher_gui;
 
 /// <summary>
 /// One Configuration sub-tab for a kind of options sets (Bindings, Graphics): the set list and its buttons. The swap
-/// around each run lives in <see cref="OptionsSwapRunner"/>; the list refreshes when its restore finishes.
+/// around each run lives in <see cref="OptionsSwapRunner"/>; the list refreshes when its restore finishes. Bindings
+/// (v0.12.2): the list on the left, the selected set's versions in a tab on the right (<see cref="SetVersions"/>).
 /// Built in code so both tabs share it. UI thread only; set file work runs on a worker thread through <c>busy</c>.
 /// </summary>
 internal sealed class OptionSetsPage
@@ -12,11 +13,26 @@ internal sealed class OptionSetsPage
     /// <summary>The designer width of the Configuration sub-tab pages (797 at 100%).</summary>
     private const int DesignedPageWidth = 797;
 
+    /// <summary>Where the versions pane starts on the Bindings page, in 100% units; the set list ends 6 before it.</summary>
+    private const int PaneLeft = 340;
+
     private readonly TabPage page;
     private readonly AppStore store;
     private readonly Action<string> log;
     private readonly OptionSets sets;
     private readonly ListBox list;
+
+    /// <summary>The versions pane (Bindings only, v0.12.2); null on the Graphics page.</summary>
+    private readonly SetVersions? versions;
+    private readonly ListView? versionsList;
+    private readonly Label? versionsStatus;
+    private readonly Button[] versionButtons = [];
+
+    /// <summary>Raised by every versions refresh, so a slower earlier one doesn't overwrite a newer one.</summary>
+    private int versionsGeneration;
+
+    /// <summary>The shown set is linked in for a running game: no restore.</summary>
+    private bool versionsInUse;
 
     /// <summary>Lower case, plural, for messages: "bindings", "graphics settings".</summary>
     private readonly string noun;
@@ -79,8 +95,29 @@ internal sealed class OptionSetsPage
             FormattingEnabled = true,
             IntegralHeight = false,
             Location = new Point(7, 97),
-            Size = new Size(width - 13, height - 103),
+            Size = new Size((bindings ? PaneLeft - 6 : width) - 13, height - 103),
         };
+
+        Control[] pane = [];
+        if (bindings)
+        {
+            this.versions = new SetVersions(Swap);
+            this.versionButtons =
+            [
+                Ui.NewButton("Save version", saveVersion_Click),
+                Ui.NewButton("Restore", restoreVersion_Click),
+                Ui.NewButton("Delete", deleteVersion_Click),
+                Ui.NewButton("Open folder", openVersion_Click),
+            ];
+            // Until the first refresh has a set to show (showVersions enables them).
+            foreach (Button button in this.versionButtons)
+            {
+                button.Enabled = false;
+            }
+
+            pane = [buildVersionsPane(font, factor, new Rectangle(PaneLeft, 97, width - 6 - PaneLeft, height - 103), out this.versionsList, out this.versionsStatus)];
+            this.list.SelectedIndexChanged += (_, _) => RefreshVersions();
+        }
         if (bindings)
         {
             var menu = new ContextMenuStrip();
@@ -99,12 +136,15 @@ internal sealed class OptionSetsPage
         }
 
         // No anchors: the window zoom lays out every control from its snapshot (docs/gotchas.md).
-        Control[] controls = [.. row1, .. row2, .. delete, label, this.list];
+        Control[] controls = [.. row1, .. row2, .. delete, label, this.list, .. pane];
         CodeLayout.Scale(factor, controls);
         page.Controls.AddRange(controls);
     }
 
     public OptionsSwap Swap { get; }
+
+    /// <summary>The versions pane's tab control (Bindings only), for layout tests.</summary>
+    internal TabControl? Pane { get; private set; }
 
     public OptionsKind Kind => Swap.Kind;
 
@@ -154,6 +194,8 @@ internal sealed class OptionSetsPage
         // Use the control's own Items.Count, not our list: a list that isn't bound to the form any more (while closing) stays empty.
         int count = this.list.Items.Count;
         this.list.SelectedIndex = index >= 0 && index < count ? index : count > 0 ? 0 : -1;
+        // Also when the selection stayed: a launch that just ended may have added a version.
+        RefreshVersions();
     }
 
     private string? selectedSet() => this.list.SelectedValue as string;
@@ -232,7 +274,7 @@ internal sealed class OptionSetsPage
             return;
         }
 
-        if (!Ui.Confirm(this.page, "Delete " + this.noun + " set " + set + "? Its backups stay in " + Swap.BackupsFolder + ". This can't be undone.", title))
+        if (!Ui.Confirm(this.page, "Delete " + this.noun + " set " + set + "? Its versions move to " + Swap.DeletedBackupsFolder + ". This can't be undone.", title))
         {
             return;
         }
@@ -339,6 +381,239 @@ internal sealed class OptionSetsPage
         string? linked = Swap.LinkedSet();
         await ControlViewer.ShowFor(this.page, this.store, linked == null ? "game's current bindings" : "game's current bindings (set " + linked + " is linked in)",
             folder, linked ?? "", this.log);
+    }
+
+    /// <summary>
+    /// The right half of the Bindings page (v0.12.2): a tab control whose one tab, Versions, has the buttons, a status
+    /// line and the list. v0.12.3 adds a tab next to it. Laid out in 100% units like the rest of the page.
+    /// </summary>
+    private TabControl buildVersionsPane(Font font, float factor, Rectangle bounds, out ListView versionsList, out Label status)
+    {
+        var tabs = new TabControl { Bounds = bounds };
+        // An unshown TabControl leaves its page at 200x100 (docs/gotchas.md): give it the size it gets once shown.
+        var tab = new TabPage("Versions")
+        {
+            Location = new Point(4, 24),
+            Size = new Size(bounds.Width - 8, bounds.Height - 28),
+            UseVisualStyleBackColor = !Application.IsDarkModeEnabled,
+        };
+        tabs.TabPages.Add(tab);
+        int innerWidth = tab.Width;
+
+        Button[] row = CodeLayout.PlaceRow(6, 6, font, factor, 75, this.versionButtons);
+        status = new Label
+        {
+            Location = new Point(7, 35),
+            Size = new Size(innerWidth - 13, 30),
+        };
+        versionsList = new ListView
+        {
+            FullRowSelect = true,
+            HideSelection = false,
+            Location = new Point(7, 68),
+            MultiSelect = false,
+            ShowItemToolTips = true,
+            Size = new Size(innerWidth - 13, tab.Height - 74),
+            View = View.Details,
+        };
+        // Column widths aren't scaled by Control.Scale: scale them here (the window zoom takes it from there).
+        versionsList.Columns.Add("When", CodeLayout.Scaled(95, factor));
+        versionsList.Columns.Add("Why", CodeLayout.Scaled(190, factor));
+        versionsList.Columns.Add("Note", CodeLayout.Scaled(innerWidth - 13 - 95 - 190 - 25, factor));
+        versionsList.SelectedIndexChanged += (_, _) => updateVersionButtons();
+        versionsList.DoubleClick += openVersion_Click;
+
+        tab.Controls.AddRange([.. row, status, versionsList]);
+        Pane = tabs;
+        return tabs;
+    }
+
+    /// <summary>The selected version, or null.</summary>
+    private SetVersion? selectedVersion() =>
+        this.versionsList is { SelectedItems.Count: > 0 } list ? list.SelectedItems[0].Tag as SetVersion : null;
+
+    /// <summary>Reads the selected set's versions off the UI thread and shows them; keeps the selection or selects <paramref name="select"/>.</summary>
+    public async void RefreshVersions(string? select = null)
+    {
+        if (this.versions == null || this.versionsList == null || this.versionsStatus == null || this.closing)
+        {
+            return;
+        }
+
+        int generation = ++this.versionsGeneration;
+        select ??= selectedVersion()?.Folder;
+        string? set = selectedSet();
+        if (set == null)
+        {
+            showVersions(set, [], "Select a set to see its versions.", select);
+            return;
+        }
+
+        string? problem = null;
+        List<(SetVersion Version, bool Same)> found = [];
+        string? linked = null;
+        try
+        {
+            (found, linked) = await Task.Run(() =>
+            {
+                List<(SetVersion, bool)> rows = [.. this.versions.List(set).Select(v => (v, this.versions.SameAsSet(set, v)))];
+                return (rows, Swap.LinkedSet());
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            problem = "Couldn't read the versions of set " + set + ": " + ex.Message;
+        }
+
+        if (generation != this.versionsGeneration || this.closing)
+        {
+            return;
+        }
+
+        bool inUse = string.Equals(linked, set, StringComparison.OrdinalIgnoreCase);
+        string text = problem
+            ?? (inUse ? "Set " + set + " is linked in for the running game; save or restore a version after the game has closed."
+                : found.Count == 0 ? "No versions yet. One is kept when the game changes the set, or save one now."
+                : "Versions of set " + set + ", newest first. Restore keeps the current files as a version first.");
+        showVersions(set, found, text, select, inUse);
+    }
+
+    private void showVersions(string? set, List<(SetVersion Version, bool Same)> found, string status, string? select, bool inUse = false)
+    {
+        ListView list = this.versionsList!;
+        this.versionsStatus!.Text = status;
+        this.versionsInUse = inUse;
+        list.BeginUpdate();
+        list.Items.Clear();
+        foreach ((SetVersion version, bool same) in found)
+        {
+            string why = version.Kind switch
+            {
+                SetVersionKind.Manual => "Saved by you",
+                SetVersionKind.BeforeRestore => "Before restore",
+                _ => "Changed in game",
+            };
+            // The note column is a sub-item, which ShowItemToolTips doesn't cover on its own.
+            var item = new ListViewItem([SetVersions.Describe(version.When), same ? why + ", same as now" : why, version.Note]) { Tag = version, ToolTipText = version.Note };
+            list.Items.Add(item);
+            if (string.Equals(version.Folder, select, StringComparison.OrdinalIgnoreCase))
+            {
+                item.Selected = true;
+                item.Focused = true;
+            }
+        }
+
+        list.EndUpdate();
+        list.SelectedItems.Cast<ListViewItem>().FirstOrDefault()?.EnsureVisible();
+        this.versionButtons[0].Enabled = set != null && !inUse;
+        updateVersionButtons();
+    }
+
+    /// <summary>Save version needs a set (set in showVersions); the others a selected version. Save and Restore also need the set not linked in.</summary>
+    private void updateVersionButtons()
+    {
+        if (this.versionButtons.Length == 0)
+        {
+            return;
+        }
+
+        bool version = selectedVersion() != null;
+        this.versionButtons[1].Enabled = version && !this.versionsInUse;
+        this.versionButtons[2].Enabled = version;
+        this.versionButtons[3].Enabled = version;
+    }
+
+    private async void saveVersion_Click(object? sender, EventArgs e)
+    {
+        const string title = "Save version";
+        string? set = selectedSet();
+        if (set == null || this.versions == null)
+        {
+            return;
+        }
+
+        string? note = NamePrompt.Ask(Ui.OwnerOf(this.page), title, "Note for this version of set " + set + " (optional):", "",
+            n => n.Trim().Length > SetVersions.MaxNoteLength ? "A note can have at most " + SetVersions.MaxNoteLength + " characters." : null);
+        if (note == null)
+        {
+            return;
+        }
+
+        string? saved = await busy(title, () => this.versions.Save(set, note).Folder);
+        if (saved != null)
+        {
+            RefreshVersions(saved);
+        }
+    }
+
+    private async void restoreVersion_Click(object? sender, EventArgs e)
+    {
+        const string title = "Restore version";
+        string? set = selectedSet();
+        SetVersion? version = selectedVersion();
+        if (set == null || version == null || this.versions == null)
+        {
+            return;
+        }
+
+        string when = SetVersions.Describe(version.When);
+        if (!Ui.Confirm(this.page, "Restore set " + set + " to the version of " + when + "? The current files are kept as a version first.", title))
+        {
+            return;
+        }
+
+        string? safety = await busy(title, () => this.versions.Restore(set, version).Folder);
+        if (safety == null || this.closing)
+        {
+            RefreshVersions();
+            return;
+        }
+
+        this.log(string.Equals(safety, version.Folder, StringComparison.OrdinalIgnoreCase)
+            ? "Set " + set + " already has the files of the version of " + when + "; nothing to restore."
+            : "Restored " + this.noun + " set " + set + " to the version of " + when + "; its files from before are kept as the newest version.");
+        RefreshVersions(version.Folder);
+    }
+
+    private async void deleteVersion_Click(object? sender, EventArgs e)
+    {
+        const string title = "Delete version";
+        string? set = selectedSet();
+        SetVersion? version = selectedVersion();
+        if (set == null || version == null || this.versions == null)
+        {
+            return;
+        }
+
+        if (!Ui.Confirm(this.page, "Delete the version of " + SetVersions.Describe(version.When) + " of set " + set + "? This can't be undone.", title))
+        {
+            return;
+        }
+
+        await busy(title, () =>
+        {
+            this.versions.Delete(set, version);
+            return version.Folder;
+        });
+        RefreshVersions();
+    }
+
+    private void openVersion_Click(object? sender, EventArgs e)
+    {
+        SetVersion? version = selectedVersion();
+        if (version == null)
+        {
+            return;
+        }
+
+        if (!Directory.Exists(version.Folder))
+        {
+            Ui.Info(this.page, "This version is gone: " + version.Folder, "Open folder");
+            RefreshVersions();
+            return;
+        }
+
+        Ui.OpenInExplorer(version.Folder);
     }
 
     /// <summary>
