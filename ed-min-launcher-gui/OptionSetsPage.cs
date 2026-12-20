@@ -4,9 +4,10 @@ namespace ed_min_launcher_gui;
 
 /// <summary>
 /// One Configuration sub-tab for a kind of options sets (Bindings, Graphics): the set list and its buttons. The swap
-/// around each run lives in <see cref="OptionsSwapRunner"/>; the list refreshes when its restore finishes. Bindings
-/// (v0.12.2): the list on the left, on the right the selected set's primary bindings (v0.12.3, <see cref="PrimaryBindings"/>)
-/// and its versions (<see cref="SetVersions"/>) in two tabs.
+/// around each run lives in <see cref="OptionsSwapRunner"/>; the list refreshes when its restore finishes. The list on
+/// the left (Bindings v0.12.2, Graphics v0.13), on the right two tabs for the selected set: its primary bindings
+/// (v0.12.3, <see cref="PrimaryBindings"/>) or key graphics settings (v0.13, <see cref="GraphicsSettings"/>), and its
+/// versions (<see cref="SetVersions"/>).
 /// Built in code so both tabs share it. UI thread only; set file work runs on a worker thread through <c>busy</c>.
 /// </summary>
 internal sealed class OptionSetsPage
@@ -17,7 +18,7 @@ internal sealed class OptionSetsPage
     /// <summary>The Primary bindings tab's Edit list button height, in 100% units: a little lower than the others (owner, rc4).</summary>
     internal const int EditListHeight = 20;
 
-    /// <summary>Where the right pane starts on the Bindings page, in 100% units; the set list ends 6 before it.</summary>
+    /// <summary>Where the right pane starts, in 100% units; the set list ends 6 before it.</summary>
     private const int PaneLeft = 340;
 
     private readonly TabPage page;
@@ -26,11 +27,11 @@ internal sealed class OptionSetsPage
     private readonly OptionSets sets;
     private readonly ListBox list;
 
-    /// <summary>The versions pane (Bindings only, v0.12.2); null on the Graphics page.</summary>
-    private readonly SetVersions? versions;
-    private readonly ListView? versionsList;
-    private readonly Label? versionsStatus;
-    private readonly Button[] versionButtons = [];
+    /// <summary>The versions pane (v0.12.2; on the Graphics page too since v0.13).</summary>
+    private readonly SetVersions versions;
+    private readonly ListView versionsList;
+    private readonly Label versionsStatus;
+    private readonly Button[] versionButtons;
 
     /// <summary>Raised by every versions refresh, so a slower earlier one doesn't overwrite a newer one.</summary>
     private int versionsGeneration;
@@ -44,6 +45,16 @@ internal sealed class OptionSetsPage
 
     /// <summary>The set the primary list shows (null: none), so a double-click opens that one even while a newer refresh runs.</summary>
     private string? primarySet;
+
+    /// <summary>The key settings tab (Graphics only, v0.13); null on the Bindings page.</summary>
+    private readonly ListView? keyList;
+    private readonly Label? keyStatus;
+
+    /// <summary>Raised by every key settings refresh, like <see cref="versionsGeneration"/>.</summary>
+    private int keyGeneration;
+
+    /// <summary>The set the key settings list shows (null: none), like <see cref="primarySet"/>.</summary>
+    private string? keySet;
 
     /// <summary>True while <see cref="RefreshList"/> rebinds the list: its selection events don't refresh the pane, RefreshList does once.</summary>
     private bool rebinding;
@@ -112,36 +123,42 @@ internal sealed class OptionSetsPage
             FormattingEnabled = true,
             IntegralHeight = false,
             Location = new Point(7, 97),
-            Size = new Size((bindings ? PaneLeft - 6 : width) - 13, height - 103),
+            Size = new Size(PaneLeft - 6 - 13, height - 103),
         };
 
-        Control[] pane = [];
+        this.versions = new SetVersions(Swap);
+        this.versionButtons =
+        [
+            Ui.NewButton("Save version", saveVersion_Click),
+            Ui.NewButton("Restore", restoreVersion_Click),
+            Ui.NewButton("Delete", deleteVersion_Click),
+            Ui.NewButton("Open folder", openVersion_Click),
+        ];
+        // Until the first refresh has a set to show (showVersions enables them).
+        foreach (Button button in this.versionButtons)
+        {
+            button.Enabled = false;
+        }
+
+        TabControl pane = buildPane(font, factor, new Rectangle(PaneLeft, 97, width - 6 - PaneLeft, height - 103), bindings, out this.versionsList, out this.versionsStatus);
         if (bindings)
         {
-            this.versions = new SetVersions(Swap);
-            this.versionButtons =
-            [
-                Ui.NewButton("Save version", saveVersion_Click),
-                Ui.NewButton("Restore", restoreVersion_Click),
-                Ui.NewButton("Delete", deleteVersion_Click),
-                Ui.NewButton("Open folder", openVersion_Click),
-            ];
-            // Until the first refresh has a set to show (showVersions enables them).
-            foreach (Button button in this.versionButtons)
-            {
-                button.Enabled = false;
-            }
-
-            pane = [buildPane(font, factor, new Rectangle(PaneLeft, 97, width - 6 - PaneLeft, height - 103),
-                out this.primaryList, out this.primaryStatus, out this.versionsList, out this.versionsStatus)];
-            this.list.SelectedIndexChanged += (_, _) =>
-            {
-                if (!this.rebinding)
-                {
-                    refreshPane();
-                }
-            };
+            this.primaryList = pane.TabPages[0].Controls.OfType<ListView>().Single();
+            this.primaryStatus = pane.TabPages[0].Controls.OfType<Label>().Single();
         }
+        else
+        {
+            this.keyList = pane.TabPages[0].Controls.OfType<ListView>().Single();
+            this.keyStatus = pane.TabPages[0].Controls.OfType<Label>().Single();
+        }
+
+        this.list.SelectedIndexChanged += (_, _) =>
+        {
+            if (!this.rebinding)
+            {
+                refreshPane();
+            }
+        };
         if (bindings)
         {
             var menu = new ContextMenuStrip();
@@ -160,14 +177,14 @@ internal sealed class OptionSetsPage
         }
 
         // No anchors: the window zoom lays out every control from its snapshot (docs/gotchas.md).
-        Control[] controls = [.. row1, .. row2, .. delete, label, this.list, .. pane];
+        Control[] controls = [.. row1, .. row2, .. delete, label, this.list, pane];
         CodeLayout.Scale(factor, controls);
         page.Controls.AddRange(controls);
     }
 
     public OptionsSwap Swap { get; }
 
-    /// <summary>The right pane's tab control (Bindings only): Primary bindings, then Versions. For layout tests.</summary>
+    /// <summary>The right pane's tab control: Primary bindings or Key settings, then Versions. For layout tests.</summary>
     internal TabControl? Pane { get; private set; }
 
     public OptionsKind Kind => Swap.Kind;
@@ -232,11 +249,18 @@ internal sealed class OptionSetsPage
         refreshPane();
     }
 
-    /// <summary>Both tabs of the right pane, for the selected set (Bindings only; nothing on the Graphics page).</summary>
+    /// <summary>Both tabs of the right pane, for the selected set.</summary>
     private void refreshPane()
     {
-        RefreshPrimary();
+        refreshFirstTab();
         RefreshVersions();
+    }
+
+    /// <summary>The pane's first tab: primary bindings or key settings, whichever the page has.</summary>
+    private void refreshFirstTab()
+    {
+        RefreshPrimary();
+        RefreshKey();
     }
 
     private string? selectedSet() => this.list.SelectedValue as string;
@@ -438,10 +462,10 @@ internal sealed class OptionSetsPage
     }
 
     /// <summary>
-    /// The right half of the Bindings page: a tab control with Primary bindings (v0.12.3, first and selected) and
-    /// Versions (v0.12.2). Laid out in 100% units like the rest of the page.
+    /// The right half of the page: a tab control with Primary bindings (v0.12.3) or Key settings (v0.13), first and
+    /// selected, and Versions (v0.12.2). Laid out in 100% units like the rest of the page.
     /// </summary>
-    private TabControl buildPane(Font font, float factor, Rectangle bounds, out ListView primaryList, out Label primaryStatus, out ListView versionsList, out Label status)
+    private TabControl buildPane(Font font, float factor, Rectangle bounds, bool bindings, out ListView versionsList, out Label status)
     {
         var tabs = new TabControl { Bounds = bounds };
         // An unshown TabControl leaves its page at 200x100 (docs/gotchas.md): give each page the size it gets once shown.
@@ -452,9 +476,16 @@ internal sealed class OptionSetsPage
             UseVisualStyleBackColor = !Application.IsDarkModeEnabled,
         };
 
-        TabPage primary = newPage("Primary bindings");
-        tabs.TabPages.Add(primary);
-        buildPrimaryTab(primary, font, factor, out primaryList, out primaryStatus);
+        TabPage first = newPage(bindings ? "Primary bindings" : "Key settings");
+        tabs.TabPages.Add(first);
+        if (bindings)
+        {
+            buildPrimaryTab(first, font, factor);
+        }
+        else
+        {
+            buildKeyTab(first, factor);
+        }
 
         var tab = newPage("Versions");
         tabs.TabPages.Add(tab);
@@ -493,7 +524,7 @@ internal sealed class OptionSetsPage
     /// in-game tab when the list spans several.
     /// Read-only; double-click or Enter opens the viewer at the control.
     /// </summary>
-    private void buildPrimaryTab(TabPage tab, Font font, float factor, out ListView list, out Label status)
+    private void buildPrimaryTab(TabPage tab, Font font, float factor)
     {
         int innerWidth = tab.Width;
         // Edit list under the list, a little lower than the other buttons (owner, rc4).
@@ -503,13 +534,13 @@ internal sealed class OptionSetsPage
             button.Height = EditListHeight;
         }
 
-        status = new Label
+        var status = new Label
         {
             Location = new Point(7, 6),
             Size = new Size(innerWidth - 13, 30),
             Text = "Select a set to see its primary bindings.",
         };
-        list = new ListView
+        var list = new ListView
         {
             FullRowSelect = true,
             HideSelection = false,
@@ -655,6 +686,108 @@ internal sealed class OptionSetsPage
         list.EndUpdate();
     }
 
+    /// <summary>
+    /// The Key settings tab (v0.13): a status line and a list (Setting, Value) of the values that tell graphics sets
+    /// apart. Read-only; double-click or Enter opens the graphics viewer at the setting (step 5).
+    /// </summary>
+    private void buildKeyTab(TabPage tab, float factor)
+    {
+        int innerWidth = tab.Width;
+        var status = new Label
+        {
+            Location = new Point(7, 6),
+            Size = new Size(innerWidth - 13, 30),
+            Text = "Select a set to see its key settings.",
+        };
+        var list = new ListView
+        {
+            FullRowSelect = true,
+            HideSelection = false,
+            Location = new Point(7, 39),
+            MultiSelect = false,
+            ShowItemToolTips = true,
+            Size = new Size(innerWidth - 13, tab.Height - 39 - 6),
+            View = View.Details,
+        };
+        // Column widths aren't scaled by Control.Scale: scale them here (the window zoom takes it from there).
+        list.Columns.Add("Setting", CodeLayout.Scaled(150, factor));
+        list.Columns.Add("Value", CodeLayout.Scaled(innerWidth - 13 - 150 - 25, factor));
+        tab.Controls.AddRange([status, list]);
+    }
+
+    /// <summary>
+    /// Reads the selected graphics set off the UI thread (<see cref="GraphicsSettings.Read"/>) and shows its key
+    /// settings. Never throws: what can't be read is the status line.
+    /// </summary>
+    public async void RefreshKey()
+    {
+        if (this.keyList == null || this.keyStatus == null || this.closing)
+        {
+            return;
+        }
+
+        int generation = ++this.keyGeneration;
+        string? set = selectedSet();
+        if (set == null)
+        {
+            showKey(null, [], "Select a set to see its key settings.");
+            return;
+        }
+
+        GraphicsNames names = GraphicsNames.Real;
+        string? gameDir = this.store.Config.GameDir;
+        string folder = Swap.SetFolder(set);
+        IReadOnlyList<KeyRow> rows = [];
+        string text;
+        try
+        {
+            GraphicsView view = await Task.Run(() => GraphicsSettings.Read(names, folder, gameDir));
+            rows = view.Sections.Count == 0 ? [] : GraphicsSettings.Key(names, view);
+            text = KeyStatus(set, view, names.Problem);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            text = "Couldn't read the graphics settings of set " + set + ": " + ex.Message;
+        }
+
+        if (generation != this.keyGeneration || this.closing)
+        {
+            return;
+        }
+
+        showKey(set, rows, text);
+    }
+
+    /// <summary>The Key settings tab's status line for a read set (v0.13): the preset and where its quality values came from, then problems.</summary>
+    internal static string KeyStatus(string set, GraphicsView view, string? tableProblem)
+    {
+        string? quality = view.Sections.FirstOrDefault(s => s.Problem != null)?.Problem;
+        string text = view.QualitySource != null ? "Set " + set + ": " + view.QualitySource + "."
+            : view.PresetName != null ? "Set " + set + ": preset " + view.PresetName + "."
+            : "Set " + set + ".";
+        return string.Join(" ", new[] { text, view.Problem, quality, tableProblem }.Where(p => !string.IsNullOrEmpty(p)));
+    }
+
+    private void showKey(string? set, IReadOnlyList<KeyRow> rows, string status)
+    {
+        ListView list = this.keyList!;
+        this.keyStatus!.Text = status;
+        this.keySet = set;
+        list.BeginUpdate();
+        list.Items.Clear();
+        foreach (KeyRow row in rows)
+        {
+            list.Items.Add(new ListViewItem([row.Name, row.Value])
+            {
+                Tag = row,
+                ToolTipText = row.Name + ": " + row.Value,
+                ForeColor = row.Known ? SystemColors.WindowText : SystemColors.GrayText,
+            });
+        }
+
+        list.EndUpdate();
+    }
+
     /// <summary>The selected version, or null.</summary>
     private SetVersion? selectedVersion() =>
         this.versionsList is { SelectedItems.Count: > 0 } list ? list.SelectedItems[0].Tag as SetVersion : null;
@@ -662,7 +795,7 @@ internal sealed class OptionSetsPage
     /// <summary>Reads the selected set's versions off the UI thread and shows them; keeps the selection or selects <paramref name="select"/>.</summary>
     public async void RefreshVersions(string? select = null)
     {
-        if (this.versions == null || this.versionsList == null || this.versionsStatus == null || this.closing)
+        if (this.closing)
         {
             return;
         }
@@ -754,7 +887,7 @@ internal sealed class OptionSetsPage
     {
         const string title = "Save version";
         string? set = selectedSet();
-        if (set == null || this.versions == null)
+        if (set == null)
         {
             return;
         }
@@ -778,7 +911,7 @@ internal sealed class OptionSetsPage
         const string title = "Restore version";
         string? set = selectedSet();
         SetVersion? version = selectedVersion();
-        if (set == null || version == null || this.versions == null)
+        if (set == null || version == null)
         {
             return;
         }
@@ -799,7 +932,7 @@ internal sealed class OptionSetsPage
         this.log(string.Equals(safety, version.Folder, StringComparison.OrdinalIgnoreCase)
             ? "Set " + set + " already has the files of the version of " + when + "; nothing to restore."
             : "Restored " + this.noun + " set " + set + " to the version of " + when + "; its files from before are kept as the newest version.");
-        RefreshPrimary();
+        refreshFirstTab();
         RefreshVersions(version.Folder);
     }
 
@@ -808,7 +941,7 @@ internal sealed class OptionSetsPage
         const string title = "Delete version";
         string? set = selectedSet();
         SetVersion? version = selectedVersion();
-        if (set == null || version == null || this.versions == null)
+        if (set == null || version == null)
         {
             return;
         }

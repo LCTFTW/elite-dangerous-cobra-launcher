@@ -256,6 +256,19 @@ public sealed class GraphicsSettingsTests : IDisposable
     }
 
     [Fact]
+    public void KeyStatus_PresetSourceThenProblems()
+    {
+        var custom = new GraphicsView("Custom", "Custom preset (Custom.4.5.fxcfg)", null, []);
+        var builtIn = new GraphicsView("High", null, "Settings.xml is missing.", [new GraphicsSection("Quality", "The game folder isn't set.", [])]);
+        var nothing = new GraphicsView(null, null, null, []);
+
+        Assert.Equal("Set A: Custom preset (Custom.4.5.fxcfg).", OptionSetsPage.KeyStatus("A", custom, null));
+        Assert.Equal("Set A: preset High. Settings.xml is missing. The game folder isn't set. graphics.json is missing.",
+            OptionSetsPage.KeyStatus("A", builtIn, "graphics.json is missing."));
+        Assert.Equal("Set A.", OptionSetsPage.KeyStatus("A", nothing, null));
+    }
+
+    [Fact]
     public void ShippedTable_ReadsAFolderLikeTheOwners()
     {
         string set = Set("Custom", ("Custom.4.5.fxcfg", Fxcfg("Root", "1.000000")));
