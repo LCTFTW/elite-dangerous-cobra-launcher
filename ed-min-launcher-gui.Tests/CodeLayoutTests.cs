@@ -106,7 +106,9 @@ public sealed class CodeLayoutTests : IDisposable
         {
             Assert.Empty(CodeLayout.Overlaps(tab));
             Assert.Empty(CodeLayout.Outside(tab));
-            Assert.All(tab.Controls.OfType<Button>(), b => Assert.InRange(b.Height, height - 1, height + 1));
+            // Primary bindings' Edit list is a little lower than the other buttons (owner, rc4).
+            int expected = tab.Text == "Primary bindings" ? CodeLayout.Scaled(OptionSetsPage.EditListHeight, factor) : height;
+            Assert.All(tab.Controls.OfType<Button>(), b => Assert.InRange(b.Height, expected - 1, expected + 1));
         }
     }
 

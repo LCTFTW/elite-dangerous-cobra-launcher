@@ -14,6 +14,9 @@ internal sealed class OptionSetsPage
     /// <summary>The designer width of the Configuration sub-tab pages (797 at 100%).</summary>
     private const int DesignedPageWidth = 797;
 
+    /// <summary>The Primary bindings tab's Edit list button height, in 100% units: a little lower than the others (owner, rc4).</summary>
+    internal const int EditListHeight = 20;
+
     /// <summary>Where the right pane starts on the Bindings page, in 100% units; the set list ends 6 before it.</summary>
     private const int PaneLeft = 340;
 
@@ -493,11 +496,16 @@ internal sealed class OptionSetsPage
     private void buildPrimaryTab(TabPage tab, Font font, float factor, out ListView list, out Label status)
     {
         int innerWidth = tab.Width;
-        // A button row like the Versions tab's: Edit list (owner, 2026-12-21).
-        Button[] row = CodeLayout.PlaceRow(6, 6, font, factor, 75, Ui.NewButton("Edit list", editPrimary_Click));
+        // Edit list under the list, a little lower than the other buttons (owner, rc4).
+        Button[] row = CodeLayout.PlaceRow(6, tab.Height - 6 - EditListHeight, font, factor, 75, Ui.NewButton("Edit list", editPrimary_Click));
+        foreach (Button button in row)
+        {
+            button.Height = EditListHeight;
+        }
+
         status = new Label
         {
-            Location = new Point(7, 35),
+            Location = new Point(7, 6),
             Size = new Size(innerWidth - 13, 30),
             Text = "Select a set to see its primary bindings.",
         };
@@ -505,10 +513,10 @@ internal sealed class OptionSetsPage
         {
             FullRowSelect = true,
             HideSelection = false,
-            Location = new Point(7, 68),
+            Location = new Point(7, 39),
             MultiSelect = false,
             ShowItemToolTips = true,
-            Size = new Size(innerWidth - 13, tab.Height - 74),
+            Size = new Size(innerWidth - 13, tab.Height - 39 - 6 - EditListHeight - 6),
             View = View.Details,
         };
         // Column widths aren't scaled by Control.Scale: scale them here (the window zoom takes it from there).
