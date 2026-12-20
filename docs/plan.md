@@ -67,7 +67,7 @@ Ship only, 10 actions, so a glance tells which set it is (owner, after rc2; `doc
 
 ~~7. **configurable list: data and logic**: `primary` entries take `"default": false` (pairs offered but not ticked; SRV and on-foot axes added); `ControlNames.Order` (controls in table order); `primaryControls` in `gui_settings.json` (`NameList`, missing = defaults); `PrimaryBindings.Catalog` (every table control in game order, pairs merged at their first control, id = the pair's first control), `Defaults`, `Build(names, tabs, selected)` (rows in game order, grouped by tab in tab order; unknown ids ignored), `Filter` for the window's search. Tests. `docs/data.md`.~~
 ~~8. **Edit list window**: "Edit list" on the Primary bindings tab (button row above the status, like Versions); `PrimaryControlsDialog`: search, a checkbox tree (tab, section, action; ticking a tab or section ticks everything under it), Defaults / OK / Cancel; read-only in a secondary window. OK saves (null when it equals the defaults) and refreshes the tab.~~
-9. **docs**: README, architecture, smoke test AC, human-todo.
+~~9. **docs**: README, architecture, smoke test AC, human-todo.~~
 
 ## Done when
 - The Bindings page opens on Primary bindings for the selected set; 10 ship actions; unbound actions in a warning colour; an action bound by buttons only, or axis only, is not a gap.
