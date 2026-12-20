@@ -33,7 +33,7 @@ Decisions: `docs/decisions/v0.12.3.md`. Branch: `v0.12.3-primary-bindings`.
 ]
 ```
 - `tab`: a tab id from `tabs` (`ship`, `srv`, `on-foot`, `general`). `name`: what the row says. `controls`: game control names, at least one.
-- Groups show in the order Ship, SRV, On foot, General; entries in file order within a group.
+- Groups show in the order their tab first appears in the list (the shipped list: Ship, SRV, On foot, General); entries in file order within a group.
 - `ControlNames` parses it into `Primary` (`IReadOnlyList<PrimaryEntry>`, `PrimaryEntry(string Tab, string Name, IReadOnlyList<string> Controls)`). A bad entry (unknown tab, no controls) is skipped and named in `Problem`; a missing `primary` gives an empty list.
 
 ### `PrimaryBindings` (no UI)
@@ -68,7 +68,7 @@ In-game names from `controls.json`; "/" means any of them.
 ## Steps
 1. **set version**: csproj `<Version>0.12.3</Version>`, this heading, open `docs/devlog/v0.12.3.md`.
 ~~2. **primary list in controls.json**: the `primary` array (draft above), `ControlNames.Primary` and its parsing, tests (valid, missing, bad entries, unknown control names are kept: the tree decides). `docs/data.md`.~~
-3. **PrimaryBindings**: the class and `PrimaryGroup`/`PrimaryRow`, tests over temp bindings folders (single control, alternatives with axis only and buttons only, nothing bound, control missing from the file, a tab whose preset is missing, group order).
+~~3. **PrimaryBindings**: the class and `PrimaryGroup`/`PrimaryRow`, tests over temp bindings folders (single control, alternatives with axis only and buttons only, nothing bound, control missing from the file, a tab whose preset is missing, group order).~~
 4. **The tab**: the Primary bindings page in `OptionSetsPage`, first and selected; async refresh with the versions refresh; warning colour; status; tooltip. Render-preview check at 100% and 150%.
 5. **Open in the viewer**: double-click/Enter opens the viewer at the control (`focus` parameter, unticks Hide unbound if needed).
 6. **docs**: README feature overview (Bindings tab), `docs/architecture.md`, smoke test item **AC. Primary bindings (v0.12.3)**, `docs/private/human-todo.md` lists AC and asks the owner to check the primary list against the game.
