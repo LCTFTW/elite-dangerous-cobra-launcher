@@ -10,7 +10,7 @@ The first real release is 1.0. Before it, besides v0.8.2 (rename, icon), v0.9 (i
 - **Order to 1.0 (owner, 2026-12-19, `docs/decisions/v0.12.md` "Road to 1.0 after v0.12"):** v0.12.1, v0.12.2, v0.12.3, v0.13, then the polish update and the 1.0 release-candidate test below.
 - **v0.12.1 (done 2026-12-19):** joystick support in the viewer: readable controller keys, device names, Filter by button (`docs/changelog.md`).
 - **v0.12.2 (done 2026-12-20):** versions of bindings sets and the split Bindings tab (`docs/changelog.md`).
-- **v0.12.3 (in design 2026-12-20):** the primary bindings tab next to Versions; moved to `docs/plan.md` (`docs/decisions/v0.12.3.md`).
+- **v0.12.3 (done 2026-12-21):** the primary bindings tab next to Versions (`docs/changelog.md`).
 - **v0.13 (owner, 2026-12-19): the same treatment for the Graphics tab:** a viewer for graphics sets, backups and versions, and the split view, as v0.12 to v0.12.3 did for bindings.
 - **Profiles and CMDRs in one tab (owner, 2026-12-19):** combine the Profiles and CMDRs tabs into one. Before 1.0; which version, and the layout (v0.10's twin lists, the CMDR right-click menu, Log in), at design.
 - **Polish update, the last before 1.0 (owner, 2026-12-18):**
