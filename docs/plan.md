@@ -51,7 +51,7 @@ Decisions: `docs/decisions/v0.12.3.md`. Branch: `v0.12.3-primary-bindings`.
 - A `ListView` in Details view with groups (one per `PrimaryGroup`), two columns: **Control** and **Bound to**. The owner asked for Primary / Secondary columns, but an action with alternatives (axis or two buttons) doesn't fit them, so one column holds both. Check this with the owner at the first rc. A status label underneath: "Select a set to see its primary bindings.", "N of M primary controls bound", or the problem.
 - A group with a `Problem` shows a single greyed row with the problem.
 - Unbound rows: warning colour, text "not bound".
-- Double-click or Enter on a row: `ControlViewer.ShowFor` for the selected set, then select `FocusControl` in the tree (expand, scroll, select). If "Hide unbound" would hide it, it's unticked. The viewer gets an optional `focus` parameter.
+- Double-click or Enter on a row: `ControlViewer.ShowFor` for the selected set, then select `FocusControl` in the tree (expand, scroll, select). A new viewer always opens with "Hide unbound" off, so an unbound control is there too. Only the first fill selects it, so a later search never jumps back. The viewer gets an optional `focus` parameter.
 - Long text in "Bound to" also shows in the row's tooltip (like the versions note).
 
 ### Draft primary list (owner checks)
@@ -70,7 +70,7 @@ In-game names from `controls.json`; "/" means any of them.
 ~~2. **primary list in controls.json**: the `primary` array (draft above), `ControlNames.Primary` and its parsing, tests (valid, missing, bad entries, unknown control names are kept: the tree decides). `docs/data.md`.~~
 ~~3. **PrimaryBindings**: the class and `PrimaryGroup`/`PrimaryRow`, tests over temp bindings folders (single control, alternatives with axis only and buttons only, nothing bound, control missing from the file, a tab whose preset is missing, group order).~~
 ~~4. **The tab**: the Primary bindings page in `OptionSetsPage`, first and selected; async refresh with the versions refresh; warning colour; status; tooltip. Render-preview check at 100% and 150%.~~
-5. **Open in the viewer**: double-click/Enter opens the viewer at the control (`focus` parameter, unticks Hide unbound if needed).
+~~5. **Open in the viewer**: double-click/Enter opens the viewer at the control (`focus` parameter; "Hide unbound" starts off in a new viewer, so nothing to untick).~~
 6. **docs**: README feature overview (Bindings tab), `docs/architecture.md`, smoke test item **AC. Primary bindings (v0.12.3)**, `docs/private/human-todo.md` lists AC and asks the owner to check the primary list against the game.
 
 ## Done when

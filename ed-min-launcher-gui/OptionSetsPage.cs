@@ -383,6 +383,18 @@ internal sealed class OptionSetsPage
         await ControlViewer.ShowFor(this.page, this.store, "set " + set, Swap.SetFolder(set), set, this.log);
     }
 
+    /// <summary>The control viewer for the selected set, at the selected primary binding's control (v0.12.3). Read-only.</summary>
+    private async void viewPrimary_Click(object? sender, EventArgs e)
+    {
+        string? set = selectedSet();
+        if (set == null || this.primaryList is not { SelectedItems.Count: > 0 } list || list.SelectedItems[0].Tag is not PrimaryRow row)
+        {
+            return;
+        }
+
+        await ControlViewer.ShowFor(this.page, this.store, "set " + set, Swap.SetFolder(set), set, this.log, row.FocusControl);
+    }
+
     /// <summary>The control viewer for the game's own bindings folder, or the set linked in for a running game (v0.12).</summary>
     private async void viewGame_Click(object? sender, EventArgs e)
     {
@@ -477,6 +489,15 @@ internal sealed class OptionSetsPage
         // Column widths aren't scaled by Control.Scale: scale them here (the window zoom takes it from there).
         list.Columns.Add("Control", CodeLayout.Scaled(150, factor));
         list.Columns.Add("Bound to", CodeLayout.Scaled(innerWidth - 13 - 150 - 25, factor));
+        list.DoubleClick += viewPrimary_Click;
+        list.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;
+                viewPrimary_Click(null, EventArgs.Empty);
+            }
+        };
         tab.Controls.AddRange([status, list]);
     }
 
