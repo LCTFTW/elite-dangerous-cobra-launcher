@@ -73,7 +73,7 @@ Decisions: `docs/decisions/v0.13.md`. Branch: `v0.13-graphics-sets`.
 Resolution (ScreenWidth x ScreenHeight), Window mode (FullScreen), Monitor (Monitor), Refresh rate (DX11_RefreshRateNumerator / Denominator, as Hz), FPS cap (LimitFrameRate + MaxFramesPerSecond: "144" or "off"), VSync, Preset (Settings PresetName), Supersampling (SSAAMultiplier), Upscaling (UpscalingQuality), FOV, Custom HUD colour.
 
 ## Steps
-~~1. **set version**: csproj `<Version>0.13</Version>`, this heading, open `docs/devlog/v0.13.md`.~~
+~~1. **set version**: csproj `<Version>0.13.0</Version>` (three parts: Velopack refuses `0.13`), this heading, open `docs/devlog/v0.13.md`.~~
 ~~2. **graphics.json and GraphicsNames**: the table (every element seen in the owner's `Settings.xml`, `DisplaySettings.xml`, `Custom.4.5.fxcfg` and the built-in `High.fxcfg`), parsing, shipping in the output and the release folder. Tests (valid, missing file, bad entries, the shipped table parses with no problem and its key rows name known settings). `docs/data.md`.~~
 ~~3. **GraphicsSettings**: reading a folder, following the preset (custom newest by version number, built-in from the game folder, missing game folder or preset file), unknown elements under Other, the overrides row, key rows. Tests over temp folders.~~
 ~~4. **Split Graphics tab**: the pane for both kinds, Key settings first with the async refresh, Versions for graphics. Layout tests for both kinds; render check.~~
