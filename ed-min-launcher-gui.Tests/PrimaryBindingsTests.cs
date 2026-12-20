@@ -23,7 +23,9 @@ public sealed class PrimaryBindingsTests : IDisposable
             "RollLeftButton": { "section": "rotation", "name": "Roll left" },
             "UseBoostJuice": { "section": "misc", "name": "Boost" },
             "LandingGearToggle": { "section": "misc", "name": "Landing gear" },
+            "DeployHardpointToggle": { "section": "misc", "name": "Hardpoints" },
             "SteerLeftButton": { "section": "driving", "name": "Steer left" },
+            "SteerRightButton": { "section": "driving", "name": "Steer right" },
             "HumanoidJumpButton": { "section": "move", "name": "Jump" }
           },
           "primary": [
@@ -33,7 +35,9 @@ public sealed class PrimaryBindingsTests : IDisposable
             { "tab": "ship", "name": "Roll", "controls": ["RollAxisRaw", "RollLeftButton"] },
             { "tab": "ship", "name": "Boost", "controls": ["UseBoostJuice"] },
             { "tab": "ship", "name": "Landing gear", "controls": ["LandingGearToggle"] },
-            { "tab": "ship", "name": "Not in the file", "controls": ["SomeNewControl"] },
+            { "tab": "ship", "name": "Hardpoints", "controls": ["DeployHardpointToggle"] },
+            { "tab": "ship", "name": "Not in the table", "controls": ["SomeNewControl"] },
+            { "tab": "srv", "name": "Steer right pair", "controls": ["SteerAxis", "SteerRightButton"], "default": false },
             { "tab": "foot", "name": "Jump", "controls": ["HumanoidJumpButton"] },
             { "tab": "general", "name": "UI up", "controls": ["UI_Up"] }
           ]
@@ -83,12 +87,12 @@ public sealed class PrimaryBindingsTests : IDisposable
         groups.Single(g => g.Name == group).Rows.Single(r => r.Name == name);
 
     [Fact]
-    public void Groups_InTheOrderTheirTabFirstAppears_RowsInListOrder()
+    public void Groups_InTabOrder_RowsInGameOrder()
     {
         IReadOnlyList<PrimaryGroup> groups = build();
 
-        Assert.Equal(["Ship", "SRV", "On foot", "General"], groups.Select(g => g.Name));
-        Assert.Equal(["Yaw", "Pitch", "Roll", "Boost", "Landing gear", "Not in the file"], groups[0].Rows.Select(r => r.Name));
+        Assert.Equal(["General", "Ship", "SRV", "On foot"], groups.Select(g => g.Name));
+        Assert.Equal(["Yaw", "Pitch", "Roll", "Boost", "Landing gear", "Hardpoints"], groups[1].Rows.Select(r => r.Name));
     }
 
     [Fact]
@@ -124,7 +128,7 @@ public sealed class PrimaryBindingsTests : IDisposable
     [Fact]
     public void ControlMissingFromTheFile_CountsAsUnbound()
     {
-        Assert.Equal(new PrimaryRow("Not in the file", PrimaryBindings.NotBound, false, "SomeNewControl"), row(build(), "Ship", "Not in the file"));
+        Assert.Equal(new PrimaryRow("Hardpoints", PrimaryBindings.NotBound, false, "DeployHardpointToggle"), row(build(), "Ship", "Hardpoints"));
     }
 
     [Fact]
@@ -191,8 +195,61 @@ public sealed class PrimaryBindingsTests : IDisposable
 
         IReadOnlyList<PrimaryGroup> groups = PrimaryBindings.Build(twins, ControlTree.Build(twins, this.bindings, this.schemes, DeviceNames.None));
 
-        Assert.Equal("Keyboard: Tab | Keyboard: B", groups[0].Rows.Single().Bindings);
-        Assert.Equal("Gamepad: D-pad up", groups[1].Rows.Single().Bindings);
+        Assert.Equal("Gamepad: D-pad up", groups[0].Rows.Single().Bindings);
+        Assert.Equal("Keyboard: Tab | Keyboard: B", groups[1].Rows.Single().Bindings);
+    }
+
+    [Fact]
+    public void Catalog_EveryTableControl_PairsMergedAtTheirFirstControl_InGameOrder()
+    {
+        IReadOnlyList<PrimaryAction> catalog = PrimaryBindings.Catalog(Names);
+
+        Assert.Equal(
+            ["UI up", "Yaw", "Pitch", "Roll", "Boost", "Landing gear", "Hardpoints", "Steer", "Steer right pair", "Jump"],
+            catalog.Select(a => a.Name));
+        PrimaryAction yaw = catalog[1];
+        Assert.Equal(("YawAxisRaw", "ship", "Ship", "Rotation"), (yaw.Id, yaw.TabId, yaw.Tab, yaw.Section));
+        Assert.Equal(["YawAxisRaw", "YawLeftButton", "YawRightButton"], yaw.Controls);
+        // A pair keeps only the controls the table knows; its id is the first of them.
+        Assert.Equal("SteerRightButton", catalog[8].Id);
+        Assert.Equal(["SteerRightButton"], catalog[8].Controls);
+    }
+
+    [Fact]
+    public void Defaults_LeaveOutDefaultFalse_AndEntriesTheTableDoesntKnow()
+    {
+        Assert.Equal(
+            ["YawAxisRaw", "SteerLeftButton", "PitchAxisRaw", "RollAxisRaw", "UseBoostJuice", "LandingGearToggle", "DeployHardpointToggle", "HumanoidJumpButton", "UI_Up"],
+            PrimaryBindings.Defaults(Names));
+    }
+
+    [Fact]
+    public void Build_WithAChosenList_OnlyThose_UnknownIdsIgnored()
+    {
+        IReadOnlyList<PrimaryGroup> groups = PrimaryBindings.Build(Names, ControlTree.Build(Names, this.bindings, this.schemes, DeviceNames.None),
+            ["UseBoostJuice", "YawAxisRaw", "Gone"]);
+
+        PrimaryGroup ship = Assert.Single(groups);
+        Assert.Equal(["Yaw", "Boost"], ship.Rows.Select(r => r.Name));
+        Assert.Empty(PrimaryBindings.Build(Names, ControlTree.Build(Names, this.bindings, this.schemes, DeviceNames.None), []));
+    }
+
+    [Fact]
+    public void Filter_EveryWordInNameSectionTabOrControlNames()
+    {
+        IReadOnlyList<PrimaryAction> catalog = PrimaryBindings.Catalog(Names);
+
+        Assert.Equal(["Yaw", "Pitch", "Roll"], PrimaryBindings.Filter(catalog, "rotation").Select(a => a.Name));
+        Assert.Equal(["Yaw"], PrimaryBindings.Filter(catalog, "ship yawleft").Select(a => a.Name));
+        Assert.Equal(catalog.Count, PrimaryBindings.Filter(catalog, "  ").Count);
+    }
+
+    [Fact]
+    public void ToSave_NullForTheDefaults_ElseInCatalogOrder()
+    {
+        Assert.Null(PrimaryBindings.ToSave(Names, [.. PrimaryBindings.Defaults(Names).Reverse()]));
+        Assert.Equal(["YawAxisRaw", "UseBoostJuice", "Gone"], PrimaryBindings.ToSave(Names, ["Gone", "UseBoostJuice", "YawAxisRaw"]));
+        Assert.Equal([], PrimaryBindings.ToSave(Names, [])!);
     }
 
     [Fact]

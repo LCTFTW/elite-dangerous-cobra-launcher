@@ -549,13 +549,14 @@ internal sealed class OptionSetsPage
         ControlNames names = ControlNames.Real;
         string? gameDir = this.store.Config.GameDir;
         NameMap yours = this.store.Config.DeviceNames;
+        NameList? chosen = this.store.Config.PrimaryControls;
         string folder = Swap.SetFolder(set);
         IReadOnlyList<PrimaryGroup> groups = [];
         string text;
         try
         {
-            groups = await Task.Run(() => PrimaryBindings.Build(names, ControlViewer.LoadTree(names, gameDir, yours, folder).Tabs));
-            text = names.Primary.Count == 0 ? "No primary bindings list: " + (names.Problem ?? ControlNames.FileName + " has none.")
+            groups = await Task.Run(() => PrimaryBindings.Build(names, ControlViewer.LoadTree(names, gameDir, yours, folder).Tabs, chosen));
+            text = groups.Count == 0 ? "No primary bindings chosen: pick some with Edit list." + (names.Problem == null ? "" : " " + names.Problem)
                 : !PrimaryBindings.AnyRows(groups) ? "The bindings of set " + set + " couldn't be read (below)."
                 : PrimaryBindings.Summary(groups) + " in set " + set + ". Double-click one to see it in the viewer."
                     + (names.Problem == null ? "" : " " + names.Problem);

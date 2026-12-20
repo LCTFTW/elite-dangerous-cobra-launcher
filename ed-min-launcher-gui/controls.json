@@ -1954,6 +1954,14 @@
     { "tab": "ship", "name": "Boost", "controls": ["UseBoostJuice"] },
     { "tab": "ship", "name": "Frame shift", "controls": ["HyperSuperCombination", "Supercruise", "Hyperspace"] },
     { "tab": "ship", "name": "Fire 1", "controls": ["PrimaryFire"] },
-    { "tab": "ship", "name": "Fire 2", "controls": ["SecondaryFire"] }
+    { "tab": "ship", "name": "Fire 2", "controls": ["SecondaryFire"] },
+    { "tab": "srv", "name": "Steer", "controls": ["SteeringAxis", "SteerLeftButton", "SteerRightButton"], "default": false },
+    { "tab": "srv", "name": "Speed", "controls": ["DriveSpeedAxis", "IncreaseSpeedButtonPartial", "DecreaseSpeedButtonPartial"], "default": false },
+    { "tab": "srv", "name": "Roll", "controls": ["BuggyRollAxisRaw", "BuggyRollLeftButton", "BuggyRollRightButton"], "default": false },
+    { "tab": "srv", "name": "Pitch", "controls": ["BuggyPitchAxis", "BuggyPitchUpButton", "BuggyPitchDownButton"], "default": false },
+    { "tab": "on-foot", "name": "Forward/back", "controls": ["HumanoidForwardAxis", "HumanoidForwardButton", "HumanoidBackwardButton"], "default": false },
+    { "tab": "on-foot", "name": "Strafe", "controls": ["HumanoidStrafeAxis", "HumanoidStrafeLeftButton", "HumanoidStrafeRightButton"], "default": false },
+    { "tab": "on-foot", "name": "Turn", "controls": ["HumanoidRotateAxis", "HumanoidRotateLeftButton", "HumanoidRotateRightButton"], "default": false },
+    { "tab": "on-foot", "name": "Pitch", "controls": ["HumanoidPitchAxis", "HumanoidPitchUpButton", "HumanoidPitchDownButton"], "default": false }
   ]
 }

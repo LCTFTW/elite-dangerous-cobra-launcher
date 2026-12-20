@@ -317,6 +317,28 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void PrimaryControls_NullWhenMissingOrNotAList_AndRoundTrip()
+    {
+        dir.Write(AppStore.SettingsFile, """{ "dryRun": true }""");
+        Assert.Null(new AppStore(dir.Path).Config.PrimaryControls);
+        dir.Write(AppStore.SettingsFile, """{ "primaryControls": null }""");
+        Assert.Null(new AppStore(dir.Path).Config.PrimaryControls);
+        dir.Write(AppStore.SettingsFile, """{ "primaryControls": { "a": 1 }, "dryRun": true }""");
+        Assert.Null(new AppStore(dir.Path).Config.PrimaryControls);
+        Assert.True(new AppStore(dir.Path).Config.DryRun);
+        dir.Write(AppStore.SettingsFile, """{ "primaryControls": [" YawAxisRaw ", 5, "", "UseBoostJuice", "YawAxisRaw"] }""");
+        var store = new AppStore(dir.Path);
+        Assert.Equal(["YawAxisRaw", "UseBoostJuice"], store.Config.PrimaryControls!);
+
+        // An empty list is a choice (nothing shown), not the defaults.
+        store.UpdateConfig(c => c with { PrimaryControls = NameList.Create([]) });
+
+        var reloaded = new AppStore(dir.Path);
+        Assert.Equal([], reloaded.Config.PrimaryControls!);
+        Assert.Equal(store.Config, reloaded.Config);
+    }
+
+    [Fact]
     public void DeviceNames_EmptyWhenMissingOrNotAnObject_AndRoundTrip()
     {
         dir.Write(AppStore.SettingsFile, """{ "dryRun": true }""");

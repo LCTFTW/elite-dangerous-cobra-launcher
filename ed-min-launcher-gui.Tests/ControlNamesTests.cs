@@ -34,9 +34,13 @@ public sealed class ControlNamesTests
         Dictionary<string, string> tabOfSection = names.Tabs.SelectMany(t => t.Sections.Select(s => (Section: s.Id, Tab: t.Id))).ToDictionary(x => x.Section, x => x.Tab);
 
         Assert.NotEmpty(names.Primary);
-        // Ship only, and short: a glance tells which set it is (owner, rc2).
-        Assert.Equal(["ship"], names.Primary.Select(p => p.Tab).Distinct());
-        Assert.InRange(names.Primary.Count, 5, 12);
+        // The defaults: ship only, and short, so a glance tells which set it is (owner, rc2). The other entries only pair
+        // an axis with its buttons for the Edit list window (v0.12.3).
+        Assert.Equal(["ship"], names.Primary.Where(p => p.Default).Select(p => p.Tab).Distinct());
+        Assert.InRange(names.Primary.Count(p => p.Default), 5, 12);
+        Assert.Equal(names.Primary.Count(p => p.Default), PrimaryBindings.Defaults(names).Count);
+        // No control in two entries: each pair is one toggle.
+        Assert.Equal(names.Primary.Sum(p => p.Controls.Count), names.Primary.SelectMany(p => p.Controls).Distinct().Count());
         Assert.All(names.Primary, entry => Assert.All(entry.Controls, control =>
         {
             ControlInfo? info = names.For(control);
@@ -56,7 +60,7 @@ public sealed class ControlNamesTests
               "controls": { "Yaw": { "section": "a", "name": "Yaw" } },
               "primary": [
                 { "tab": "ship", "name": "Yaw", "controls": ["Yaw", "YawLeft", "Yaw", ""] },
-                { "tab": "ship", "name": "Unknown control kept", "controls": ["NotInTable"] },
+                { "tab": "ship", "name": "Unknown control kept", "controls": ["NotInTable"], "default": false },
                 { "tab": "nowhere", "name": "Bad tab", "controls": ["Yaw"] },
                 { "tab": "ship", "name": "No controls", "controls": [] },
                 { "tab": "ship", "controls": ["Yaw"] },
@@ -66,6 +70,7 @@ public sealed class ControlNamesTests
             """);
 
         Assert.Equal(2, names.Primary.Count);
+        Assert.Equal([true, false], names.Primary.Select(p => p.Default));
         Assert.Equal(("ship", "Yaw"), (names.Primary[0].Tab, names.Primary[0].Name));
         Assert.Equal(["Yaw", "YawLeft"], names.Primary[0].Controls);
         Assert.Equal("Unknown control kept", names.Primary[1].Name);
@@ -79,6 +84,7 @@ public sealed class ControlNamesTests
         ControlNames names = ControlNames.Parse("""{ "version": 1, "tabs": [], "controls": {} }""");
 
         Assert.Empty(names.Primary);
+        Assert.Empty(names.Order);
         Assert.Null(names.Problem);
         Assert.Empty(ControlNames.Parse("not json").Primary);
     }
@@ -107,6 +113,7 @@ public sealed class ControlNamesTests
         Assert.Equal([new ControlSection("a", "A")], tab.Sections);
         Assert.Equal(new ControlInfo("a", "Good one"), names.For("Good"));
         Assert.Null(names.For("Lost"));
+        Assert.Equal(["Good"], names.Order);
         Assert.Contains("6 entries skipped", names.Problem);
     }
 

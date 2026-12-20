@@ -8,7 +8,7 @@ Decisions: `docs/decisions/v0.12.3.md`. Branch: `v0.12.3-primary-bindings`.
 - Read-only. Double-click opens the control viewer for the set at that control.
 
 ## Non-scope
-- User-picked or starred controls, editing bindings, copy as text.
+- Editing bindings, copy as text, a list per set, reordering rows (owner, 2026-12-21: game order).
 - Graphics (v0.13). The "View active controls" game folder gets no primary tab.
 - Deadzones and other settings, as in the viewer.
 
@@ -64,6 +64,10 @@ Ship only, 10 actions, so a glance tells which set it is (owner, after rc2; `doc
 ~~4. **The tab**: the Primary bindings page in `OptionSetsPage`, first and selected; async refresh with the versions refresh; warning colour; status; tooltip. Render-preview check at 100% and 150%.~~
 ~~5. **Open in the viewer**: double-click/Enter opens the viewer at the control (`focus` parameter; "Hide unbound" starts off in a new viewer, so nothing to untick).~~
 ~~6. **docs**: README feature overview (Bindings tab), `docs/architecture.md`, smoke test item **AC. Primary bindings (v0.12.3)**, `docs/private/human-todo.md` lists AC and asks the owner to check the primary list against the game.~~
+
+~~7. **configurable list: data and logic**: `primary` entries take `"default": false` (pairs offered but not ticked; SRV and on-foot axes added); `ControlNames.Order` (controls in table order); `primaryControls` in `gui_settings.json` (`NameList`, missing = defaults); `PrimaryBindings.Catalog` (every table control in game order, pairs merged at their first control, id = the pair's first control), `Defaults`, `Build(names, tabs, selected)` (rows in game order, grouped by tab in tab order; unknown ids ignored), `Filter` for the window's search. Tests. `docs/data.md`.~~
+8. **Edit list window**: "Edit list" on the Primary bindings tab (button row above the status, like Versions); `PrimaryControlsDialog`: search, a checkbox tree (tab, section, action; ticking a tab or section ticks everything under it), Defaults / OK / Cancel; read-only in a secondary window. OK saves (null when it equals the defaults) and refreshes the tab.
+9. **docs**: README, architecture, smoke test AC, human-todo.
 
 ## Done when
 - The Bindings page opens on Primary bindings for the selected set; 10 ship actions; unbound actions in a warning colour; an action bound by buttons only, or axis only, is not a gap.
