@@ -160,7 +160,7 @@ public sealed class PrimaryBindingsTests : IDisposable
 
         Assert.Equal(4, groups.Count);
         Assert.All(groups, g => Assert.NotNull(g.Problem));
-        Assert.Equal("0 of 0 primary controls bound", PrimaryBindings.Summary(groups));
+        Assert.False(PrimaryBindings.AnyRows(groups));
     }
 
     [Fact]
@@ -168,6 +168,31 @@ public sealed class PrimaryBindingsTests : IDisposable
     {
         // Ship: Yaw, Pitch, Boost bound of 6; SRV: Steer 1 of 1; General: UI up 1 of 1; On foot has a problem.
         Assert.Equal("5 of 8 primary controls bound", PrimaryBindings.Summary(build()));
+        Assert.True(PrimaryBindings.AnyRows(build()));
+    }
+
+    [Fact]
+    public void TabsWithTheSameName_EachFindsItsOwnControls()
+    {
+        ControlNames twins = ControlNames.Parse("""
+            {
+              "version": 1,
+              "tabs": [
+                { "id": "general", "name": "Controls", "preset": 0, "sections": [ { "id": "ui", "name": "Interface" } ] },
+                { "id": "ship", "name": "Controls", "preset": 1, "sections": [ { "id": "misc", "name": "Misc" } ] }
+              ],
+              "controls": { "UI_Up": { "section": "ui", "name": "UI up" }, "UseBoostJuice": { "section": "misc", "name": "Boost" } },
+              "primary": [
+                { "tab": "ship", "name": "Boost", "controls": ["UseBoostJuice"] },
+                { "tab": "general", "name": "UI up", "controls": ["UI_Up"] }
+              ]
+            }
+            """);
+
+        IReadOnlyList<PrimaryGroup> groups = PrimaryBindings.Build(twins, ControlTree.Build(twins, this.bindings, this.schemes, DeviceNames.None));
+
+        Assert.Equal("Keyboard: Tab | Keyboard: B", groups[0].Rows.Single().Bindings);
+        Assert.Equal("Gamepad: D-pad up", groups[1].Rows.Single().Bindings);
     }
 
     [Fact]

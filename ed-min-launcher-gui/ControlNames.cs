@@ -154,7 +154,7 @@ internal sealed class ControlNames
             primary.Add(new PrimaryEntry(tab, entry.Name, names));
         }
 
-        return new ControlNames(tabs, controls, skipped == 0 ? null : FileName + ": " + skipped + " entries skipped (missing names or unknown sections).", primary);
+        return new ControlNames(tabs, controls, skipped == 0 ? null : FileName + ": " + skipped + " entries skipped (missing names or controls, or unknown sections or tabs).", primary);
     }
 
     private static ControlNames empty(string problem) => new([], new(StringComparer.Ordinal), problem);

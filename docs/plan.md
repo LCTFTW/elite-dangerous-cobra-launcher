@@ -3,7 +3,7 @@ Decisions: `docs/decisions/v0.12.3.md`. Branch: `v0.12.3-primary-bindings`.
 
 ## Scope
 - A **Primary bindings** tab on Configuration → Bindings, left of Versions in the right pane, selected when the page opens.
-- It lists the selected set's primary bindings: a fixed list shipped in `controls.json` (draft below, the owner checks it), grouped by Ship, SRV, On foot, General.
+- It lists the selected set's primary bindings: a short fixed list of ship controls shipped in `controls.json` (below). The code still handles several tabs (a heading row each), but the shipped list is Ship only.
 - One entry per action, with the controls that can do it; it shows what is bound and reads "not bound" (warning colour) only when none of them is.
 - Read-only. Double-click opens the control viewer for the set at that control.
 
@@ -48,22 +48,14 @@ Decisions: `docs/decisions/v0.12.3.md`. Branch: `v0.12.3-primary-bindings`.
 
 ### The tab
 - Right pane: `Primary bindings` (index 0), `Versions` (index 1).
-- A `ListView` in Details view with groups (one per `PrimaryGroup`), two columns: **Control** and **Bound to**. The owner asked for Primary / Secondary columns, but an action with alternatives (axis or two buttons) doesn't fit them, so one column holds both. Check this with the owner at the first rc. A status label underneath: "Select a set to see its primary bindings.", "N of M primary controls bound", or the problem.
+- A `ListView` in Details view, two columns: **Control** and **Bound to**. The owner asked for Primary / Secondary columns, but an action with alternatives (axis or two buttons) doesn't fit them, so one column holds both. Check this with the owner at the first rc. A status label underneath: "Select a set to see its primary bindings.", "N of M primary controls bound", or the problem.
 - A group with a `Problem` shows a single greyed row with the problem.
 - Unbound rows: warning colour, text "not bound".
 - Double-click or Enter on a row: `ControlViewer.ShowFor` for the selected set, then select `FocusControl` in the tree (expand, scroll, select). A new viewer always opens with "Hide unbound" off, so an unbound control is there too. Only the first fill selects it, so a later search never jumps back. The viewer gets an optional `focus` parameter.
 - Long text in "Bound to" also shows in the row's tooltip (like the versions note).
 
-### Draft primary list (owner checks)
-In-game names from `controls.json`; "/" means any of them.
-
-**Ship:** Pitch (axis / up / down), Roll (axis / left / right), Yaw (axis / left / right), Lateral thrust (axis / left / right), Vertical thrust (axis / up / down), Throttle (axis / forward / reverse keys), All stop, Flight assist, Boost, Frame shift (frame shift / supercruise / hyperspace), Landing gear, Hardpoints, Fire 1, Fire 2, Next fire group, Target ahead, Highest threat, Next subsystem, Next jump dest, Cargo scoop, Lights, Heatsink, Silent running, Shield cell, Chaff, Engines power, Systems power, Weapons power, Reset power distribution, UI focus, Nav panel, Comms panel, Role panel, Systems panel, Galaxy map, System map, Enter FSS, HUD mode.
-
-**SRV:** Steer (axis / left / right), Speed (axis / increase / decrease), Vertical thrusters, Handbrake, Drive assist, Primary weapons, Turret mode, Target ahead, Lights, Cargo scoop, Recall/Dismiss ship, Galaxy map.
-
-**On foot:** Forward/back (axis / forward / back), Strafe (axis / left / right), Turn (axis / left / right), Pitch (axis / up / down), Sprint, Jump, Crouch, Interact, Fire, Zoom, Reload, Primary weapon, Secondary weapon, Melee, Throw grenade, Health pack, Battery pack, Flashlight, Galaxy map.
-
-**General:** UI up, UI down, UI left, UI right, UI select, UI back, Next panel, Previous panel.
+### Primary list
+Ship only, 10 actions, so a glance tells which set it is (owner, after rc2; `docs/decisions/v0.12.3.md`): Pitch, Roll, Yaw, Throttle, Lateral thrust, Vertical thrust (each axis / its two buttons), Boost, Frame shift (frame shift / supercruise / hyperspace), Fire 1, Fire 2. The first draft had 77 actions over all four tabs.
 
 ## Steps
 1. **set version**: csproj `<Version>0.12.3</Version>`, this heading, open `docs/devlog/v0.12.3.md`.
@@ -74,7 +66,7 @@ In-game names from `controls.json`; "/" means any of them.
 ~~6. **docs**: README feature overview (Bindings tab), `docs/architecture.md`, smoke test item **AC. Primary bindings (v0.12.3)**, `docs/private/human-todo.md` lists AC and asks the owner to check the primary list against the game.~~
 
 ## Done when
-- The Bindings page opens on Primary bindings for the selected set; grouped Ship / SRV / On foot / General; unbound actions in a warning colour; an action bound by buttons only, or axis only, is not a gap.
+- The Bindings page opens on Primary bindings for the selected set; 10 ship actions; unbound actions in a warning colour; an action bound by buttons only, or axis only, is not a gap.
 - A set whose Ship tab uses a built-in preset shows that preset's bindings, as the viewer does.
 - Double-click opens the viewer at that control.
 - Problems (no game folder, missing preset, no `StartPreset`) show as text, never a crash.

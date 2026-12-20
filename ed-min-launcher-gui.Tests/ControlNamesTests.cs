@@ -34,7 +34,9 @@ public sealed class ControlNamesTests
         Dictionary<string, string> tabOfSection = names.Tabs.SelectMany(t => t.Sections.Select(s => (Section: s.Id, Tab: t.Id))).ToDictionary(x => x.Section, x => x.Tab);
 
         Assert.NotEmpty(names.Primary);
-        Assert.Equal(["ship", "srv", "on-foot", "general"], names.Primary.Select(p => p.Tab).Distinct());
+        // Ship only, and short: a glance tells which set it is (owner, rc2).
+        Assert.Equal(["ship"], names.Primary.Select(p => p.Tab).Distinct());
+        Assert.InRange(names.Primary.Count, 5, 12);
         Assert.All(names.Primary, entry => Assert.All(entry.Controls, control =>
         {
             ControlInfo? info = names.For(control);

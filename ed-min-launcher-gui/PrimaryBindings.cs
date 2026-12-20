@@ -29,17 +29,20 @@ internal static class PrimaryBindings
     /// The groups in the order their tab first appears in the list, rows in list order. A tab the tree doesn't have
     /// (the table had no such tab) is left out; a control the tree doesn't have counts as unbound.
     /// </summary>
+    /// <param name="tabs">The tree <see cref="ControlTree.Build"/> made with <paramref name="names"/>: its first nodes are
+    /// <see cref="ControlNames.Tabs"/> in order, so a tab id finds its node by position, not by its display name.</param>
     public static IReadOnlyList<PrimaryGroup> Build(ControlNames names, IReadOnlyList<TabNode> tabs)
     {
         var groups = new List<PrimaryGroup>();
         foreach (IGrouping<string, PrimaryEntry> entries in names.Primary.GroupBy(p => p.Tab, StringComparer.Ordinal))
         {
-            ControlTab? tab = names.Tabs.FirstOrDefault(t => t.Id == entries.Key);
-            TabNode? node = tab == null ? null : tabs.FirstOrDefault(t => t.Name == tab.Name && t.Name != ControlTree.OtherName);
-            if (node == null)
+            int index = names.Tabs.ToList().FindIndex(t => t.Id == entries.Key);
+            if (index < 0 || index >= tabs.Count)
             {
                 continue;
             }
+
+            TabNode node = tabs[index];
 
             if (node.Problem != null && node.Sections.Count == 0)
             {
@@ -55,12 +58,15 @@ internal static class PrimaryBindings
         return groups;
     }
 
-    /// <summary>"31 of 77 primary controls bound", over the groups without a problem.</summary>
+    /// <summary>"8 of 10 primary controls bound", over the groups without a problem.</summary>
     public static string Summary(IReadOnlyList<PrimaryGroup> groups)
     {
         List<PrimaryRow> rows = [.. groups.SelectMany(g => g.Rows)];
         return rows.Count(r => r.IsBound) + " of " + rows.Count + " primary controls bound";
     }
+
+    /// <summary>Whether any group has rows: false when every tab's bindings couldn't be read (or there are no groups).</summary>
+    public static bool AnyRows(IReadOnlyList<PrimaryGroup> groups) => groups.Any(g => g.Rows.Count > 0);
 
     private static PrimaryRow row(PrimaryEntry entry, Dictionary<string, ControlRow> byControl)
     {

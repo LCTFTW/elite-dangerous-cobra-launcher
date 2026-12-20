@@ -39,6 +39,12 @@ internal sealed class OptionSetsPage
     /// <summary>Raised by every primary refresh, like <see cref="versionsGeneration"/>.</summary>
     private int primaryGeneration;
 
+    /// <summary>The set the primary list shows (null: none), so a double-click opens that one even while a newer refresh runs.</summary>
+    private string? primarySet;
+
+    /// <summary>True while <see cref="RefreshList"/> rebinds the list: its selection events don't refresh the pane, RefreshList does once.</summary>
+    private bool rebinding;
+
     /// <summary>The shown set is linked in for a running game: no restore.</summary>
     private bool versionsInUse;
 
@@ -125,7 +131,13 @@ internal sealed class OptionSetsPage
 
             pane = [buildPane(font, factor, new Rectangle(PaneLeft, 97, width - 6 - PaneLeft, height - 103),
                 out this.primaryList, out this.primaryStatus, out this.versionsList, out this.versionsStatus)];
-            this.list.SelectedIndexChanged += (_, _) => refreshPane();
+            this.list.SelectedIndexChanged += (_, _) =>
+            {
+                if (!this.rebinding)
+                {
+                    refreshPane();
+                }
+            };
         }
         if (bindings)
         {
@@ -194,15 +206,25 @@ internal sealed class OptionSetsPage
             .ToList();
 
         select ??= selectedSet();
-        this.list.DataSource = null;
-        this.list.DisplayMember = "Value";
-        this.list.ValueMember = "Key";
-        this.list.DataSource = items;
-        int index = items.FindIndex(i => string.Equals(i.Key, select, StringComparison.OrdinalIgnoreCase));
+        // Rebinding fires SelectedIndexChanged several times; the pane is refreshed once, below.
+        this.rebinding = true;
+        try
+        {
+            this.list.DataSource = null;
+            this.list.DisplayMember = "Value";
+            this.list.ValueMember = "Key";
+            this.list.DataSource = items;
+            int index = items.FindIndex(i => string.Equals(i.Key, select, StringComparison.OrdinalIgnoreCase));
 
-        // Use the control's own Items.Count, not our list: a list that isn't bound to the form any more (while closing) stays empty.
-        int count = this.list.Items.Count;
-        this.list.SelectedIndex = index >= 0 && index < count ? index : count > 0 ? 0 : -1;
+            // Use the control's own Items.Count, not our list: a list that isn't bound to the form any more (while closing) stays empty.
+            int count = this.list.Items.Count;
+            this.list.SelectedIndex = index >= 0 && index < count ? index : count > 0 ? 0 : -1;
+        }
+        finally
+        {
+            this.rebinding = false;
+        }
+
         // Also when the selection stayed: a launch that just ended may have added a version or changed the set.
         refreshPane();
     }
@@ -383,10 +405,11 @@ internal sealed class OptionSetsPage
         await ControlViewer.ShowFor(this.page, this.store, "set " + set, Swap.SetFolder(set), set, this.log);
     }
 
-    /// <summary>The control viewer for the selected set, at the selected primary binding's control (v0.12.3). Read-only.</summary>
+    /// <summary>The control viewer for the set the primary list shows, at the selected row's control (v0.12.3). Read-only.</summary>
     private async void viewPrimary_Click(object? sender, EventArgs e)
     {
-        string? set = selectedSet();
+        // The set the list was built for, not the selection: a newer refresh may still be reading another set.
+        string? set = this.primarySet;
         if (set == null || this.primaryList is not { SelectedItems.Count: > 0 } list || list.SelectedItems[0].Tag is not PrimaryRow row)
         {
             return;
@@ -463,7 +486,8 @@ internal sealed class OptionSetsPage
     }
 
     /// <summary>
-    /// The Primary bindings tab (v0.12.3): a status line and a list grouped by in-game tab, Control and Bound to.
+    /// The Primary bindings tab (v0.12.3): a status line and a list (Control, Bound to), with a heading row per
+    /// in-game tab when the list spans several.
     /// Read-only; double-click or Enter opens the viewer at the control.
     /// </summary>
     private void buildPrimaryTab(TabPage tab, float factor, out ListView list, out Label status)
@@ -481,7 +505,6 @@ internal sealed class OptionSetsPage
             HideSelection = false,
             Location = new Point(7, 39),
             MultiSelect = false,
-            ShowGroups = true,
             ShowItemToolTips = true,
             Size = new Size(innerWidth - 13, tab.Height - 45),
             View = View.Details,
@@ -519,7 +542,7 @@ internal sealed class OptionSetsPage
         string? set = selectedSet();
         if (set == null)
         {
-            showPrimary([], "Select a set to see its primary bindings.");
+            showPrimary(null, [], "Select a set to see its primary bindings.");
             return;
         }
 
@@ -533,7 +556,9 @@ internal sealed class OptionSetsPage
         {
             groups = await Task.Run(() => PrimaryBindings.Build(names, ControlViewer.LoadTree(names, gameDir, yours, folder).Tabs));
             text = names.Primary.Count == 0 ? "No primary bindings list: " + (names.Problem ?? ControlNames.FileName + " has none.")
-                : PrimaryBindings.Summary(groups) + " in set " + set + ". Double-click one to see it in the viewer.";
+                : !PrimaryBindings.AnyRows(groups) ? "The bindings of set " + set + " couldn't be read (below)."
+                : PrimaryBindings.Summary(groups) + " in set " + set + ". Double-click one to see it in the viewer."
+                    + (names.Problem == null ? "" : " " + names.Problem);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
@@ -545,30 +570,35 @@ internal sealed class OptionSetsPage
             return;
         }
 
-        showPrimary(groups, text);
+        showPrimary(set, groups, text);
     }
 
-    private void showPrimary(IReadOnlyList<PrimaryGroup> groups, string status)
+    private void showPrimary(string? set, IReadOnlyList<PrimaryGroup> groups, string status)
     {
         ListView list = this.primaryList!;
         this.primaryStatus!.Text = status;
+        this.primarySet = set;
         list.BeginUpdate();
         list.Items.Clear();
-        list.Groups.Clear();
         foreach (PrimaryGroup group in groups)
         {
-            var listGroup = new ListViewGroup(group.Name);
-            list.Groups.Add(listGroup);
+            // A heading row only when there are several groups (the shipped list is Ship only). Not ListView groups:
+            // their blue headings were hard to read (owner, rc2).
+            if (groups.Count > 1)
+            {
+                list.Items.Add(new ListViewItem([group.Name, ""]) { ForeColor = SystemColors.ControlText, BackColor = SystemColors.Control });
+            }
+
             if (group.Problem != null)
             {
-                list.Items.Add(new ListViewItem([group.Problem, ""], listGroup) { ForeColor = SystemColors.GrayText, ToolTipText = group.Problem });
+                list.Items.Add(new ListViewItem([group.Problem, ""]) { ForeColor = SystemColors.GrayText, ToolTipText = group.Problem });
                 continue;
             }
 
             foreach (PrimaryRow row in group.Rows)
             {
                 // The Bound to column is a sub-item, which ShowItemToolTips doesn't cover on its own.
-                list.Items.Add(new ListViewItem([row.Name, row.Bindings], listGroup)
+                list.Items.Add(new ListViewItem([row.Name, row.Bindings])
                 {
                     Tag = row,
                     ToolTipText = row.Name + ": " + row.Bindings,
