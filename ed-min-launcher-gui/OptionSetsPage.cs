@@ -451,7 +451,7 @@ internal sealed class OptionSetsPage
 
         TabPage primary = newPage("Primary bindings");
         tabs.TabPages.Add(primary);
-        buildPrimaryTab(primary, factor, out primaryList, out primaryStatus);
+        buildPrimaryTab(primary, font, factor, out primaryList, out primaryStatus);
 
         var tab = newPage("Versions");
         tabs.TabPages.Add(tab);
@@ -490,12 +490,14 @@ internal sealed class OptionSetsPage
     /// in-game tab when the list spans several.
     /// Read-only; double-click or Enter opens the viewer at the control.
     /// </summary>
-    private void buildPrimaryTab(TabPage tab, float factor, out ListView list, out Label status)
+    private void buildPrimaryTab(TabPage tab, Font font, float factor, out ListView list, out Label status)
     {
         int innerWidth = tab.Width;
+        // A button row like the Versions tab's: Edit list (owner, 2026-12-21).
+        Button[] row = CodeLayout.PlaceRow(6, 6, font, factor, 75, Ui.NewButton("Edit list", editPrimary_Click));
         status = new Label
         {
-            Location = new Point(7, 6),
+            Location = new Point(7, 35),
             Size = new Size(innerWidth - 13, 30),
             Text = "Select a set to see its primary bindings.",
         };
@@ -503,10 +505,10 @@ internal sealed class OptionSetsPage
         {
             FullRowSelect = true,
             HideSelection = false,
-            Location = new Point(7, 39),
+            Location = new Point(7, 68),
             MultiSelect = false,
             ShowItemToolTips = true,
-            Size = new Size(innerWidth - 13, tab.Height - 45),
+            Size = new Size(innerWidth - 13, tab.Height - 74),
             View = View.Details,
         };
         // Column widths aren't scaled by Control.Scale: scale them here (the window zoom takes it from there).
@@ -521,7 +523,41 @@ internal sealed class OptionSetsPage
                 viewPrimary_Click(null, EventArgs.Empty);
             }
         };
-        tab.Controls.AddRange([status, list]);
+        tab.Controls.AddRange([.. row, status, list]);
+    }
+
+    /// <summary>
+    /// "Edit list" (v0.12.3): the window with a checkbox per control; OK saves the list for every set (null when it is
+    /// the defaults) and redraws the tab. In a secondary window the list applies until it closes (the store doesn't save).
+    /// </summary>
+    private void editPrimary_Click(object? sender, EventArgs e)
+    {
+        const string title = "Primary bindings";
+        ControlNames names = ControlNames.Real;
+        IReadOnlyList<PrimaryAction> catalog = PrimaryBindings.Catalog(names);
+        if (catalog.Count == 0)
+        {
+            Ui.Info(this.page, "There are no controls to choose from: " + (names.Problem ?? ControlNames.FileName + " has none."), title);
+            return;
+        }
+
+        IReadOnlyList<string> defaults = PrimaryBindings.Defaults(names);
+        IReadOnlyList<string>? picked = PrimaryControlsDialog.Ask(this.page, catalog, defaults, this.store.Config.PrimaryControls ?? defaults, !this.store.ReadOnly);
+        if (picked == null)
+        {
+            return;
+        }
+
+        NameList? save = PrimaryBindings.ToSave(names, picked);
+        if (Equals(save, this.store.Config.PrimaryControls))
+        {
+            return;
+        }
+
+        if (Ui.TrySave(this.page, title, () => this.store.UpdateConfig(c => c with { PrimaryControls = save }), log: this.log))
+        {
+            RefreshPrimary();
+        }
     }
 
     /// <summary>"Not bound" rows (v0.12.3): orange that reads on the light and the dark list background.</summary>
