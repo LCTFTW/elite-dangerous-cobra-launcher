@@ -17,7 +17,7 @@ public sealed class PrimaryBindingsTests : IDisposable
             "YawAxisRaw": { "section": "rotation", "name": "Yaw axis" },
             "YawLeftButton": { "section": "rotation", "name": "Yaw left" },
             "YawRightButton": { "section": "rotation", "name": "Yaw right" },
-            "PitchAxisRaw": { "section": "rotation", "name": "Pitch axis" },
+            "PitchAxisRaw": { "section": "rotation", "name": "Pitch" },
             "PitchUpButton": { "section": "rotation", "name": "Pitch up" },
             "RollAxisRaw": { "section": "rotation", "name": "Roll axis" },
             "RollLeftButton": { "section": "rotation", "name": "Roll left" },
@@ -102,13 +102,13 @@ public sealed class PrimaryBindingsTests : IDisposable
     }
 
     [Fact]
-    public void Alternatives_AxisOnly_CountAsBound()
+    public void Alternatives_AxisOnly_CountAsBound_WithoutRepeatingTheActionsName()
     {
         PrimaryRow pitch = row(build(), "Ship", "Pitch");
 
         Assert.True(pitch.IsBound);
-        Assert.StartsWith("Pitch axis: ", pitch.Bindings);
-        Assert.DoesNotContain("Pitch up", pitch.Bindings);
+        Assert.Equal("Gamepad (Steam Input): Right stick Y", pitch.Bindings);
+        Assert.DoesNotContain("Pitch", pitch.Bindings);
         Assert.Equal("PitchAxisRaw", pitch.FocusControl);
     }
 

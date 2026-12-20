@@ -41,7 +41,7 @@ Decisions: `docs/decisions/v0.12.3.md`. Branch: `v0.12.3-primary-bindings`.
 - `PrimaryGroup(string Name, string? Problem, IReadOnlyList<PrimaryRow> Rows)`: the tab's display name; `Problem` is the `TabNode`'s (preset missing...), and then the rows are empty.
 - `PrimaryRow(string Name, string Bindings, bool IsBound, string FocusControl)`.
   - One control: `Bindings` is the control's bindings joined " | " (as `ControlRow.Text`).
-  - Several: each bound control as "<its readable name>: <bindings>", joined "; ". Example: "Yaw left: Keyboard: A; Yaw right: Keyboard: D".
+  - Several: each bound control as "<its readable name>: <bindings>", joined "; ". Example: "Yaw left: Keyboard: A; Yaw right: Keyboard: D". The name is left out when it is the action's own (the throttle axis is named "Throttle"), so an axis-only row reads "Device ...: Z axis".
   - None bound: `IsBound` false, `Bindings` "not bound".
   - A control not found in the tree (not in the preset's file) counts as unbound.
   - `FocusControl`: the first bound control, otherwise the first listed. Double-click opens the viewer there.
@@ -69,7 +69,7 @@ In-game names from `controls.json`; "/" means any of them.
 1. **set version**: csproj `<Version>0.12.3</Version>`, this heading, open `docs/devlog/v0.12.3.md`.
 ~~2. **primary list in controls.json**: the `primary` array (draft above), `ControlNames.Primary` and its parsing, tests (valid, missing, bad entries, unknown control names are kept: the tree decides). `docs/data.md`.~~
 ~~3. **PrimaryBindings**: the class and `PrimaryGroup`/`PrimaryRow`, tests over temp bindings folders (single control, alternatives with axis only and buttons only, nothing bound, control missing from the file, a tab whose preset is missing, group order).~~
-4. **The tab**: the Primary bindings page in `OptionSetsPage`, first and selected; async refresh with the versions refresh; warning colour; status; tooltip. Render-preview check at 100% and 150%.
+~~4. **The tab**: the Primary bindings page in `OptionSetsPage`, first and selected; async refresh with the versions refresh; warning colour; status; tooltip. Render-preview check at 100% and 150%.~~
 5. **Open in the viewer**: double-click/Enter opens the viewer at the control (`focus` parameter, unticks Hide unbound if needed).
 6. **docs**: README feature overview (Bindings tab), `docs/architecture.md`, smoke test item **AC. Primary bindings (v0.12.3)**, `docs/private/human-todo.md` lists AC and asks the owner to check the primary list against the game.
 

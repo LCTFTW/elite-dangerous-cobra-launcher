@@ -5,7 +5,8 @@ namespace ed_min_launcher_gui;
 /// words, whether anything is bound, and the control the viewer opens at.
 /// </summary>
 /// <param name="Bindings">One control: its bindings joined " | ". Several: each bound one as "name: bindings", joined
-/// "; ". Nothing bound: <see cref="PrimaryBindings.NotBound"/>.</param>
+/// "; ", without the name when it is the action's own ("Throttle" for the throttle axis). Nothing bound:
+/// <see cref="PrimaryBindings.NotBound"/>.</param>
 /// <param name="FocusControl">The first bound control, else the first listed (a game control name).</param>
 internal sealed record PrimaryRow(string Name, string Bindings, bool IsBound, string FocusControl);
 
@@ -71,7 +72,7 @@ internal static class PrimaryBindings
 
         string text = entry.Controls.Count == 1
             ? string.Join(" | ", bound[0].Bindings)
-            : string.Join("; ", bound.Select(c => c.Name + ": " + string.Join(" | ", c.Bindings)));
+            : string.Join("; ", bound.Select(c => (string.Equals(c.Name, entry.Name, StringComparison.OrdinalIgnoreCase) ? "" : c.Name + ": ") + string.Join(" | ", c.Bindings)));
         return new PrimaryRow(entry.Name, text, true, bound[0].RawName);
     }
 }

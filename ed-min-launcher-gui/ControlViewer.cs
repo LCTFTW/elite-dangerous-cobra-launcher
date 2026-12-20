@@ -233,12 +233,7 @@ internal sealed class ControlViewer : Form
         ControlNames names = ControlNames.Real;
         string? gameDir = store.Config.GameDir;
         NameMap yours = store.Config.DeviceNames;
-        (IReadOnlyList<TabNode> tabs, DeviceNames baseNames) = await Task.Run(() =>
-        {
-            string? schemes = PresetFiles.ControlSchemesFor(gameDir);
-            DeviceNames found = DeviceNames.Load(schemes, bindingsFolder).With(NameMap.Empty, WindowsDeviceNames.Real, DeviceTable.Real);
-            return (ControlTree.Build(names, bindingsFolder, schemes, found.With(yours)), found);
-        });
+        (IReadOnlyList<TabNode> tabs, DeviceNames baseNames) = await Task.Run(() => LoadTree(names, gameDir, yours, bindingsFolder));
 
         if (owner.IsDisposed || owner.FindForm() is not Form form || form.IsDisposed)
         {
@@ -256,6 +251,18 @@ internal sealed class ControlViewer : Form
         }
 
         viewer.Show(form);
+    }
+
+    /// <summary>
+    /// The tree for <paramref name="bindingsFolder"/> as the viewer shows it, and the device names without the user's
+    /// (<paramref name="yours"/> is applied to the tree only). Reads the game folder, the bindings and Windows' device
+    /// names (the registry): call it off the UI thread. Also the Bindings page's primary list (v0.12.3).
+    /// </summary>
+    internal static (IReadOnlyList<TabNode> Tabs, DeviceNames BaseNames) LoadTree(ControlNames names, string? gameDir, NameMap yours, string bindingsFolder)
+    {
+        string? schemes = PresetFiles.ControlSchemesFor(gameDir);
+        DeviceNames found = DeviceNames.Load(schemes, bindingsFolder).With(NameMap.Empty, WindowsDeviceNames.Real, DeviceTable.Real);
+        return (ControlTree.Build(names, bindingsFolder, schemes, found.With(yours)), found);
     }
 
     /// <summary>
