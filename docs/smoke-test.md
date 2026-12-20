@@ -325,3 +325,14 @@ Needs: a bindings set that a launch has changed before (it has backups), the lat
 - [ ] **Delete** a version: asks first, then it's gone. **Open folder** (or a double-click) opens the version's folder in Explorer.
 - [ ] Launch a profile that uses the set: while the game runs the line says the set is linked in and Save version and Restore are greyed out. Change a binding in game and quit: after the game closes a "Changed in game" row appears on its own.
 - [ ] Save more than 10 versions by hand and then play: the hand-saved ones are never removed (only the 10 newest automatic ones are kept).
+
+## AC. Primary bindings (v0.12.3)
+Needs: the game folder set, a custom bindings set (ideally one with a HOTAS or gamepad and one keyboard-only), the latest `dist\0.12.3-rc<n>`.
+- [ ] Configuration → Bindings: the right pane opens on **Primary bindings**, with Versions second. Nothing overlaps or is cut off at 100% and 150% display scaling, with the window zoom at its smallest and largest, and in light and dark.
+- [ ] Select a set: groups Ship controls, SRV controls, On foot controls, General controls; the status line says "N of M primary controls bound in set ...". Unbound actions read "not bound" in orange (readable in light and dark). No set selected: "Select a set to see its primary bindings."
+- [ ] Keyboard-only set: Pitch, Roll and Yaw show their keys ("Yaw left: Keyboard: A; Yaw right: Keyboard: D") and are not orange, though the axes are unbound. HOTAS set: an axis-only action shows just the axis ("Device ...: X axis"), not orange either.
+- [ ] A set whose SRV or On foot preset is built in (for example ConsoleX360): those groups show the preset's bindings, as View controls does. Clear the game folder in General: those groups say why they can't be read, no crash.
+- [ ] A long "Bound to" text shows whole in the row's tooltip.
+- [ ] Double-click a row (or select it and press Enter): the control viewer opens for that set with the control selected and its tab and section open. An unbound one is there too (greyed). Searching afterwards doesn't jump back to it.
+- [ ] Restore a version of the set, or play and change a binding: the list shows the new bindings without reselecting the set.
+- [ ] **Check the list against the game:** are the right controls in it, are any missing you'd call primary, and do the names read well? Tell Claude what to add, cut or rename (`controls.json`, `primary`).

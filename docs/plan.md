@@ -71,7 +71,7 @@ In-game names from `controls.json`; "/" means any of them.
 ~~3. **PrimaryBindings**: the class and `PrimaryGroup`/`PrimaryRow`, tests over temp bindings folders (single control, alternatives with axis only and buttons only, nothing bound, control missing from the file, a tab whose preset is missing, group order).~~
 ~~4. **The tab**: the Primary bindings page in `OptionSetsPage`, first and selected; async refresh with the versions refresh; warning colour; status; tooltip. Render-preview check at 100% and 150%.~~
 ~~5. **Open in the viewer**: double-click/Enter opens the viewer at the control (`focus` parameter; "Hide unbound" starts off in a new viewer, so nothing to untick).~~
-6. **docs**: README feature overview (Bindings tab), `docs/architecture.md`, smoke test item **AC. Primary bindings (v0.12.3)**, `docs/private/human-todo.md` lists AC and asks the owner to check the primary list against the game.
+~~6. **docs**: README feature overview (Bindings tab), `docs/architecture.md`, smoke test item **AC. Primary bindings (v0.12.3)**, `docs/private/human-todo.md` lists AC and asks the owner to check the primary list against the game.~~
 
 ## Done when
 - The Bindings page opens on Primary bindings for the selected set; grouped Ship / SRV / On foot / General; unbound actions in a warning colour; an action bound by buttons only, or axis only, is not a gap.
