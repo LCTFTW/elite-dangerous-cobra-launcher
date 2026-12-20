@@ -36,6 +36,12 @@ internal sealed class ControlViewer : Form
     /// <summary>Why <c>controls.json</c> couldn't be used fully, shown in the status line; or null.</summary>
     private readonly string? tableProblem;
 
+    /// <summary>
+    /// The control (game name) to select when the tree is first filled (v0.12.3, from the Bindings page's primary list);
+    /// cleared by the first fill, so a later search doesn't jump back to it.
+    /// </summary>
+    private string? focusControl;
+
     /// <param name="upload">What "Upload to EDRefCard" does; null hides the button (previews).</param>
     /// <param name="devices">What "Devices" does (v0.12.1); null hides the button.</param>
     /// <param name="names">The device names the tree was built with (v0.12.1, the device test); null: none.</param>
@@ -228,17 +234,13 @@ internal sealed class ControlViewer : Form
     /// <param name="title">"Set HOTAS", "game's current bindings".</param>
     /// <param name="description">The description an EDRefCard upload starts with.</param>
     /// <param name="log">The console, for the upload.</param>
-    public static async Task ShowFor(Control owner, AppStore store, string title, string bindingsFolder, string description, Action<string> log)
+    /// <param name="focus">A control (game name) to select and scroll to (v0.12.3); null: none.</param>
+    public static async Task ShowFor(Control owner, AppStore store, string title, string bindingsFolder, string description, Action<string> log, string? focus = null)
     {
         ControlNames names = ControlNames.Real;
         string? gameDir = store.Config.GameDir;
         NameMap yours = store.Config.DeviceNames;
-        (IReadOnlyList<TabNode> tabs, DeviceNames baseNames) = await Task.Run(() =>
-        {
-            string? schemes = PresetFiles.ControlSchemesFor(gameDir);
-            DeviceNames found = DeviceNames.Load(schemes, bindingsFolder).With(NameMap.Empty, WindowsDeviceNames.Real, DeviceTable.Real);
-            return (ControlTree.Build(names, bindingsFolder, schemes, found.With(yours)), found);
-        });
+        (IReadOnlyList<TabNode> tabs, DeviceNames baseNames) = await Task.Run(() => LoadTree(names, gameDir, yours, bindingsFolder));
 
         if (owner.IsDisposed || owner.FindForm() is not Form form || form.IsDisposed)
         {
@@ -255,7 +257,20 @@ internal sealed class ControlViewer : Form
             viewer.Font = new Font(viewer.Font.FontFamily, (float)(viewer.Font.Size * zoom), viewer.Font.Style);
         }
 
+        viewer.focusControl = focus;
         viewer.Show(form);
+    }
+
+    /// <summary>
+    /// The tree for <paramref name="bindingsFolder"/> as the viewer shows it, and the device names without the user's
+    /// (<paramref name="yours"/> is applied to the tree only). Reads the game folder, the bindings and Windows' device
+    /// names (the registry): call it off the UI thread. Also the Bindings page's primary list (v0.12.3).
+    /// </summary>
+    internal static (IReadOnlyList<TabNode> Tabs, DeviceNames BaseNames) LoadTree(ControlNames names, string? gameDir, NameMap yours, string bindingsFolder)
+    {
+        string? schemes = PresetFiles.ControlSchemesFor(gameDir);
+        DeviceNames found = DeviceNames.Load(schemes, bindingsFolder).With(NameMap.Empty, WindowsDeviceNames.Real, DeviceTable.Real);
+        return (ControlTree.Build(names, bindingsFolder, schemes, found.With(yours)), found);
     }
 
     /// <summary>
@@ -413,6 +428,7 @@ internal sealed class ControlViewer : Form
         bool searching = deviceTest ? this.testInput != null : this.search.Text.Trim().Length > 0;
         int count = 0;
         var expand = new List<TreeNode>();
+        TreeNode? focusNode = null;
 
         this.tree.BeginUpdate();
         try
@@ -432,11 +448,16 @@ internal sealed class ControlViewer : Form
                     foreach (ControlRow row in section.Controls)
                     {
                         count++;
-                        sectionNode.Nodes.Add(new TreeNode(row.Text)
+                        var node = new TreeNode(row.Text)
                         {
                             ToolTipText = row.RawName,
                             ForeColor = row.IsBound ? SystemColors.WindowText : SystemColors.GrayText,
-                        });
+                        };
+                        sectionNode.Nodes.Add(node);
+                        if (focusNode == null && this.focusControl != null && string.Equals(row.RawName, this.focusControl, StringComparison.Ordinal))
+                        {
+                            focusNode = node;
+                        }
                     }
 
                     if (searching)
@@ -461,6 +482,16 @@ internal sealed class ControlViewer : Form
         if (this.tree.Nodes.Count > 0)
         {
             this.tree.Nodes[0].EnsureVisible();
+        }
+
+        // Opened at a control (v0.12.3): opens its tab and section, scrolls to it and selects it. Only on the first fill
+        // (OnShown), found or not (a control missing from the file isn't in the tree), so a later search never jumps.
+        this.focusControl = null;
+        if (focusNode != null)
+        {
+            focusNode.EnsureVisible();
+            this.tree.SelectedNode = focusNode;
+            ActiveControl = this.tree;
         }
 
         if (deviceTest)

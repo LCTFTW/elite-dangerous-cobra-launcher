@@ -13,6 +13,13 @@ internal sealed record ControlSection(string Id, string Name);
 internal sealed record ControlInfo(string Section, string Name);
 
 /// <summary>
+/// An entry of the primary bindings list (v0.12.3): one action ("Yaw"), the in-game tab it belongs to (a tab id), the
+/// controls that can do it (an axis and its buttons, or one control) in the order they are shown, and whether it is
+/// in the default list (otherwise it only pairs the controls for the Edit list window).
+/// </summary>
+internal sealed record PrimaryEntry(string Tab, string Name, IReadOnlyList<string> Controls, bool Default = true);
+
+/// <summary>
 /// Readable names and in-game tabs for the controls of a <c>.binds</c> file, from <c>controls.json</c> next to the exe
 /// (v0.12; names from EDRefCard2, MIT, <c>THIRD-PARTY-NOTICES.md</c>). Read-only. A missing or broken file gives no
 /// tabs and a problem text: every control then shows under "Other" with its raw name.
@@ -28,11 +35,14 @@ internal sealed class ControlNames
 
     private readonly Dictionary<string, ControlInfo> controls;
 
-    private ControlNames(IReadOnlyList<ControlTab> tabs, Dictionary<string, ControlInfo> controls, string? problem)
+    private ControlNames(IReadOnlyList<ControlTab> tabs, Dictionary<string, ControlInfo> controls, string? problem, IReadOnlyList<PrimaryEntry>? primary = null,
+        IReadOnlyList<string>? order = null)
     {
         Tabs = tabs;
         this.controls = controls;
         Problem = problem;
+        Primary = primary ?? [];
+        Order = order ?? [];
     }
 
     /// <summary>The table shipped next to the exe, read once per run.</summary>
@@ -40,6 +50,12 @@ internal sealed class ControlNames
 
     /// <summary>The tabs in menu order.</summary>
     public IReadOnlyList<ControlTab> Tabs { get; }
+
+    /// <summary>The known controls in the file's order (v0.12.3), which follows the in-game menu within a section.</summary>
+    public IReadOnlyList<string> Order { get; }
+
+    /// <summary>The primary bindings list (v0.12.3) in file order; empty when the file has none.</summary>
+    public IReadOnlyList<PrimaryEntry> Primary { get; }
 
     /// <summary>Why the table is empty or incomplete, or null.</summary>
     public string? Problem { get; }
@@ -67,6 +83,8 @@ internal sealed class ControlNames
     /// <summary>
     /// Parses the table. Tabs and sections without an id or name, sections listed twice, and controls whose section
     /// isn't listed are left out and counted in the problem; a tab's preset is clamped to the <c>StartPreset</c> lines.
+    /// Primary entries (v0.12.3) without a name or controls, or with a tab that isn't listed, are left out the same way;
+    /// their control names aren't checked (the bindings decide what's there).
     /// </summary>
     public static ControlNames Parse(string text)
     {
@@ -117,6 +135,7 @@ internal sealed class ControlNames
         }
 
         var controls = new Dictionary<string, ControlInfo>(StringComparer.Ordinal);
+        var order = new List<string>();
         foreach ((string name, ControlEntry? entry) in file.Controls ?? [])
         {
             if (entry?.Section is not string section || !sectionIds.Contains(section) || string.IsNullOrWhiteSpace(entry.Name))
@@ -126,9 +145,24 @@ internal sealed class ControlNames
             }
 
             controls[name] = new ControlInfo(section, entry.Name);
+            order.Add(name);
         }
 
-        return new ControlNames(tabs, controls, skipped == 0 ? null : FileName + ": " + skipped + " entries skipped (missing names or unknown sections).");
+        var tabIds = new HashSet<string>(tabs.Select(t => t.Id), StringComparer.Ordinal);
+        var primary = new List<PrimaryEntry>();
+        foreach (PrimaryJson? entry in file.Primary ?? [])
+        {
+            List<string> names = [.. (entry?.Controls ?? []).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!).Distinct(StringComparer.Ordinal)];
+            if (entry?.Tab is not string tab || !tabIds.Contains(tab) || string.IsNullOrWhiteSpace(entry.Name) || names.Count == 0)
+            {
+                skipped++;
+                continue;
+            }
+
+            primary.Add(new PrimaryEntry(tab, entry.Name, names, entry.Default ?? true));
+        }
+
+        return new ControlNames(tabs, controls, skipped == 0 ? null : FileName + ": " + skipped + " entries skipped (missing names or controls, or unknown sections or tabs).", primary, order);
     }
 
     private static ControlNames empty(string problem) => new([], new(StringComparer.Ordinal), problem);
@@ -140,6 +174,19 @@ internal sealed class ControlNames
         [JsonPropertyName("tabs")] public List<TabEntry?>? Tabs { get; init; }
 
         [JsonPropertyName("controls")] public Dictionary<string, ControlEntry?>? Controls { get; init; }
+
+        [JsonPropertyName("primary")] public List<PrimaryJson?>? Primary { get; init; }
+    }
+
+    private sealed class PrimaryJson
+    {
+        [JsonPropertyName("tab")] public string? Tab { get; init; }
+
+        [JsonPropertyName("name")] public string? Name { get; init; }
+
+        [JsonPropertyName("controls")] public List<string?>? Controls { get; init; }
+
+        [JsonPropertyName("default")] public bool? Default { get; init; }
     }
 
     private sealed class TabEntry

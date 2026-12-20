@@ -2,6 +2,16 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.12.3: the primary bindings tab (2026-12-21)
+Branch `v0.12.3-primary-bindings`. Decisions: `docs/decisions/v0.12.3.md`. Devlog: `docs/devlog/v0.12.3.md`.
+- **Primary bindings** tab, first in the Bindings page's right pane (before Versions): the selected set's key ship controls (Pitch, Roll, Yaw, Throttle, Lateral and Vertical thrust, Boost, Frame shift, Fire 1 and 2), so a glance tells which set it is. One row per action with every control that can do it (an axis or its two buttons); "not bound" in a warning colour only when none is bound. Tabs on a built-in preset show the preset's bindings, as the viewer does. Problems show as the tab's status text.
+- **Open in the viewer:** double-click or Enter opens the control viewer for that set at the control (`ControlViewer.ShowFor` takes a `focus`).
+- **Edit list:** a window with a checkbox tree of every control (tab, section, action) in game order, search, Defaults / OK / Cancel. One list for every set, `primaryControls` in `gui_settings.json` (null while it equals the defaults, which come from `primary` in `controls.json`). Read-only in a secondary window.
+- Two columns, Control and Bound to, instead of Primary / Secondary (an action with alternatives doesn't fit them); the owner kept it at rc5.
+- One review round (5 findings), all fixed; after rc2 the list went from 77 actions over four tabs to 10 ship ones, without blue group headings.
+- Merged on the owner's request after rc5 ("Good enough", 2026-12-21), pushed to the private repo only; smoke AC stays open in `docs/private/human-todo.md` until reported.
+- 892 unit tests.
+
 ## v0.12.2: versions of bindings sets (2026-12-20)
 Branch `v0.12.2-set-versions`. Decisions: `docs/decisions/v0.12.2.md`. Devlog: `docs/devlog/v0.12.2.md`.
 - **Split Bindings tab:** the sets list on the left, a **Versions** tab on the right (v0.12.3 adds the primary bindings tab next to it). The Graphics tab is unchanged.

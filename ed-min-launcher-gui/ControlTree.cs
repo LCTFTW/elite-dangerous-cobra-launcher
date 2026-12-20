@@ -42,7 +42,9 @@ internal static class ControlTree
 
     /// <summary>
     /// Builds the tree for the bindings in <paramref name="bindingsFolder"/>, with built-in presets from
-    /// <paramref name="controlSchemesFolder"/> (null when the game folder isn't known).
+    /// <paramref name="controlSchemesFolder"/> (null when the game folder isn't known). The result starts with one node
+    /// per <see cref="ControlNames.Tabs"/> entry, in that order (<see cref="PrimaryBindings"/> relies on it), then
+    /// "Other" if there are unknown controls.
     /// </summary>
     public static IReadOnlyList<TabNode> Build(ControlNames names, string bindingsFolder, string? controlSchemesFolder, DeviceNames devices)
     {

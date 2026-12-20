@@ -94,17 +94,22 @@ public sealed class CodeLayoutTests : IDisposable
         int height = CodeLayout.Scaled(CodeLayout.ButtonHeight, factor);
         Assert.All(page.Controls.OfType<Button>(), b => Assert.InRange(b.Height, height - 1, height + 1));
 
-        // v0.12.2: the versions pane on the Bindings page only, its tab's controls inside the tab.
+        // v0.12.2/v0.12.3: the right pane on the Bindings page only, Primary bindings first; each tab's controls inside it.
         if (!bindings)
         {
             Assert.Null(sets.Pane);
             return;
         }
 
-        TabPage versions = Assert.Single(sets.Pane!.TabPages.Cast<TabPage>());
-        Assert.Empty(CodeLayout.Overlaps(versions));
-        Assert.Empty(CodeLayout.Outside(versions));
-        Assert.All(versions.Controls.OfType<Button>(), b => Assert.InRange(b.Height, height - 1, height + 1));
+        Assert.Equal(["Primary bindings", "Versions"], sets.Pane!.TabPages.Cast<TabPage>().Select(t => t.Text));
+        foreach (TabPage tab in sets.Pane.TabPages)
+        {
+            Assert.Empty(CodeLayout.Overlaps(tab));
+            Assert.Empty(CodeLayout.Outside(tab));
+            // Primary bindings' Edit list is a little lower than the other buttons (owner, rc4).
+            int expected = tab.Text == "Primary bindings" ? CodeLayout.Scaled(OptionSetsPage.EditListHeight, factor) : height;
+            Assert.All(tab.Controls.OfType<Button>(), b => Assert.InRange(b.Height, expected - 1, expected + 1));
+        }
     }
 
     [Theory]

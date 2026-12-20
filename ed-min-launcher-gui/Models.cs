@@ -46,6 +46,11 @@ internal sealed record AppConfig
     /// <c>231D0200</c>, or the game's name). Empty when missing.
     /// </summary>
     [JsonPropertyName("deviceNames")] public NameMap DeviceNames { get; init; } = NameMap.Empty;
+    /// <summary>
+    /// v0.12.3: the Primary bindings tab's list, by action id (a control's game name; for an axis paired with its
+    /// buttons, the pair's first control). Null (missing or not a list) means the shipped defaults.
+    /// </summary>
+    [JsonPropertyName("primaryControls")] public NameList? PrimaryControls { get; init; }
 }
 
 /// <summary>One entry of gui_companions.json (v0.6): an exe the GUI starts around a launch.</summary>
@@ -254,6 +259,68 @@ internal sealed class NameMapConverter : JsonConverter<NameMap>
         }
 
         writer.WriteEndObject();
+    }
+}
+
+/// <summary>
+/// A read-only string list with value equality (v0.12.3), so <see cref="AppConfig"/> still compares by value. Blank
+/// entries and repeats are dropped (case-sensitive, like the game's control names). Saved as a JSON array; anything
+/// that isn't an array reads as null, and non-string items are left out.
+/// </summary>
+[JsonConverter(typeof(NameListConverter))]
+internal sealed class NameList : IReadOnlyList<string>, IEquatable<NameList>
+{
+    private readonly string[] items;
+
+    private NameList(string[] items) => this.items = items;
+
+    public static NameList Create(IEnumerable<string?> items) =>
+        new([.. items.Select(i => i?.Trim()).OfType<string>().Where(i => i.Length > 0).Distinct(StringComparer.Ordinal)]);
+
+    public int Count => items.Length;
+    public string this[int index] => items[index];
+
+    public bool Equals(NameList? other) => other is not null && items.AsSpan().SequenceEqual(other.items);
+    public override bool Equals(object? obj) => Equals(obj as NameList);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        foreach (string item in items)
+        {
+            hash.Add(item, StringComparer.Ordinal);
+        }
+
+        return hash.ToHashCode();
+    }
+
+    public IEnumerator<string> GetEnumerator() => ((IEnumerable<string>)items).GetEnumerator();
+    IEnumerator IEnumerable.GetEnumerator() => items.GetEnumerator();
+}
+
+internal sealed class NameListConverter : JsonConverter<NameList>
+{
+    public override NameList? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType != JsonTokenType.StartArray)
+        {
+            reader.Skip();
+            return null;
+        }
+
+        using JsonDocument doc = JsonDocument.ParseValue(ref reader);
+        return NameList.Create(doc.RootElement.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()));
+    }
+
+    public override void Write(Utf8JsonWriter writer, NameList value, JsonSerializerOptions options)
+    {
+        writer.WriteStartArray();
+        foreach (string item in value)
+        {
+            writer.WriteStringValue(item);
+        }
+
+        writer.WriteEndArray();
     }
 }
 

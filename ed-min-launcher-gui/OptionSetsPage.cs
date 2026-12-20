@@ -5,7 +5,8 @@ namespace ed_min_launcher_gui;
 /// <summary>
 /// One Configuration sub-tab for a kind of options sets (Bindings, Graphics): the set list and its buttons. The swap
 /// around each run lives in <see cref="OptionsSwapRunner"/>; the list refreshes when its restore finishes. Bindings
-/// (v0.12.2): the list on the left, the selected set's versions in a tab on the right (<see cref="SetVersions"/>).
+/// (v0.12.2): the list on the left, on the right the selected set's primary bindings (v0.12.3, <see cref="PrimaryBindings"/>)
+/// and its versions (<see cref="SetVersions"/>) in two tabs.
 /// Built in code so both tabs share it. UI thread only; set file work runs on a worker thread through <c>busy</c>.
 /// </summary>
 internal sealed class OptionSetsPage
@@ -13,7 +14,10 @@ internal sealed class OptionSetsPage
     /// <summary>The designer width of the Configuration sub-tab pages (797 at 100%).</summary>
     private const int DesignedPageWidth = 797;
 
-    /// <summary>Where the versions pane starts on the Bindings page, in 100% units; the set list ends 6 before it.</summary>
+    /// <summary>The Primary bindings tab's Edit list button height, in 100% units: a little lower than the others (owner, rc4).</summary>
+    internal const int EditListHeight = 20;
+
+    /// <summary>Where the right pane starts on the Bindings page, in 100% units; the set list ends 6 before it.</summary>
     private const int PaneLeft = 340;
 
     private readonly TabPage page;
@@ -30,6 +34,19 @@ internal sealed class OptionSetsPage
 
     /// <summary>Raised by every versions refresh, so a slower earlier one doesn't overwrite a newer one.</summary>
     private int versionsGeneration;
+
+    /// <summary>The primary bindings tab (Bindings only, v0.12.3); null on the Graphics page.</summary>
+    private readonly ListView? primaryList;
+    private readonly Label? primaryStatus;
+
+    /// <summary>Raised by every primary refresh, like <see cref="versionsGeneration"/>.</summary>
+    private int primaryGeneration;
+
+    /// <summary>The set the primary list shows (null: none), so a double-click opens that one even while a newer refresh runs.</summary>
+    private string? primarySet;
+
+    /// <summary>True while <see cref="RefreshList"/> rebinds the list: its selection events don't refresh the pane, RefreshList does once.</summary>
+    private bool rebinding;
 
     /// <summary>The shown set is linked in for a running game: no restore.</summary>
     private bool versionsInUse;
@@ -115,8 +132,15 @@ internal sealed class OptionSetsPage
                 button.Enabled = false;
             }
 
-            pane = [buildVersionsPane(font, factor, new Rectangle(PaneLeft, 97, width - 6 - PaneLeft, height - 103), out this.versionsList, out this.versionsStatus)];
-            this.list.SelectedIndexChanged += (_, _) => RefreshVersions();
+            pane = [buildPane(font, factor, new Rectangle(PaneLeft, 97, width - 6 - PaneLeft, height - 103),
+                out this.primaryList, out this.primaryStatus, out this.versionsList, out this.versionsStatus)];
+            this.list.SelectedIndexChanged += (_, _) =>
+            {
+                if (!this.rebinding)
+                {
+                    refreshPane();
+                }
+            };
         }
         if (bindings)
         {
@@ -143,7 +167,7 @@ internal sealed class OptionSetsPage
 
     public OptionsSwap Swap { get; }
 
-    /// <summary>The versions pane's tab control (Bindings only), for layout tests.</summary>
+    /// <summary>The right pane's tab control (Bindings only): Primary bindings, then Versions. For layout tests.</summary>
     internal TabControl? Pane { get; private set; }
 
     public OptionsKind Kind => Swap.Kind;
@@ -185,16 +209,33 @@ internal sealed class OptionSetsPage
             .ToList();
 
         select ??= selectedSet();
-        this.list.DataSource = null;
-        this.list.DisplayMember = "Value";
-        this.list.ValueMember = "Key";
-        this.list.DataSource = items;
-        int index = items.FindIndex(i => string.Equals(i.Key, select, StringComparison.OrdinalIgnoreCase));
+        // Rebinding fires SelectedIndexChanged several times; the pane is refreshed once, below.
+        this.rebinding = true;
+        try
+        {
+            this.list.DataSource = null;
+            this.list.DisplayMember = "Value";
+            this.list.ValueMember = "Key";
+            this.list.DataSource = items;
+            int index = items.FindIndex(i => string.Equals(i.Key, select, StringComparison.OrdinalIgnoreCase));
 
-        // Use the control's own Items.Count, not our list: a list that isn't bound to the form any more (while closing) stays empty.
-        int count = this.list.Items.Count;
-        this.list.SelectedIndex = index >= 0 && index < count ? index : count > 0 ? 0 : -1;
-        // Also when the selection stayed: a launch that just ended may have added a version.
+            // Use the control's own Items.Count, not our list: a list that isn't bound to the form any more (while closing) stays empty.
+            int count = this.list.Items.Count;
+            this.list.SelectedIndex = index >= 0 && index < count ? index : count > 0 ? 0 : -1;
+        }
+        finally
+        {
+            this.rebinding = false;
+        }
+
+        // Also when the selection stayed: a launch that just ended may have added a version or changed the set.
+        refreshPane();
+    }
+
+    /// <summary>Both tabs of the right pane, for the selected set (Bindings only; nothing on the Graphics page).</summary>
+    private void refreshPane()
+    {
+        RefreshPrimary();
         RefreshVersions();
     }
 
@@ -367,6 +408,19 @@ internal sealed class OptionSetsPage
         await ControlViewer.ShowFor(this.page, this.store, "set " + set, Swap.SetFolder(set), set, this.log);
     }
 
+    /// <summary>The control viewer for the set the primary list shows, at the selected row's control (v0.12.3). Read-only.</summary>
+    private async void viewPrimary_Click(object? sender, EventArgs e)
+    {
+        // The set the list was built for, not the selection: a newer refresh may still be reading another set.
+        string? set = this.primarySet;
+        if (set == null || this.primaryList is not { SelectedItems.Count: > 0 } list || list.SelectedItems[0].Tag is not PrimaryRow row)
+        {
+            return;
+        }
+
+        await ControlViewer.ShowFor(this.page, this.store, "set " + set, Swap.SetFolder(set), set, this.log, row.FocusControl);
+    }
+
     /// <summary>The control viewer for the game's own bindings folder, or the set linked in for a running game (v0.12).</summary>
     private async void viewGame_Click(object? sender, EventArgs e)
     {
@@ -384,19 +438,25 @@ internal sealed class OptionSetsPage
     }
 
     /// <summary>
-    /// The right half of the Bindings page (v0.12.2): a tab control whose one tab, Versions, has the buttons, a status
-    /// line and the list. v0.12.3 adds a tab next to it. Laid out in 100% units like the rest of the page.
+    /// The right half of the Bindings page: a tab control with Primary bindings (v0.12.3, first and selected) and
+    /// Versions (v0.12.2). Laid out in 100% units like the rest of the page.
     /// </summary>
-    private TabControl buildVersionsPane(Font font, float factor, Rectangle bounds, out ListView versionsList, out Label status)
+    private TabControl buildPane(Font font, float factor, Rectangle bounds, out ListView primaryList, out Label primaryStatus, out ListView versionsList, out Label status)
     {
         var tabs = new TabControl { Bounds = bounds };
-        // An unshown TabControl leaves its page at 200x100 (docs/gotchas.md): give it the size it gets once shown.
-        var tab = new TabPage("Versions")
+        // An unshown TabControl leaves its page at 200x100 (docs/gotchas.md): give each page the size it gets once shown.
+        TabPage newPage(string text) => new(text)
         {
             Location = new Point(4, 24),
             Size = new Size(bounds.Width - 8, bounds.Height - 28),
             UseVisualStyleBackColor = !Application.IsDarkModeEnabled,
         };
+
+        TabPage primary = newPage("Primary bindings");
+        tabs.TabPages.Add(primary);
+        buildPrimaryTab(primary, font, factor, out primaryList, out primaryStatus);
+
+        var tab = newPage("Versions");
         tabs.TabPages.Add(tab);
         int innerWidth = tab.Width;
 
@@ -426,6 +486,173 @@ internal sealed class OptionSetsPage
         tab.Controls.AddRange([.. row, status, versionsList]);
         Pane = tabs;
         return tabs;
+    }
+
+    /// <summary>
+    /// The Primary bindings tab (v0.12.3): a status line and a list (Control, Bound to), with a heading row per
+    /// in-game tab when the list spans several.
+    /// Read-only; double-click or Enter opens the viewer at the control.
+    /// </summary>
+    private void buildPrimaryTab(TabPage tab, Font font, float factor, out ListView list, out Label status)
+    {
+        int innerWidth = tab.Width;
+        // Edit list under the list, a little lower than the other buttons (owner, rc4).
+        Button[] row = CodeLayout.PlaceRow(6, tab.Height - 6 - EditListHeight, font, factor, 75, Ui.NewButton("Edit list", editPrimary_Click));
+        foreach (Button button in row)
+        {
+            button.Height = EditListHeight;
+        }
+
+        status = new Label
+        {
+            Location = new Point(7, 6),
+            Size = new Size(innerWidth - 13, 30),
+            Text = "Select a set to see its primary bindings.",
+        };
+        list = new ListView
+        {
+            FullRowSelect = true,
+            HideSelection = false,
+            Location = new Point(7, 39),
+            MultiSelect = false,
+            ShowItemToolTips = true,
+            Size = new Size(innerWidth - 13, tab.Height - 39 - 6 - EditListHeight - 6),
+            View = View.Details,
+        };
+        // Column widths aren't scaled by Control.Scale: scale them here (the window zoom takes it from there).
+        list.Columns.Add("Control", CodeLayout.Scaled(150, factor));
+        list.Columns.Add("Bound to", CodeLayout.Scaled(innerWidth - 13 - 150 - 25, factor));
+        list.DoubleClick += viewPrimary_Click;
+        list.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;
+                viewPrimary_Click(null, EventArgs.Empty);
+            }
+        };
+        tab.Controls.AddRange([.. row, status, list]);
+    }
+
+    /// <summary>
+    /// "Edit list" (v0.12.3): the window with a checkbox per control; OK saves the list for every set (null when it is
+    /// the defaults) and redraws the tab. In a secondary window the list applies until it closes (the store doesn't save).
+    /// </summary>
+    private void editPrimary_Click(object? sender, EventArgs e)
+    {
+        const string title = "Primary bindings";
+        ControlNames names = ControlNames.Real;
+        IReadOnlyList<PrimaryAction> catalog = PrimaryBindings.Catalog(names);
+        if (catalog.Count == 0)
+        {
+            Ui.Info(this.page, "There are no controls to choose from: " + (names.Problem ?? ControlNames.FileName + " has none."), title);
+            return;
+        }
+
+        IReadOnlyList<string> defaults = PrimaryBindings.Defaults(names);
+        IReadOnlyList<string>? picked = PrimaryControlsDialog.Ask(this.page, catalog, defaults, this.store.Config.PrimaryControls ?? defaults, !this.store.ReadOnly);
+        if (picked == null)
+        {
+            return;
+        }
+
+        NameList? save = PrimaryBindings.ToSave(names, picked);
+        if (Equals(save, this.store.Config.PrimaryControls))
+        {
+            return;
+        }
+
+        if (Ui.TrySave(this.page, title, () => this.store.UpdateConfig(c => c with { PrimaryControls = save }), log: this.log))
+        {
+            RefreshPrimary();
+        }
+    }
+
+    /// <summary>"Not bound" rows (v0.12.3): orange that reads on the light and the dark list background.</summary>
+    private static Color WarningText => Application.IsDarkModeEnabled ? Color.FromArgb(255, 160, 90) : Color.FromArgb(176, 64, 0);
+
+    /// <summary>
+    /// Reads the selected set's primary bindings off the UI thread (the viewer's tree, <see cref="ControlViewer.LoadTree"/>)
+    /// and shows them. Never throws: what can't be read is the status line.
+    /// </summary>
+    public async void RefreshPrimary()
+    {
+        if (this.primaryList == null || this.primaryStatus == null || this.closing)
+        {
+            return;
+        }
+
+        int generation = ++this.primaryGeneration;
+        string? set = selectedSet();
+        if (set == null)
+        {
+            showPrimary(null, [], "Select a set to see its primary bindings.");
+            return;
+        }
+
+        ControlNames names = ControlNames.Real;
+        string? gameDir = this.store.Config.GameDir;
+        NameMap yours = this.store.Config.DeviceNames;
+        NameList? chosen = this.store.Config.PrimaryControls;
+        string folder = Swap.SetFolder(set);
+        IReadOnlyList<PrimaryGroup> groups = [];
+        string text;
+        try
+        {
+            groups = await Task.Run(() => PrimaryBindings.Build(names, ControlViewer.LoadTree(names, gameDir, yours, folder).Tabs, chosen));
+            text = groups.Count == 0 ? "No primary bindings chosen: pick some with Edit list." + (names.Problem == null ? "" : " " + names.Problem)
+                : !PrimaryBindings.AnyRows(groups) ? "The bindings of set " + set + " couldn't be read (below)."
+                : PrimaryBindings.Summary(groups) + " in set " + set + ". Double-click one to see it in the viewer."
+                    + (names.Problem == null ? "" : " " + names.Problem);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            text = "Couldn't read the bindings of set " + set + ": " + ex.Message;
+        }
+
+        if (generation != this.primaryGeneration || this.closing)
+        {
+            return;
+        }
+
+        showPrimary(set, groups, text);
+    }
+
+    private void showPrimary(string? set, IReadOnlyList<PrimaryGroup> groups, string status)
+    {
+        ListView list = this.primaryList!;
+        this.primaryStatus!.Text = status;
+        this.primarySet = set;
+        list.BeginUpdate();
+        list.Items.Clear();
+        foreach (PrimaryGroup group in groups)
+        {
+            // A heading row only when there are several groups (the shipped list is Ship only). Not ListView groups:
+            // their blue headings were hard to read (owner, rc2).
+            if (groups.Count > 1)
+            {
+                list.Items.Add(new ListViewItem([group.Name, ""]) { ForeColor = SystemColors.ControlText, BackColor = SystemColors.Control });
+            }
+
+            if (group.Problem != null)
+            {
+                list.Items.Add(new ListViewItem([group.Problem, ""]) { ForeColor = SystemColors.GrayText, ToolTipText = group.Problem });
+                continue;
+            }
+
+            foreach (PrimaryRow row in group.Rows)
+            {
+                // The Bound to column is a sub-item, which ShowItemToolTips doesn't cover on its own.
+                list.Items.Add(new ListViewItem([row.Name, row.Bindings])
+                {
+                    Tag = row,
+                    ToolTipText = row.Name + ": " + row.Bindings,
+                    ForeColor = row.IsBound ? SystemColors.WindowText : WarningText,
+                });
+            }
+        }
+
+        list.EndUpdate();
     }
 
     /// <summary>The selected version, or null.</summary>
@@ -565,13 +792,14 @@ internal sealed class OptionSetsPage
         string? safety = await busy(title, () => this.versions.Restore(set, version).Folder);
         if (safety == null || this.closing)
         {
-            RefreshVersions();
+            refreshPane();
             return;
         }
 
         this.log(string.Equals(safety, version.Folder, StringComparison.OrdinalIgnoreCase)
             ? "Set " + set + " already has the files of the version of " + when + "; nothing to restore."
             : "Restored " + this.noun + " set " + set + " to the version of " + when + "; its files from before are kept as the newest version.");
+        RefreshPrimary();
         RefreshVersions(version.Folder);
     }
 

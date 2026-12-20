@@ -1,2 +1,2 @@
 # Plan
-No version in progress. Next: v0.12.3, the primary bindings tab next to Versions (`docs/backlog.md`, "Before 1.0").
+No version in progress. Next: v0.13, the same treatment for the Graphics tab (`docs/backlog.md`, "Before 1.0").
