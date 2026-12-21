@@ -307,4 +307,54 @@ public sealed class GraphicsSettingsTests : IDisposable
         Assert.Equal("1", key.Single(k => k.Name == "Supersampling").Value);
         Assert.Equal("Settings file version", view.Sections.Single(s => s.Name == "Other").Rows.Single(r => r.Id == "settings:Version").Name);
     }
+
+    [Fact]
+    public void CustomHud_CommentedOutColour_IsNo()
+    {
+        string commented = Set("Custom", (GraphicsSettings.OverridesFile, "<GraphicsConfig><!-- <GUIColour><Default/></GUIColour> --></GraphicsConfig>"));
+        Assert.False(GraphicsSettings.Read(this.names, commented, null).CustomHud);
+
+        string real = Set("Custom", (GraphicsSettings.OverridesFile, "<GraphicsConfig><GUIColour><Default/></GUIColour></GraphicsConfig>"));
+        Assert.True(GraphicsSettings.Read(this.names, real, null).CustomHud);
+    }
+
+    [Fact]
+    public void BrokenSettingsXml_SaysItCouldNotBeRead()
+    {
+        string set = this.temp.Dir("broken");
+        File.WriteAllText(Path.Combine(set, GraphicsSettings.SettingsFile), "<GraphicsOptions><PresetName>Hi");
+
+        GraphicsView view = GraphicsSettings.Read(this.names, set, null);
+
+        Assert.Equal("Settings.xml couldn't be read, so the quality preset isn't known.", Section(view, "Quality").Problem);
+    }
+
+    [Fact]
+    public void Key_FrameRate_OnlyMaximum_AndTrimmedNumber()
+    {
+        string only = this.temp.Dir("only");
+        File.WriteAllText(Path.Combine(only, GraphicsSettings.DisplayFile), "<DisplayConfig><MaxFramesPerSecond>60.000000</MaxFramesPerSecond></DisplayConfig>");
+        string on = this.temp.Dir("on");
+        File.WriteAllText(Path.Combine(on, GraphicsSettings.DisplayFile),
+            "<DisplayConfig><LimitFrameRate>true</LimitFrameRate><MaxFramesPerSecond>60.000000</MaxFramesPerSecond></DisplayConfig>");
+
+        Assert.Equal("?", GraphicsSettings.Key(this.names, GraphicsSettings.Read(this.names, only, null))[3].Value);
+        Assert.Equal("60 fps", GraphicsSettings.Key(this.names, GraphicsSettings.Read(this.names, on, null))[3].Value);
+    }
+
+    [Fact]
+    public void Filter_IgnoresTheFilePartOfTheId()
+    {
+        GraphicsSection camera = new("Camera", null, [new("settings:FOV", "Field of view", "60", "Settings.xml"), new("settings:Version", "Settings file version", "3", "Settings.xml")]);
+
+        Assert.Equal(["Settings file version"], GraphicsSettings.Filter([camera], "settings").SelectMany(s => s.Rows).Select(r => r.Name));
+    }
+
+    [Fact]
+    public void EmptyStartPreset_ShowsEmpty()
+    {
+        string set = Set("Custom", (GraphicsSettings.StartFile, ""));
+
+        Assert.Equal("(empty)", Section(GraphicsSettings.Read(this.names, set, null), "Other").Rows.Single(r => r.Id == GraphicsSettings.StartId).Value);
+    }
 }

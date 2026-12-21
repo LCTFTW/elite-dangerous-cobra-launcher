@@ -74,14 +74,26 @@ internal static class GraphicsSettings
         }
 
         add("display", DisplayFile, readValues(Path.Combine(folder, DisplayFile), problems));
+        int problemsBefore = problems.Count;
         add("settings", SettingsFile, readValues(Path.Combine(folder, SettingsFile), problems));
+        bool settingsRead = problems.Count == problemsBefore;
         string? preset = raw.GetValueOrDefault("settings:PresetName")?.Trim();
         if (preset?.Length == 0)
         {
             preset = null;
         }
 
-        (string? qualityPath, string? source, string? qualityProblem) = findQuality(folder, gameDir, preset, File.Exists(Path.Combine(folder, SettingsFile)));
+        string? qualityPath, source, qualityProblem;
+        try
+        {
+            (qualityPath, source, qualityProblem) = findQuality(folder, gameDir, preset, settingsRead, File.Exists(Path.Combine(folder, SettingsFile)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The folder went away or is locked while it was read (listing the Custom files, the game folder).
+            (qualityPath, source, qualityProblem) = (null, null, "The quality preset couldn't be found: " + ex.Message);
+        }
+
         if (qualityPath != null)
         {
             var qualityProblems = new List<string>();
@@ -94,7 +106,7 @@ internal static class GraphicsSettings
         string? overridesText = readText(overrides);
         if (overridesText != null)
         {
-            customHud = overridesText.Contains("<GUIColour", StringComparison.OrdinalIgnoreCase);
+            customHud = hasHudColour(overridesText);
             int lines = overridesText.Split('\n').Count(l => l.Trim().Length > 0);
             unknown.Add(new GraphicsRow(OverridesId, "Overrides file", "yes (" + lines + (lines == 1 ? " line)" : " lines)"), OverridesFile));
         }
@@ -106,7 +118,7 @@ internal static class GraphicsSettings
         string? start = readText(Path.Combine(folder, StartFile));
         if (start != null)
         {
-            unknown.Add(new GraphicsRow(StartId, "Start preset", start.Split('\n')[0].Trim(), StartFile));
+            unknown.Add(new GraphicsRow(StartId, "Start preset", Format(null, start.Split('\n')[0]), StartFile));
         }
 
         var sections = new List<GraphicsSection>();
@@ -168,7 +180,7 @@ internal static class GraphicsSettings
             string text = entry.Compute switch
             {
                 "hz" => hertz(values),
-                "fpscap" => frameCap(values),
+                "fpscap" => frameCap(values, shown),
                 _ when entry.Format != null => format(entry.Format, shown),
                 _ => string.Join(" ", shown.Where((_, i) => values[i] != null)),
             };
@@ -192,7 +204,7 @@ internal static class GraphicsSettings
 
         bool matches(GraphicsSection section, GraphicsRow row) =>
             words.All(w => row.Name.Contains(w, StringComparison.OrdinalIgnoreCase) || row.Value.Contains(w, StringComparison.OrdinalIgnoreCase)
-                || row.Id.Contains(w, StringComparison.OrdinalIgnoreCase) || section.Name.Contains(w, StringComparison.OrdinalIgnoreCase));
+                || row.Id[(row.Id.IndexOf(':', StringComparison.Ordinal) + 1)..].Contains(w, StringComparison.OrdinalIgnoreCase) || section.Name.Contains(w, StringComparison.OrdinalIgnoreCase));
 
         return [.. sections.Select(s => s with { Problem = null, Rows = [.. s.Rows.Where(r => matches(s, r))] }).Where(s => s.Rows.Count > 0)];
     }
@@ -275,13 +287,15 @@ internal static class GraphicsSettings
         return best;
     }
 
-    private static (string? Path, string? Source, string? Problem) findQuality(string folder, string? gameDir, string? preset, bool hasSettings)
+    private static (string? Path, string? Source, string? Problem) findQuality(string folder, string? gameDir, string? preset, bool settingsRead, bool settingsExists)
     {
         if (preset == null)
         {
-            return (null, null, hasSettings
+            return (null, null, settingsRead
                 ? SettingsFile + " names no preset, so the quality values can't be found."
-                : "No " + SettingsFile + ", so the quality preset isn't known.");
+                : settingsExists
+                    ? SettingsFile + " couldn't be read, so the quality preset isn't known."
+                    : "No " + SettingsFile + ", so the quality preset isn't known.");
         }
 
         if (string.Equals(preset, "Custom", StringComparison.OrdinalIgnoreCase))
@@ -358,12 +372,31 @@ internal static class GraphicsSettings
         return string.Join(" / ", values.Select(v => v ?? "?"));
     }
 
-    private static string frameCap(List<string?> values)
+    private static string frameCap(List<string?> values, List<string> shown)
     {
         string? limit = values.ElementAtOrDefault(0)?.Trim();
+        if (limit == null)
+        {
+            // Only the maximum is in the file: whether the limit is on isn't known.
+            return "?";
+        }
+
         string? max = values.ElementAtOrDefault(1)?.Trim();
-        bool on = limit != null && (string.Equals(limit, "true", StringComparison.OrdinalIgnoreCase) || limit == "1");
-        return on ? (string.IsNullOrEmpty(max) ? "on" : max + " fps") : "off";
+        bool on = string.Equals(limit, "true", StringComparison.OrdinalIgnoreCase) || limit == "1";
+        return on ? (string.IsNullOrEmpty(max) ? "on" : shown[1] + " fps") : "off";
+    }
+
+    /// <summary>Whether the overrides file has a <c>GUIColour</c> element (not a commented-out one); No when it isn't XML.</summary>
+    private static bool hasHudColour(string text)
+    {
+        try
+        {
+            return XDocument.Parse(text).Descendants().Any(e => e.Name.LocalName == "GUIColour");
+        }
+        catch (XmlException)
+        {
+            return false;
+        }
     }
 
     private static string format(string pattern, List<string> shown)

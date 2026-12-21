@@ -253,12 +253,12 @@ internal sealed class OptionSetsPage
     /// <summary>Both tabs of the right pane, for the selected set.</summary>
     private void refreshPane()
     {
-        refreshFirstTab();
+        RefreshFirstTab();
         RefreshVersions();
     }
 
-    /// <summary>The pane's first tab: primary bindings or key settings, whichever the page has.</summary>
-    private void refreshFirstTab()
+    /// <summary>The pane's first tab: primary bindings or key settings, whichever the page has. Also after the game folder changes (built-in presets).</summary>
+    public void RefreshFirstTab()
     {
         RefreshPrimary();
         RefreshKey();
@@ -973,7 +973,7 @@ internal sealed class OptionSetsPage
         this.log(string.Equals(safety, version.Folder, StringComparison.OrdinalIgnoreCase)
             ? "Set " + set + " already has the files of the version of " + when + "; nothing to restore."
             : "Restored " + this.noun + " set " + set + " to the version of " + when + "; its files from before are kept as the newest version.");
-        refreshFirstTab();
+        RefreshFirstTab();
         RefreshVersions(version.Folder);
     }
 
