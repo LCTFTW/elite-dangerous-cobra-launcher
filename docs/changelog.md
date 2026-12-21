@@ -2,6 +2,17 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.13: the Graphics tab like Bindings (2026-12-21)
+Branch `v0.13-graphics-sets`. Decisions: `docs/decisions/v0.13.md`. Devlog: `docs/devlog/v0.13.md`.
+- **Split Graphics tab:** the sets list on the left, on the right **Key settings** (first) and **Versions** (the v0.12.2 pane, now for graphics sets too).
+- **Key settings:** a fixed list of 11 values that tell sets apart (resolution, window mode, monitor, refresh rate, frame rate limit, VSync, quality preset, supersampling, upscaling, field of view, custom HUD colour). The status line says where the quality values came from: the set's newest `Custom.<major>.<minor>.fxcfg` or the game's built-in `OptionDefaults\<preset>.fxcfg`.
+- **Graphics viewer:** every value of a set or of the game's `Options\Graphics` under readable names, in sections, with search and Ctrl+C; unknown values under "Other" with their game names. Opened from View settings, View active settings, the set's right-click menu, and a double-click on a key setting (at that row).
+- **`graphics.json`:** our table of names, sections, value labels and the key list (63 settings), shipped next to `controls.json`. Read-only throughout: no graphics file is written.
+- The csproj version is `0.13.0`: Velopack needs three parts (`docs/gotchas.md`).
+- One review round (8 findings), all handled.
+- Merged on the owner's request after rc3 (2026-12-21), before smoke AD; AD and the label checks (window mode values, quality level labels, which preset file the game uses) stay open in `docs/private/human-todo.md`.
+- 932 unit tests.
+
 ## v0.12.3: the primary bindings tab (2026-12-21)
 Branch `v0.12.3-primary-bindings`. Decisions: `docs/decisions/v0.12.3.md`. Devlog: `docs/devlog/v0.12.3.md`.
 - **Primary bindings** tab, first in the Bindings page's right pane (before Versions): the selected set's key ship controls (Pitch, Roll, Yaw, Throttle, Lateral and Vertical thrust, Boost, Frame shift, Fire 1 and 2), so a glance tells which set it is. One row per action with every control that can do it (an axis or its two buttons); "not bound" in a warning colour only when none is bound. Tabs on a built-in preset show the preset's bindings, as the viewer does. Problems show as the tab's status text.

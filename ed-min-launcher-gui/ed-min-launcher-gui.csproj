@@ -13,7 +13,7 @@
     <AssemblyName>cobra-launcher</AssemblyName>
     <!-- Built from icon\*.svg by tools\build-icon.ps1; the forms' .resx files hold the same .ico. -->
     <ApplicationIcon>icon\cobra-launcher.ico</ApplicationIcon>
-    <Version>0.12.3</Version>
+    <Version>0.13.0</Version>
     <Product>Cobra Launcher for Elite Dangerous</Product>
     <Description>A launcher GUI for min-ed-launcher (Elite Dangerous)</Description>
     <Authors>LCTFTW</Authors>
@@ -37,6 +37,7 @@
     <None Update="known-apps.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Update="controls.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Update="devices.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Update="graphics.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 

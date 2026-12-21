@@ -94,14 +94,8 @@ public sealed class CodeLayoutTests : IDisposable
         int height = CodeLayout.Scaled(CodeLayout.ButtonHeight, factor);
         Assert.All(page.Controls.OfType<Button>(), b => Assert.InRange(b.Height, height - 1, height + 1));
 
-        // v0.12.2/v0.12.3: the right pane on the Bindings page only, Primary bindings first; each tab's controls inside it.
-        if (!bindings)
-        {
-            Assert.Null(sets.Pane);
-            return;
-        }
-
-        Assert.Equal(["Primary bindings", "Versions"], sets.Pane!.TabPages.Cast<TabPage>().Select(t => t.Text));
+        // v0.12.2/v0.12.3, Graphics v0.13: the right pane, Primary bindings or Key settings first; each tab's controls inside it.
+        Assert.Equal([bindings ? "Primary bindings" : "Key settings", "Versions"], sets.Pane!.TabPages.Cast<TabPage>().Select(t => t.Text));
         foreach (TabPage tab in sets.Pane.TabPages)
         {
             Assert.Empty(CodeLayout.Overlaps(tab));

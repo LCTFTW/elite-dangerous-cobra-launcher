@@ -1,6 +1,6 @@
 # Builds the release files into dist\<version>\ (see docs/plan.md, v0.4 and v0.9):
 #   dist\<version>\<flavour>\cobra-launcher.exe   (same file name every version, to update by replacing it; v0.8.2 renamed it)
-#   dist\<version>\cobra-launcher-<version>-<flavour>.zip   (the exe, known-apps.json, controls.json, devices.json, THIRD-PARTY-NOTICES.md and README.md)
+#   dist\<version>\cobra-launcher-<version>-<flavour>.zip   (the exe, known-apps.json, controls.json, devices.json, graphics.json, THIRD-PARTY-NOTICES.md and README.md)
 #   dist\<version>\cobra-launcher-<packVersion>-setup.exe   (v0.9: Velopack's installer, from the needs-dotnet10 build)
 #   dist\<version>\CobraLauncher-<packVersion>-full.nupkg (+ -delta.nupkg with -Deltas), releases.win.json   (v0.9: what
 #       installed copies update from; uploaded to the GitHub release next to Setup)
@@ -74,6 +74,8 @@ foreach ($build in $builds) {
     Copy-Item (Join-Path $publish 'controls.json') $out
     # v0.12.1: controller brands for the viewer's device names.
     Copy-Item (Join-Path $publish 'devices.json') $out
+    # v0.13: the graphics viewer's names.
+    Copy-Item (Join-Path $publish 'graphics.json') $out
     Copy-Item (Join-Path $publish 'THIRD-PARTY-NOTICES.md') $out
     Copy-Item (Join-Path $root 'README.md') $out
     Compress-Archive -Path (Join-Path $out '*') -DestinationPath (Join-Path $dist "cobra-launcher-$folder-$name.zip")

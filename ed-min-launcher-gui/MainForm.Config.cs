@@ -43,7 +43,17 @@ namespace ed_min_launcher_gui
             }
 
             refreshConfigControls();
+            refreshOptionPanes();
             log("Game folder detected: " + f.Dir);
+        }
+
+        /// <summary>The sets pages' first tab, which reads the game folder for built-in presets (v0.13).</summary>
+        private void refreshOptionPanes()
+        {
+            foreach (OptionSetsPage page in this.optionPages)
+            {
+                page.RefreshFirstTab();
+            }
         }
 
         private void refreshConfigControls()
@@ -386,8 +396,14 @@ namespace ed_min_launcher_gui
         {
             string exe = this.textBox_conf_general_launcher_exe.Text.Trim();
             string gameDir = this.textBox_conf_general_game_dir.Text.Trim();
+            string oldGameDir = this.store.Config.GameDir;
             this.store.UpdateConfig(c => c with { MinEdLauncherExecutable = exe, GameDir = gameDir });
             updateInstalledLabel();
+            if (!string.Equals(oldGameDir, this.store.Config.GameDir, StringComparison.Ordinal))
+            {
+                refreshOptionPanes();
+            }
+
             this.steamLaunchGroup.Update(this.store.Config.GameDir);
         }
 
