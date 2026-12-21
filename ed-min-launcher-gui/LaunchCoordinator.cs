@@ -358,7 +358,7 @@ internal sealed partial class LaunchCoordinator
                 ? "The Steam account was used, but min-ed-launcher asked for a Frontier login. "
                     + "Check that the Steam account owns Elite Dangerous and that Steam started this launcher."
                 : "CMDR " + (cmdr?.Username ?? "?") + " (alias " + (cmdr?.Alias ?? "?") + ") isn't logged in. "
-                + "Log in under Configuration → CMDRs → Log in..., then launch again.";
+                + "Log in under Configuration → Profiles → Log in..., then launch again.";
             log(message);
             this.host.Notice(message, "Login required");
             return RunOutcome.LoginRequired;

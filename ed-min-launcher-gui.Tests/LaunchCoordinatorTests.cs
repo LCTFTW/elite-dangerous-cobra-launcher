@@ -257,7 +257,7 @@ public sealed class LaunchCoordinatorTests : IDisposable
         await coordinator.RunAsync(profile.Id, Cmdr, 0).WaitAsync(TestContext.Current.CancellationToken);
 
         string message = "CMDR cmdr-user (alias cmdr-alias) isn't logged in. "
-            + "Log in under Configuration → CMDRs → Log in..., then launch again.";
+            + "Log in under Configuration → Profiles → Log in..., then launch again.";
         Assert.Equal([("Login required", message)], this.host.Notices);
         Assert.Contains(message, this.host.Logs);
         Assert.Equal(1, Runs);

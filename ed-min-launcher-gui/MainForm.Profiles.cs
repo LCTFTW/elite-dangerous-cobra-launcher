@@ -1,6 +1,6 @@
 ﻿namespace ed_min_launcher_gui
 {
-    /// <summary>The CMDRs and Profiles tabs, and the profile lists. Part of <see cref="MainForm"/>.</summary>
+    /// <summary>The Profiles tab (its CMDR and profile lists, one tab since v0.13.1), and the launch panel's lists. Part of <see cref="MainForm"/>.</summary>
     public partial class MainForm
     {
         /// <summary>Rebinds the lists from the store, keeping each selection by id where possible.</summary>
@@ -283,7 +283,7 @@
 
         /// <summary>
         /// The launch panel's CMDR list (v0.10, like the profiles' menu): right-click for Launch, Log in... and Delete...,
-        /// which act as the CMDRs tab's buttons do. The Steam account row and a secondary window have only Launch.
+        /// which act as the Profiles tab's CMDR buttons do. The Steam account row and a secondary window have only Launch.
         /// </summary>
         private void initCmdrMenu()
         {
@@ -318,7 +318,7 @@
             this.Disposed += (_, _) => menu.Dispose();
         }
 
-        /// <summary>Runs a CMDRs tab button's handler on the CMDR selected in the launch panel.</summary>
+        /// <summary>Runs a Profiles tab CMDR button's handler on the CMDR selected in the launch panel.</summary>
         private void onConfigCmdr(Action handler)
         {
             if (selectedAccount() is { IsSteam: false, CmdrIndex: int index })

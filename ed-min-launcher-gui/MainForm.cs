@@ -131,7 +131,7 @@
             {
                 // Visual-style tab pages paint a light background even in dark mode; use the themed control colour.
                 foreach (TabPage page in new[] { this.tabPage_console, this.tabPage_companions, this.tabPage_config, this.tabPage_config_general,
-                             this.tabPage_config_profiles, this.tabPage_config_cmdrs, this.tabPage_config_bindings, this.tabPage_config_graphics })
+                             this.tabPage_config_profiles, this.tabPage_config_bindings, this.tabPage_config_graphics })
                 {
                     page.UseVisualStyleBackColor = false;
                 }

@@ -35,7 +35,7 @@ Tab order: the CMDR buttons and list first, then the profile ones.
 
 ## Steps
 ~~1. Set version: csproj 0.13.1, this plan, decisions, devlog.~~
-2. One tab: the designer move, `MainForm.cs`'s dark-mode list, `MainForm.Profiles.cs`'s summary.
+~~2. One tab: the designer move, `MainForm.cs`'s dark-mode list, `MainForm.Profiles.cs`'s summary.~~
 3. Docs: README (Getting started, CMDRs), `docs/architecture.md`, `docs/smoke-test.md` (new section AE, old "CMDRs tab" mentions), human-todo.
 
 ## Done when
