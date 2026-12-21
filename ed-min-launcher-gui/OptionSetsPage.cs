@@ -892,6 +892,7 @@ internal sealed class OptionSetsPage
             {
                 SetVersionKind.Manual => "Saved by you",
                 SetVersionKind.BeforeRestore => "Before restore",
+                SetVersionKind.Unknown => "Unknown",
                 _ => "Changed in game",
             };
             // The note column is a sub-item, which ShowItemToolTips doesn't cover on its own.

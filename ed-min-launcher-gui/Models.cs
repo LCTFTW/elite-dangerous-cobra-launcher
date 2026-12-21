@@ -326,8 +326,27 @@ internal sealed class NameListConverter : JsonConverter<NameList>
 
 internal sealed class IdListConverter : JsonConverter<IdList>
 {
-    public override IdList Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-        IdList.Create(JsonSerializer.Deserialize<int[]>(ref reader, options) ?? []);
+    /// <summary>Another type than an array gives an empty list and items that aren't ids are skipped: one bad value mustn't cost every profile (v0.13.2).</summary>
+    public override IdList Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType != JsonTokenType.StartArray)
+        {
+            reader.Skip();
+            return [];
+        }
+
+        using JsonDocument doc = JsonDocument.ParseValue(ref reader);
+        var ids = new List<int>();
+        foreach (JsonElement item in doc.RootElement.EnumerateArray())
+        {
+            if (item.ValueKind == JsonValueKind.Number && item.TryGetInt32(out int id))
+            {
+                ids.Add(id);
+            }
+        }
+
+        return [.. ids];
+    }
 
     public override void Write(Utf8JsonWriter writer, IdList value, JsonSerializerOptions options) =>
         JsonSerializer.Serialize(writer, value.ToArray(), options);

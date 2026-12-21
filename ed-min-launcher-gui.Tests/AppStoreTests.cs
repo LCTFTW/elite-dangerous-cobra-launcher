@@ -100,6 +100,23 @@ public sealed class AppStoreTests : IDisposable
         Assert.Single(store.LoadMessages);
     }
 
+    [Theory]
+    [InlineData("\"oops\"", new int[0])]
+    [InlineData("7", new int[0])]
+    [InlineData("{ \"a\": [1] }", new int[0])]
+    [InlineData("[1, \"x\", 2.5, null, 3]", new[] { 1, 3 })]
+    public void WrongCompanionAppIds_DontCostTheProfiles(string json, int[] expected)
+    {
+        dir.Write(AppStore.ProfilesFile, $$"""[ { "id": 0, "name": "Main", "companionAppIds": {{json}}, "vr": true }, { "id": 1, "name": "Alt" } ]""");
+
+        var store = new AppStore(dir.Path);
+
+        Assert.Equal(["Main", "Alt"], store.Profiles.Select(p => p.Name));
+        Assert.Equal(expected, store.GetProfile(0)!.CompanionAppIds);
+        Assert.True(store.GetProfile(0)!.Vr);
+        Assert.Empty(store.LoadMessages);
+    }
+
     [Fact]
     public void UnreadableFile_IsBackedUp_AndDefaultsUsed()
     {

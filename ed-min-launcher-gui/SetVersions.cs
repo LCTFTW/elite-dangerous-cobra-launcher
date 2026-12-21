@@ -13,6 +13,11 @@ internal enum SetVersionKind
     Manual,
     /// <summary>The set's files just before a restore, so the restore can be undone.</summary>
     BeforeRestore,
+    /// <summary>
+    /// <c>version.json</c> is there but couldn't be read (v0.13.2), or has a kind this version doesn't know. It may be one
+    /// the user saved, so it's never pruned.
+    /// </summary>
+    Unknown,
 }
 
 /// <summary>One kept copy of a set: <c>backups\bindings\&lt;set&gt;\&lt;yyyyMMdd-HHmmss&gt;</c>.</summary>
@@ -187,12 +192,12 @@ internal sealed class SetVersions(OptionsSwap swap)
 
     /// <summary>
     /// Keeps the <see cref="OptionsSwap.KeptBackups"/> newest automatic versions of the set (changed in game, before
-    /// restore) and deletes older ones. Versions saved by hand, a running launch's snapshot and <paramref name="keep"/>
-    /// are never deleted.
+    /// restore) and deletes older ones. Versions saved by hand, ones whose kind couldn't be read, a running launch's
+    /// snapshot and <paramref name="keep"/> are never deleted.
     /// </summary>
     public static void Prune(OptionsSwap swap, string set, string? keep = null)
     {
-        foreach (SetVersion old in list(swap, set).Where(v => v.Kind != SetVersionKind.Manual && !SamePath(keep, v.Folder)).Skip(OptionsSwap.KeptBackups))
+        foreach (SetVersion old in list(swap, set).Where(v => (v.Kind is SetVersionKind.ChangedInGame or SetVersionKind.BeforeRestore) && !SamePath(keep, v.Folder)).Skip(OptionsSwap.KeptBackups))
         {
             Directory.Delete(old.Folder, recursive: true);
         }
@@ -220,20 +225,22 @@ internal sealed class SetVersions(OptionsSwap swap)
         try
         {
             string file = Path.Combine(folder, InfoFile);
-            if (File.Exists(file) && JsonSerializer.Deserialize<VersionInfo>(File.ReadAllText(file)) is { } info)
+            if (File.Exists(file))
             {
-                kind = info.Kind switch
+                VersionInfo? info = JsonSerializer.Deserialize<VersionInfo>(File.ReadAllText(file));
+                kind = info?.Kind switch
                 {
                     "manual" => SetVersionKind.Manual,
                     "beforeRestore" => SetVersionKind.BeforeRestore,
-                    _ => SetVersionKind.ChangedInGame,
+                    _ => SetVersionKind.Unknown,
                 };
-                note = kind == SetVersionKind.Manual ? (info.Note ?? "").Trim() : "";
+                note = kind == SetVersionKind.Manual ? (info?.Note ?? "").Trim() : "";
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
-            // Unreadable: counts as changed in game, like a folder without the file.
+            // Held by a virus scanner for a moment, or broken: not "changed in game", which would let it be pruned.
+            kind = SetVersionKind.Unknown;
         }
 
         return new SetVersion(folder, when, kind, note);

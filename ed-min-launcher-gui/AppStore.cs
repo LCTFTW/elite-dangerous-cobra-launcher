@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -501,7 +502,7 @@ internal sealed class AppStore
             return;
         }
 
-        string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
         string backup = $"{path}.{stamp}.bak";
         for (int n = 1; File.Exists(backup); n++)
         {

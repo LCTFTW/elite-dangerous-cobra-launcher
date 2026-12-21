@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace ed_min_launcher_gui;
 
 /// <summary>Where a launch is (v0.11: moved here from <see cref="MainForm"/>).</summary>
@@ -132,7 +134,7 @@ internal sealed partial class LaunchCoordinator
         Task? companionClose = beginCompanionLaunch(profileId);
 
         // A header in the log file only, so launches are easy to find in it.
-        this.host.WriteLogFile(Environment.NewLine + "==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+        this.host.WriteLogFile(Environment.NewLine + "==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
             + " Launch: " + (this.store.GetProfile(profileId)?.Name ?? "?") + " ====" + Environment.NewLine);
         logSetsNotSwitched(profileId);
 

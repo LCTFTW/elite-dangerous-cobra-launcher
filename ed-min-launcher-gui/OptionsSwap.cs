@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO.Enumeration;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -162,7 +163,7 @@ internal sealed class OptionsSwap
                 throw new IOException($"Set {set} doesn't exist (looked in {setFolder}).");
             }
 
-            string backup = UniqueFolder(Path.Combine(GameBackupsFolder, this.now().ToString(StampFormat)));
+            string backup = UniqueFolder(Path.Combine(GameBackupsFolder, this.now().ToString(StampFormat, CultureInfo.InvariantCulture)));
             try
             {
                 CopyFolder(GameFolder, backup, skip: []);
@@ -546,7 +547,7 @@ internal sealed class OptionsSwap
 
     private bool swapIn(string set, string setFolder, Action<string> log)
     {
-        string snapshot = UniqueFolder(Path.Combine(BackupsFolder, set, this.now().ToString(StampFormat)));
+        string snapshot = UniqueFolder(Path.Combine(BackupsFolder, set, this.now().ToString(StampFormat, CultureInfo.InvariantCulture)));
         bool renamed = false;
         try
         {
@@ -599,7 +600,7 @@ internal sealed class OptionsSwap
             return;
         }
 
-        string target = UniqueFolder(Path.Combine(backups, prefix + this.now().ToString(StampFormat)));
+        string target = UniqueFolder(Path.Combine(backups, prefix + this.now().ToString(StampFormat, CultureInfo.InvariantCulture)));
         try
         {
             CopyFolder(GameFolder, target, skip: []);
