@@ -78,9 +78,10 @@ namespace ed_min_launcher_gui
             showLaunchButtonText();
         }
 
-        /// <summary>Why an update can't be applied now (v0.9), or null: never during a launch or while the game runs.</summary>
+        /// <summary>Why an update can't be applied now (v0.9), or null: never during a launch, a min-ed-launcher install or while the game runs.</summary>
         private string? updateBlockReason() =>
             this.launch.State != LaunchState.Idle ? "Stop the current launch first, then update."
+            : this.installing ? "Wait until min-ed-launcher is installed, then update."
             : OptionsSwap.IsEliteRunning() ? "Close Elite Dangerous first, then update."
             : null;
 
@@ -186,7 +187,7 @@ namespace ed_min_launcher_gui
         private void updateInstalledLabel()
         {
             AppConfig config = this.store.Config;
-            string exe = config.MinEdLauncherExecutable.Length > 0 ? config.MinEdLauncherExecutable : MinEdLauncherInstaller.ExeName;
+            string exe = MinEdLauncherInstaller.ExeNameIn(config);
             string? version = config.GameDir.Length > 0 ? MinEdLauncherInstaller.InstalledVersion(Path.Combine(config.GameDir, exe)) : null;
             this.label_minlauncher_installed.Text = "Installed: " + (version ?? "none");
         }
@@ -213,6 +214,29 @@ namespace ed_min_launcher_gui
                 return;
             }
 
+            // From here on, before the first wait: a second click or a launch (auto-launch too) would otherwise run into the
+            // install, while the list loads or the question is open (v0.13.2).
+            this.installing = true;
+            this.button_download_minlauncher.Enabled = false;
+            this.button_launch.Enabled = false;
+            try
+            {
+                await installSelectedAsync(gameDir, title);
+            }
+            finally
+            {
+                this.installing = false;
+                if (!windowClosing)
+                {
+                    this.button_download_minlauncher.Enabled = true;
+                    this.button_launch.Enabled = true;
+                }
+            }
+        }
+
+        /// <summary>The install behind the button: waits for the release list, asks before replacing, downloads and installs.</summary>
+        private async Task installSelectedAsync(string gameDir, string title)
+        {
             // Wait for a list that is still loading (first open, or Refresh), so the dropdown isn't "Loading...".
             if (this.releases == null || this.releasesLoading is { IsCompleted: false })
             {
@@ -233,7 +257,7 @@ namespace ed_min_launcher_gui
             string? installed = MinEdLauncherInstaller.InstalledVersion(Path.Combine(gameDir, MinEdLauncherInstaller.ExeName));
             if (installed != null)
             {
-                DialogResult answer = MessageBox.Show(
+                DialogResult answer = MessageBox.Show(this,
                     MinEdLauncherInstaller.ExeName + " " + installed + " is already installed. Replace it with " + release.Tag + "?",
                     title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
                 if (answer != DialogResult.Yes)
@@ -242,8 +266,6 @@ namespace ed_min_launcher_gui
                 }
             }
 
-            this.button_download_minlauncher.Enabled = false;
-            this.button_launch.Enabled = false;
             this.tabControl1.SelectedTab = this.tabPage_console;
 
             using var cts = new CancellationTokenSource();
@@ -276,17 +298,12 @@ namespace ed_min_launcher_gui
             finally
             {
                 this.installCts = null;
-                if (!windowClosing)
-                {
-                    this.button_download_minlauncher.Enabled = true;
-                    this.button_launch.Enabled = true;
-                }
             }
         }
 
         private void button_open_config_Click(object sender, EventArgs e)
         {
-            Ui.OpenInExplorer(this.store.FolderPath);
+            Ui.OpenInExplorer(this, this.store.FolderPath);
         }
 
         private void button_open_gamedir_Click(object sender, EventArgs e)
@@ -301,7 +318,7 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            Ui.OpenInExplorer(gameDir);
+            Ui.OpenInExplorer(this, gameDir);
         }
 
         private void checkBox_conf_general_gui_hide_tokens_CheckedChanged(object? sender, EventArgs e)
@@ -327,7 +344,7 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            Ui.OpenInExplorer(folder);
+            Ui.OpenInExplorer(this, folder);
         }
 
         private void checkBox_conf_general_launcher_dryrun_CheckedChanged(object sender, EventArgs e)

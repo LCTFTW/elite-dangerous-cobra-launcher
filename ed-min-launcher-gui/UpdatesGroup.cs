@@ -10,11 +10,8 @@ namespace ed_min_launcher_gui;
 /// </summary>
 internal sealed class UpdatesGroup
 {
-    /// <summary>The designer width of the Configuration sub-tab pages (797 at 100%).</summary>
-    private const int DesignedPageWidth = 797;
-
-    /// <summary>Where the group sits at 100%: under the Steam launch option box (y 255, 70 high), as wide as it.</summary>
-    public static readonly Rectangle DesignedBounds = new(3, 331, 788, 74);
+    /// <summary>The group's size at 100%: as wide as the Steam launch option box, which it sits under.</summary>
+    public static readonly Size DesignedSize = new(788, 74);
 
     private const string Title = "Updates";
 
@@ -43,11 +40,12 @@ internal sealed class UpdatesGroup
     private static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(60);
 
     /// <param name="page">The General tab page, already scaled by Windows; the group is added to it.</param>
+    /// <param name="above">The Steam launch option box on it (shown or not): the group goes under it, at its factors.</param>
     /// <param name="saveSetting">Saves a settings change (the main window's, with its error message).</param>
     /// <param name="blockReason">Why an update can't run now (a launch, the game), or null when it can.</param>
     /// <param name="closeForUpdate">Closes the main window so Velopack can apply the update and restart.</param>
     /// <param name="enabled">False in a secondary window: no checks, no updates.</param>
-    public UpdatesGroup(TabPage page, AppStore store, Action<string> log, Func<Action, bool> saveSetting, Func<string?> blockReason,
+    public UpdatesGroup(TabPage page, Control above, AppStore store, Action<string> log, Func<Action, bool> saveSetting, Func<string?> blockReason,
         Action closeForUpdate, bool enabled)
     {
         this.store = store;
@@ -56,16 +54,16 @@ internal sealed class UpdatesGroup
         this.blockReason = blockReason;
         this.closeForUpdate = closeForUpdate;
         this.enabled = enabled;
-        float factor = CodeLayout.Factor(page.ClientSize.Width, DesignedPageWidth);
+        SizeF factors = CodeLayout.Factors(above.Size, SteamLaunchGroup.DesignedSize);
 
-        Group = new GroupBox { Location = DesignedBounds.Location, Size = DesignedBounds.Size, Text = Title };
+        Group = new GroupBox { Size = DesignedSize, Text = Title };
 
-        Button[] row1 = CodeLayout.PlaceRow(0, 17, page.Font, factor, 75, Ui.NewButton("Check now", checkNow_Click));
-        CodeLayout.AlignRight(DesignedBounds.Width - 6, row1);
+        Button[] row1 = CodeLayout.PlaceRow(0, 17, page.Font, factors.Width, 75, Ui.NewButton("Check now", checkNow_Click));
+        CodeLayout.AlignRight(DesignedSize.Width - 6, row1);
         this.checkNow = row1[0];
         // Sized for the longest text it gets.
-        Button[] row2 = CodeLayout.PlaceRow(0, 44, page.Font, factor, 75, Ui.NewButton("Open download page", action_Click));
-        CodeLayout.AlignRight(DesignedBounds.Width - 6, row2);
+        Button[] row2 = CodeLayout.PlaceRow(0, 44, page.Font, factors.Width, 75, Ui.NewButton("Open download page", action_Click));
+        CodeLayout.AlignRight(DesignedSize.Width - 6, row2);
         this.action = row2[0];
         this.action.Visible = false;
 
@@ -86,7 +84,7 @@ internal sealed class UpdatesGroup
 
         Group.Controls.AddRange([this.daily, .. row1, this.status, .. row2]);
         // No anchors: the window zoom lays out every control from its snapshot (docs/gotchas.md).
-        CodeLayout.Scale(factor, [Group]);
+        CodeLayout.ScaleUnder(above, factors, Group);
         page.Controls.Add(Group);
         Group.Disposed += (_, _) => this.closing.Cancel();
         Refresh();
@@ -141,7 +139,7 @@ internal sealed class UpdatesGroup
         {
             AppConfig config = this.store.Config;
             string? minEdExe = config.GameDir.Length == 0 ? null
-                : Path.Combine(config.GameDir, config.MinEdLauncherExecutable.Length > 0 ? config.MinEdLauncherExecutable : MinEdLauncherInstaller.ExeName);
+                : Path.Combine(config.GameDir, MinEdLauncherInstaller.ExeNameIn(config));
             UpdateResult result = await UpdateCheck.RunAsync(minEdExe, CancellationToken.None);
             if (Group.IsDisposed)
             {
@@ -257,7 +255,15 @@ internal sealed class UpdatesGroup
         {
             if (update.PageUrl != null)
             {
-                Process.Start(new ProcessStartInfo(update.PageUrl) { UseShellExecute = true })?.Dispose();
+                try
+                {
+                    using Process? browser = Process.Start(new ProcessStartInfo(update.PageUrl) { UseShellExecute = true });
+                }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+                {
+                    this.log("Couldn't open the browser: " + ex.Message + ". The download page: " + update.PageUrl);
+                    Ui.Warn(Group, "Couldn't open the browser: " + ex.Message + Environment.NewLine + Environment.NewLine + update.PageUrl, Title);
+                }
             }
 
             return;

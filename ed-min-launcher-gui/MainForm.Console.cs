@@ -99,14 +99,7 @@ namespace ed_min_launcher_gui
                 console.AppendText(text);
 
                 // Trim from the top, at a line start, keeping about the newest ConsoleTrimToChars characters.
-                int cut = console.TextLength > ConsoleMaxChars ? ConsoleText.TrimCut(console.Text, ConsoleMaxChars, ConsoleTrimToChars) : 0;
-                if (cut > 0)
-                {
-                    console.Select(0, cut);
-                    console.SelectedText = "";
-                }
-
-                return cut;
+                return ConsoleText.Trim(console, ConsoleMaxChars, ConsoleTrimToChars);
             });
         }
 

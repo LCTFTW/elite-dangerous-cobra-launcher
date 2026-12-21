@@ -45,6 +45,21 @@ public sealed class OptionsSwapTests : IDisposable
             : [];
 
     [Fact]
+    public void LoadIntoGame_KeepsTheNewBackup_BesideOldBuddhistYearOnes()
+    {
+        Setup();
+        for (int i = 0; i < OptionsSwap.KeptBackups; i++)
+        {
+            Write(Path.Combine(this.swap.GameBackupsFolder, $"256911{10 + i:00}-100000"), "Custom.4.2.binds", "old");
+        }
+
+        string backup = this.swap.LoadIntoGame("HOTAS");
+
+        Assert.Equal("game's own", Read(backup, "Custom.4.2.binds"));
+        Assert.Equal(OptionsSwap.KeptBackups, Directory.GetDirectories(this.swap.GameBackupsFolder).Length);
+    }
+
+    [Fact]
     public async Task Graphics_SwapsBesideBindings_AndKeepsXmlChanges()
     {
         Setup();

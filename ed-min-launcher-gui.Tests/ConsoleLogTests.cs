@@ -100,6 +100,58 @@ public sealed class ConsoleLogTests
     }
 
     [Fact]
+    public void Write_AfterAnotherWindowRotated_GoesToTheNewFile_AndKeepsTheOldLog()
+    {
+        using var temp = new TempFolder();
+        using var first = new ConsoleLog([temp.Path], maxBytes: 10);
+        using var second = new ConsoleLog([temp.Path], maxBytes: 10);
+        Assert.Null(second.Write("b1 "));
+        Assert.Null(first.Write("a1234567890"));   // rotates; the second window's handle is on the old file now
+
+        Assert.Null(second.Write("b2 "));
+        Assert.Null(first.Write("a2"));
+
+        Assert.Equal("b1 a1234567890", ReadShared(temp.File(ConsoleLog.OldFileName)));
+        Assert.Equal("b2 a2", ReadShared(temp.File(ConsoleLog.FileName)));
+    }
+
+    [Fact]
+    public void Write_AfterAnotherWindowRotated_StaysInTheFallbackFolder_WithoutASecondNotice()
+    {
+        using var temp = new TempFolder();
+        temp.Write("blocker", "a file, so no folder can be created under it");
+        string blocked = Path.Combine(temp.File("blocker"), ConsoleLog.FolderName);
+        string fallback = temp.Dir("fallback");
+        using var first = new ConsoleLog([fallback], maxBytes: 10);
+        using var second = new ConsoleLog([blocked, fallback], maxBytes: 10);
+        Assert.NotNull(second.Write("b1 "));
+        Assert.Null(first.Write("a1234567890"));
+        File.Delete(temp.File("blocker"));   // the first folder would work now
+
+        Assert.Null(second.Write("b2"));
+
+        Assert.Equal(fallback, second.FolderInUse);
+        Assert.Equal("b2", ReadShared(Path.Combine(fallback, ConsoleLog.FileName)));
+    }
+
+    [Fact]
+    public void Rotate_WhileAnIdleWindowHoldsTheOldFile_KeepsGrowing_AndLosesNothing()
+    {
+        using var temp = new TempFolder();
+        using var first = new ConsoleLog([temp.Path], maxBytes: 10);
+        using var second = new ConsoleLog([temp.Path], maxBytes: 10);
+        Assert.Null(second.Write("b1 "));
+        Assert.Null(first.Write("a1234567890"));
+        // Windows doesn't replace console.old.log while the second window still has it open.
+        Assert.StartsWith("Console log: couldn't start a new log file", first.Write("c1234567890"));
+
+        Assert.Equal("b1 a1234567890", ReadShared(temp.File(ConsoleLog.OldFileName)));
+        Assert.Equal("c1234567890", ReadShared(temp.File(ConsoleLog.FileName)));
+        Assert.Null(first.Write(" c2"));
+        Assert.Equal("c1234567890 c2", ReadShared(temp.File(ConsoleLog.FileName)));
+    }
+
+    [Fact]
     public void Rotate_WhenTheMoveFails_KeepsAppendingAndSaysSoOnce()
     {
         using var temp = new TempFolder();

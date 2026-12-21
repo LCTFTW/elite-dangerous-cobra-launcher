@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO.Enumeration;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -162,7 +163,7 @@ internal sealed class OptionsSwap
                 throw new IOException($"Set {set} doesn't exist (looked in {setFolder}).");
             }
 
-            string backup = UniqueFolder(Path.Combine(GameBackupsFolder, this.now().ToString(StampFormat)));
+            string backup = UniqueFolder(Path.Combine(GameBackupsFolder, this.now().ToString(StampFormat, CultureInfo.InvariantCulture)));
             try
             {
                 CopyFolder(GameFolder, backup, skip: []);
@@ -546,7 +547,7 @@ internal sealed class OptionsSwap
 
     private bool swapIn(string set, string setFolder, Action<string> log)
     {
-        string snapshot = UniqueFolder(Path.Combine(BackupsFolder, set, this.now().ToString(StampFormat)));
+        string snapshot = UniqueFolder(Path.Combine(BackupsFolder, set, this.now().ToString(StampFormat, CultureInfo.InvariantCulture)));
         bool renamed = false;
         try
         {
@@ -599,7 +600,7 @@ internal sealed class OptionsSwap
             return;
         }
 
-        string target = UniqueFolder(Path.Combine(backups, prefix + this.now().ToString(StampFormat)));
+        string target = UniqueFolder(Path.Combine(backups, prefix + this.now().ToString(StampFormat, CultureInfo.InvariantCulture)));
         try
         {
             CopyFolder(GameFolder, target, skip: []);
@@ -620,10 +621,22 @@ internal sealed class OptionsSwap
     /// </summary>
     private static void PruneFolder(string folder)
     {
-        foreach (string old in Directory.GetDirectories(folder).Order(StringComparer.Ordinal).Reverse().Skip(KeptBackups))
+        foreach (string old in Directory.GetDirectories(folder).OrderByDescending(d => GregorianStamp(Path.GetFileName(d)), StringComparer.Ordinal).Skip(KeptBackups))
         {
             Directory.Delete(old, recursive: true);
         }
+    }
+
+    /// <summary>
+    /// A timestamp folder name with a Buddhist year (2569) as the Gregorian one (2026). Up to v0.13.1 a Thai Windows named
+    /// folders that way; unchanged, they'd sort as the newest forever and every new backup would be pruned at once.
+    /// </summary>
+    internal static string GregorianStamp(string name)
+    {
+        const int BuddhistOffset = 543;
+        return name.Length > 4 && int.TryParse(name.AsSpan(0, 4), NumberStyles.None, CultureInfo.InvariantCulture, out int year) && year >= 2500
+            ? (year - BuddhistOffset).ToString("0000", CultureInfo.InvariantCulture) + name[4..]
+            : name;
     }
 
     private void dropState(bool keepSnapshot)

@@ -397,7 +397,7 @@ internal sealed class OptionSetsPage
             return;
         }
 
-        Ui.OpenInExplorer(folder);
+        Ui.OpenInExplorer(this.page, folder);
     }
 
     /// <summary>The game's own folder (e.g. Options\Bindings). Never created here: that folder is the game's.</summary>
@@ -417,7 +417,7 @@ internal sealed class OptionSetsPage
             this.log(Kind.FolderName + " set " + linked + " is linked in for the running game, so the game folder shows that set's files.");
         }
 
-        Ui.OpenInExplorer(folder);
+        Ui.OpenInExplorer(this.page, folder);
     }
 
     /// <summary>The control viewer (v0.12) or graphics viewer (v0.13) for the selected set. Read-only.</summary>
@@ -892,6 +892,7 @@ internal sealed class OptionSetsPage
             {
                 SetVersionKind.Manual => "Saved by you",
                 SetVersionKind.BeforeRestore => "Before restore",
+                SetVersionKind.Unknown => "Unknown",
                 _ => "Changed in game",
             };
             // The note column is a sub-item, which ShowItemToolTips doesn't cover on its own.
@@ -1015,7 +1016,7 @@ internal sealed class OptionSetsPage
             return;
         }
 
-        Ui.OpenInExplorer(version.Folder);
+        Ui.OpenInExplorer(this.page, version.Folder);
     }
 
     /// <summary>

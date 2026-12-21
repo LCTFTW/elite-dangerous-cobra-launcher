@@ -52,7 +52,7 @@ function Invoke-Dotnet {
 }
 
 Write-Host "== Tests"
-Invoke-Dotnet test (Join-Path $root 'ed-min-launcher-gui.sln')
+Invoke-Dotnet test (Join-Path $root 'ed-min-launcher-gui.sln') -c Release
 
 $builds = @(
     @{ Name = 'standalone'; Args = @('--self-contained', '-p:IncludeNativeLibrariesForSelfExtract=true') },

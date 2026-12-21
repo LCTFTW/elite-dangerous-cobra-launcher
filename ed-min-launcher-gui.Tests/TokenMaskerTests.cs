@@ -29,6 +29,17 @@ public sealed class TokenMaskerTests
     [InlineData(
         "\"/MachineToken\" \"abc\" \"/AuthToken\" \"def\" \"ServerToken\" \"ghi jkl\"",
         "\"/MachineToken\" \"" + H + "\" \"/AuthToken\" \"" + H + "\" \"ServerToken\" \"" + H + " " + H + "\"")]
+    [InlineData(
+        "\"ServerToken\" \"ghi\" \"jkl\" \"/novr\"",
+        "\"ServerToken\" \"" + H + "\" \"" + H + "\" \"/novr\"")]
+    // A token can start with a slash.
+    [InlineData(
+        "\"ServerToken\" \"ghi\" \"/x9+Qk=\" \"/novr\"",
+        "\"ServerToken\" \"" + H + "\" \"" + H + "\" \"/novr\"")]
+    // Only one value: the next argument stays visible.
+    [InlineData(
+        "\"ServerToken\" \"ghi\" \"/novr\"",
+        "\"ServerToken\" \"" + H + "\" \"/novr\"")]
     public void MaskText_HidesTokens(string input, string expected)
     {
         Assert.Equal(expected, TokenMasker.MaskText(input));

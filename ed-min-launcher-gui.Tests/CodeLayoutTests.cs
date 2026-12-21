@@ -106,40 +106,62 @@ public sealed class CodeLayoutTests : IDisposable
         }
     }
 
-    [Theory]
-    [InlineData(1.0f)]
-    [InlineData(1.25f)]
-    [InlineData(1.5f)]
-    [InlineData(1.75f)]
-    [InlineData(2.0f)]
-    public void SteamLaunchGroup_FitsUnderTheLauncherGroup_AtAnyDisplayScaling(float factor)
+    /// <summary>
+    /// A stand-in for the General tab at 6x13 designer units, scaled by Windows to the font's <paramref name="charWidth"/> x
+    /// <paramref name="charHeight"/>: the GUI and Launcher groups and the bottom rows. Returns the Launcher group's.
+    /// </summary>
+    private static Panel generalTab(TabPage page, int charWidth, int charHeight)
     {
-        using Font font = scaledFont(factor);
+        var factors = new SizeF(charWidth / 6f, charHeight / 13f);
+        page.ClientSize = new Size(CodeLayout.Scaled(797, factors.Width), CodeLayout.Scaled(523, factors.Height));
+        Panel[] placeholders = [.. new[] { new Rectangle(3, 6, 788, 100), new Rectangle(3, 112, 788, 137), new Rectangle(3, 491, 788, 30) }
+            .Select(designed => new Panel { Bounds = designed })];
+        CodeLayout.Scale(factors, placeholders);
+        page.Controls.AddRange(placeholders);
+        return placeholders[1];
+    }
+
+    // What WinForms measured for Segoe UI 9 (the designer's font measures 6x13) at 100% to 300% display scaling: height grows
+    // more than width, which put the Steam box on top of the Launcher group from 125% up (v0.13.2, a friend's screenshot).
+    [Theory]
+    [InlineData(6, 13, 1.0f)]
+    [InlineData(7, 15, 1.0f)]
+    [InlineData(8, 20, 1.25f)]
+    [InlineData(10, 25, 1.5f)]
+    [InlineData(12, 30, 1.75f)]
+    [InlineData(13, 32, 2.0f)]
+    [InlineData(15, 37, 2.25f)]
+    [InlineData(17, 41, 2.5f)]
+    [InlineData(20, 48, 3.0f)]
+    public void GeneralTab_SteamAndUpdatesBoxes_FitUnderTheLauncherGroup_AtAnyDisplayScaling(int charWidth, int charHeight, float scaling)
+    {
+        using Font font = scaledFont(scaling);
         using var page = new TabPage { Font = font };
-        page.ClientSize = new Size(CodeLayout.Scaled(797, factor), CodeLayout.Scaled(523, factor));
-        // Stand-ins for the designer's controls around it, as Windows scaled them: the GUI and Launcher groups and the bottom row.
-        foreach (Rectangle designed in new[] { new Rectangle(3, 6, 788, 100), new Rectangle(3, 112, 788, 137), new Rectangle(3, 491, 788, 30) })
-        {
-            var placeholder = new Panel { Bounds = designed };
-            placeholder.Scale(new SizeF(factor, factor));
-            page.Controls.Add(placeholder);
-        }
+        Panel launcher = generalTab(page, charWidth, charHeight);
 
-        var group = new SteamLaunchGroup(page, @"C:\Tools\launcher.exe", _ => { });
+        var steam = new SteamLaunchGroup(page, launcher, @"C:\Tools\launcher.exe", _ => { });
+        var updates = new UpdatesGroup(page, steam.Group, new AppStore(this.temp.Dir("data")), _ => { }, _ => true, () => null, () => { }, enabled: true);
 
+        Assert.True(steam.Group.Top > launcher.Bottom);
+        Assert.True(updates.Group.Top > steam.Group.Bottom);
         Assert.Empty(CodeLayout.Overlaps(page));
         Assert.Empty(CodeLayout.Outside(page));
-        Assert.Empty(CodeLayout.Overlaps(group.Group));
-        Assert.Empty(CodeLayout.Outside(group.Group));
+        Assert.Equal(launcher.Width, steam.Group.Width);
+        foreach (GroupBox box in new[] { steam.Group, updates.Group })
+        {
+            Assert.Empty(CodeLayout.Overlaps(box));
+            Assert.Empty(CodeLayout.Outside(box));
+        }
     }
 
     [Fact]
     public void SteamLaunchGroup_ShowsTheLaunchOptionForThisExe()
     {
-        using var page = new TabPage { ClientSize = new Size(797, 523) };
-        var group = new SteamLaunchGroup(page, @"C:\Tools\launcher.exe", _ => { });
+        using var page = new TabPage();
+        var group = new SteamLaunchGroup(page, generalTab(page, 6, 13), @"C:\Tools\launcher.exe", _ => { });
 
         Assert.Contains(group.Group.Controls.OfType<TextBox>(), t => t.Text == @"""C:\Tools\launcher.exe"" %command%");
         Assert.Same(page, group.Group.Parent);
+        Assert.Equal(new Rectangle(3, 255, 788, 70), group.Group.Bounds);   // unchanged at 100%
     }
 }

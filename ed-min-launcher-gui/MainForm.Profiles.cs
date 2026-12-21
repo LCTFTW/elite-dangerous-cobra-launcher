@@ -188,8 +188,15 @@
                 return;
             }
 
+            // It would hold the exe the install replaces.
+            if (this.installing)
+            {
+                Ui.Info(near, "Wait until min-ed-launcher is installed, then log in.", title);
+                return;
+            }
+
             AppConfig config = this.store.Config;
-            string exe = config.MinEdLauncherExecutable.Length > 0 ? config.MinEdLauncherExecutable : MinEdLauncherInstaller.ExeName;
+            string exe = MinEdLauncherInstaller.ExeNameIn(config);
             string exePath = config.GameDir.Length > 0 ? Path.Combine(config.GameDir, exe) : exe;
             if (MinEdLauncherLogin.Problem(config.GameDir, exePath, cmdr.Alias) is string problem)
             {

@@ -36,4 +36,4 @@ jobs:
         run: dotnet format ed-min-launcher-gui.sln --verify-no-changes
 
       - name: Test
-        run: dotnet test ed-min-launcher-gui.sln
+        run: dotnet test ed-min-launcher-gui.sln -c Release --no-build   # what ships; Debug is what runs locally

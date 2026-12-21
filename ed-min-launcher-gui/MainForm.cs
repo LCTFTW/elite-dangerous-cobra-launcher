@@ -44,6 +44,9 @@
         /// <summary>The running install; closing the window cancels it.</summary>
         private CancellationTokenSource? installCts;
 
+        /// <summary>From the Install click until it's done, the wait for the release list and the question included: no launch.</summary>
+        private bool installing;
+
         /// <summary>The console's log file, written while the logToFile setting is on.</summary>
         private readonly ConsoleLog consoleLog = new(ConsoleLog.DefaultFolders());
 
@@ -109,8 +112,9 @@
                 UseVisualStyleBackColor = true,
             };
             this.tabControl1.TabPages.Insert(1, this.tabPage_companions);
-            this.steamLaunchGroup = new SteamLaunchGroup(this.tabPage_config_general, AppInstall.LaunchPath(), log);
-            this.updatesGroup = new UpdatesGroup(this.tabPage_config_general, this.store, log, trySaveSetting, updateBlockReason,
+            this.steamLaunchGroup = new SteamLaunchGroup(this.tabPage_config_general,
+                this.checkBox_conf_general_launcher_dryrun.Parent!, AppInstall.LaunchPath(), log);
+            this.updatesGroup = new UpdatesGroup(this.tabPage_config_general, this.steamLaunchGroup.Group, this.store, log, trySaveSetting, updateBlockReason,
                 closeForUpdate: Close, enabled: !this.secondary);
             this.companionsPage = new CompanionAppsPage(this.tabPage_companions, this.store, log, appendConsole,
                 () => this.store.GetProfile(this.listBox_profiles.SelectedValue as int?), tracker: this.companionTracker);
@@ -201,6 +205,11 @@
                 // The server status loads behind the setup. No auto-run after it: the user is setting up.
                 Task<bool> status = showServerStatusAsync();
                 await Task.Yield();   // after the window has shown, so the setup opens over it
+                while (this.installing && !windowClosing)
+                {
+                    await Task.Delay(250);   // the setup has its own Install: not two at once
+                }
+
                 runSetup();
                 await status;
                 return;
@@ -235,6 +244,12 @@
                 // The user may have started a launch by hand while the startup checks ran.
                 if (this.launch.State != LaunchState.Idle || this.launch.LaunchedSinceStart)
                 {
+                    return;
+                }
+
+                if (this.installing)
+                {
+                    log("Auto-launch skipped: min-ed-launcher is being installed.");
                     return;
                 }
 

@@ -17,7 +17,8 @@ public sealed class AppVersionTests
     [Fact]
     public void Current_IsTheProjectVersion()
     {
-        Assert.StartsWith("v0.", AppVersion.Current);
+        // The assembly version comes from the csproj <Version> too, without an -rc suffix.
+        Assert.StartsWith("v" + typeof(AppVersion).Assembly.GetName().Version!.ToString(3), AppVersion.Current);
         Assert.DoesNotContain("+", AppVersion.Current);
     }
 }

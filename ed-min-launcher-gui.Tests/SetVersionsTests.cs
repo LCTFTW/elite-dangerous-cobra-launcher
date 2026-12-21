@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace ed_min_launcher_gui.Tests;
 
 public sealed class SetVersionsTests : IDisposable
@@ -73,16 +75,16 @@ public sealed class SetVersionsTests : IDisposable
     }
 
     [Fact]
-    public void Read_BrokenOrUnknownInfo_CountsAsChangedInGame()
+    public void Read_BrokenOrUnknownInfo_IsUnknown()
     {
         string broken = OldBackup("20261201-100000", "one");
         File.WriteAllText(Path.Combine(broken, SetVersions.InfoFile), "{ not json");
         string unknown = OldBackup("20261202-100000", "two");
         File.WriteAllText(Path.Combine(unknown, SetVersions.InfoFile), "{ \"kind\": \"later\", \"note\": \"x\" }");
 
-        Assert.Equal(SetVersionKind.ChangedInGame, SetVersions.Read(broken)!.Kind);
+        Assert.Equal(SetVersionKind.Unknown, SetVersions.Read(broken)!.Kind);
         SetVersion other = SetVersions.Read(unknown)!;
-        Assert.Equal(SetVersionKind.ChangedInGame, other.Kind);
+        Assert.Equal(SetVersionKind.Unknown, other.Kind);
         Assert.Equal("", other.Note);
     }
 
@@ -253,6 +255,67 @@ public sealed class SetVersionsTests : IDisposable
         Assert.Contains(manual, list);
         // The oldest three automatic ones went.
         Assert.DoesNotContain(list, v => v.When.Day is 10 or 11 or 12);
+    }
+
+    [Fact]
+    public void Prune_KeepsAManualVersion_WhoseInfoIsLocked()
+    {
+        Setup();
+        this.clock = new DateTime(2026, 12, 1, 9, 0, 0);
+        SetVersion manual = this.versions.Save("HOTAS", "keep me");   // older than every automatic one below
+        for (int i = 0; i < OptionsSwap.KeptBackups + 1; i++)
+        {
+            OldBackup($"202612{10 + i:00}-100000", "old " + i);
+        }
+
+        // As a virus scanner or backup program does for a moment.
+        using (new FileStream(Path.Combine(manual.Folder, SetVersions.InfoFile), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            SetVersions.Prune(this.swap, "HOTAS");
+        }
+
+        Assert.Contains(manual, this.versions.List("HOTAS"));
+        Assert.Equal(OptionsSwap.KeptBackups + 1, this.versions.List("HOTAS").Count);
+    }
+
+    [Fact]
+    public void Prune_OldBuddhistYearFolders_CountAsTheirRealDate()
+    {
+        Setup();
+        for (int i = 0; i < OptionsSwap.KeptBackups; i++)
+        {
+            OldBackup($"256911{10 + i:00}-100000", "old " + i);   // November 2026, as a Thai Windows named it
+        }
+
+        string added = OldBackup("20261219-100000", "new");
+        SetVersions.Prune(this.swap, "HOTAS");
+
+        IReadOnlyList<SetVersion> list = this.versions.List("HOTAS");
+        Assert.Equal(added, list[0].Folder);
+        Assert.Equal(OptionsSwap.KeptBackups, list.Count);
+        Assert.Equal(new DateTime(2026, 11, 19, 10, 0, 0), list[1].When);
+        Assert.DoesNotContain(list, v => v.When.Day == 10);   // the oldest went
+    }
+
+    [Theory]
+    [InlineData("th-TH")]   // Buddhist calendar: 2569
+    [InlineData("ar-SA")]   // Umm al-Qura calendar
+    public void Snapshots_HaveGregorianTimestamps_InEveryCulture(string culture)
+    {
+        CultureInfo before = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(culture);
+            Setup();
+            Assert.True(this.swap.SwapIn("HOTAS", Log));
+
+            Assert.Equal("20261219-201530", Path.GetFileName(this.swap.ReadState()!.Snapshot));
+            Assert.Equal(this.clock, SetVersions.Read(this.swap.ReadState()!.Snapshot)!.When);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
     }
 
     [Fact]

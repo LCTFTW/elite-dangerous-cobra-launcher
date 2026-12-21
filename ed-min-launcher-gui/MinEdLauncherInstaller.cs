@@ -29,6 +29,10 @@ internal static class MinEdLauncherInstaller
 
     public const string ExeName = GameDirDetector.LauncherExe;
 
+    /// <summary>The executable setting, or <see cref="ExeName"/> while it's empty. Relative to the game folder, or a full path.</summary>
+    public static string ExeNameIn(AppConfig config) =>
+        config.MinEdLauncherExecutable.Length > 0 ? config.MinEdLauncherExecutable : ExeName;
+
     /// <summary>Downloads are only taken from min-ed-launcher's own release assets (v0.9).</summary>
     public const string AllowedDownloadPrefix = "https://github.com/rfvgyhn/min-ed-launcher/releases/download/";
 
@@ -225,7 +229,12 @@ internal static class MinEdLauncherInstaller
     /// <see cref="PlaceExe"/>. Cleans up the temp folder. Returns the installed path. Throws on network, check, zip or
     /// file errors.
     /// </summary>
-    public static async Task<string> InstallAsync(MinEdRelease release, string gameDir, IProgress<string> progress, CancellationToken cancellationToken)
+    public static Task<string> InstallAsync(MinEdRelease release, string gameDir, IProgress<string> progress, CancellationToken cancellationToken) =>
+        InstallAsync(Client, release, gameDir, progress, cancellationToken);
+
+    /// <summary>As above with the given <paramref name="client"/>, for tests.</summary>
+    internal static async Task<string> InstallAsync(
+        HttpClient client, MinEdRelease release, string gameDir, IProgress<string> progress, CancellationToken cancellationToken)
     {
         if (!IsAllowedDownloadUrl(release.ZipUrl))
         {
@@ -247,7 +256,7 @@ internal static class MinEdLauncherInstaller
             idle.CancelAfter(DownloadIdleTimeout);
             try
             {
-                using HttpResponseMessage response = await Client.GetAsync(release.ZipUrl, HttpCompletionOption.ResponseHeadersRead, idle.Token).ConfigureAwait(false);
+                using HttpResponseMessage response = await client.GetAsync(release.ZipUrl, HttpCompletionOption.ResponseHeadersRead, idle.Token).ConfigureAwait(false);
                 ThrowIfFailed(response);
                 long? total = response.Content.Headers.ContentLength;
                 if (total > limit)

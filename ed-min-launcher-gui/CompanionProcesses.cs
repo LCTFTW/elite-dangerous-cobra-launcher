@@ -25,7 +25,7 @@ internal readonly record struct CloseResult(int Found, int Left)
 /// <summary>
 /// Finds, starts and closes companion apps. An app is identified by its exe path, not a PID: many apps are stubs
 /// that start the real process and exit. The matcher is pure (an injected process list); everything else touches real
-/// processes and is covered by the smoke test, not by unit tests. Nothing here blocks on the UI thread's behalf: call the
+/// processes, which the unit tests do with FakeLauncher only. Nothing here blocks on the UI thread's behalf: call the
 /// snapshot and close methods from a worker thread.
 /// The <c>log</c> and <c>output</c> callbacks get console text as-is (messages end with a line end), on any thread.
 /// </summary>
@@ -231,16 +231,16 @@ internal static class CompanionProcesses
                 {
                     p.CloseMainWindow();
                 }
-                catch (InvalidOperationException)
+                catch (Exception e) when (e is InvalidOperationException or Win32Exception)
                 {
-                    // Exited.
+                    // Exited, or not ours to ask: the kill below says why if that fails too.
                 }
             }
 
             using var timeout = new CancellationTokenSource(CloseTimeout);
             try
             {
-                await Task.WhenAll(processes.Select(p => p.WaitForExitAsync(timeout.Token))).ConfigureAwait(false);
+                await Task.WhenAll(processes.Select(p => ExitOrDenied(p.WaitForExitAsync(timeout.Token), () => HasExited(p), timeout.Token))).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -256,7 +256,7 @@ internal static class CompanionProcesses
             using var killWait = new CancellationTokenSource(KillWaitTimeout);
             try
             {
-                await Task.WhenAll(processes.Select(p => p.WaitForExitAsync(killWait.Token))).ConfigureAwait(false);
+                await Task.WhenAll(processes.Select(p => ExitOrDenied(p.WaitForExitAsync(killWait.Token), () => HasExited(p), killWait.Token))).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -270,6 +270,30 @@ internal static class CompanionProcesses
             foreach (Process p in processes)
             {
                 p.Dispose();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Waits for <paramref name="exit"/>, a <see cref="Process.WaitForExitAsync"/>. A process Windows doesn't let us wait for
+    /// (running as administrator, protected) is polled with <paramref name="hasExited"/> instead of throwing (v0.13.2: it
+    /// crashed the Kill button and left the other apps open), so it gets the same time to close. A cancelled wait still throws.
+    /// </summary>
+    internal static async Task ExitOrDenied(Task exit, Func<bool> hasExited, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await exit.ConfigureAwait(false);
+        }
+        catch (InvalidOperationException)
+        {
+            // It has gone.
+        }
+        catch (Win32Exception)
+        {
+            while (!hasExited())
+            {
+                await Task.Delay(100, cancellationToken).ConfigureAwait(false);
             }
         }
     }
