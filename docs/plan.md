@@ -21,16 +21,18 @@ Page `tabPage_config_profiles`, text "Profiles", 100% units:
 
 | Control | Location | Size | Text |
 |---|---|---|---|
-| `button_config_profiles_add` | 6, 5 | 90 x 23 | Add profile |
-| `button_config_profiles_edit` | 102, 5 | 75 x 23 | Edit |
-| `button_config_profiles_clone` | 183, 5 | 75 x 23 | Clone |
-| `button_config_profiles_up` / `_down` | 264 / 293, 5 | 27 x 23 | ▲ / ▼ |
-| `button_config_profiles_delete` | 376, 5 | 121 x 23 | Delete selected |
-| `listBox_config_profiles` | 7, 34 | 490 x 485 | |
-| `button_config_cmdr_add` | 509, 5 | 90 x 23 | Add CMDR |
-| `button_config_cmdr_login` | 605, 5 | 90 x 23 | Log in... |
-| `button_config_cmdr_delete` | 701, 5 | 90 x 23 | Delete |
-| `listBox_config_cmdr` | 509, 34 | 282 x 485 | |
+| `label_config_profiles` | 3, 6 | auto | PROFILES (bold, as the launch panel's headings) |
+| `label_config_cmdrs` | 506, 6 | auto | CMDRS (bold) |
+| `button_config_profiles_add` | 6, 28 | 90 x 23 | Add profile |
+| `button_config_profiles_edit` | 102, 28 | 75 x 23 | Edit |
+| `button_config_profiles_clone` | 183, 28 | 75 x 23 | Clone |
+| `button_config_profiles_up` / `_down` | 264 / 293, 28 | 27 x 23 | ▲ / ▼ |
+| `button_config_profiles_delete` | 376, 28 | 121 x 23 | Delete selected |
+| `listBox_config_profiles` | 7, 57 | 490 x 462 | |
+| `button_config_cmdr_add` | 509, 28 | 90 x 23 | Add CMDR |
+| `button_config_cmdr_login` | 605, 28 | 90 x 23 | Log in... |
+| `button_config_cmdr_delete` | 701, 28 | 90 x 23 | Delete |
+| `listBox_config_cmdr` | 509, 57 | 282 x 462 | |
 
 Tab order: the profile buttons and list first, then the CMDR ones.
 
