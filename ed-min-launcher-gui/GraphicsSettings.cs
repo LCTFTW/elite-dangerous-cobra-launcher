@@ -96,7 +96,7 @@ internal static class GraphicsSettings
         {
             customHud = overridesText.Contains("<GUIColour", StringComparison.OrdinalIgnoreCase);
             int lines = overridesText.Split('\n').Count(l => l.Trim().Length > 0);
-            unknown.Add(new GraphicsRow(OverridesId, "Overrides file", "yes (" + lines + " lines)", OverridesFile));
+            unknown.Add(new GraphicsRow(OverridesId, "Overrides file", "yes (" + lines + (lines == 1 ? " line)" : " lines)"), OverridesFile));
         }
         else
         {
@@ -176,6 +176,25 @@ internal static class GraphicsSettings
         }
 
         return rows;
+    }
+
+    /// <summary>
+    /// The sections with the rows that match every word of <paramref name="text"/> (case ignored) in their name,
+    /// value, element name or section name; sections without a match are left out. Blank text keeps everything.
+    /// </summary>
+    public static IReadOnlyList<GraphicsSection> Filter(IReadOnlyList<GraphicsSection> sections, string text)
+    {
+        string[] words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0)
+        {
+            return sections;
+        }
+
+        bool matches(GraphicsSection section, GraphicsRow row) =>
+            words.All(w => row.Name.Contains(w, StringComparison.OrdinalIgnoreCase) || row.Value.Contains(w, StringComparison.OrdinalIgnoreCase)
+                || row.Id.Contains(w, StringComparison.OrdinalIgnoreCase) || section.Name.Contains(w, StringComparison.OrdinalIgnoreCase));
+
+        return [.. sections.Select(s => s with { Problem = null, Rows = [.. s.Rows.Where(r => matches(s, r))] }).Where(s => s.Rows.Count > 0)];
     }
 
     /// <summary>

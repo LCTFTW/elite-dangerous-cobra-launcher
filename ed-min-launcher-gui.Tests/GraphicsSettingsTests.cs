@@ -188,6 +188,16 @@ public sealed class GraphicsSettingsTests : IDisposable
     }
 
     [Fact]
+    public void OverridesRow_OneLine()
+    {
+        string set = Set("Custom", (GraphicsSettings.OverridesFile, "<GraphicsConfig/>"));
+
+        GraphicsView view = GraphicsSettings.Read(this.names, set, null);
+
+        Assert.Equal("yes (1 line)", Section(view, "Other").Rows.Single(r => r.Id == GraphicsSettings.OverridesId).Value);
+    }
+
+    [Fact]
     public void MissingFolder_Problem()
     {
         GraphicsView view = GraphicsSettings.Read(this.names, this.temp.File("nope"), null);
@@ -263,9 +273,25 @@ public sealed class GraphicsSettingsTests : IDisposable
         var nothing = new GraphicsView(null, null, null, []);
 
         Assert.Equal("Set A: Custom preset (Custom.4.5.fxcfg).", OptionSetsPage.KeyStatus("A", custom, null));
-        Assert.Equal("Set A: preset High. Settings.xml is missing. The game folder isn't set. graphics.json is missing.",
+        Assert.Equal("Set A: preset High. Double-click one to see it in the viewer. Settings.xml is missing. The game folder isn't set. graphics.json is missing.",
             OptionSetsPage.KeyStatus("A", builtIn, "graphics.json is missing."));
         Assert.Equal("Set A.", OptionSetsPage.KeyStatus("A", nothing, null));
+    }
+
+    [Fact]
+    public void Filter_EveryWord_InNameValueElementOrSection()
+    {
+        GraphicsSection display = new("Display", null, [new("display:FullScreen", "Window mode", "Borderless", "DisplaySettings.xml"), new("display:VSync", "VSync", "No", "DisplaySettings.xml")]);
+        GraphicsSection quality = new("Quality", "No preset.", []);
+        GraphicsSection camera = new("Camera", null, [new("settings:FOV", "Field of view", "60", "Settings.xml")]);
+        GraphicsSection[] all = [display, quality, camera];
+
+        Assert.Same(all, GraphicsSettings.Filter(all, "  "));
+        Assert.Equal(["Window mode"], GraphicsSettings.Filter(all, "border WINDOW").SelectMany(s => s.Rows).Select(r => r.Name));
+        Assert.Equal(["Window mode", "VSync"], GraphicsSettings.Filter(all, "display").SelectMany(s => s.Rows).Select(r => r.Name));
+        Assert.Equal(["Field of view"], GraphicsSettings.Filter(all, "fov").SelectMany(s => s.Rows).Select(r => r.Name));
+        Assert.Empty(GraphicsSettings.Filter(all, "preset"));
+        Assert.Empty(GraphicsSettings.Filter(all, "window 60"));
     }
 
     [Fact]

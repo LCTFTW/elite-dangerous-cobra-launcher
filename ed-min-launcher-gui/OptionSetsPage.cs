@@ -93,20 +93,22 @@ internal sealed class OptionSetsPage
         // Row 1: what you do with sets, Save and Load first (owner, 2026-12-08). Row 2: the two folders.
         // Placed straight on the page: a FlowLayoutPanel starts at 200x100 and doesn't shrink, so it hid row 2 and the label.
         Font font = page.Font;
-        // v0.12: the control viewer, for bindings only. The EDRefCard upload is in the viewer (owner, 2026-12-19).
+        // v0.12: the control viewer for bindings (the EDRefCard upload is in the viewer, owner, 2026-12-19); v0.13: the
+        // graphics viewer in the same places.
         bool bindings = Kind == OptionsKind.Bindings;
+        string viewSet = bindings ? "View controls" : "View settings";
         Button[] row1 = CodeLayout.PlaceRow(6, 6, font, factor, 100,
         [
             Ui.NewButton("Save current " + noun + " as", save_Click),
             Ui.NewButton("Load into game", load_Click),
             Ui.NewButton("Rename", rename_Click),
-            .. bindings ? new[] { Ui.NewButton("View controls", viewSet_Click) } : [],
+            Ui.NewButton(viewSet, viewSet_Click),
         ]);
         Button[] row2 = CodeLayout.PlaceRow(6, 35, font, factor, 100,
         [
             Ui.NewButton("Open sets folder", openSets_Click),
             Ui.NewButton("Open game folder", openGame_Click),
-            .. bindings ? new[] { Ui.NewButton("View active controls", viewGame_Click) } : [],
+            Ui.NewButton(bindings ? "View active controls" : "View active settings", viewGame_Click),
         ]);
         Button[] delete = CodeLayout.PlaceRow(6, 6, font, factor, 121, Ui.NewButton("Delete selected", delete_Click));
         CodeLayout.AlignRight(width - 6, delete);
@@ -159,10 +161,9 @@ internal sealed class OptionSetsPage
                 refreshPane();
             }
         };
-        if (bindings)
         {
             var menu = new ContextMenuStrip();
-            menu.Items.Add("View controls", null, viewSet_Click);
+            menu.Items.Add(viewSet, null, viewSet_Click);
             this.list.ContextMenuStrip = menu;
             // A right-click selects the set under the mouse first, so the menu acts on it; one on empty space selects
             // nothing, so the menu never acts on a set that was selected before.
@@ -419,17 +420,37 @@ internal sealed class OptionSetsPage
         Ui.OpenInExplorer(folder);
     }
 
-    /// <summary>The control viewer for the selected set (v0.12). Read-only.</summary>
+    /// <summary>The control viewer (v0.12) or graphics viewer (v0.13) for the selected set. Read-only.</summary>
     private async void viewSet_Click(object? sender, EventArgs e)
     {
         string? set = selectedSet();
         if (set == null)
         {
-            Ui.Info(this.page, "Select a set first.", "View controls");
+            Ui.Info(this.page, "Select a set first.", Kind == OptionsKind.Bindings ? "View controls" : "View settings");
             return;
         }
 
-        await ControlViewer.ShowFor(this.page, this.store, "set " + set, Swap.SetFolder(set), set, this.log);
+        if (Kind == OptionsKind.Bindings)
+        {
+            await ControlViewer.ShowFor(this.page, this.store, "set " + set, Swap.SetFolder(set), set, this.log);
+        }
+        else
+        {
+            await GraphicsViewer.ShowFor(this.page, this.store, "set " + set, Swap.SetFolder(set));
+        }
+    }
+
+    /// <summary>The graphics viewer for the set the key settings list shows, at the selected row (v0.13). Read-only.</summary>
+    private async void viewKey_Click(object? sender, EventArgs e)
+    {
+        // The set the list was built for, not the selection: a newer refresh may still be reading another set.
+        string? set = this.keySet;
+        if (set == null || this.keyList is not { SelectedItems.Count: > 0 } list || list.SelectedItems[0].Tag is not KeyRow row)
+        {
+            return;
+        }
+
+        await GraphicsViewer.ShowFor(this.page, this.store, "set " + set, Swap.SetFolder(set), row.FocusId);
     }
 
     /// <summary>The control viewer for the set the primary list shows, at the selected row's control (v0.12.3). Read-only.</summary>
@@ -445,18 +466,28 @@ internal sealed class OptionSetsPage
         await ControlViewer.ShowFor(this.page, this.store, "set " + set, Swap.SetFolder(set), set, this.log, row.FocusControl);
     }
 
-    /// <summary>The control viewer for the game's own bindings folder, or the set linked in for a running game (v0.12).</summary>
+    /// <summary>
+    /// The control viewer (v0.12) or graphics viewer (v0.13) for the game's own folder, or the set linked in for a
+    /// running game.
+    /// </summary>
     private async void viewGame_Click(object? sender, EventArgs e)
     {
+        bool bindings = Kind == OptionsKind.Bindings;
         string folder = Swap.GameFolder;
         if (!Directory.Exists(folder))
         {
-            Ui.Info(this.page, "The game's bindings folder doesn't exist yet: " + folder + Environment.NewLine
-                + "Elite creates it once you change a setting in game.", "View active controls");
+            Ui.Info(this.page, "The game's " + (bindings ? "bindings" : "graphics") + " folder doesn't exist yet: " + folder + Environment.NewLine
+                + "Elite creates it once you change a setting in game.", bindings ? "View active controls" : "View active settings");
             return;
         }
 
         string? linked = Swap.LinkedSet();
+        if (!bindings)
+        {
+            await GraphicsViewer.ShowFor(this.page, this.store, linked == null ? "game's current settings" : "game's current settings (set " + linked + " is linked in)", folder);
+            return;
+        }
+
         await ControlViewer.ShowFor(this.page, this.store, linked == null ? "game's current bindings" : "game's current bindings (set " + linked + " is linked in)",
             folder, linked ?? "", this.log);
     }
@@ -688,7 +719,7 @@ internal sealed class OptionSetsPage
 
     /// <summary>
     /// The Key settings tab (v0.13): a status line and a list (Setting, Value) of the values that tell graphics sets
-    /// apart. Read-only; double-click or Enter opens the graphics viewer at the setting (step 5).
+    /// apart. Read-only; double-click or Enter opens the graphics viewer at the setting.
     /// </summary>
     private void buildKeyTab(TabPage tab, float factor)
     {
@@ -712,6 +743,15 @@ internal sealed class OptionSetsPage
         // Column widths aren't scaled by Control.Scale: scale them here (the window zoom takes it from there).
         list.Columns.Add("Setting", CodeLayout.Scaled(150, factor));
         list.Columns.Add("Value", CodeLayout.Scaled(innerWidth - 13 - 150 - 25, factor));
+        list.DoubleClick += viewKey_Click;
+        list.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;
+                viewKey_Click(null, EventArgs.Empty);
+            }
+        };
         tab.Controls.AddRange([status, list]);
     }
 
@@ -765,7 +805,8 @@ internal sealed class OptionSetsPage
         string text = view.QualitySource != null ? "Set " + set + ": " + view.QualitySource + "."
             : view.PresetName != null ? "Set " + set + ": preset " + view.PresetName + "."
             : "Set " + set + ".";
-        return string.Join(" ", new[] { text, view.Problem, quality, tableProblem }.Where(p => !string.IsNullOrEmpty(p)));
+        string? hint = view.Sections.Count > 0 ? "Double-click one to see it in the viewer." : null;
+        return string.Join(" ", new[] { text, hint, view.Problem, quality, tableProblem }.Where(p => !string.IsNullOrEmpty(p)));
     }
 
     private void showKey(string? set, IReadOnlyList<KeyRow> rows, string status)
