@@ -78,7 +78,7 @@ Resolution (ScreenWidth x ScreenHeight), Window mode (FullScreen), Monitor (Moni
 ~~3. **GraphicsSettings**: reading a folder, following the preset (custom newest by version number, built-in from the game folder, missing game folder or preset file), unknown elements under Other, the overrides row, key rows. Tests over temp folders.~~
 ~~4. **Split Graphics tab**: the pane for both kinds, Key settings first with the async refresh, Versions for graphics. Layout tests for both kinds; render check.~~
 ~~5. **Graphics viewer**: the window, the two buttons, the right-click menu, double-click from Key settings at the row. Render check.~~
-6. **docs**: README feature overview (Graphics tab), `docs/architecture.md`, smoke test **AD. Graphics sets (v0.13)**, `docs/private/human-todo.md` (AD, and check the names and value labels against the game's menu).
+~~6. **docs**: README feature overview (Graphics tab), `docs/architecture.md`, smoke test **AD. Graphics sets (v0.13)**, `docs/private/human-todo.md` (AD, and check the names and value labels against the game's menu).~~
 
 ## Done when
 - The Graphics tab opens with Key settings for the selected set; Versions works for graphics sets as for bindings.
