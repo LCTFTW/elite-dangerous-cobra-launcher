@@ -51,9 +51,9 @@ To check a download, compare `Get-FileHash <file>` in PowerShell with `SHA256SUM
 ## Quick start
 On the first start a setup walks you through it: the game folder, min-ed-launcher, your first account and profile. To run it again later, start the launcher with `--setup`. By hand, or for more accounts:
 1. **Configuration → General:** check the game folder (usually found for you) and install min-ed-launcher with **Install selected version**.
-2. **Configuration → CMDRs:** add one CMDR per Frontier account. The *alias* is min-ed-launcher's name for that account's login.
+2. **Configuration → Profiles**, left list: add one CMDR per Frontier account (**Add CMDR**). The *alias* is min-ed-launcher's name for that account's login.
 3. **Log in once per CMDR:** select it and press **Log in...**. min-ed-launcher opens in its own window; enter your email, password and the code Frontier sends you there, then close it. min-ed-launcher remembers the login; this launcher never sees it.
-4. **Configuration → Profiles:** add a profile (game version, options). Then pick a CMDR and a profile in the main window and press **LAUNCH**.
+4. **Configuration → Profiles**, right list: add a profile (**Add profile**: game version, options). Then pick a CMDR and a profile in the main window and press **LAUNCH**.
 
 ## Starting from Steam
 In Steam: Elite Dangerous → Properties → Launch Options. With the game in a Steam library, Configuration → General shows the line to paste, with a Copy button. It looks like this, with your path:
