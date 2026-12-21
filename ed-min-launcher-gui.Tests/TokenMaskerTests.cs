@@ -32,6 +32,10 @@ public sealed class TokenMaskerTests
     [InlineData(
         "\"ServerToken\" \"ghi\" \"jkl\" \"/novr\"",
         "\"ServerToken\" \"" + H + "\" \"" + H + "\" \"/novr\"")]
+    // A token can start with a slash.
+    [InlineData(
+        "\"ServerToken\" \"ghi\" \"/x9+Qk=\" \"/novr\"",
+        "\"ServerToken\" \"" + H + "\" \"" + H + "\" \"/novr\"")]
     // Only one value: the next argument stays visible.
     [InlineData(
         "\"ServerToken\" \"ghi\" \"/novr\"",

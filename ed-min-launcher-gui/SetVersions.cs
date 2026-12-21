@@ -209,7 +209,7 @@ internal sealed class SetVersions(OptionsSwap swap)
     /// <summary>Reads a version folder's name and <c>version.json</c>; null if the name isn't a timestamp.</summary>
     internal static SetVersion? Read(string folder)
     {
-        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
+        string name = OptionsSwap.GregorianStamp(Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)));
         // UniqueFolder adds "-2", "-3" to a name already taken in the same second.
         string stamp = name.Length > OptionsSwap.StampFormat.Length && name[OptionsSwap.StampFormat.Length] == '-'
             && name[(OptionsSwap.StampFormat.Length + 1)..].All(char.IsAsciiDigit)
@@ -257,8 +257,7 @@ internal sealed class SetVersions(OptionsSwap swap)
         string? running = swap.ReadState()?.Snapshot;
         return [.. Directory.GetDirectories(folder)
             .Where(d => !SamePath(running, d))
-            .Order(StringComparer.Ordinal)
-            .Reverse()
+            .OrderByDescending(d => OptionsSwap.GregorianStamp(Path.GetFileName(d)), StringComparer.Ordinal)
             .Select(Read)
             .OfType<SetVersion>()];
     }

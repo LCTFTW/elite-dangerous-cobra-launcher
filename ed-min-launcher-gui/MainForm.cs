@@ -205,6 +205,11 @@
                 // The server status loads behind the setup. No auto-run after it: the user is setting up.
                 Task<bool> status = showServerStatusAsync();
                 await Task.Yield();   // after the window has shown, so the setup opens over it
+                while (this.installing && !windowClosing)
+                {
+                    await Task.Delay(250);   // the setup has its own Install: not two at once
+                }
+
                 runSetup();
                 await status;
                 return;

@@ -116,6 +116,25 @@ public sealed class ConsoleLogTests
     }
 
     [Fact]
+    public void Write_AfterAnotherWindowRotated_StaysInTheFallbackFolder_WithoutASecondNotice()
+    {
+        using var temp = new TempFolder();
+        temp.Write("blocker", "a file, so no folder can be created under it");
+        string blocked = Path.Combine(temp.File("blocker"), ConsoleLog.FolderName);
+        string fallback = temp.Dir("fallback");
+        using var first = new ConsoleLog([fallback], maxBytes: 10);
+        using var second = new ConsoleLog([blocked, fallback], maxBytes: 10);
+        Assert.NotNull(second.Write("b1 "));
+        Assert.Null(first.Write("a1234567890"));
+        File.Delete(temp.File("blocker"));   // the first folder would work now
+
+        Assert.Null(second.Write("b2"));
+
+        Assert.Equal(fallback, second.FolderInUse);
+        Assert.Equal("b2", ReadShared(Path.Combine(fallback, ConsoleLog.FileName)));
+    }
+
+    [Fact]
     public void Rotate_WhileAnIdleWindowHoldsTheOldFile_KeepsGrowing_AndLosesNothing()
     {
         using var temp = new TempFolder();

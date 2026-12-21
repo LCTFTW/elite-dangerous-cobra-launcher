@@ -52,9 +52,9 @@ internal sealed partial class TokenMasker
 
     // "ServerToken <machine token> <session token> [server args]". Values end at whitespace or a quote.
     // Quotes are allowed between the keyword and the first value ("/AuthToken" "abc" style), in case of quoted args,
-    // and around the space between the two values ("abc" "def", v0.13.2). A quote right after the first value and then an
-    // argument starting with / is the end of the group, not a session token.
-    [GeneratedRegex(@"(ServerToken""*[ \t]+""*)[^\s""]+(?:([ \t]+|""+[ \t]+""+(?!/))[^\s""]+)?", RegexOptions.IgnoreCase)]
+    // and around the space between the two values ("abc" "def", v0.13.2). A quoted switch
+    // ("/novr") after the first value is the next argument; any other value starting with / can be a token (base64).
+    [GeneratedRegex(@"(ServerToken""*[ \t]+""*)[^\s""]+(?:([ \t]+|""+[ \t]+""+(?!/[a-z]{1,20}(?:[\s""]|$)))[^\s""]+)?", RegexOptions.IgnoreCase)]
     private static partial Regex ServerTokenRegex();
 
     [GeneratedRegex(@"((?:/MachineToken|/AuthToken|ConfigureEpic)""*[ \t]+""*)[^\s""]+", RegexOptions.IgnoreCase)]

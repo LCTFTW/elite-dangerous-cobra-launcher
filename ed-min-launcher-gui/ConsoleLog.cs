@@ -65,11 +65,6 @@ internal sealed class ConsoleLog : IDisposable
             return null;
         }
 
-        if (movedAway())
-        {
-            Close();
-        }
-
         string? notice = null;
         if (this.writer == null)
         {
@@ -82,6 +77,14 @@ internal sealed class ConsoleLog : IDisposable
 
         try
         {
+            if (movedAway())
+            {
+                // The same folder again, not Open(): that would repeat the fallback notice, or change folders.
+                Close();
+                Directory.CreateDirectory(this.FolderInUse!);
+                openWriter(this.FolderInUse!);
+            }
+
             // Another window may have appended since our last write (the writer is flushed, so nothing is buffered).
             this.writer.BaseStream.Seek(0, SeekOrigin.End);
             this.writer.Write(text);

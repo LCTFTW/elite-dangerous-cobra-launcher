@@ -144,11 +144,20 @@ public sealed class CompanionProcessesRunTests : IDisposable
     }
 
     [Fact]
-    public async Task ExitOrDenied_SwallowsAccessDenied_ButNotACancelledWait()
+    public async Task ExitOrDenied_AccessDenied_PollsUntilItExits_OrTheTimeIsUp()
     {
-        await CompanionProcesses.ExitOrDenied(Task.FromException(new Win32Exception(5)));
-        await CompanionProcesses.ExitOrDenied(Task.FromException(new InvalidOperationException()));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => CompanionProcesses.ExitOrDenied(Task.FromCanceled(new CancellationToken(true))));
+        CancellationToken token = TestContext.Current.CancellationToken;
+        int polls = 0;
+        await CompanionProcesses.ExitOrDenied(Task.FromException(new Win32Exception(5)), () => ++polls == 3, token);
+        Assert.Equal(3, polls);
+
+        await CompanionProcesses.ExitOrDenied(Task.FromException(new InvalidOperationException()), () => false, token);
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => CompanionProcesses.ExitOrDenied(Task.FromException(new Win32Exception(5)), () => false, timeout.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => CompanionProcesses.ExitOrDenied(Task.FromCanceled(new CancellationToken(true)), () => true, token));
     }
 }
 

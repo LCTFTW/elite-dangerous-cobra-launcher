@@ -278,6 +278,25 @@ public sealed class SetVersionsTests : IDisposable
         Assert.Equal(OptionsSwap.KeptBackups + 1, this.versions.List("HOTAS").Count);
     }
 
+    [Fact]
+    public void Prune_OldBuddhistYearFolders_CountAsTheirRealDate()
+    {
+        Setup();
+        for (int i = 0; i < OptionsSwap.KeptBackups; i++)
+        {
+            OldBackup($"256911{10 + i:00}-100000", "old " + i);   // November 2026, as a Thai Windows named it
+        }
+
+        string added = OldBackup("20261219-100000", "new");
+        SetVersions.Prune(this.swap, "HOTAS");
+
+        IReadOnlyList<SetVersion> list = this.versions.List("HOTAS");
+        Assert.Equal(added, list[0].Folder);
+        Assert.Equal(OptionsSwap.KeptBackups, list.Count);
+        Assert.Equal(new DateTime(2026, 11, 19, 10, 0, 0), list[1].When);
+        Assert.DoesNotContain(list, v => v.When.Day == 10);   // the oldest went
+    }
+
     [Theory]
     [InlineData("th-TH")]   // Buddhist calendar: 2569
     [InlineData("ar-SA")]   // Umm al-Qura calendar

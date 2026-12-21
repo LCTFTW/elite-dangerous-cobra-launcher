@@ -240,7 +240,7 @@ internal static class CompanionProcesses
             using var timeout = new CancellationTokenSource(CloseTimeout);
             try
             {
-                await Task.WhenAll(processes.Select(p => ExitOrDenied(p.WaitForExitAsync(timeout.Token)))).ConfigureAwait(false);
+                await Task.WhenAll(processes.Select(p => ExitOrDenied(p.WaitForExitAsync(timeout.Token), () => HasExited(p), timeout.Token))).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -256,7 +256,7 @@ internal static class CompanionProcesses
             using var killWait = new CancellationTokenSource(KillWaitTimeout);
             try
             {
-                await Task.WhenAll(processes.Select(p => ExitOrDenied(p.WaitForExitAsync(killWait.Token)))).ConfigureAwait(false);
+                await Task.WhenAll(processes.Select(p => ExitOrDenied(p.WaitForExitAsync(killWait.Token), () => HasExited(p), killWait.Token))).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -276,18 +276,25 @@ internal static class CompanionProcesses
 
     /// <summary>
     /// Waits for <paramref name="exit"/>, a <see cref="Process.WaitForExitAsync"/>. A process Windows doesn't let us wait for
-    /// (running as administrator, protected) ends the wait instead of throwing (v0.13.2: it crashed the Kill button and
-    /// left the other apps open); <see cref="HasExited"/> then counts it. A cancelled wait still throws.
+    /// (running as administrator, protected) is polled with <paramref name="hasExited"/> instead of throwing (v0.13.2: it
+    /// crashed the Kill button and left the other apps open), so it gets the same time to close. A cancelled wait still throws.
     /// </summary>
-    internal static async Task ExitOrDenied(Task exit)
+    internal static async Task ExitOrDenied(Task exit, Func<bool> hasExited, CancellationToken cancellationToken)
     {
         try
         {
             await exit.ConfigureAwait(false);
         }
-        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
+        catch (InvalidOperationException)
         {
-            // Can't wait for it, or it has gone.
+            // It has gone.
+        }
+        catch (Win32Exception)
+        {
+            while (!hasExited())
+            {
+                await Task.Delay(100, cancellationToken).ConfigureAwait(false);
+            }
         }
     }
 

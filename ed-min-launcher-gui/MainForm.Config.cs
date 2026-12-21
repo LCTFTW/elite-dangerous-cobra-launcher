@@ -78,9 +78,10 @@ namespace ed_min_launcher_gui
             showLaunchButtonText();
         }
 
-        /// <summary>Why an update can't be applied now (v0.9), or null: never during a launch or while the game runs.</summary>
+        /// <summary>Why an update can't be applied now (v0.9), or null: never during a launch, a min-ed-launcher install or while the game runs.</summary>
         private string? updateBlockReason() =>
             this.launch.State != LaunchState.Idle ? "Stop the current launch first, then update."
+            : this.installing ? "Wait until min-ed-launcher is installed, then update."
             : OptionsSwap.IsEliteRunning() ? "Close Elite Dangerous first, then update."
             : null;
 
