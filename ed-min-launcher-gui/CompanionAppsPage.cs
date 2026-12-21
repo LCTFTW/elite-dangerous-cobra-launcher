@@ -112,6 +112,11 @@ internal sealed class CompanionAppsPage
         this.list.Columns.Add("Default on", CodeLayout.Scaled(75, scale));
         this.list.Columns.Add("Status", CodeLayout.Scaled(220, scale));
         this.list.DoubleClick += edit_Click;
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("Open folder", null, openFolder_Click);
+        // Only on an app: a right-click selects the one under the mouse, or none.
+        menu.Opening += (_, e) => e.Cancel = this.list.SelectedItems.Count == 0;
+        this.list.ContextMenuStrip = menu;
         this.list.SelectedIndexChanged += (_, _) => updateKill();
 
         Control[] controls = [this.enabled, this.foundLabel, this.foundButton, .. row, .. actions, info, this.list];
@@ -123,6 +128,7 @@ internal sealed class CompanionAppsPage
         page.Disposed += (_, _) =>
         {
             this.statusTimer.Dispose();
+            menu.Dispose();
             this.icons.Dispose();
             this.Tracker.Stop();
             this.manualRuns.Dispose();
@@ -328,6 +334,25 @@ internal sealed class CompanionAppsPage
 
     private CompanionApp? selectedApp() =>
         this.list.SelectedItems.Count > 0 && this.list.SelectedItems[0].Tag is int id ? this.store.GetCompanion(id) : null;
+
+    /// <summary>Opens the folder of the selected app's exe in Explorer (v0.14). Nothing is run.</summary>
+    private void openFolder_Click(object? sender, EventArgs e)
+    {
+        if (selectedApp() is not CompanionApp app)
+        {
+            return;
+        }
+
+        string? folder = Path.GetDirectoryName(app.Path);
+        if (!Directory.Exists(folder))
+        {
+            // Explorer would open its default folder instead.
+            Ui.Info(this.page, "The folder doesn't exist: " + (folder ?? app.Path), "Open folder");
+            return;
+        }
+
+        Ui.OpenInExplorer(this.page, folder);
+    }
 
     /// <summary>
     /// Runs a button's work with the button disabled, so it can't be clicked twice while the work awaits. Afterwards

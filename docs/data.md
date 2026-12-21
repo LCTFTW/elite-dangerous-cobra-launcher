@@ -75,7 +75,7 @@ Shipped with the launcher (install folder, both zips; `CopyToPublishDirectory`, 
 - `paths`: tried in order, the first that exists wins. Tokens (case-insensitive): `{localAppData}`, `{appData}`, `{programFiles}`, `{programFilesX86}`, `{systemDrive}` (v0.9.1, `C:\`), `{steamLibraries}` (each Steam library's `steamapps\common`). Unknown tokens and relative paths are skipped.
 - `args`, `mode`, `defaultOn`, `killOnQuit`: copied into the new `gui_companions.json` entry, with the same defaults (`parallel`, false, true).
 - Comments and trailing commas are allowed. Entries without an id, a name, or a path or `uninstall` rule are skipped. A missing or broken file, or a `version` above 1, gives no apps and one console line at start.
-- v0.9 lists ED-UP only (EDUP, else EDVR, under `%LOCALAPPDATA%`). v0.9.1 adds EDMarketConnector, EDDiscovery, Odyssey Materials Helper (its program exe, not the launcher), EDHM-UI, Elite Observatory, EDCoPilot (`LaunchEDCoPilot.exe`), Elite Intel, Exploration Buddy and EDDI (`docs/decisions/v0.9.1.md`).
+- v0.9 lists ED-UP only (EDUP, else EDVR, under `%LOCALAPPDATA%`). v0.9.1 adds EDMarketConnector, EDDiscovery, Odyssey Materials Helper (its program exe; since v0.14 its launcher, which updates it, with the program exe as the second path), EDHM-UI, Elite Observatory, EDCoPilot (`LaunchEDCoPilot.exe`), Elite Intel, Exploration Buddy and EDDI (`docs/decisions/v0.9.1.md`).
 - A detected app counts as already added when a companion app's path is any of its candidates (every uninstall-entry and `paths` location), not only the one found.
 
 ### `gui_crash.log` (v0.12)

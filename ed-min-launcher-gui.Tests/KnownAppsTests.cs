@@ -340,6 +340,21 @@ public sealed class KnownAppsTests : IDisposable
     }
 
     [Fact]
+    public void ShippedFile_StartsOdysseyMaterialsHelperThroughItsLauncher_AndKnowsItsProgramExe()
+    {
+        // The launcher updates it (v0.14); the program exe, listed until then, still counts as already added.
+        KnownApp odmh = KnownApps.Load(Path.Combine(AppContext.BaseDirectory, KnownApps.FileName)).Apps.Single(a => a.Id == "odmh");
+        var folders = Folders with { LocalAppData = @"C:\Local" };
+        const string launcher = @"C:\Local\Elite Dangerous Odyssey Materials Helper Launcher\Elite Dangerous Odyssey Materials Helper Launcher.exe";
+        const string program = @"C:\Local\Elite Dangerous Odyssey Materials Helper Launcher\program\Elite Dangerous Odyssey Materials Helper.exe";
+
+        DetectedApp found = Assert.Single(KnownApps.Detect([odmh], folders, _ => true));
+
+        Assert.Equal(launcher, found.Path);
+        Assert.Empty(KnownApps.NotAdded([found], [new CompanionApp { Id = 1, Name = "ODMH", Path = program }]));
+    }
+
+    [Fact]
     public void ShippedFile_FindsEachApp_ByItsUninstallEntry_AndItsPaths()
     {
         KnownAppsList list = KnownApps.Load(Path.Combine(AppContext.BaseDirectory, KnownApps.FileName));
