@@ -194,15 +194,23 @@ internal static class CompanionProcesses
     }
 
     /// <summary>
-    /// Closes every instance of <paramref name="exePath"/> whose path could be read: asks each to close
-    /// (<c>CloseMainWindow</c>), waits up to 5 s, then kills the process trees left. Instances whose path couldn't be
+    /// Closes every instance of <paramref name="exePaths"/> (one app: <see cref="CompanionTracker.ExePaths"/>) whose path
+    /// could be read: asks each to close (<c>CloseMainWindow</c>), waits up to 5 s, then kills the process trees left. Instances whose path couldn't be
     /// read are left alone (they may be another exe with the same name) and logged. Returns how many were found, and how
     /// many of those still run afterwards (a kill that was refused). The <paramref name="tracked"/> processes the GUI
     /// started for it (<see cref="CompanionTracker"/>: an app a launcher stub started) that still run are closed with them.
     /// </summary>
-    public static async Task<CloseResult> CloseAllAsync(string exePath, string name, Action<string> log, IReadOnlyCollection<ProcessNode>? tracked = null)
+    public static async Task<CloseResult> CloseAllAsync(IReadOnlyList<string> exePaths, string name, Action<string> log, IReadOnlyCollection<ProcessNode>? tracked = null)
     {
-        int unsure = Matching(exePath, Snapshot(), out List<ProcessEntry> sure).Count - sure.Count;
+        List<ProcessEntry> running = Snapshot();
+        var sure = new List<ProcessEntry>();
+        int unsure = 0;
+        foreach (string exePath in exePaths)
+        {
+            unsure += Matching(exePath, running, out List<ProcessEntry> matches).Count - matches.Count;
+            sure.AddRange(matches);
+        }
+
         if (unsure > 0)
         {
             log($"{name}: {unsure} instance(s) couldn't be checked (probably running as administrator) and were left alone." + Environment.NewLine);
@@ -424,26 +432,51 @@ internal static class CompanionProcesses
         }
     }
 
-    private static void KillTree(Process process, Action<string> log, string? name = null)
+    /// <summary>
+    /// Ends the process and what it started, except a web browser it opened and what that started
+    /// (<see cref="ProcessTree.Follow"/>, v0.14: <c>Kill(entireProcessTree: true)</c> took the browser too).
+    /// </summary>
+    private static void KillTree(Process process, Action<string> log, string name)
+    {
+        if (HasExited(process))
+        {
+            return;
+        }
+
+        // Read before the kill, while the process is there to follow.
+        List<ProcessNode> started = ProcessTree.CreatedOf(process.Id) is long created
+            ? [.. ProcessTree.Follow([new ProcessNode(process.Id, created)], ProcessTree.Snapshot(), ProcessTree.CreatedOf).Skip(1)]
+            : [];
+        Kill(process, log, name);
+        foreach (ProcessNode node in started)
+        {
+            try
+            {
+                using Process child = Process.GetProcessById(node.Id);
+                if (ProcessTree.CreatedOf(node.Id) == node.Created)
+                {
+                    Kill(child, log, name);
+                }
+            }
+            catch (ArgumentException)
+            {
+                // Already gone.
+            }
+        }
+    }
+
+    private static void Kill(Process process, Action<string> log, string name)
     {
         try
         {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-            }
+            process.Kill();
         }
         catch (Win32Exception e)
         {
-            log($"{name ?? "Companion app"}: couldn't close process {process.Id}: {e.Message}" + Environment.NewLine);
-        }
-        catch (AggregateException e)
-        {
-            // Kill(entireProcessTree: true) wraps every failure, access denied on the root included. A process that
-            // exited meanwhile (InvalidOperationException) isn't a failure.
-            foreach (Exception inner in e.Flatten().InnerExceptions.Where(i => i is not InvalidOperationException))
+            // Windows also refuses to end a process that is just exiting.
+            if (!HasExited(process))
             {
-                log($"{name ?? "Companion app"}: couldn't close process {process.Id}: {inner.Message}" + Environment.NewLine);
+                log($"{name}: couldn't close process {process.Id}: {e.Message}" + Environment.NewLine);
             }
         }
         catch (InvalidOperationException)

@@ -14,6 +14,7 @@ internal sealed class FakeLauncherCopy : IDisposable
 {
     private readonly TempFolder temp = new();
     private readonly string folder;
+    private readonly List<string> exes = [];
     private int scripts;
 
     public FakeLauncherCopy()
@@ -33,6 +34,16 @@ internal sealed class FakeLauncherCopy : IDisposable
 
         ExePath = Path.Combine(this.folder, "FakeLauncher-" + Guid.NewGuid().ToString("N")[..8] + ".exe");
         File.Move(copied, ExePath);
+        this.exes.Add(ExePath);
+    }
+
+    /// <summary>Another copy of the exe under <paramref name="name"/>, for a program the fake starts; also closed on dispose.</summary>
+    public string CopyAs(string name)
+    {
+        string path = Path.Combine(this.folder, name);
+        File.Copy(ExePath, path);
+        this.exes.Add(path);
+        return path;
     }
 
     /// <summary>The copy's exe.</summary>
@@ -52,11 +63,11 @@ internal sealed class FakeLauncherCopy : IDisposable
     /// <summary>The arguments that make the fake run <paramref name="lines"/>.</summary>
     public string[] ScriptArgs(params string[] lines) => ["--fake-script", Script(lines)];
 
-    /// <summary>Processes still running from this copy.</summary>
-    public int RunningCount()
+    /// <summary>Processes still running from this copy, or from <paramref name="exe"/> (<see cref="CopyAs"/>).</summary>
+    public int RunningCount(string? exe = null)
     {
         int count = 0;
-        foreach (Process process in fromThisCopy())
+        foreach (Process process in from(exe ?? ExePath))
         {
             count++;
             process.Dispose();
@@ -69,11 +80,11 @@ internal sealed class FakeLauncherCopy : IDisposable
     /// <see cref="RunningCount"/> once it reaches 0, or after <paramref name="wait"/> (default 5 s): for a check right after
     /// a close or exit. A process that has just exited can still be listed for a moment on a busy machine (a CI runner).
     /// </summary>
-    public int RunningCountAfterExit(TimeSpan? wait = null)
+    public int RunningCountAfterExit(TimeSpan? wait = null, string? exe = null)
     {
         var watch = Stopwatch.StartNew();
         int count;
-        while ((count = RunningCount()) > 0 && watch.Elapsed < (wait ?? TimeSpan.FromSeconds(5)))
+        while ((count = RunningCount(exe)) > 0 && watch.Elapsed < (wait ?? TimeSpan.FromSeconds(5)))
         {
             Thread.Sleep(100);
         }
@@ -83,7 +94,7 @@ internal sealed class FakeLauncherCopy : IDisposable
 
     public void Dispose()
     {
-        foreach (Process process in fromThisCopy())
+        foreach (Process process in this.exes.SelectMany(from))
         {
             try
             {
@@ -103,10 +114,10 @@ internal sealed class FakeLauncherCopy : IDisposable
         this.temp.Dispose();
     }
 
-    private List<Process> fromThisCopy()
+    private static List<Process> from(string exe)
     {
         var found = new List<Process>();
-        foreach (Process process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ExePath)))
+        foreach (Process process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe)))
         {
             string? path = null;
             try
@@ -118,7 +129,7 @@ internal sealed class FakeLauncherCopy : IDisposable
                 // Exited, or not ours to read.
             }
 
-            if (path is not null && string.Equals(path, ExePath, StringComparison.OrdinalIgnoreCase))
+            if (path is not null && string.Equals(path, exe, StringComparison.OrdinalIgnoreCase))
             {
                 found.Add(process);
             }

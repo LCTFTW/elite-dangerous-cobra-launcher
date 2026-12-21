@@ -16,6 +16,11 @@ internal sealed record KnownApp
     [JsonPropertyName("killOnQuit")] public bool KillOnQuit { get; init; } = true;
     /// <summary>Where Windows' uninstall entry says it is (v0.9.1); checked before <see cref="Paths"/>. Optional.</summary>
     [JsonPropertyName("uninstall")] public KnownAppUninstall? Uninstall { get; init; }
+    /// <summary>
+    /// For an app that starts through a launcher which exits (v0.14): the exe that keeps running, relative to the launcher's
+    /// folder. See <see cref="KnownApps.ProgramExe"/>. Optional.
+    /// </summary>
+    [JsonPropertyName("program")] public string? Program { get; init; }
 }
 
 /// <summary>
@@ -261,7 +266,7 @@ internal static class KnownApps
         return found;
     }
 
-    /// <summary>Where the app may be, in order: the install folders of its matching uninstall entries, then its expanded paths. No duplicates.</summary>
+    /// <summary>Where the app may be, in order: the install folders of its matching uninstall entries, then its expanded paths, then the programs those launchers start. No duplicates.</summary>
     public static IReadOnlyList<string> Candidates(KnownApp app, KnownAppFolders folders, IReadOnlyList<UninstallEntry> entries)
     {
         var result = new List<string>();
@@ -277,7 +282,39 @@ internal static class KnownApps
         }
 
         result.AddRange(app.Paths.SelectMany(p => Expand(p, folders)));
+        // Last, so the launcher is preferred: someone may have added the program itself, in any of these folders (v0.14).
+        result.AddRange(result.Select(p => ProgramExe(p, [app])).OfType<string>().ToList());
         return result.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>
+    /// The exe that runs as the app when <paramref name="path"/> is a known app's launcher, which starts it and exits
+    /// (<see cref="KnownApp.Program"/>, v0.14); null for any other path. By file name, so any install folder works.
+    /// </summary>
+    public static string? ProgramExe(string path, IEnumerable<KnownApp> apps)
+    {
+        if (ed_min_launcher_gui.Paths.TryFull(path) is not string full || Path.GetDirectoryName(full) is not string folder)
+        {
+            return null;
+        }
+
+        string file = Path.GetFileName(full);
+        foreach (KnownApp app in apps)
+        {
+            if (string.IsNullOrWhiteSpace(app.Program) || sameFile(app.Program))
+            {
+                continue;
+            }
+
+            if (app.Paths.Any(sameFile) || (app.Uninstall is { } rule && sameFile(rule.Exe)))
+            {
+                return ExeIn(folder, app.Program.Trim());
+            }
+        }
+
+        return null;
+
+        bool sameFile(string other) => string.Equals(Path.GetFileName(other.Trim()), file, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>The display name is the rule's name, or starts with it and a space ("EDDiscovery 19.1.2"). Case-insensitive.</summary>

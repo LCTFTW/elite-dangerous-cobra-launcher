@@ -233,7 +233,7 @@ internal sealed partial class LaunchCoordinator
                 string name = this.store.Companions.FirstOrDefault(a => string.Equals(a.Path, path, StringComparison.OrdinalIgnoreCase))?.Name
                     ?? Path.GetFileNameWithoutExtension(path);
                 List<ProcessNode> tracked = this.tracker.For(path);
-                CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(path, name, appendConsole, tracked));
+                CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(this.tracker.ExePaths(path), name, appendConsole, tracked));
                 log(result.Message(name));
             }
 

@@ -149,6 +149,40 @@ public sealed class LauncherProcessTests : IDisposable
         Assert.Equal(before, Volatile.Read(ref raised));
     }
 
+    [Fact(Timeout = TimeoutMs)]
+    public async Task AKillThatFails_LeavesStdinOpen_AndItsOutputIsStillRead()
+    {
+        // The run ends within 3 s (the cancel, the stop, 2 s for the output). Later the fake writes more than a pipe holds,
+        // which blocks if nobody reads it, and then reads stdin, which ends it if that was closed.
+        string written = this.fake.Temp.File("written.txt");
+        string more = string.Join(Environment.NewLine, Enumerable.Repeat("out " + new string('x', 1000), 100));
+        System.Diagnostics.Process? started = null;
+        var process = new LauncherProcess(this.fake.ExePath, this.fake.ScriptArgs("out started", "sleep 5000", more, "touch " + written, "readkey"), hideTokens: false)
+        {
+            StopTimeout = TimeSpan.FromMilliseconds(300),
+            KillProcess = p => started = System.Diagnostics.Process.GetProcessById(p.Id),
+        };
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        cancel.CancelAfter(TimeSpan.FromMilliseconds(500));
+
+        Assert.Null(await process.RunAsync(cancel.Token));
+        Assert.False(File.Exists(written));
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        while (!File.Exists(written))
+        {
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        using (started!)
+        {
+            Assert.False(started!.HasExited);
+            started.Kill();
+            await started.WaitForExitAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
     [Theory(Timeout = TimeoutMs)]
     [InlineData(true)]
     [InlineData(false)]

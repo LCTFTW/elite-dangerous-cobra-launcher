@@ -25,6 +25,12 @@ internal sealed class LauncherProcess
     private readonly object gate = new();
     private bool finished;
 
+    /// <summary>
+    /// The stdin of launchers that couldn't be stopped, open for as long as Cobra Launcher runs: closed (also by the
+    /// garbage collector), min-ed-launcher would read end of input and carry on with an empty login.
+    /// </summary>
+    private static readonly List<StreamWriter> LeftOpen = [];
+
     private readonly string exePath;
     private readonly IReadOnlyList<string> arguments;
     private readonly bool hideTokens;
@@ -74,6 +80,9 @@ internal sealed class LauncherProcess
         using var process = new Process { StartInfo = psi };
         process.Start();
 
+        // Taken now: disposing a Process closes a redirected stdin nobody has asked for.
+        StreamWriter stdin = process.StandardInput;
+
         // Cancelled by the caller or by a login prompt.
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         using CancellationTokenRegistration registration = stop.Token.Register(() => KillProcess(process));
@@ -99,11 +108,15 @@ internal sealed class LauncherProcess
 
         if (!exited)
         {
-            // stdin stays open: at end of input it would carry on with an empty login.
+            lock (LeftOpen)
+            {
+                LeftOpen.Add(stdin);
+            }
+
             return null;
         }
 
-        process.StandardInput.Dispose();
+        stdin.Dispose();
         return process.ExitCode;
     }
 
@@ -132,6 +145,10 @@ internal sealed class LauncherProcess
         }
     }
 
+    /// <summary>
+    /// Raises what <paramref name="reader"/> gives until <see cref="finished"/>, then reads on and drops it until the pipe
+    /// closes: a program that inherited the pipe (the game) would block once it's full.
+    /// </summary>
     private async Task PumpAsync(StreamReader reader, LauncherOutput output, CancellationTokenSource stop)
     {
         var buffer = new char[4096];
@@ -143,14 +160,15 @@ internal sealed class LauncherProcess
             while ((read = await reader.ReadAsync(buffer.AsMemory()).ConfigureAwait(false)) > 0)
             {
                 string chunk = new string(buffer, 0, read);
-                bool prompt = matcher.Feed(chunk);
+                bool prompt;
                 lock (this.gate)
                 {
                     if (this.finished)
                     {
-                        return;
+                        continue;
                     }
 
+                    prompt = matcher.Feed(chunk);
                     Emit(output.Feed(chunk));
                     if (prompt)
                     {
@@ -161,7 +179,14 @@ internal sealed class LauncherProcess
 
                 if (prompt && Interlocked.Exchange(ref this.loginRequired, 1) == 0)
                 {
-                    stop.Cancel();
+                    try
+                    {
+                        stop.Cancel();
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        // The run ended just now.
+                    }
                 }
             }
         }

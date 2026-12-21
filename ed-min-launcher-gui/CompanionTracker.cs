@@ -11,13 +11,19 @@ namespace ed_min_launcher_gui;
 /// it started are the app. For any other app they're its helpers or programs it opened (a browser for a login), which
 /// must not keep it "running" or be closed with it (v0.8 review).
 /// </remarks>
-internal sealed class CompanionTracker
+/// <param name="programOf">
+/// The exe a known app's launcher starts, or null (v0.14): <see cref="KnownApps.ProgramExe"/> on the shipped list when not
+/// given. That's how the app is also seen when the user started it, or an earlier run of Cobra Launcher.
+/// </param>
+internal sealed class CompanionTracker(Func<string, string?>? programOf = null)
 {
     /// <summary>How long after a start new child processes still count: long enough for a launcher that updates first.</summary>
     public static readonly TimeSpan FollowTime = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan FollowPoll = TimeSpan.FromSeconds(1);
 
     private readonly Dictionary<string, List<TrackedStart>> starts = new(StringComparer.OrdinalIgnoreCase);
+
+    private readonly Func<string, string?> programOf = programOf ?? (path => KnownApps.ProgramExe(path, KnownApps.Real.Apps));
 
     /// <summary>Cancels the follow loops when the GUI closes.</summary>
     private readonly CancellationTokenSource stop = new();
@@ -35,6 +41,9 @@ internal sealed class CompanionTracker
         _ = followAsync(start, this.stop.Token);
     }
 
+    /// <summary>The exes that are the app added as <paramref name="path"/>: that one, and the program a known launcher starts. Any thread.</summary>
+    public IReadOnlyList<string> ExePaths(string path) => this.programOf(path) is string program ? [path, program] : [path];
+
     /// <summary>What counts as <paramref name="path"/> (possibly gone by now), a copy to hand to a worker thread.</summary>
     public List<ProcessNode> For(string path) =>
         this.starts.TryGetValue(path, out List<TrackedStart>? list) ? [.. list.SelectMany(s => s.Counted)] : [];
@@ -50,7 +59,11 @@ internal sealed class CompanionTracker
     public async Task<bool> IsRunningAsync(string path)
     {
         List<ProcessNode> tracked = For(path);
-        return await Task.Run(() => CompanionProcesses.IsRunning(path, CompanionProcesses.Snapshot()) || AnyAlive(tracked));
+        return await Task.Run(() =>
+        {
+            List<ProcessEntry> processes = CompanionProcesses.Snapshot();
+            return ExePaths(path).Any(exe => CompanionProcesses.IsRunning(exe, processes)) || AnyAlive(tracked);
+        });
     }
 
     /// <summary>Stops the follow loops (the GUI is closing).</summary>

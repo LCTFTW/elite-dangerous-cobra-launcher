@@ -20,6 +20,7 @@ internal sealed class CompanionAppsPage
     private readonly Label foundLabel;
     private readonly Button foundButton;
     private readonly ListView list;
+    private readonly Button start;
     private readonly Button startForLaunch;
     private bool launchActive;
     private bool startingForLaunch;
@@ -81,11 +82,12 @@ internal sealed class CompanionAppsPage
             Ui.NewButton("Remove", remove_Click),
             Ui.NewButton("Move up", (_, _) => move(down: false)),
             Ui.NewButton("Move down", (_, _) => move(down: true)));
+        this.start = Ui.NewButton("Start", start_Click);
         this.startForLaunch = Ui.NewButton("Start for this launch", startForLaunch_Click);
         this.startForLaunch.Enabled = false;
         this.kill = Ui.NewButton("Kill", kill_Click);
         this.kill.Enabled = false;
-        Button[] actions = CodeLayout.PlaceRow(6, 62, font, scale, 75, Ui.NewButton("Start", start_Click), this.startForLaunch, this.kill);
+        Button[] actions = CodeLayout.PlaceRow(6, 62, font, scale, 75, this.start, this.startForLaunch, this.kill);
         CodeLayout.AlignRight(width - 6, actions);
 
         var info = new Label
@@ -112,10 +114,7 @@ internal sealed class CompanionAppsPage
         this.list.Columns.Add("Default on", CodeLayout.Scaled(75, scale));
         this.list.Columns.Add("Status", CodeLayout.Scaled(220, scale));
         this.list.DoubleClick += edit_Click;
-        var menu = new ContextMenuStrip();
-        menu.Items.Add("Open folder", null, openFolder_Click);
-        // Only on an app: a right-click selects the one under the mouse, or none.
-        menu.Opening += (_, e) => e.Cancel = this.list.SelectedItems.Count == 0;
+        ContextMenuStrip menu = newMenu();
         this.list.ContextMenuStrip = menu;
         this.list.SelectedIndexChanged += (_, _) => updateKill();
 
@@ -133,6 +132,41 @@ internal sealed class CompanionAppsPage
             this.Tracker.Stop();
             this.manualRuns.Dispose();
         };
+    }
+
+    /// <summary>The list's right-click menu (v0.14): everything the buttons do to the selected app, and Open folder.</summary>
+    private ContextMenuStrip newMenu()
+    {
+        var startItem = new ToolStripMenuItem("Start", null, start_Click);
+        var startForLaunchItem = new ToolStripMenuItem("Start for this launch", null, startForLaunch_Click);
+        var killItem = new ToolStripMenuItem("Kill", null, kill_Click);
+        var up = new ToolStripMenuItem("Move up", null, (_, _) => move(down: false));
+        var down = new ToolStripMenuItem("Move down", null, (_, _) => move(down: true));
+        var menu = new ContextMenuStrip();
+        menu.Items.AddRange(
+        [
+            startItem, startForLaunchItem, killItem, new ToolStripSeparator(),
+            new ToolStripMenuItem("Edit...", null, edit_Click), up, down, new ToolStripMenuItem("Remove", null, remove_Click), new ToolStripSeparator(),
+            new ToolStripMenuItem("Open folder", null, openFolder_Click),
+        ]);
+        menu.Opening += (_, e) =>
+        {
+            // Only on an app: a right-click selects the one under the mouse, or none.
+            if (this.list.SelectedIndices.Count == 0)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            int index = this.list.SelectedIndices[0];
+            menu.Font = this.list.Font;   // follows the window zoom
+            startItem.Enabled = this.start.Enabled;
+            startForLaunchItem.Enabled = this.startForLaunch.Enabled;
+            killItem.Enabled = this.kill.Enabled;
+            up.Enabled = index > 0;
+            down.Enabled = index < this.list.Items.Count - 1;
+        };
+        return menu;
     }
 
     /// <summary>The processes behind the apps the GUI started, launcher stubs' apps included (v0.8).</summary>
@@ -251,7 +285,7 @@ internal sealed class CompanionAppsPage
                 List<ProcessEntry> processes = CompanionProcesses.Snapshot();
                 return apps.ToDictionary(a => a.Id, a =>
                     !File.Exists(a.Path) ? "Program not found"
-                    : CompanionProcesses.IsRunning(a.Path, processes)
+                    : this.Tracker.ExePaths(a.Path).Any(exe => CompanionProcesses.IsRunning(exe, processes))
                         || (tracked.TryGetValue(a.Path, out List<ProcessNode>? nodes) && CompanionTracker.AnyAlive(nodes)) ? "Running"
                     : "Not running");
             });
@@ -533,13 +567,8 @@ internal sealed class CompanionAppsPage
     }
 
     /// <summary>Starts the app now, outside a launch and untracked. A pre-launch app runs with its output in the console.</summary>
-    private async void start_Click(object? sender, EventArgs e)
-    {
-        if (sender is Button button)
-        {
-            await whileDisabled(button, startSelectedAsync, () => button.Enabled = true);
-        }
-    }
+    private async void start_Click(object? sender, EventArgs e) =>
+        await whileDisabled(this.start, startSelectedAsync, () => this.start.Enabled = true);
 
     private async Task startSelectedAsync()
     {
@@ -651,7 +680,7 @@ internal sealed class CompanionAppsPage
         }
 
         List<ProcessNode> tracked = this.Tracker.For(app.Path);
-        CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(app.Path, app.Name, appendRaw, tracked));
+        CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(this.Tracker.ExePaths(app.Path), app.Name, appendRaw, tracked));
         if (this.closing)
         {
             return;
