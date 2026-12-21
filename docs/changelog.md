@@ -2,6 +2,17 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.13.2: review fixes (2026-12-21)
+Branch `v0.13.2-review-fixes`. Decisions: `docs/decisions/v0.13.2.md`. Devlog: `docs/devlog/v0.13.2.md`.
+- **Display scaling:** the General tab's Steam launch option and Updates boxes no longer overlap the boxes above them from 125% up.
+- **Console:** the trim really deletes old lines; the log file survives rotation by another window; quoted `ServerToken` values are both masked.
+- **Data:** set versions with an unreadable `version.json` show as "Unknown" and are never pruned; timestamps don't follow the Windows calendar, and Buddhist-year backup folders sort by their real date; a wrong-typed `companionAppIds` doesn't lose the profiles.
+- **Processes:** a protected companion app gets its time to close; a missing browser or Explorer is no crash; auto-launch, login, updating and the first-start setup wait for a min-ed-launcher install; an empty executable setting is handled.
+- **Release:** CI and `build-release.ps1` test the Release build; Velopack is in `THIRD-PARTY-NOTICES.md`.
+- One review round (6 findings), all fixed. Three deferred defects are in `docs/known-bugs.md`.
+- Merged on the owner's request after rc6 (2026-12-21); smoke AF, the scaling pass and the "Unknown" versions decision stay open until the owner reports.
+- 965 unit tests.
+
 ## v0.13.1: Profiles and CMDRs in one tab (2026-12-21)
 Branch `v0.13.1-profiles-cmdrs`. Decisions: `docs/decisions/v0.13.1.md`. Devlog: `docs/devlog/v0.13.1.md`.
 - **One Profiles tab:** the Configuration tab's Profiles and CMDRs pages became one page, **Profiles**: the profiles on the left (Add profile, Edit, Clone, ▲ ▼, Delete selected), the CMDRs on the right (Add CMDR, Log in..., Delete), under bold PROFILES and CMDRS headings. The CMDRs tab is gone.
