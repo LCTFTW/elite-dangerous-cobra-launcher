@@ -1,4 +1,6 @@
+using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Win32.SafeHandles;
 
 namespace ed_min_launcher_gui;
 
@@ -8,7 +10,8 @@ namespace ed_min_launcher_gui;
 /// opened on the first write and kept open, shared for reading, writing and deleting (v0.7): another program can read
 /// it, and a second GUI window on the same exe can write and rotate it too. Each write goes to the current end of the
 /// file, so two writers don't overwrite each other. Past the size limit it becomes <c>console.old.log</c> and a new
-/// file starts; if that move fails, the log keeps growing in place for the rest of the run. Other IO errors never
+/// file starts; a second window whose file was moved away that way reopens <c>console.log</c> before it writes (v0.13.2:
+/// it rotated again instead, and the full log was lost). If that move fails, the log keeps growing in place for the rest of the run. Other IO errors never
 /// throw: they turn the log off for the rest of the run. Methods that can change what the user should know return a
 /// one-line notice for the console, else null. UI thread only (not thread-safe).
 /// </summary>
@@ -24,6 +27,9 @@ internal sealed class ConsoleLog : IDisposable
     private readonly IReadOnlyList<string> folders;
     private readonly long maxBytes;
     private StreamWriter? writer;
+
+    /// <summary>The path Windows gave for the file when it was opened; null if it couldn't tell.</summary>
+    private string? openedPath;
     private bool failed;
 
     /// <summary>Set when the file couldn't be moved to <see cref="OldFileName"/>: no more rotation this run.</summary>
@@ -59,6 +65,11 @@ internal sealed class ConsoleLog : IDisposable
             return null;
         }
 
+        if (movedAway())
+        {
+            Close();
+        }
+
         string? notice = null;
         if (this.writer == null)
         {
@@ -75,7 +86,7 @@ internal sealed class ConsoleLog : IDisposable
             this.writer.BaseStream.Seek(0, SeekOrigin.End);
             this.writer.Write(text);
             this.writer.Flush();
-            if (!this.rotationFailed && this.writer.BaseStream.Length >= this.maxBytes)
+            if (!this.rotationFailed && this.writer.BaseStream.Length >= this.maxBytes && !movedAway())
             {
                 notice = Rotate() ?? notice;
             }
@@ -138,7 +149,7 @@ internal sealed class ConsoleLog : IDisposable
             try
             {
                 Directory.CreateDirectory(folder);
-                this.writer = OpenWriter(folder);
+                openWriter(folder);
                 this.FolderInUse = folder;
                 return problems.Count == 0
                     ? null
@@ -153,12 +164,33 @@ internal sealed class ConsoleLog : IDisposable
         return Fail("Console log off for this run: couldn't write to " + string.Join("; ", problems) + ".");
     }
 
-    private static StreamWriter OpenWriter(string folder)
+    private void openWriter(string folder)
     {
         var stream = new FileStream(Path.Combine(folder, FileName), FileMode.Append, FileAccess.Write,
             FileShare.ReadWrite | FileShare.Delete);
-        return new StreamWriter(stream, Utf8NoBom);
+        this.writer = new StreamWriter(stream, Utf8NoBom);
+        this.openedPath = finalPath(stream.SafeFileHandle);
     }
+
+    /// <summary>
+    /// True when another window has rotated the open file: it's <see cref="OldFileName"/> now. The open handle follows
+    /// the file, not the name.
+    /// </summary>
+    private bool movedAway() =>
+        this.openedPath != null
+        && this.writer?.BaseStream is FileStream stream
+        && !string.Equals(finalPath(stream.SafeFileHandle), this.openedPath, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The current path of an open file, or null (some network and virtual drives can't tell, and a deleted file has none).</summary>
+    private static string? finalPath(SafeFileHandle handle)
+    {
+        var buffer = new char[1024];
+        uint length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Length, 0);
+        return length > 0 && length < buffer.Length ? new string(buffer, 0, (int)length) : null;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetFinalPathNameByHandleW(SafeFileHandle file, [Out] char[] path, uint length, uint flags);
 
     /// <summary>
     /// Moves the file to <see cref="OldFileName"/> and starts a new one. If the move fails (another program holds
@@ -180,7 +212,7 @@ internal sealed class ConsoleLog : IDisposable
             notice = "Console log: couldn't start a new log file (" + e.Message + "). The current one keeps growing for this run.";
         }
 
-        this.writer = OpenWriter(folder);
+        openWriter(folder);
         return notice;
     }
 

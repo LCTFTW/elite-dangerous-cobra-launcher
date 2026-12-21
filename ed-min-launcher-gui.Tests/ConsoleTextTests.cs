@@ -16,6 +16,35 @@ public sealed class ConsoleTextTests
         Assert.Equal(6, ConsoleText.TrimCut("abcdefghijkl", 10, 6));
     }
 
+    /// <summary>On a real read-only box with a handle, as the console is: such a box ignores a plain delete (v0.13.2).</summary>
+    [Fact]
+    public void Trim_DeletesFromAReadOnlyBox()
+    {
+        Exception? error = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                using var box = new RichTextBox { ReadOnly = true };
+                box.CreateControl();
+                box.AppendText("line1\nline2\nline3\n");
+
+                Assert.Equal(6, ConsoleText.Trim(box, 14, 13));
+                Assert.Equal("line2\nline3\n", box.Text);
+                Assert.True(box.ReadOnly);
+                Assert.Equal(0, ConsoleText.Trim(box, 14, 13));
+            }
+            catch (Exception ex)
+            {
+                error = ex;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        Assert.Null(error);
+    }
+
     [Theory]
     // A caret at the end stays at the end.
     [InlineData(10, 0, true, 0, 15, 15, 0)]
