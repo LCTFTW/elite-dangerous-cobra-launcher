@@ -17,6 +17,13 @@ internal static class CodeLayout
     /// <summary>The factor Windows' display scaling gave a designer control: <paramref name="actualWidth"/> / <paramref name="designedWidth"/>.</summary>
     public static float Factor(int actualWidth, int designedWidth) => actualWidth / (float)designedWidth;
 
+    /// <summary>
+    /// The width and height factors a designer control got. They differ (v0.13.2): Windows scales by the font's average
+    /// character width and its height, 1.33 and 1.54 at 125%. A control placed under a designer control on the same page
+    /// needs both; the width factor alone put it on top of the one above it.
+    /// </summary>
+    public static SizeF Factors(Size actual, Size designed) => new(Factor(actual.Width, designed.Width), Factor(actual.Height, designed.Height));
+
     /// <summary>A 100% value at <paramref name="factor"/>, rounded.</summary>
     public static int Scaled(int value, float factor) => (int)Math.Round(value * factor);
 
@@ -24,12 +31,25 @@ internal static class CodeLayout
     public static int Unscaled(int value, float factor) => (int)Math.Round(value / factor);
 
     /// <summary>Scales controls laid out in 100% units by <paramref name="factor"/> (bounds, and the children of containers).</summary>
-    public static void Scale(float factor, IEnumerable<Control> controls)
+    public static void Scale(float factor, IEnumerable<Control> controls) => Scale(new SizeF(factor, factor), controls);
+
+    /// <summary>As <see cref="Scale(float, IEnumerable{Control})"/>, with <see cref="Factors"/>' two factors.</summary>
+    public static void Scale(SizeF factors, IEnumerable<Control> controls)
     {
         foreach (Control control in controls)
         {
-            control.Scale(new SizeF(factor, factor));
+            control.Scale(factors);
         }
+    }
+
+    /// <summary>
+    /// Scales <paramref name="control"/>, laid out in 100% units, and puts it <see cref="Gap"/> under <paramref name="above"/>
+    /// (already scaled), at its left edge.
+    /// </summary>
+    public static void ScaleUnder(Control above, SizeF factors, Control control)
+    {
+        Scale(factors, [control]);
+        control.Location = new Point(above.Left, above.Bottom + Scaled(Gap, factors.Height));
     }
 
     /// <summary>

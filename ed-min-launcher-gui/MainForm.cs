@@ -109,8 +109,9 @@
                 UseVisualStyleBackColor = true,
             };
             this.tabControl1.TabPages.Insert(1, this.tabPage_companions);
-            this.steamLaunchGroup = new SteamLaunchGroup(this.tabPage_config_general, AppInstall.LaunchPath(), log);
-            this.updatesGroup = new UpdatesGroup(this.tabPage_config_general, this.store, log, trySaveSetting, updateBlockReason,
+            this.steamLaunchGroup = new SteamLaunchGroup(this.tabPage_config_general,
+                this.checkBox_conf_general_launcher_dryrun.Parent!, AppInstall.LaunchPath(), log);
+            this.updatesGroup = new UpdatesGroup(this.tabPage_config_general, this.steamLaunchGroup.Group, this.store, log, trySaveSetting, updateBlockReason,
                 closeForUpdate: Close, enabled: !this.secondary);
             this.companionsPage = new CompanionAppsPage(this.tabPage_companions, this.store, log, appendConsole,
                 () => this.store.GetProfile(this.listBox_profiles.SelectedValue as int?), tracker: this.companionTracker);

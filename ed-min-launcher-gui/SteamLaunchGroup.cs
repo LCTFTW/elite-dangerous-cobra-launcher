@@ -9,34 +9,34 @@ namespace ed_min_launcher_gui;
 /// </summary>
 internal sealed class SteamLaunchGroup
 {
-    /// <summary>The designer width of the Configuration sub-tab pages (797 at 100%).</summary>
-    private const int DesignedPageWidth = 797;
+    /// <summary>The designer size of the General tab's Launcher group, which this one sits under.</summary>
+    public static readonly Size DesignedAboveSize = new(788, 137);
 
-    /// <summary>Where the group sits at 100%: under the Launcher group (y 112, 137 high), as wide as it.</summary>
-    public static readonly Rectangle DesignedBounds = new(3, 255, 788, 70);
+    /// <summary>The group's size at 100%: as wide as the Launcher group.</summary>
+    public static readonly Size DesignedSize = new(788, 70);
 
     private readonly TextBox text;
     private readonly Action<string> log;
 
     /// <param name="page">The General tab page, already scaled by Windows; the group is added to it.</param>
+    /// <param name="above">The designer's Launcher group on it: the group goes under it, at the factors it got.</param>
     /// <param name="exePath">This program's path, for the launch option; null hides the group for good.</param>
     /// <param name="log">The console, for "Copied." and clipboard errors.</param>
-    public SteamLaunchGroup(TabPage page, string? exePath, Action<string> log)
+    public SteamLaunchGroup(TabPage page, Control above, string? exePath, Action<string> log)
     {
         this.log = log;
         ExePath = exePath;
-        float factor = CodeLayout.Factor(page.ClientSize.Width, DesignedPageWidth);
+        SizeF factors = CodeLayout.Factors(above.Size, DesignedAboveSize);
 
         Group = new GroupBox
         {
-            Location = DesignedBounds.Location,
-            Size = DesignedBounds.Size,
+            Size = DesignedSize,
             Text = "Steam launch option",
             Visible = false,
         };
 
-        Button[] copy = CodeLayout.PlaceRow(0, 19, page.Font, factor, 75, Ui.NewButton("Copy", copy_Click));
-        CodeLayout.AlignRight(DesignedBounds.Width - 6, copy);
+        Button[] copy = CodeLayout.PlaceRow(0, 19, page.Font, factors.Width, 75, Ui.NewButton("Copy", copy_Click));
+        CodeLayout.AlignRight(DesignedSize.Width - 6, copy);
         this.text = new TextBox
         {
             Location = new Point(9, 20),
@@ -47,13 +47,13 @@ internal sealed class SteamLaunchGroup
         var help = new Label
         {
             Location = new Point(6, 46),
-            Size = new Size(DesignedBounds.Width - 12, 18),
+            Size = new Size(DesignedSize.Width - 12, 18),
             Text = "Paste this into Steam: Elite Dangerous > Properties > Launch Options. Then start the game from Steam to start this launcher.",
         };
 
         Group.Controls.AddRange([this.text, .. copy, help]);
         // No anchors: the window zoom lays out every control from its snapshot (docs/gotchas.md).
-        CodeLayout.Scale(factor, [Group]);
+        CodeLayout.ScaleUnder(above, factors, Group);
         page.Controls.Add(Group);
     }
 

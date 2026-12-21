@@ -10,7 +10,7 @@ Findings judged low priority, by design or unconfirmed: the migration retry (nee
 
 ## Steps
 1. ~~Version, plan, decisions.~~
-2. General tab at display scaling: the Steam launch option and Updates boxes sit under the box above them, scaled by its real width and height factors.
+2. ~~General tab at display scaling: the Steam launch option and Updates boxes sit under the box above them, scaled by its real width and height factors.~~
 3. Console: the trim really deletes (read-only box); the log file survives rotation by another window; quoted `ServerToken` values are both masked.
 4. Data: set versions with an unreadable `version.json` are never pruned; timestamps in the invariant culture; a wrong-typed `companionAppIds` doesn't lose the profiles.
 5. Processes: closing a protected companion app, a missing browser or Explorer, installing twice or during auto-launch, an empty min-ed-launcher executable setting; the install download tested.
