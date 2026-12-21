@@ -1,7 +1,7 @@
 ﻿namespace ed_min_launcher_gui
 {
     /// <summary>
-    /// The bottom of the main window (v0.10, docs/decisions/v0.10.md): the CMDR list and the profile list side by side,
+    /// The bottom of the main window (v0.10, docs/decisions/v0.10.md): the profile list and the CMDR list side by side (profiles left since v0.13.1),
     /// the launch summary with the server status, and LAUNCH. Only the layout: <see cref="MainForm"/> fills the lists
     /// and handles the events. A user control so it can be drawn without the main window (render previews).
     /// </summary>

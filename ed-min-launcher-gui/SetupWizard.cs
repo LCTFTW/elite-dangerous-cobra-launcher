@@ -115,7 +115,7 @@ internal sealed class SetupWizard : Form
             new Label
             {
                 Text = "Log in opens min-ed-launcher in its own window: enter your email, password and the code Frontier sends you "
-                    + "there. This launcher never sees them. You can also log in later under Configuration > CMDRs.",
+                    + "there. This launcher never sees them. You can also log in later under Configuration > Profiles.",
                 Location = new Point(0, 76), Size = new Size(PageWidth, 36),
             },
             login,

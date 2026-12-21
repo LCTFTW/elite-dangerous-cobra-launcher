@@ -12,7 +12,7 @@ The first real release is 1.0. Before it, besides v0.8.2 (rename, icon), v0.9 (i
 - **v0.12.2 (done 2026-12-20):** versions of bindings sets and the split Bindings tab (`docs/changelog.md`).
 - **v0.12.3 (done 2026-12-21):** the primary bindings tab next to Versions (`docs/changelog.md`).
 - **v0.13 (done 2026-12-21):** the Graphics tab like Bindings: key settings, versions, the graphics viewer (`docs/changelog.md`).
-- **v0.13.1: Profiles and CMDRs in one tab (owner, 2026-12-19; version owner, 2026-12-21):** combine the Profiles and CMDRs tabs into one. The layout (v0.10's twin lists, the CMDR right-click menu, Log in) at design.
+- **v0.13.1 (done 2026-12-21):** Profiles and CMDRs in one tab, profiles left (`docs/changelog.md`).
 - **Polish update, the last before 1.0 (owner, 2026-12-18):**
   - **Two known bugs:** "Launch log hides argument boundaries" (quote empty or spaced arguments in the log line) and "Countdown can fall back to one number after another" (fresh line when the console tail doesn't match). The log-order bug can wait.
   - **Open the exe's folder (owner, 2026-12-18):** an "Open folder" item in the Companion apps tab's right-click menu, opening the selected app's exe folder in Explorer (the folder only; nothing is run).

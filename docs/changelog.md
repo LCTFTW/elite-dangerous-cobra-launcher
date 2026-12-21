@@ -2,6 +2,15 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.13.1: Profiles and CMDRs in one tab (2026-12-21)
+Branch `v0.13.1-profiles-cmdrs`. Decisions: `docs/decisions/v0.13.1.md`. Devlog: `docs/devlog/v0.13.1.md`.
+- **One Profiles tab:** the Configuration tab's Profiles and CMDRs pages became one page, **Profiles**: the profiles on the left (Add profile, Edit, Clone, ▲ ▼, Delete selected), the CMDRs on the right (Add CMDR, Log in..., Delete), under bold PROFILES and CMDRS headings. The CMDRs tab is gone.
+- **Launch panel:** PROFILE is now the left list and CMDR the right one (owner, rc1).
+- The not-logged-in launch message and the setup's login line say Configuration → Profiles.
+- One review round (3 findings), all fixed: old smoke items, a sideways scroll for long CMDR rows, accessible names for both lists.
+- Merged on the owner's request after rc4 (2026-12-21); smoke AE stays open in `docs/private/human-todo.md` until reported.
+- 932 unit tests.
+
 ## v0.13: the Graphics tab like Bindings (2026-12-21)
 Branch `v0.13-graphics-sets`. Decisions: `docs/decisions/v0.13.md`. Devlog: `docs/devlog/v0.13.md`.
 - **Split Graphics tab:** the sets list on the left, on the right **Key settings** (first) and **Versions** (the v0.12.2 pane, now for graphics sets too).
