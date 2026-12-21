@@ -574,6 +574,7 @@
             // 
             // listBox_config_profiles
             // 
+            this.listBox_config_profiles.AccessibleName = "Profiles";
             this.listBox_config_profiles.FormattingEnabled = true;
             this.listBox_config_profiles.Location = new System.Drawing.Point(7, 57);
             this.listBox_config_profiles.Name = "listBox_config_profiles";
@@ -602,7 +603,9 @@
             // 
             // listBox_config_cmdr
             // 
+            this.listBox_config_cmdr.AccessibleName = "CMDRs";
             this.listBox_config_cmdr.FormattingEnabled = true;
+            this.listBox_config_cmdr.HorizontalScrollbar = true;
             this.listBox_config_cmdr.Location = new System.Drawing.Point(509, 57);
             this.listBox_config_cmdr.Name = "listBox_config_cmdr";
             this.listBox_config_cmdr.Size = new System.Drawing.Size(282, 462);
