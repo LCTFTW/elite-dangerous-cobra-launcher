@@ -5,8 +5,8 @@ namespace ed_min_launcher_gui;
 /// <summary>A process by identity: its id plus its creation time (FILETIME, UTC), so a reused id doesn't match.</summary>
 internal readonly record struct ProcessNode(int Id, long Created);
 
-/// <summary>A running process and the id of the process that started it, as Windows lists them.</summary>
-internal readonly record struct ProcessLink(int Id, int ParentId);
+/// <summary>A running process, the id of the process that started it and its exe's file name, as Windows lists them.</summary>
+internal readonly record struct ProcessLink(int Id, int ParentId, string Exe = "");
 
 /// <summary>
 /// Follows the processes a started program starts in turn (v0.8). Many companion apps are a launcher stub that starts
@@ -21,11 +21,21 @@ internal static class ProcessTree
     private static readonly IntPtr InvalidHandle = new(-1);
 
     /// <summary>
+    /// Web browsers: a program an app opened (a login or a help page), never the app itself (v0.14).
+    /// <c>msedgewebview2.exe</c> isn't one: that's an app's own window.
+    /// </summary>
+    private static readonly HashSet<string> Browsers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "msedge.exe", "chrome.exe", "chromium.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "arc.exe",
+        "librewolf.exe", "waterfox.exe", "zen.exe", "floorp.exe", "iexplore.exe",
+    };
+
+    /// <summary>
     /// <paramref name="tracked"/> plus every process started by one of them, and by those in turn. A child counts only if
     /// it was created at or after its parent (a process whose parent id is a reused id is older than the reuse), and, when
     /// the parent's id now belongs to a newer process, before that process. When the parent's id belongs to a running
     /// process whose creation time can't be read (another user's, protected), it can't be told apart from a reuse, so
-    /// its children aren't taken (v0.8 review).
+    /// its children aren't taken (v0.8 review). A web browser (<see cref="Browsers"/>) is never taken.
     /// </summary>
     /// <param name="createdOf">A process's creation time, or null when it's gone or can't be read.</param>
     public static List<ProcessNode> Follow(IReadOnlyList<ProcessNode> tracked, IEnumerable<ProcessLink> processes, Func<int, long?> createdOf)
@@ -48,7 +58,7 @@ internal static class ProcessTree
             long reusedAt = now is long n && n != parent.Created ? n : long.MaxValue;
             foreach (ProcessLink child in byParent[parent.Id])
             {
-                if (child.Id == parent.Id || ids.Contains(child.Id))
+                if (child.Id == parent.Id || ids.Contains(child.Id) || Browsers.Contains(child.Exe))
                 {
                     continue;
                 }
@@ -85,7 +95,7 @@ internal static class ProcessTree
             var entry = new ProcessEntry32 { Size = (uint)Marshal.SizeOf<ProcessEntry32>() };
             for (bool ok = Process32FirstW(snapshot, ref entry); ok; ok = Process32NextW(snapshot, ref entry))
             {
-                list.Add(new ProcessLink((int)entry.ProcessId, (int)entry.ParentProcessId));
+                list.Add(new ProcessLink((int)entry.ProcessId, (int)entry.ParentProcessId, entry.ExeFile));
             }
         }
         finally

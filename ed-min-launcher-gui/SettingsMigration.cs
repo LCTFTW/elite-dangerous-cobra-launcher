@@ -107,9 +107,10 @@ internal static class SettingsMigration
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            // Clean up; only a fully cleaned folder loses the marker.
+            // Clean up; only a fully cleaned folder loses the marker. Never on a redo: files of the copy before it can still
+            // be there, and without the marker they'd pass for a complete copy (v0.14).
             bool clean = written.Aggregate(true, (ok, path) => tryDelete(path) && ok);
-            if (clean && markerMade)
+            if (clean && markerMade && !redo)
             {
                 tryDelete(marker);
             }

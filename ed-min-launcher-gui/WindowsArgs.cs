@@ -4,8 +4,8 @@ namespace ed_min_launcher_gui;
 
 /// <summary>
 /// Joins arguments into one command line string that the usual Windows parser (<c>CommandLineToArgvW</c>, the C runtime)
-/// splits back into the same arguments. Only for the shell-execute fallback; everything else uses
-/// <see cref="System.Diagnostics.ProcessStartInfo.ArgumentList"/>.
+/// splits back into the same arguments. For the shell-execute fallback and for showing arguments in the console (v0.14);
+/// everything else is started with <see cref="System.Diagnostics.ProcessStartInfo.ArgumentList"/>.
 /// </summary>
 internal static class WindowsArgs
 {

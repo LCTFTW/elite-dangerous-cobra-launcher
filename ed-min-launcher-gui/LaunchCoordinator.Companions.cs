@@ -166,7 +166,7 @@ internal sealed partial class LaunchCoordinator
         return args;
     }
 
-    private static string describeArgs(List<string> args) => args.Count == 0 ? "" : " with: " + string.Join(" ", args);
+    private static string describeArgs(List<string> args) => args.Count == 0 ? "" : " with: " + WindowsArgs.Join(args);
 
     /// <summary>
     /// At the end of a launch (last run done, cancelled, failed; before the auto-close countdown): closes the apps the

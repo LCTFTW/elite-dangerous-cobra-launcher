@@ -551,7 +551,7 @@ internal sealed class CompanionAppsPage
             return;
         }
 
-        this.log("Starting " + app.Name + " (" + app.Path + ")" + (args.Count > 0 ? " with: " + string.Join(" ", args) : ""));
+        this.log("Starting " + app.Name + " (" + app.Path + ")" + (args.Count > 0 ? " with: " + WindowsArgs.Join(args) : ""));
         if (app.IsPreLaunch)
         {
             int? code = await CompanionProcesses.RunPreLaunchAsync(app, args, this.store.Config.HideTokens, appendRaw, this.manualRuns.Token);

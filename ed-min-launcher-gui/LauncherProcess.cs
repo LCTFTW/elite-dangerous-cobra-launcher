@@ -15,6 +15,16 @@ internal sealed class LauncherProcess
 {
     private static readonly TimeSpan OutputDrainTimeout = TimeSpan.FromSeconds(2);
 
+    /// <summary>How long a killed min-ed-launcher gets to go: a kill Windows refused mustn't hold the launch (v0.14).</summary>
+    internal TimeSpan StopTimeout { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>Ends the process; tests replace it to stand in for a kill Windows refuses.</summary>
+    internal Action<Process> KillProcess { get; init; } = Kill;
+
+    /// <summary>Guards the outputs and <see cref="finished"/>: nothing is raised once <see cref="RunAsync"/> has returned.</summary>
+    private readonly object gate = new();
+    private bool finished;
+
     private readonly string exePath;
     private readonly IReadOnlyList<string> arguments;
     private readonly bool hideTokens;
@@ -40,9 +50,10 @@ internal sealed class LauncherProcess
 
     /// <summary>
     /// Starts the process and completes with its exit code when it has exited and all output
-    /// has been read. Cancelling kills min-ed-launcher only, not a game it already started.
+    /// has been read. Cancelling kills min-ed-launcher only, not a game it already started. Null when it was to be
+    /// killed but still runs after <see cref="StopTimeout"/>: it's left running. No <see cref="Output"/> after this.
     /// </summary>
-    public async Task<int> RunAsync(CancellationToken cancellationToken)
+    public async Task<int?> RunAsync(CancellationToken cancellationToken)
     {
         var psi = new ProcessStartInfo(this.exePath)
         {
@@ -63,26 +74,68 @@ internal sealed class LauncherProcess
         using var process = new Process { StartInfo = psi };
         process.Start();
 
-        using CancellationTokenRegistration registration = cancellationToken.Register(() => Kill(process));
+        // Cancelled by the caller or by a login prompt.
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using CancellationTokenRegistration registration = stop.Token.Register(() => KillProcess(process));
 
-        Task stdout = PumpAsync(process, process.StandardOutput);
-        Task stderr = PumpAsync(process, process.StandardError);
+        var stdoutText = new LauncherOutput(this.hideTokens);
+        var stderrText = new LauncherOutput(this.hideTokens);
+        Task stdout = PumpAsync(process.StandardOutput, stdoutText, stop);
+        Task stderr = PumpAsync(process.StandardError, stderrText, stop);
 
-        await process.WaitForExitAsync().ConfigureAwait(false);
+        bool exited = await waitForExitAsync(process, stop.Token).ConfigureAwait(false);
 
         // A game started by min-ed-launcher can inherit our output pipe and keep it open after
         // min-ed-launcher is killed, so don't wait for end-of-output for long.
         await Task.WhenAny(Task.WhenAll(stdout, stderr), Task.Delay(OutputDrainTimeout)).ConfigureAwait(false);
 
+        // What still arrives is the game's, and would land in the middle of a countdown (v0.14).
+        lock (this.gate)
+        {
+            Emit(stdoutText.Flush());
+            Emit(stderrText.Flush());
+            this.finished = true;
+        }
+
+        if (!exited)
+        {
+            // stdin stays open: at end of input it would carry on with an empty login.
+            return null;
+        }
+
         process.StandardInput.Dispose();
         return process.ExitCode;
     }
 
-    private async Task PumpAsync(Process process, StreamReader reader)
+    /// <summary>Waits without a limit until <paramref name="stop"/>, then for <see cref="StopTimeout"/>. False: it still runs.</summary>
+    private async Task<bool> waitForExitAsync(Process process, CancellationToken stop)
+    {
+        try
+        {
+            await process.WaitForExitAsync(stop).ConfigureAwait(false);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            // Killed: below.
+        }
+
+        using var timeout = new CancellationTokenSource(StopTimeout);
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private async Task PumpAsync(StreamReader reader, LauncherOutput output, CancellationTokenSource stop)
     {
         var buffer = new char[4096];
         var matcher = new LoginPromptMatcher();
-        var output = new LauncherOutput(this.hideTokens);
 
         try
         {
@@ -90,16 +143,25 @@ internal sealed class LauncherProcess
             while ((read = await reader.ReadAsync(buffer.AsMemory()).ConfigureAwait(false)) > 0)
             {
                 string chunk = new string(buffer, 0, read);
-                Emit(output.Feed(chunk));
-
-                if (matcher.Feed(chunk))
+                bool prompt = matcher.Feed(chunk);
+                lock (this.gate)
                 {
-                    // Show the held-back prompt now (prompts carry no tokens).
-                    Emit(output.Flush());
-                    if (Interlocked.Exchange(ref this.loginRequired, 1) == 0)
+                    if (this.finished)
                     {
-                        Kill(process);
+                        return;
                     }
+
+                    Emit(output.Feed(chunk));
+                    if (prompt)
+                    {
+                        // Show the held-back prompt now (prompts carry no tokens).
+                        Emit(output.Flush());
+                    }
+                }
+
+                if (prompt && Interlocked.Exchange(ref this.loginRequired, 1) == 0)
+                {
+                    stop.Cancel();
                 }
             }
         }
@@ -108,7 +170,13 @@ internal sealed class LauncherProcess
             // The pipe broke or was closed after the process was killed: the output ends here.
         }
 
-        Emit(output.Flush());
+        lock (this.gate)
+        {
+            if (!this.finished)
+            {
+                Emit(output.Flush());
+            }
+        }
     }
 
     private void Emit((string Console, string Log) text)

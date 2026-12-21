@@ -56,7 +56,7 @@ public sealed class LauncherProcessTests : IDisposable
         string script = this.fake.Script("out first", "err on stderr", "out second", "exit 3");
         LauncherProcess process = create(["/frontier", "my alias", "say \"hi\"", "--fake-script", script]);
 
-        int exitCode = await process.RunAsync(TestContext.Current.CancellationToken);
+        int? exitCode = await process.RunAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(3, exitCode);
         Assert.False(process.WasLoginRequired);
@@ -73,7 +73,7 @@ public sealed class LauncherProcessTests : IDisposable
     [Fact(Timeout = TimeoutMs)]
     public async Task Run_WithoutScript_ExitsZero()
     {
-        int exitCode = await create([]).RunAsync(TestContext.Current.CancellationToken);
+        int? exitCode = await create([]).RunAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(0, exitCode);
         Assert.Equal("ARGS: " + Environment.NewLine, Console);
@@ -117,6 +117,36 @@ public sealed class LauncherProcessTests : IDisposable
 
         Assert.Contains("started", Console);
         Assert.Equal(0, this.fake.RunningCountAfterExit());
+    }
+
+    [Fact(Timeout = TimeoutMs)]
+    public async Task AKillThatFails_EndsTheRunAnyway_AndItsLaterOutputIsDropped()
+    {
+        // Windows refuses the kill (min-ed-launcher running as administrator): stood in for by a kill that does nothing.
+        System.Diagnostics.Process? started = null;
+        var process = new LauncherProcess(this.fake.ExePath, this.fake.ScriptArgs("out started", "wait"), hideTokens: false)
+        {
+            StopTimeout = TimeSpan.FromMilliseconds(300),
+            KillProcess = p => started = System.Diagnostics.Process.GetProcessById(p.Id),
+        };
+        int raised = 0;
+        process.Output += (_, _) => Interlocked.Increment(ref raised);
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        cancel.CancelAfter(TimeSpan.FromMilliseconds(500));
+
+        int? exitCode = await process.RunAsync(cancel.Token);
+
+        Assert.Null(exitCode);
+        int before = Volatile.Read(ref raised);
+        using (started!)
+        {
+            Assert.False(started!.HasExited);
+            started.Kill();
+            await started.WaitForExitAsync(TestContext.Current.CancellationToken);
+        }
+
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+        Assert.Equal(before, Volatile.Read(ref raised));
     }
 
     [Theory(Timeout = TimeoutMs)]

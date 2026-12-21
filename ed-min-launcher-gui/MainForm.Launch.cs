@@ -54,7 +54,7 @@
 
         void ILaunchHost.Append(string text, string logText) => appendConsole(text, logText);
 
-        string ILaunchHost.ReplaceConsoleTail(string previous, string text) => replaceConsoleTail(previous, text);
+        void ILaunchHost.ReplaceConsoleTail(string previous, string text) => replaceConsoleTail(previous, text);
 
         void ILaunchHost.WriteLogFile(string text) => writeLogFile(text);
 

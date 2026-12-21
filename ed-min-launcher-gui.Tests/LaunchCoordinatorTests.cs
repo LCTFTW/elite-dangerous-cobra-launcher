@@ -125,7 +125,8 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.Null(coordinator.ButtonCountdown);
         Assert.Contains(Environment.NewLine + "Launching profile Test profile in 3s", this.host.Output);
         Assert.Contains(Environment.NewLine + "Launching profile Test profile in 3s", this.host.LogFile);
-        Assert.Equal(["2s", "1s", "0s"], this.host.Replaced);
+        Assert.Equal(["2s", "1s", "0s"], this.host.Replaced.Select(line => line.Split(' ')[^1]));
+        Assert.All(this.host.Replaced, line => Assert.StartsWith("Launching profile ", line));
         Assert.Equal(1, Runs);
     });
 
@@ -659,11 +660,7 @@ public sealed class LaunchCoordinatorTests : IDisposable
             }
         }
 
-        public string ReplaceConsoleTail(string previous, string text)
-        {
-            Replaced.Add(text);
-            return text;
-        }
+        public void ReplaceConsoleTail(string previous, string text) => Replaced.Add(text);
 
         public void WriteLogFile(string text)
         {
