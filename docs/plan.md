@@ -2,7 +2,8 @@
 Decisions: `docs/decisions/v0.13.1.md`. Branch: `v0.13.1-profiles-cmdrs`.
 
 ## Scope
-- The Configuration tab's **Profiles** and **CMDRs** pages become one page, **Profiles**: CMDRs on the left, profiles on the right, each with its own buttons.
+- The Configuration tab's **Profiles** and **CMDRs** pages become one page, **Profiles**: profiles on the left, CMDRs on the right, each with its own buttons (owner, rc1: swapped, also in the launch panel).
+- The launch panel below the tabs: PROFILE left, CMDR right (owner, rc1).
 - The **CMDRs** page goes away.
 
 ## Non-scope
@@ -20,18 +21,20 @@ Page `tabPage_config_profiles`, text "Profiles", 100% units:
 
 | Control | Location | Size | Text |
 |---|---|---|---|
-| `button_config_cmdr_add` | 6, 5 | 90 x 23 | Add CMDR |
-| `button_config_cmdr_login` | 102, 5 | 90 x 23 | Log in... |
-| `button_config_cmdr_delete` | 198, 5 | 90 x 23 | Delete |
-| `listBox_config_cmdr` | 7, 34 | 282 x 485 | |
-| `button_config_profiles_add` | 300, 5 | 90 x 23 | Add profile |
-| `button_config_profiles_edit` | 396, 5 | 75 x 23 | Edit |
-| `button_config_profiles_clone` | 477, 5 | 75 x 23 | Clone |
-| `button_config_profiles_up` / `_down` | 558 / 587, 5 | 27 x 23 | ▲ / ▼ |
-| `button_config_profiles_delete` | 670, 5 | 121 x 23 | Delete selected |
-| `listBox_config_profiles` | 301, 34 | 490 x 485 | |
+| `button_config_profiles_add` | 6, 5 | 90 x 23 | Add profile |
+| `button_config_profiles_edit` | 102, 5 | 75 x 23 | Edit |
+| `button_config_profiles_clone` | 183, 5 | 75 x 23 | Clone |
+| `button_config_profiles_up` / `_down` | 264 / 293, 5 | 27 x 23 | ▲ / ▼ |
+| `button_config_profiles_delete` | 376, 5 | 121 x 23 | Delete selected |
+| `listBox_config_profiles` | 7, 34 | 490 x 485 | |
+| `button_config_cmdr_add` | 509, 5 | 90 x 23 | Add CMDR |
+| `button_config_cmdr_login` | 605, 5 | 90 x 23 | Log in... |
+| `button_config_cmdr_delete` | 701, 5 | 90 x 23 | Delete |
+| `listBox_config_cmdr` | 509, 34 | 282 x 485 | |
 
-Tab order: the CMDR buttons and list first, then the profile ones.
+Tab order: the profile buttons and list first, then the CMDR ones.
+
+`LaunchPanel`: `label_profile` 3, 6 and `listBox_profiles` 6, 26 (tab 0); `label_cmdr` 273, 6 and `listBox_cmdrs` 276, 26 (tab 1); sizes unchanged.
 
 ## Steps
 ~~1. Set version: csproj 0.13.1, this plan, decisions, devlog.~~

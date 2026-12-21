@@ -506,20 +506,20 @@
             // 
             // button_config_profiles_edit
             // 
-            this.button_config_profiles_edit.Location = new System.Drawing.Point(396, 5);
+            this.button_config_profiles_edit.Location = new System.Drawing.Point(102, 5);
             this.button_config_profiles_edit.Name = "button_config_profiles_edit";
             this.button_config_profiles_edit.Size = new System.Drawing.Size(75, 23);
-            this.button_config_profiles_edit.TabIndex = 6;
+            this.button_config_profiles_edit.TabIndex = 2;
             this.button_config_profiles_edit.Text = "Edit";
             this.button_config_profiles_edit.UseVisualStyleBackColor = true;
             this.button_config_profiles_edit.Click += new System.EventHandler(this.button_config_profiles_edit_Click);
             // 
             // button_config_profiles_clone
             // 
-            this.button_config_profiles_clone.Location = new System.Drawing.Point(477, 5);
+            this.button_config_profiles_clone.Location = new System.Drawing.Point(183, 5);
             this.button_config_profiles_clone.Name = "button_config_profiles_clone";
             this.button_config_profiles_clone.Size = new System.Drawing.Size(75, 23);
-            this.button_config_profiles_clone.TabIndex = 7;
+            this.button_config_profiles_clone.TabIndex = 3;
             this.button_config_profiles_clone.Text = "Clone";
             this.button_config_profiles_clone.UseVisualStyleBackColor = true;
             this.button_config_profiles_clone.Click += new System.EventHandler(this.button_config_profiles_clone_Click);
@@ -527,10 +527,10 @@
             // button_config_profiles_up
             // 
             this.button_config_profiles_up.AccessibleName = "Move profile up";
-            this.button_config_profiles_up.Location = new System.Drawing.Point(558, 5);
+            this.button_config_profiles_up.Location = new System.Drawing.Point(264, 5);
             this.button_config_profiles_up.Name = "button_config_profiles_up";
             this.button_config_profiles_up.Size = new System.Drawing.Size(27, 23);
-            this.button_config_profiles_up.TabIndex = 8;
+            this.button_config_profiles_up.TabIndex = 4;
             this.button_config_profiles_up.Text = "▲";
             this.button_config_profiles_up.UseVisualStyleBackColor = true;
             this.button_config_profiles_up.Click += new System.EventHandler(this.button_config_profiles_up_Click);
@@ -538,10 +538,10 @@
             // button_config_profiles_down
             // 
             this.button_config_profiles_down.AccessibleName = "Move profile down";
-            this.button_config_profiles_down.Location = new System.Drawing.Point(587, 5);
+            this.button_config_profiles_down.Location = new System.Drawing.Point(293, 5);
             this.button_config_profiles_down.Name = "button_config_profiles_down";
             this.button_config_profiles_down.Size = new System.Drawing.Size(27, 23);
-            this.button_config_profiles_down.TabIndex = 9;
+            this.button_config_profiles_down.TabIndex = 5;
             this.button_config_profiles_down.Text = "▼";
             this.button_config_profiles_down.UseVisualStyleBackColor = true;
             this.button_config_profiles_down.Click += new System.EventHandler(this.button_config_profiles_down_Click);
@@ -549,27 +549,27 @@
             // listBox_config_profiles
             // 
             this.listBox_config_profiles.FormattingEnabled = true;
-            this.listBox_config_profiles.Location = new System.Drawing.Point(301, 34);
+            this.listBox_config_profiles.Location = new System.Drawing.Point(7, 34);
             this.listBox_config_profiles.Name = "listBox_config_profiles";
             this.listBox_config_profiles.Size = new System.Drawing.Size(490, 485);
-            this.listBox_config_profiles.TabIndex = 5;
+            this.listBox_config_profiles.TabIndex = 1;
             // 
             // button_config_profiles_add
             // 
-            this.button_config_profiles_add.Location = new System.Drawing.Point(300, 5);
+            this.button_config_profiles_add.Location = new System.Drawing.Point(6, 5);
             this.button_config_profiles_add.Name = "button_config_profiles_add";
             this.button_config_profiles_add.Size = new System.Drawing.Size(90, 23);
-            this.button_config_profiles_add.TabIndex = 4;
+            this.button_config_profiles_add.TabIndex = 0;
             this.button_config_profiles_add.Text = "Add profile";
             this.button_config_profiles_add.UseVisualStyleBackColor = true;
             this.button_config_profiles_add.Click += new System.EventHandler(this.button_config_profiles_add_Click);
             // 
             // button_config_profiles_delete
             // 
-            this.button_config_profiles_delete.Location = new System.Drawing.Point(670, 5);
+            this.button_config_profiles_delete.Location = new System.Drawing.Point(376, 5);
             this.button_config_profiles_delete.Name = "button_config_profiles_delete";
             this.button_config_profiles_delete.Size = new System.Drawing.Size(121, 23);
-            this.button_config_profiles_delete.TabIndex = 10;
+            this.button_config_profiles_delete.TabIndex = 6;
             this.button_config_profiles_delete.Text = "Delete selected";
             this.button_config_profiles_delete.UseVisualStyleBackColor = true;
             this.button_config_profiles_delete.Click += new System.EventHandler(this.button_config_profiles_delete_Click);
@@ -577,37 +577,37 @@
             // listBox_config_cmdr
             // 
             this.listBox_config_cmdr.FormattingEnabled = true;
-            this.listBox_config_cmdr.Location = new System.Drawing.Point(7, 34);
+            this.listBox_config_cmdr.Location = new System.Drawing.Point(509, 34);
             this.listBox_config_cmdr.Name = "listBox_config_cmdr";
             this.listBox_config_cmdr.Size = new System.Drawing.Size(282, 485);
-            this.listBox_config_cmdr.TabIndex = 3;
+            this.listBox_config_cmdr.TabIndex = 10;
             // 
             // button_config_cmdr_add
             // 
-            this.button_config_cmdr_add.Location = new System.Drawing.Point(6, 5);
+            this.button_config_cmdr_add.Location = new System.Drawing.Point(509, 5);
             this.button_config_cmdr_add.Name = "button_config_cmdr_add";
             this.button_config_cmdr_add.Size = new System.Drawing.Size(90, 23);
-            this.button_config_cmdr_add.TabIndex = 0;
+            this.button_config_cmdr_add.TabIndex = 7;
             this.button_config_cmdr_add.Text = "Add CMDR";
             this.button_config_cmdr_add.UseVisualStyleBackColor = true;
             this.button_config_cmdr_add.Click += new System.EventHandler(this.button_config_cmdr_add_Click);
             // 
             // button_config_cmdr_delete
             // 
-            this.button_config_cmdr_delete.Location = new System.Drawing.Point(198, 5);
+            this.button_config_cmdr_delete.Location = new System.Drawing.Point(701, 5);
             this.button_config_cmdr_delete.Name = "button_config_cmdr_delete";
             this.button_config_cmdr_delete.Size = new System.Drawing.Size(90, 23);
-            this.button_config_cmdr_delete.TabIndex = 2;
+            this.button_config_cmdr_delete.TabIndex = 9;
             this.button_config_cmdr_delete.Text = "Delete";
             this.button_config_cmdr_delete.UseVisualStyleBackColor = true;
             this.button_config_cmdr_delete.Click += new System.EventHandler(this.button_config_cmdr_delete_Click);
             // 
             // button_config_cmdr_login
             // 
-            this.button_config_cmdr_login.Location = new System.Drawing.Point(102, 5);
+            this.button_config_cmdr_login.Location = new System.Drawing.Point(605, 5);
             this.button_config_cmdr_login.Name = "button_config_cmdr_login";
             this.button_config_cmdr_login.Size = new System.Drawing.Size(90, 23);
-            this.button_config_cmdr_login.TabIndex = 1;
+            this.button_config_cmdr_login.TabIndex = 8;
             this.button_config_cmdr_login.Text = "Log in...";
             this.button_config_cmdr_login.UseVisualStyleBackColor = true;
             this.button_config_cmdr_login.Click += new System.EventHandler(this.button_config_cmdr_login_Click);

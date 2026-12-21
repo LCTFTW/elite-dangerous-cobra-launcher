@@ -41,7 +41,7 @@
             //
             label_cmdr.AutoSize = true;
             label_cmdr.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            label_cmdr.Location = new System.Drawing.Point(3, 6);
+            label_cmdr.Location = new System.Drawing.Point(273, 6);
             label_cmdr.Name = "label_cmdr";
             label_cmdr.Size = new System.Drawing.Size(50, 17);
             label_cmdr.TabIndex = 4;
@@ -50,16 +50,16 @@
             // listBox_cmdrs
             //
             this.listBox_cmdrs.FormattingEnabled = true;
-            this.listBox_cmdrs.Location = new System.Drawing.Point(6, 26);
+            this.listBox_cmdrs.Location = new System.Drawing.Point(276, 26);
             this.listBox_cmdrs.Name = "listBox_cmdrs";
             this.listBox_cmdrs.Size = new System.Drawing.Size(258, 82);
-            this.listBox_cmdrs.TabIndex = 0;
+            this.listBox_cmdrs.TabIndex = 1;
             //
             // label_profile
             //
             label_profile.AutoSize = true;
             label_profile.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            label_profile.Location = new System.Drawing.Point(269, 6);
+            label_profile.Location = new System.Drawing.Point(3, 6);
             label_profile.Name = "label_profile";
             label_profile.Size = new System.Drawing.Size(73, 17);
             label_profile.TabIndex = 5;
@@ -68,10 +68,10 @@
             // listBox_profiles
             //
             this.listBox_profiles.FormattingEnabled = true;
-            this.listBox_profiles.Location = new System.Drawing.Point(272, 26);
+            this.listBox_profiles.Location = new System.Drawing.Point(6, 26);
             this.listBox_profiles.Name = "listBox_profiles";
             this.listBox_profiles.Size = new System.Drawing.Size(262, 82);
-            this.listBox_profiles.TabIndex = 1;
+            this.listBox_profiles.TabIndex = 0;
             //
             // label_summary_title
             //
