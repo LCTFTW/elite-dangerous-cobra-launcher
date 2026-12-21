@@ -14,7 +14,7 @@ Findings judged low priority, by design or unconfirmed: the migration retry (nee
 3. ~~Console: the trim really deletes (read-only box); the log file survives rotation by another window; quoted `ServerToken` values are both masked.~~
 4. ~~Data: set versions with an unreadable `version.json` are never pruned; timestamps in the invariant culture; a wrong-typed `companionAppIds` doesn't lose the profiles.~~
 5. ~~Processes: closing a protected companion app, a missing browser or Explorer, installing twice or during auto-launch, an empty min-ed-launcher executable setting; the install download tested.~~
-6. Release: tests in Release in CI and `build-release.ps1`, Velopack in `THIRD-PARTY-NOTICES.md`, the version test works past 0.x.
+6. ~~Release: tests in Release in CI and `build-release.ps1`, Velopack in `THIRD-PARTY-NOTICES.md`, the version test works past 0.x.~~
 7. Docs: smoke AF, known bugs, gotchas, devlog.
 
 ## Done when
