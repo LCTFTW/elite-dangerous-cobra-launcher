@@ -383,7 +383,7 @@ public sealed class LaunchCoordinatorTests : IDisposable
 
         await coordinator.RunAsync(profile.Id, Cmdr, 0).WaitAsync(TestContext.Current.CancellationToken);
 
-        Assert.Contains(this.host.Logs, l => l.StartsWith("Secondary window: bindings set Racing isn't switched in", StringComparison.Ordinal));
+        Assert.Contains(this.host.Logs, l => l.StartsWith("Secondary window: bindings set Racing isn't used", StringComparison.Ordinal));
         Assert.Equal(1, Runs);
     });
 

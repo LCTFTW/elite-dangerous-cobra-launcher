@@ -151,7 +151,7 @@ internal static class UpdateCheck
         if (result.Launcher is { } l)
         {
             lines.Add(AppTitle.Name + " " + l.Version + " is available (you have " + Plain(result.Current) + "): Configuration → General → "
-                + (installed ? "Update." : "Download page."));
+                + (installed ? "Update." : "Open download page."));
         }
         else if (result.LauncherError is { } le)
         {
@@ -165,7 +165,7 @@ internal static class UpdateCheck
         if (result.MinEd is { } m)
         {
             lines.Add("min-ed-launcher " + m.VersionText + " is available (you have " + Plain(result.MinEdInstalled)
-                + "): Configuration → General → Install.");
+                + "): Configuration → General → Install selected version.");
         }
         else if (result.MinEdError is { } me)
         {

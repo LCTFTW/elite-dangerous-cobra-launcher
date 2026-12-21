@@ -80,7 +80,7 @@ internal sealed class SetupWizard : Form
         browse.Click += browse_Click;
         this.checkLines = [.. Enumerable.Range(0, 4).Select(i => new Label { Location = new Point(0, 96 + i * 22), Size = new Size(PageWidth, 18) })];
         Panel gamePage = newPage("Game folder",
-            "Where Elite Dangerous is installed: the folder with EDLaunch.exe. It was looked for in your Steam libraries and the Frontier launcher's folder.",
+            "Where Elite Dangerous is installed: the folder with EDLaunch.exe.",
             [this.gameDir, browse, .. this.checkLines]);
 
         // Page 2: min-ed-launcher.
@@ -90,7 +90,7 @@ internal sealed class SetupWizard : Form
         this.install.Click += install_Click;
         this.installStatus = new Label { Location = new Point(0, 134), Size = new Size(PageWidth, 48) };
         Panel minEdPage = newPage("min-ed-launcher",
-            "This launcher runs min-ed-launcher, a community launcher, to log in and start the game. It goes in the game folder.",
+            "Cobra Launcher uses min-ed-launcher, a community launcher, to log in and start the game. It's installed in the game folder.",
             [this.installed, this.versions, this.install, this.installStatus]);
 
         // Page 3: account.
@@ -114,8 +114,8 @@ internal sealed class SetupWizard : Form
             },
             new Label
             {
-                Text = "Log in opens min-ed-launcher in its own window: enter your email, password and the code Frontier sends you "
-                    + "there. This launcher never sees them. You can also log in later under Configuration > Profiles.",
+                Text = "Log in opens min-ed-launcher in its own window. Cobra Launcher never sees your password. "
+                    + "You can also log in later under Configuration → Profiles.",
                 Location = new Point(0, 76), Size = new Size(PageWidth, 36),
             },
             login,
@@ -137,11 +137,11 @@ internal sealed class SetupWizard : Form
             new Label
             {
                 Text = "Paste this into Steam: Elite Dangerous > Properties > Launch Options. Then start the game from Steam: "
-                    + "Steam starts this launcher, with the Steam account at the top of the CMDR list. It's also on Configuration > General.",
+                    + "Cobra Launcher opens, with the Steam account at the top of the CMDR list. The line is also under Configuration → General.",
                 Location = new Point(0, 30), Size = new Size(PageWidth, 48),
             },
         ]);
-        Panel accountPage = newPage("Account", "Which account should the launcher start with? You pick the CMDR and the profile separately.",
+        Panel accountPage = newPage("Account", "Which account do you want to play with first? You can add more later.",
             [this.frontier, this.steam, this.frontierPanel, this.steamPanel]);
 
         // Page 4: companion apps.
@@ -149,7 +149,7 @@ internal sealed class SetupWizard : Form
         this.apps = new CheckedListBox { Location = new Point(0, 64), Size = new Size(PageWidth, 84), CheckOnClick = true, IntegralHeight = false, HorizontalScrollbar = true, TabIndex = 0 };
         this.appsNote = new Label
         {
-            Text = "Ticked apps are added under Companion apps and used by this profile. Pre-launch apps run before each launch.",
+            Text = "Ticked apps start with this profile. You can change this later.",
             Location = new Point(0, 154),
             Size = new Size(PageWidth, 32),
         };
@@ -159,7 +159,7 @@ internal sealed class SetupWizard : Form
             Location = new Point(0, 64),
             Size = new Size(PageWidth, 32),
         };
-        Panel appsPage = newPage("Companion apps", "Programs that run with the game. This launcher can start and close them for each launch.",
+        Panel appsPage = newPage("Companion apps", "Programs that run with the game. Cobra Launcher can start and close them for you.",
             [this.apps, this.appsNote, this.noApps]);
         foreach (DetectedApp app in knownApps)
         {
@@ -169,11 +169,11 @@ internal sealed class SetupWizard : Form
 
         // Page 5: done.
         this.summary = new Label { Location = new Point(0, 64), Size = new Size(PageWidth, 36) };
-        Panel donePage = newPage("Done", "Finish selects this account, creates the profile and opens it, so you can check its settings:",
+        Panel donePage = newPage("Done", "Finish creates this profile and opens it, so you can check its settings:",
             [this.summary,
              new Label
              {
-                 Text = "Profiles, CMDRs and companion apps can be changed any time under Configuration and Companion apps.",
+                 Text = "You can change all of this later under Configuration and Companion apps.",
                  Location = new Point(0, 110), Size = new Size(PageWidth, 32),
              }]);
 
@@ -291,7 +291,7 @@ internal sealed class SetupWizard : Form
     {
         using var dialog = new FolderBrowserDialog
         {
-            Description = "Select the Elite Dangerous folder (the one with EDLaunch.exe)",
+            Description = "Select the game folder (the one with EDLaunch.exe)",
             UseDescriptionForTitle = true,
             ShowNewFolderButton = false,
         };
@@ -312,7 +312,7 @@ internal sealed class SetupWizard : Form
         string dir = this.gameDir.Text.Trim();
         if (dir.Length == 0 || !Directory.Exists(dir))
         {
-            Ui.Info(this, dir.Length == 0 ? "Choose the Elite Dangerous folder (Browse...)." : "That folder doesn't exist: " + dir, Title);
+            Ui.Info(this, dir.Length == 0 ? "Choose the game folder (Browse...)." : "That folder doesn't exist: " + dir, Title);
             return false;
         }
 
@@ -344,8 +344,8 @@ internal sealed class SetupWizard : Form
         string? version = MinEdLauncherInstaller.InstalledVersion(launcherPath());
         bool missing = version == null;
         this.installed.Text = missing
-            ? "min-ed-launcher isn't installed in the game folder yet. Install it here, or later under Configuration > General."
-            : "Installed: min-ed-launcher " + version + ". You can change the version later under Configuration > General.";
+            ? "min-ed-launcher isn't installed in the game folder yet. Install it here, or later under Configuration → General."
+            : "Installed: min-ed-launcher " + version + ". You can change the version later under Configuration → General.";
         this.versions.Visible = missing;
         this.install.Visible = missing;
         if (missing && !this.releasesLoaded)

@@ -170,8 +170,8 @@
             if (this.secondary)
             {
                 // No swap recovery, game folder detection or auto-run: those are the main window's.
-                log("Secondary window: it only launches. Settings, profiles, sets and companion apps are changed in the main window, "
-                    + "and changes made there show here after a restart of this window.");
+                log("Secondary window: it only launches. Change settings, profiles, sets and companion apps in the main window, "
+                    + "then reopen this one to see the changes.");
                 await showServerStatusAsync();
                 return;
             }
@@ -275,7 +275,7 @@
             string server_status;
             try
             {
-                server_status = "SERVER STATUS: " + await FrontierApi.GetServerStatusAsync();
+                server_status = "Server status: " + await FrontierApi.GetServerStatusAsync();
             }
             finally
             {
@@ -342,7 +342,7 @@
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                log("Could not save the settings on close: " + ex.Message);
+                log("Couldn't save the settings on close: " + ex.Message);
             }
 
             // Closing leaves companion apps running: no close wait, and the launch's end doesn't start one.

@@ -28,7 +28,7 @@ The steps below. Steps 7 to 9 come last, together with the owner (owner, 2026-12
 2. ~~Bugs: the countdown starts a fresh line when something was written after it; arguments with spaces are quoted in the console; a launch ends when min-ed-launcher can't be stopped, and its late output is dropped; a browser is never followed as a companion app; a second failed settings copy keeps its marker.~~
 3. ~~Companion apps: "Open folder" in the right-click menu; Odyssey Materials Helper starts through its own launcher, so it updates.~~
 4. ~~Dialogs: Add CMDR and the profile editor.~~
-5. Labels and messages: the General tab, the Profiles tab, the launch panel, setup, console lines.
+5. ~~Labels and messages: the General tab, the Profiles tab, the launch panel, setup, console lines.~~
 6. Labels and messages: Bindings, Graphics, viewers and Companion apps.
 7. README: general rewrite, Troubleshooting (with the owner).
 8. README screenshots (the owner takes them, after step 6).

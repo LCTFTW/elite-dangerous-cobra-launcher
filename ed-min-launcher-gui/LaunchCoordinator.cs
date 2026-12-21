@@ -255,8 +255,8 @@ internal sealed partial class LaunchCoordinator
             if (set.Length > 0)
             {
                 string noun = kind.FolderName.ToLowerInvariant();
-                log("Secondary window: " + noun + " set " + set + " isn't switched in, so the game uses its current " + noun
-                    + ". Switching sets happens only in the main window.");
+                log("Secondary window: " + noun + " set " + set + " isn't used, the game keeps its current " + noun
+                    + ". Only the main window switches sets.");
             }
         }
     }
@@ -362,7 +362,7 @@ internal sealed partial class LaunchCoordinator
             Cmdr? cmdr = this.store.GetCmdr(account.CmdrIndex);
             string message = account.IsSteam
                 ? "The Steam account was used, but min-ed-launcher asked for a Frontier login. "
-                    + "Check that the Steam account owns Elite Dangerous and that Steam started this launcher."
+                    + "Check that the Steam account owns Elite Dangerous and that Steam started Cobra Launcher."
                 : "CMDR " + (cmdr?.Username ?? "?") + " (alias " + (cmdr?.Alias ?? "?") + ") isn't logged in. "
                 + "Log in under Configuration → Profiles → Log in..., then launch again.";
             log(message);

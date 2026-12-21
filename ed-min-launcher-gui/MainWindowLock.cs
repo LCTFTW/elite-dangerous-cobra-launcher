@@ -11,8 +11,8 @@ namespace ed_min_launcher_gui;
 /// </summary>
 internal static class MainWindowLock
 {
-    public const string Warning = "Another " + AppTitle.Name + " main window is already open. Both switch the same bindings and graphics "
-        + "sets, and changes can overwrite each other. To launch a second account, use 'Open secondary window' in the first window.";
+    public const string Warning = AppTitle.Name + " is already open. Two main windows can overwrite each other's settings and sets. "
+        + "To launch a second account, use \"Open secondary window\" in the first window.";
 
     /// <summary><c>Local\ed-min-launcher-gui-&lt;hash&gt;</c>: the same for any spelling of the same folder (case, trailing separator).</summary>
     public static string MutexName(string folder)

@@ -99,7 +99,7 @@
             this.label_server_status.Name = "label_server_status";
             this.label_server_status.Size = new System.Drawing.Size(226, 17);
             this.label_server_status.TabIndex = 8;
-            this.label_server_status.Text = "SERVER STATUS: UNKNOWN";
+            this.label_server_status.Text = "Server status: unknown";
             //
             // button_launch
             //

@@ -48,7 +48,7 @@ internal sealed class SteamLaunchGroup
         {
             Location = new Point(6, 46),
             Size = new Size(DesignedSize.Width - 12, 18),
-            Text = "Paste this into Steam: Elite Dangerous > Properties > Launch Options. Then start the game from Steam to start this launcher.",
+            Text = "Paste this into Steam: Elite Dangerous > Properties > Launch Options. Then start the game from Steam to open Cobra Launcher.",
         };
 
         Group.Controls.AddRange([this.text, .. copy, help]);

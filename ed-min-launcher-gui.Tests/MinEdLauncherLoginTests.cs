@@ -48,8 +48,8 @@ public sealed class MinEdLauncherLoginTests : IDisposable
         string exe = fakeExe();
         string missingDir = Path.Combine(this.temp.Path, "missing");
 
-        Assert.Contains("Elite Dangerous folder", MinEdLauncherLogin.Problem("", exe, "cmdr1"));
-        Assert.Contains("Elite Dangerous folder", MinEdLauncherLogin.Problem(missingDir, exe, "cmdr1"));
+        Assert.Contains("game folder first", MinEdLauncherLogin.Problem("", exe, "cmdr1"));
+        Assert.Contains("game folder first", MinEdLauncherLogin.Problem(missingDir, exe, "cmdr1"));
         Assert.Contains("isn't installed", MinEdLauncherLogin.Problem(this.temp.Path, Path.Combine(this.temp.Path, "Other.exe"), "cmdr1"));
         Assert.Contains("no alias", MinEdLauncherLogin.Problem(this.temp.Path, exe, " "));
     }

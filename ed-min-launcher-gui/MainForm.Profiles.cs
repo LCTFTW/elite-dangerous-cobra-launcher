@@ -296,7 +296,7 @@
         {
             var launch = new ToolStripMenuItem("Launch", null, (_, _) => button_launch_Click(this.button_launch, EventArgs.Empty));
             var login = new ToolStripMenuItem("Log in...", null, (_, _) => onConfigCmdr(() => button_config_cmdr_login_Click(this, EventArgs.Empty)));
-            var delete = new ToolStripMenuItem("Delete...", null, (_, _) => onConfigCmdr(() => button_config_cmdr_delete_Click(this, EventArgs.Empty)));
+            var delete = new ToolStripMenuItem("Delete", null, (_, _) => onConfigCmdr(() => button_config_cmdr_delete_Click(this, EventArgs.Empty)));
             var menu = new ContextMenuStrip();
             menu.Items.Add(launch);
             if (!this.secondary)
