@@ -357,3 +357,12 @@ Needs: two CMDRs (one not logged in), three profiles, the latest `dist\0.13.1-rc
 - [ ] Every button works as before: Add CMDR (the dialog, the new CMDR in both CMDR lists), Log in... (min-ed-launcher's login window for the selected alias), Delete (asks first); Add profile, Edit, Clone, ▲ ▼ (the launch panel's list follows), Delete selected. The not-logged-in CMDR shows `(not logged in)`.
 - [ ] Tab moves through the profile buttons and list, then the CMDR ones; in the launch panel, the profile list comes before the CMDR list.
 - [ ] A launch without a login: the message says "Log in under Configuration → Profiles → Log in...". The setup's account page says you can log in later under Configuration > Profiles.
+
+## AF. Review fixes (v0.13.2)
+Needs: the latest `dist\0.13.2-rc<n>`, Dry run on, a game folder in a Steam library.
+- [ ] **Scaling:** Configuration → General at 100%, 125%, 150%, 175% and 200% display scaling (restart the launcher after each change): GUI, Launcher, Steam launch option and Updates sit under each other, nothing overlaps or is cut off, and Copy and Check now work.
+- [ ] **Install:** open Configuration and click **Install selected version** at once: the button and LAUNCH stay greyed out until the install has ended or you answered No. The "Replace it?" question belongs to the launcher window.
+- [ ] **Console:** after a lot of output (over 200,000 characters) the oldest lines are gone, and scrolled up in the middle the view stays on the same lines while new ones arrive.
+- [ ] **Two windows** (main and secondary) with the log file on: both windows' lines are in `console.log`.
+- [ ] **Companion apps:** Kill on a running app closes it; on one started as administrator the console says why it couldn't, and the launcher keeps running.
+- [ ] **Versions:** a set's versions show as before (Saved by you, Before restore, Changed in game).
