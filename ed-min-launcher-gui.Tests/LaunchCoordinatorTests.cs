@@ -97,6 +97,21 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.Equal(0, this.fake.RunningCountAfterExit());
     });
 
+    /// <summary>An empty executable setting means min-ed-launcher's own name, not the game folder itself (v0.13.2).</summary>
+    [Fact(Timeout = TimeoutMs)]
+    public Task EmptyExecutableSetting_UsesTheDefaultName() => UiThread.Run(async () =>
+    {
+        Profile profile = addProfile([]);
+        string empty = this.fake.Temp.Dir("no launcher here");   // nothing to start: only the path matters
+        this.store.UpdateConfig(c => c with { GameDir = empty, MinEdLauncherExecutable = "" });
+
+        await create().RunAsync(profile.Id, Cmdr, 0).WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains(this.host.Logs, l => l.StartsWith("Starting (" + Path.Combine(empty, MinEdLauncherInstaller.ExeName) + ")", StringComparison.Ordinal));
+        Assert.Contains(this.host.Logs, l => l.StartsWith("Couldn't start min-ed-launcher: ", StringComparison.Ordinal));
+        Assert.Equal(0, Runs);
+    });
+
     [Fact(Timeout = TimeoutMs)]
     public Task StartDelay_CountsDownOnTheButton_ThenRuns() => UiThread.Run(async () =>
     {

@@ -335,7 +335,7 @@ internal sealed class SetupWizard : Form
     private string launcherPath()
     {
         AppConfig config = this.store.Config;
-        string exe = config.MinEdLauncherExecutable.Length > 0 ? config.MinEdLauncherExecutable : MinEdLauncherInstaller.ExeName;
+        string exe = MinEdLauncherInstaller.ExeNameIn(config);
         return Path.Combine(config.GameDir, exe);
     }
 

@@ -316,7 +316,7 @@ internal sealed partial class LaunchCoordinator
     private async Task<RunOutcome> startAndWaitAsync(Profile profile, LaunchAccount account, List<string> args, CancellationToken token)
     {
         AppConfig config = this.store.Config;
-        string startPath = Path.Combine(config.GameDir, config.MinEdLauncherExecutable);
+        string startPath = Path.Combine(config.GameDir, MinEdLauncherInstaller.ExeNameIn(config));
         string login = LaunchArgs.UsesSteamLogin(account, this.startedBySteam) ? " (Steam login)" : " (Frontier login)";
         log("Starting (" + startPath + ") with: " + string.Join(" ", args) + login);
 

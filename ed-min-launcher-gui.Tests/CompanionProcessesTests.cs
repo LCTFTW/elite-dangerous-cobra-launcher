@@ -1,8 +1,9 @@
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 
 namespace ed_min_launcher_gui.Tests;
 
-/// <summary>The pure parts only: injected process lists, no real processes are listed or started.</summary>
+/// <summary>The matcher and messages: injected process lists, no real processes are listed or started.</summary>
 public sealed class CompanionProcessesTests
 {
     private const string Exe = @"C:\Apps\EDMC\EDMarketConnector.exe";
@@ -67,6 +68,88 @@ public sealed class CompanionProcessesTests
     [InlineData(3, 0, "Closed EDMC (3 processes).")]
     public void CloseResult_Message(int found, int left, string expected) =>
         Assert.Equal(expected, new CloseResult(found, left).Message("EDMC"));
+}
+
+/// <summary>Starting and closing for real, with a private copy of FakeLauncher as the companion app.</summary>
+public sealed class CompanionProcessesRunTests : IDisposable
+{
+    private const int TimeoutMs = 60_000;
+
+    private readonly FakeLauncherCopy fake = new();
+    private readonly System.Text.StringBuilder output = new();
+
+    public void Dispose() => this.fake.Dispose();
+
+    private CompanionApp App => new() { Id = 1, Name = "Tool", Path = this.fake.ExePath };
+
+    private string Output
+    {
+        get
+        {
+            lock (this.output)
+            {
+                return this.output.ToString();
+            }
+        }
+    }
+
+    private void Append(string text)
+    {
+        lock (this.output)
+        {
+            this.output.Append(text);
+        }
+    }
+
+    [Fact(Timeout = TimeoutMs)]
+    public async Task RunPreLaunch_PrefixesTheOutput_AndReturnsTheExitCode()
+    {
+        int? code = await CompanionProcesses.RunPreLaunchAsync(App, this.fake.ScriptArgs("out hello", "readkey", "exit 3"), hideTokens: true, Append,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(3, code);
+        Assert.Contains("[Tool] hello", Output);
+    }
+
+    [Fact(Timeout = TimeoutMs)]
+    public async Task RunPreLaunch_Cancelled_KillsTheApp()
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        Task<int?> run = CompanionProcesses.RunPreLaunchAsync(App, this.fake.ScriptArgs("out started", "wait"), hideTokens: false, Append, cts.Token);
+        while (!Output.Contains("started", StringComparison.Ordinal))
+        {
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        await cts.CancelAsync();
+        await run;
+
+        Assert.Equal(0, this.fake.RunningCountAfterExit());
+        Assert.DoesNotContain("couldn't be stopped", Output);
+    }
+
+    [Fact(Timeout = TimeoutMs)]
+    public async Task CloseAll_ClosesEveryInstance()
+    {
+        Assert.True(CompanionProcesses.StartParallel(App, this.fake.ScriptArgs("wait"), Append, out ProcessNode? first));
+        Assert.True(CompanionProcesses.StartParallel(App, this.fake.ScriptArgs("wait"), Append, out _));
+        Assert.NotNull(first);
+
+        CloseResult result = await CompanionProcesses.CloseAllAsync(this.fake.ExePath, "Tool", Append)
+            .WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(new CloseResult(2, 0), result);
+        Assert.Equal(0, this.fake.RunningCountAfterExit());
+        Assert.Equal(new CloseResult(0, 0), await CompanionProcesses.CloseAllAsync(this.fake.ExePath, "Tool", Append));
+    }
+
+    [Fact]
+    public async Task ExitOrDenied_SwallowsAccessDenied_ButNotACancelledWait()
+    {
+        await CompanionProcesses.ExitOrDenied(Task.FromException(new Win32Exception(5)));
+        await CompanionProcesses.ExitOrDenied(Task.FromException(new InvalidOperationException()));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => CompanionProcesses.ExitOrDenied(Task.FromCanceled(new CancellationToken(true))));
+    }
 }
 
 public sealed class LinePrefixerTests

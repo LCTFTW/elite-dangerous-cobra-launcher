@@ -139,7 +139,7 @@ internal sealed class UpdatesGroup
         {
             AppConfig config = this.store.Config;
             string? minEdExe = config.GameDir.Length == 0 ? null
-                : Path.Combine(config.GameDir, config.MinEdLauncherExecutable.Length > 0 ? config.MinEdLauncherExecutable : MinEdLauncherInstaller.ExeName);
+                : Path.Combine(config.GameDir, MinEdLauncherInstaller.ExeNameIn(config));
             UpdateResult result = await UpdateCheck.RunAsync(minEdExe, CancellationToken.None);
             if (Group.IsDisposed)
             {
@@ -255,7 +255,15 @@ internal sealed class UpdatesGroup
         {
             if (update.PageUrl != null)
             {
-                Process.Start(new ProcessStartInfo(update.PageUrl) { UseShellExecute = true })?.Dispose();
+                try
+                {
+                    using Process? browser = Process.Start(new ProcessStartInfo(update.PageUrl) { UseShellExecute = true });
+                }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+                {
+                    this.log("Couldn't open the browser: " + ex.Message + ". The download page: " + update.PageUrl);
+                    Ui.Warn(Group, "Couldn't open the browser: " + ex.Message + Environment.NewLine + Environment.NewLine + update.PageUrl, Title);
+                }
             }
 
             return;

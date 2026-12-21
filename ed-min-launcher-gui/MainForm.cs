@@ -44,6 +44,9 @@
         /// <summary>The running install; closing the window cancels it.</summary>
         private CancellationTokenSource? installCts;
 
+        /// <summary>From the Install click until it's done, the wait for the release list and the question included: no launch.</summary>
+        private bool installing;
+
         /// <summary>The console's log file, written while the logToFile setting is on.</summary>
         private readonly ConsoleLog consoleLog = new(ConsoleLog.DefaultFolders());
 
@@ -236,6 +239,12 @@
                 // The user may have started a launch by hand while the startup checks ran.
                 if (this.launch.State != LaunchState.Idle || this.launch.LaunchedSinceStart)
                 {
+                    return;
+                }
+
+                if (this.installing)
+                {
+                    log("Auto-launch skipped: min-ed-launcher is being installed.");
                     return;
                 }
 

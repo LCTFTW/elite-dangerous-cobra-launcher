@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 
 namespace ed_min_launcher_gui;
@@ -51,10 +52,18 @@ internal static class Ui
         return button;
     }
 
-    public static void OpenInExplorer(string folder)
+    /// <summary>Opens <paramref name="folder"/> in Explorer, or says why it couldn't.</summary>
+    public static void OpenInExplorer(Control near, string folder)
     {
         var psi = new ProcessStartInfo("explorer.exe");
         psi.ArgumentList.Add(folder);
-        using Process? explorer = Process.Start(psi);
+        try
+        {
+            using Process? explorer = Process.Start(psi);
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            Warn(near, "Couldn't open " + folder + ": " + ex.Message, "Open folder");
+        }
     }
 }
