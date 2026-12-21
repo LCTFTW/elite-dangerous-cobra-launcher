@@ -366,3 +366,14 @@ Needs: the latest `dist\0.13.2-rc<n>`, Dry run on, a game folder in a Steam libr
 - [ ] **Two windows** (main and secondary) with the log file on: both windows' lines are in `console.log`.
 - [ ] **Companion apps:** Kill on a running app closes it; on one started as administrator the console says why it couldn't, and the launcher keeps running.
 - [ ] **Versions:** a set's versions show as before (Saved by you, Before restore, Changed in game).
+
+## AG. Polish update (v0.14)
+Older sections use the old labels: "Primary bindings" is now Main controls, "Why" is Reason, "Save current ... as" is Save as new set..., "Delete selected" is Delete, the ▲ ▼ buttons are Move up and Move down.
+- [ ] Every tab and dialog at 100% and 150% scaling: no label cut off or overlapping, above all General's Dry run row and the Profiles buttons.
+- [ ] Add CMDR, and Add, Edit and Clone profile: the title fits, Enter saves, Esc and Cancel close without saving.
+- [ ] Companion apps: right-click an app, Open folder opens its exe's folder. A right-click on empty space shows no menu.
+- [ ] Odyssey Materials Helper: remove it, then Add detected apps offers its launcher exe. Launch with it (dry run is fine): it updates or starts, shows as Running after its launcher has exited, and closes when the run ends. With the old entry still in the list it isn't offered again.
+- [ ] A companion app that opens a browser: the browser stays open when the game closes.
+- [ ] A dry run with auto-restart and a companion app that writes output: the restart countdown keeps counting on one line, or goes on in a new line after other text.
+- [ ] A profile with extra arguments `/novr "a b"`: the "Starting" line shows the quotes.
+- [ ] The setup (`--setup`): every page reads well and nothing is cut off.

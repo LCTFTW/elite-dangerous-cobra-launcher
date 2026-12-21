@@ -25,7 +25,7 @@ internal sealed class EditCompanionApp : Form
     };
     private readonly CheckBox killOnQuit = new()
     {
-        Text = "Close it when the game quits (only if the launch started it)",
+        Text = "Close it when the game closes (only if the launch started it)",
         Location = new Point(110, 168),
         AutoSize = true,
         TabIndex = 6,

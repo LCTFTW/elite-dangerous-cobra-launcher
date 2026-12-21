@@ -97,11 +97,10 @@
             // The version is here and in the console's first line, not in the title bar (v0.8.2).
             this.label_version.Text = AppTitle.WithVersion(AppVersion.Current);
             this.bindingsPage = newOptionsPage(this.tabPage_config_bindings, this.bindingsSwap, "bindings", "HOTAS or Keyboard",
-                "A set is a saved copy of the game's bindings. A profile that uses a set gets it for its launches; "
-                + "changes you make in game are saved into the set. Load into game copies a set over the game's own bindings for good (after a backup).");
+                "A set is a saved copy of the game's bindings. Profiles can use a set for their launches. Changes made in game are saved to the set.");
             this.graphicsPage = newOptionsPage(this.tabPage_config_graphics, this.graphicsSwap, "graphics settings", "VR or Flat",
-                "A set is a saved copy of the game's graphics settings, including resolution, monitor and VR or flat. A profile that uses a set gets it "
-                + "for its launches; changes you make in game are saved into the set. Load into game copies a set over the game's own settings for good (after a backup).");
+                "A set is a saved copy of the game's graphics settings, including resolution, monitor and VR or flat. Profiles can use a set for their "
+                + "launches. Changes made in game are saved to the set.");
 
             // Built here, before the zoom snapshot in OnLoad, at the console tab's size (docs/gotchas.md).
             this.tabPage_companions = new TabPage("Companion apps")

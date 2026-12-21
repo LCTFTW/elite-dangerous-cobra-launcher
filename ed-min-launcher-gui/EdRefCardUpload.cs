@@ -22,8 +22,8 @@ internal sealed class EdRefCardUpload : Form
         var descriptionLabel = new Label { Text = "Description:", Location = new Point(12, 44), Size = new Size(72, 13) };
         var note = new Label
         {
-            Text = "EDRefCard makes a card of the file's bindings and gives it a link. Anyone with the link can see the card, "
-                + "listed or not, and EDRefCard keeps the file (its privacy page). Up to 30 uploads an hour.",
+            Text = "EDRefCard makes a reference card of these bindings. It keeps the file, and anyone with the link can see the card, "
+                + "listed or not. Up to 30 uploads an hour.",
             Location = new Point(12, 94),
             Size = new Size(456, 42),
         };

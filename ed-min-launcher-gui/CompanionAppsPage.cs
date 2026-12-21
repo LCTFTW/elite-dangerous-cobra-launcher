@@ -92,8 +92,8 @@ internal sealed class CompanionAppsPage
         {
             Location = new Point(9, 92),
             Size = new Size(width - 15, 30),
-            Text = "Pre-launch apps run before each run of the game and are waited for (for example an updater). Parallel apps start "
-                + "alongside the game. Apps that are already running are left alone. Profiles choose which apps start.",
+            Text = "Pre-launch apps run and finish before the game starts (for example an updater). Parallel apps run alongside it. "
+                + "Choose the apps in each profile.",
         };
 
         this.list = new ListView
@@ -108,7 +108,7 @@ internal sealed class CompanionAppsPage
         };
         this.list.Columns.Add("Name", CodeLayout.Scaled(240, scale));
         this.list.Columns.Add("Mode", CodeLayout.Scaled(80, scale));
-        this.list.Columns.Add("Close when the game quits", CodeLayout.Scaled(160, scale));
+        this.list.Columns.Add("Close with the game", CodeLayout.Scaled(160, scale));
         this.list.Columns.Add("Default on", CodeLayout.Scaled(75, scale));
         this.list.Columns.Add("Status", CodeLayout.Scaled(220, scale));
         this.list.DoubleClick += edit_Click;
@@ -206,7 +206,7 @@ internal sealed class CompanionAppsPage
                 item.SubItems.Add(app.IsPreLaunch ? "Pre-launch" : "Parallel");
                 item.SubItems.Add(app.IsPreLaunch ? "-" : app.KillOnQuit ? "Yes" : "No");
                 item.SubItems.Add(app.DefaultOn ? "Yes" : "No");
-                item.SubItems.Add(File.Exists(app.Path) ? "" : "Missing exe");
+                item.SubItems.Add(File.Exists(app.Path) ? "" : "Program not found");
                 this.list.Items.Add(item);
                 if (app.Id == selectId)
                 {
@@ -250,7 +250,7 @@ internal sealed class CompanionAppsPage
             {
                 List<ProcessEntry> processes = CompanionProcesses.Snapshot();
                 return apps.ToDictionary(a => a.Id, a =>
-                    !File.Exists(a.Path) ? "Missing exe"
+                    !File.Exists(a.Path) ? "Program not found"
                     : CompanionProcesses.IsRunning(a.Path, processes)
                         || (tracked.TryGetValue(a.Path, out List<ProcessNode>? nodes) && CompanionTracker.AnyAlive(nodes)) ? "Running"
                     : "Not running");
@@ -508,7 +508,7 @@ internal sealed class CompanionAppsPage
 
         IReadOnlyList<string> usedBy = this.store.ProfilesUsingCompanion(app.Id);
         string uses = usedBy.Count == 0 ? "No profile uses it." : "It's ticked in " + usedBy.Count + " profile(s): " + string.Join(", ", usedBy) + ".";
-        if (Ui.Confirm(this.page, "Remove " + app.Name + " from the list? " + uses + " The program itself isn't touched. This can't be undone.", title))
+        if (Ui.Confirm(this.page, "Remove " + app.Name + " from the list? " + uses + " The program itself stays installed.", title))
         {
             Ui.TrySave(this.page, title, () => this.store.RemoveCompanion(app.Id));
             RefreshList();
@@ -642,8 +642,8 @@ internal sealed class CompanionAppsPage
         }
 
         DialogResult answer = MessageBox.Show(Ui.OwnerOf(this.page),
-            "Close every running " + app.Name + " (" + app.Path + "), and the programs it started from here? Each gets 5 seconds "
-            + "to close, then it's ended. This includes instances you started yourself.",
+            "Close all running copies of " + app.Name + ", including ones you started yourself? "
+            + "A copy that doesn't close within 5 seconds is forced to.",
             title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
         if (answer != DialogResult.Yes)
         {

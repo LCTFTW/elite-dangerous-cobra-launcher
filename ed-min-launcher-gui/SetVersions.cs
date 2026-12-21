@@ -168,7 +168,7 @@ internal sealed class SetVersions(OptionsSwap swap)
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // The set is restored; failing to tidy old versions must not look like a failed restore.
-            Swap.Warn?.Invoke($"Could not delete old versions of set {set}: {e.Message}");
+            Swap.Warn?.Invoke($"Couldn't delete old versions of set {set}: {e.Message}");
         }
 
         return Read(safety)!;

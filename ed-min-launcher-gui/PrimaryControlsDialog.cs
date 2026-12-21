@@ -65,7 +65,7 @@ internal sealed class PrimaryControlsDialog : Form
             fill();
         };
 
-        Text = "Primary bindings";
+        Text = "Main controls";
         ShowIcon = false;
         ShowInTaskbar = false;
         MinimizeBox = false;

@@ -154,7 +154,7 @@ internal sealed class OptionsSwap
 
             if (state != OptionsState.Normal)
             {
-                throw new IOException($"{GameFolder} isn't the game's own folder right now (a set is still linked in, or it needs sorting out; see the console). Nothing was changed.");
+                throw new IOException($"{GameFolder} isn't the game's own folder right now (a set is still in use, or it needs sorting out; see the console). Nothing was changed.");
             }
 
             string setFolder = SetFolder(set);
@@ -199,7 +199,7 @@ internal sealed class OptionsSwap
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 // The set is loaded; failing to tidy old backups must not look like a failed load.
-                this.Warn?.Invoke($"Could not delete old {Kind.FolderName.ToLowerInvariant()} backups: {e.Message}");
+                this.Warn?.Invoke($"Couldn't delete old {Kind.FolderName.ToLowerInvariant()} backups: {e.Message}");
             }
 
             return backup;
@@ -348,7 +348,7 @@ internal sealed class OptionsSwap
             {
                 if (this.isGameRunning())
                 {
-                    log($"{Kind.FolderName}: Elite is already running, so set {set} isn't switched in. The running game's {Kind.FolderName.ToLowerInvariant()} stay.");
+                    log($"{Kind.FolderName}: Elite is already running, so set {set} isn't used. The running game keeps its {Kind.FolderName.ToLowerInvariant()}.");
                     return false;
                 }
 
@@ -472,13 +472,13 @@ internal sealed class OptionsSwap
 
                     break;
                 case OptionsState.Conflict:
-                    log($"{Kind.FolderName}: both {GameFolder} and {OriginalFolder} exist, so no set is switched in. Keep the one with the {Kind.FolderName.ToLowerInvariant()} you want as {Kind.FolderName} and move the other one away.");
+                    log($"{Kind.FolderName}: both {GameFolder} and {OriginalFolder} exist, so no set is used. Keep the one with the {Kind.FolderName.ToLowerInvariant()} you want as {Kind.FolderName} and move the other one away.");
                     break;
                 case OptionsState.Foreign:
                     string? otherBuild = linkedByOtherBuild();
                     log(otherBuild != null
-                        ? $"{Kind.FolderName}: set {Path.GetFileName(otherBuild)} is linked in by the other build (Debug or Release) of this launcher ({otherBuild}), so no set is switched in. Start that build with Elite closed to put the game's own folder back."
-                        : $"{Kind.FolderName}: {GameFolder} (or {OriginalFolder}) is a link or file this launcher didn't make, so no set is switched in.");
+                        ? $"{Kind.FolderName}: set {Path.GetFileName(otherBuild)} is in use by the other build (Debug or Release) of Cobra Launcher ({otherBuild}), so no set is used. Start that build with Elite closed to put the game's own folder back."
+                        : $"{Kind.FolderName}: {GameFolder} (or {OriginalFolder}) is a link or file Cobra Launcher didn't make, so no set is used.");
                     break;
                 case OptionsState.Missing:
                     break;
@@ -486,7 +486,7 @@ internal sealed class OptionsSwap
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            log($"{Kind.FolderName}: couldn't put the game's own folder back: {e.Message} It's in {OriginalFolder}; the launcher tries again at the next start and launch.");
+            log($"{Kind.FolderName}: couldn't put the game's own folder back: {e.Message} It's in {OriginalFolder}; Cobra Launcher tries again at the next start and launch.");
         }
     }
 
@@ -530,7 +530,7 @@ internal sealed class OptionsSwap
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                     {
                         // The compare worked and the version is kept; only the tidying failed.
-                        log($"Could not delete old versions of {Kind.FolderName.ToLowerInvariant()} set {set}: {e.Message}");
+                        log($"Couldn't delete old versions of {Kind.FolderName.ToLowerInvariant()} set {set}: {e.Message}");
                     }
 
                     return;
@@ -541,7 +541,7 @@ internal sealed class OptionsSwap
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            log($"{Kind.FolderName}: the game's own folder is back, but set {set} couldn't be compared with its copy from before the launch: {e.Message} The launcher tries again at the next start.");
+            log($"{Kind.FolderName}: the game's own folder is back, but set {set} couldn't be compared with its copy from before the launch: {e.Message} Cobra Launcher tries again at the next start.");
         }
     }
 

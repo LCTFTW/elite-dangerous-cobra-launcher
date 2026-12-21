@@ -15,8 +15,8 @@ internal sealed class ControlViewer : Form
     // ShowNodeToolTips here, not later: setting it recreates the tree's window, which closes every open node.
     private readonly TreeView tree = new() { Dock = DockStyle.Fill, HideSelection = false, ShowNodeToolTips = true, TabIndex = 2 };
     private readonly Label status = new() { Dock = DockStyle.Bottom, AutoEllipsis = true, Height = 20, TextAlign = ContentAlignment.MiddleLeft };
-    private readonly Button upload = new() { Text = "Upload to EDRefCard", AutoSize = true, Dock = DockStyle.Right, TabIndex = 4 };
-    private readonly Button devices = new() { Text = "Devices", AutoSize = true, Dock = DockStyle.Right, TabIndex = 3 };
+    private readonly Button upload = new() { Text = "Upload to EDRefCard...", AutoSize = true, Dock = DockStyle.Right, TabIndex = 4 };
+    private readonly Button devices = new() { Text = "Devices...", AutoSize = true, Dock = DockStyle.Right, TabIndex = 3 };
     private readonly CheckBox test = new() { Text = "Filter by button", Appearance = Appearance.Button, AutoSize = true, Dock = DockStyle.Right, TabIndex = 1 };
     private readonly Func<IControllerSource>? controllers;
 
