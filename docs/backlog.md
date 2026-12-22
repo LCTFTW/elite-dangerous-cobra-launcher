@@ -13,8 +13,7 @@ The first real release is 1.0. Before it, besides v0.8.2 (rename, icon), v0.9 (i
 - **v0.12.3 (done 2026-12-21):** the primary bindings tab next to Versions (`docs/changelog.md`).
 - **v0.13 (done 2026-12-21):** the Graphics tab like Bindings: key settings, versions, the graphics viewer (`docs/changelog.md`).
 - **v0.13.1 (done 2026-12-21):** Profiles and CMDRs in one tab, profiles left (`docs/changelog.md`).
-- **Polish update (owner, 2026-12-18):** v0.14, in `docs/plan.md`. The VirusTotal step's details:
-  - **VirusTotal scan in `release.yml`:** upload each release asset through the VirusTotal API v3 and put the report links in the draft release's notes. The link is `https://www.virustotal.com/gui/file/<sha256>`, known as soon as the hash is, so the workflow doesn't wait for the scan. Plain `curl` in the workflow, no third-party action. Files over 32 MB (the single-file exes) need `GET /files/upload_url` first. The owner makes a free VirusTotal account and stores its API key as a repository secret (`VT_API_KEY`); free keys allow 4 requests a minute, enough for a release's few files. If the key is missing, the step is skipped with a warning, not a failed release. Uploaded files are shared with VirusTotal's partners, which is fine for public release files. Note it in `docs/decisions/` when built.
+- **Polish update (owner, 2026-12-18):** v0.14, in `docs/plan.md`.
 - **Proper release notes on GitHub, from 1.0 on (owner, 2026-12-22):** `release.yml` fills the draft release with GitHub's generated notes (`--generate-notes`). From 1.0 every release gets written notes instead. To decide at design: what goes in them, where the text lives, and how they fit with the VirusTotal links above.
 - **1.0 release-candidate test (owner, 2026-12-18):** after the polish update, on the owner's laptop with a fresh install of everything (Windows user, Steam, the game, min-ed-launcher, companion apps), with a Release build: Setup on a PC without .NET, a full pass over `docs/smoke-test.md`, a real Velopack update from the last 0.x to the release candidate, 150% scaling, light and dark. Replaces the open smoke test items in `docs/private/human-todo.md` (v0.7 to v0.11): Claude writes the checklist then and folds the old items into it.
 
@@ -99,7 +98,7 @@ The UI overhaul, after 1.0, probably 2.0 itself. The owner had mockups made with
 
 ## After the public release (left from the v0.8 design, 2026-12-10)
 v0.8 took the license, rename, repo files, CI, release workflow and README (`docs/decisions/v0.8.md`). Left here:
-- **Signing:** apply to SignPath Foundation after launch. Scan each release with Defender and VirusTotal, and link the report.
+- **Signing:** apply to SignPath Foundation after launch. Scan each release with Defender (VirusTotal: v0.14).
 
 ## News tab (owner, 2026-12-09)
 **After 2.0 (owner, 2026-12-18):** UI work, and cAPI is available by then. Note: cAPI has `/communitygoals` but no news or GalNet endpoint in the community docs, so news itself would still come from the CMS JSON:API below.

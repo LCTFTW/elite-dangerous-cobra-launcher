@@ -50,6 +50,8 @@ Compare `Get-FileHash <file>` in PowerShell with `SHA256SUMS.txt` on the release
 
 Or run `gh attestation verify <file> --repo LCTFTW/elite-dangerous-cobra-launcher` to confirm it was built by this repo's GitHub workflow.
 
+The release notes also link to a VirusTotal report for each file.
+
 </details>
 
 ### First start

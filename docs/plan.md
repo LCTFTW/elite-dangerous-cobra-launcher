@@ -36,7 +36,7 @@ The steps below. Steps 7 to 9 come last, together with the owner (owner, 2026-12
 6e. ~~Dark mode: the General tab's two dropdowns stay dark (owner, 2026-12-22).~~
 7. ~~README: general rewrite, Troubleshooting (with the owner).~~
 8. ~~README screenshots (the owner takes them, after step 6).~~
-9. VirusTotal scan in `release.yml` (needs the owner's API key).
+9. ~~VirusTotal scan in `release.yml` (the owner's API key is on the public repo).~~
 
 ## Done when
 Build, format and tests pass in Debug and Release, and the owner has done smoke AG (`docs/smoke-test.md`) and the scaling pass in `docs/private/human-todo.md`.
