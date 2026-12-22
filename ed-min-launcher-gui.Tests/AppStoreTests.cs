@@ -683,6 +683,47 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void TryEditCmdr_ChangesNameAndAlias_KeepsIndexOrderAndProfiles_AlsoOnDisk()
+    {
+        var store = new AppStore(dir.Path);
+        store.TryAddCmdr("a", "a");
+        store.TryAddCmdr("b", "b");
+        store.AddProfile(new Profile { Name = "One", CmdrIndex = 0 });
+
+        Assert.True(store.TryEditCmdr(0, "Jameson", "main"));
+
+        foreach (AppStore s in new[] { store, new AppStore(dir.Path) })
+        {
+            Assert.Equal([(0, "Jameson", "main"), (1, "b", "b")], s.Cmdrs.Select(c => (c.Index, c.Username, c.Alias)));
+            Assert.Equal(["One"], s.ProfilesUsingCmdr(0));
+        }
+    }
+
+    [Fact]
+    public void TryEditCmdr_AnotherCmdrsAliasOrAnUnknownIndex_ChangesNothing()
+    {
+        var store = new AppStore(dir.Path);
+        store.TryAddCmdr("a", "a");
+        store.TryAddCmdr("b", "b");
+
+        Assert.False(store.TryEditCmdr(0, "new", "B"));
+        Assert.False(store.TryEditCmdr(7, "new", "new"));
+
+        Assert.Equal([("a", "a"), ("b", "b")], store.Cmdrs.Select(c => (c.Username, c.Alias)));
+    }
+
+    [Fact]
+    public void TryEditCmdr_OwnAliasInAnotherCasing_IsSaved()
+    {
+        var store = new AppStore(dir.Path);
+        store.TryAddCmdr("a", "main");
+
+        Assert.True(store.TryEditCmdr(0, "a", "Main"));
+
+        Assert.Equal("Main", new AppStore(dir.Path).Cmdrs[0].Alias);
+    }
+
+    [Fact]
     public void DeleteCmdr_UsedByProfiles_ClearsTheirCmdr_AlsoOnDisk()
     {
         var store = new AppStore(dir.Path);

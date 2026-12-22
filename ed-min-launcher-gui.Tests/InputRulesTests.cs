@@ -36,6 +36,16 @@ public sealed class InputRulesTests
         Assert.StartsWith("The alias can't contain any of these characters", InputRules.Cmdr("Jameson", alias, Taken));
 
     [Theory]
+    // Unchanged aliases are fine, even ones a new CMDR couldn't have (a file edited by hand).
+    [InlineData("Jameson", "main", "main", null)]
+    [InlineData("Jameson", "my alias", "my alias", null)]
+    [InlineData("", "main", "main", "Enter the CMDR name.")]
+    [InlineData("Jameson", "ALT", "other", "A CMDR with the alias 'ALT' already exists.")]
+    [InlineData("Jameson", "new alias", "other", "The alias can't contain spaces.")]
+    public void Cmdr_Edited(string name, string alias, string current, string? message) =>
+        Assert.Equal(message, InputRules.Cmdr(name, alias, Taken, current));
+
+    [Theory]
     [InlineData("Main", null, new[] { "Alt" }, null)]
     [InlineData("", null, new string[0], "Enter a profile name.")]
     [InlineData("  ", "Main", new string[0], "Enter a profile name.")]

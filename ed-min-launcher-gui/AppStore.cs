@@ -108,6 +108,28 @@ internal sealed class AppStore
         return true;
     }
 
+    /// <summary>
+    /// Changes a CMDR's name and alias (v0.14); its index stays, so its profiles and the remembered launch keep it.
+    /// Returns false, and changes nothing, if there is no such CMDR or a new alias is another CMDR's (case-insensitive).
+    /// </summary>
+    /// <remarks>min-ed-launcher's login file is named after the alias and isn't ours to rename: a new alias needs its own login.</remarks>
+    public bool TryEditCmdr(int index, string username, string alias)
+    {
+        if (GetCmdr(index) is not Cmdr old
+            || (alias != old.Alias && cmdrs.Any(c => c.Index != index && string.Equals(c.Alias, alias, StringComparison.OrdinalIgnoreCase))))
+        {
+            return false;
+        }
+
+        Cmdr edited = old with { Username = username, Alias = alias };
+        if (edited != old)
+        {
+            SaveCmdrs([.. cmdrs.Select(c => c.Index == index ? edited : c)]);
+        }
+
+        return true;
+    }
+
     /// <summary>Names of the profiles that use CMDR <paramref name="index"/>.</summary>
     public IReadOnlyList<string> ProfilesUsingCmdr(int index) => [.. profiles.Where(p => p.CmdrIndex == index).Select(p => p.Name)];
 

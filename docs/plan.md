@@ -30,6 +30,7 @@ The steps below. Steps 7 to 9 come last, together with the owner (owner, 2026-12
 4. ~~Dialogs: Add CMDR and the profile editor.~~
 5. ~~Labels and messages: the General tab, the Profiles tab, the launch panel, setup, console lines.~~
 6. ~~Labels and messages: Bindings, Graphics, viewers and Companion apps.~~
+6b. ~~Edit CMDR: name and alias (owner, 2026-12-22).~~
 7. README: general rewrite, Troubleshooting (with the owner).
 8. README screenshots (the owner takes them, after step 6).
 9. VirusTotal scan in `release.yml` (needs the owner's API key).

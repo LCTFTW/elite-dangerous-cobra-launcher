@@ -161,6 +161,30 @@
             refreshLists();
         }
 
+        /// <summary>
+        /// Edits the selected CMDR's name and alias (v0.14). Not during a launch: a restart would log in with the new alias.
+        /// </summary>
+        private void button_config_cmdr_edit_Click(object? sender, EventArgs e)
+        {
+            Cmdr? cmdr = this.store.GetCmdr(this.listBox_config_cmdr.SelectedValue as int?);
+            if (cmdr == null)
+            {
+                Ui.Info(this, "Select a CMDR first.", "Edit CMDR");
+                return;
+            }
+
+            if (this.launch.State != LaunchState.Idle)
+            {
+                Ui.Info(this, "Stop the current launch first.", "Edit CMDR");
+                return;
+            }
+
+            using var editCmdrForm = new AddCmdr(this.store, cmdr);
+            FormZoom.ZoomDialog(editCmdrForm, Zoom);
+            editCmdrForm.ShowDialog(this);
+            refreshLists();
+        }
+
         /// <summary>Opens min-ed-launcher's login for the selected CMDR in its own window (v0.8.1, <see cref="MinEdLauncherLogin"/>).</summary>
         private void button_config_cmdr_login_Click(object? sender, EventArgs e)
         {
@@ -289,19 +313,21 @@
         }
 
         /// <summary>
-        /// The launch panel's CMDR list (v0.10, like the profiles' menu): right-click for Launch, Log in... and Delete...,
-        /// which act as the Profiles tab's CMDR buttons do. The Steam account row and a secondary window have only Launch.
+        /// The launch panel's CMDR list (v0.10, like the profiles' menu): right-click for Launch, Edit..., Log in... and
+        /// Delete, which act as the Profiles tab's CMDR buttons do, and double-click to edit (v0.14; the Configuration list
+        /// too). The Steam account row and a secondary window have only Launch.
         /// </summary>
         private void initCmdrMenu()
         {
             var launch = new ToolStripMenuItem("Launch", null, (_, _) => button_launch_Click(this.button_launch, EventArgs.Empty));
+            var edit = new ToolStripMenuItem("Edit...", null, (_, _) => onConfigCmdr(() => button_config_cmdr_edit_Click(this, EventArgs.Empty)));
             var login = new ToolStripMenuItem("Log in...", null, (_, _) => onConfigCmdr(() => button_config_cmdr_login_Click(this, EventArgs.Empty)));
             var delete = new ToolStripMenuItem("Delete", null, (_, _) => onConfigCmdr(() => button_config_cmdr_delete_Click(this, EventArgs.Empty)));
             var menu = new ContextMenuStrip();
             menu.Items.Add(launch);
             if (!this.secondary)
             {
-                menu.Items.AddRange([login, delete]);
+                menu.Items.AddRange([edit, login, delete]);
             }
 
             menu.Opening += (_, e) =>
@@ -318,11 +344,31 @@
                 menu.Font = this.listBox_cmdrs.Font;   // follows the window zoom
                 bool cmdr = selectedAccount() is { IsSteam: false };
                 launch.Enabled = this.button_launch.Enabled && this.launch.State == LaunchState.Idle;
+                edit.Visible = cmdr;
                 login.Visible = cmdr;
                 delete.Visible = cmdr;
             };
             this.listBox_cmdrs.ContextMenuStrip = menu;
             this.Disposed += (_, _) => menu.Dispose();
+            if (this.secondary)
+            {
+                return;
+            }
+
+            this.listBox_cmdrs.MouseDoubleClick += (_, e) =>
+            {
+                if (isDoubleClickOnItem(this.listBox_cmdrs, e))
+                {
+                    onConfigCmdr(() => button_config_cmdr_edit_Click(this, EventArgs.Empty));
+                }
+            };
+            this.listBox_config_cmdr.MouseDoubleClick += (_, e) =>
+            {
+                if (isDoubleClickOnItem(this.listBox_config_cmdr, e))
+                {
+                    button_config_cmdr_edit_Click(this, EventArgs.Empty);
+                }
+            };
         }
 
         /// <summary>Runs a Profiles tab CMDR button's handler on the CMDR selected in the launch panel.</summary>
@@ -379,9 +425,12 @@
             this.listBox_config_profiles.MouseDoubleClick += (_, e) => editOnDoubleClick(this.listBox_config_profiles, e);
         }
 
+        private static bool isDoubleClickOnItem(ListBox list, MouseEventArgs e) =>
+            e.Button == MouseButtons.Left && list.IndexFromPoint(e.Location) >= 0;
+
         private void editOnDoubleClick(ListBox list, MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Left && list.IndexFromPoint(e.Location) >= 0 && this.button_config_profiles_edit.Enabled)
+            if (isDoubleClickOnItem(list, e) && this.button_config_profiles_edit.Enabled)
             {
                 editOrClone(list, clone: false);
             }
