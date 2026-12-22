@@ -6,32 +6,29 @@ Cobra Launcher is a Windows launcher for Elite Dangerous with profiles, bindings
 
 ![The launcher with the profile editor open](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-cobra-launcher/main/docs/images/profile-editor.png)
 
-> **About this project:** much of the code was written with AI assistance (Claude). Everything sensitive (the Frontier login, your credentials, authenticating and starting the game) is done by min-ed-launcher, a well-maintained community project. This launcher never stores your password or login tokens.
+> **About this project:** much of the code was written with AI assistance (Claude). Everything sensitive (the Frontier login, your credentials, authenticating and starting the game) is done by min-ed-launcher, a well-maintained community project. Cobra Launcher never stores your password or login tokens.
 
 ## Features
-- **CMDRs and profiles, picked separately:** the main window lists your profiles next to your CMDRs, so three CMDRs and three setups are six entries, not nine profiles. A profile combines a game version (Odyssey, Horizons, Horizons legacy), VR or flat, bindings and graphics sets, companion apps and auto-restart, and can name a preferred CMDR that clicking it selects. Clone a profile to make a variant; right-click a profile or a CMDR to launch or change it.
-- **One-click launch** of the selected CMDR and profile, with min-ed-launcher's live output and Cancel at any point. Optionally auto-launch your last CMDR and profile and close when the game closes.
-- **Bindings sets:** each profile can use its own controls, for example HOTAS for one CMDR and keyboard for another. **Versions:** when the game changes a set, the version from before is kept; save one yourself with a note, and restore any of them (the current files are kept first, so a restore can be undone). **Main controls:** the selected set's main ship controls at a glance (flight axes, throttle, thrusters, boost, frame shift, fire), so you can tell which set it is, with the ones that aren't bound marked; double-click one to see it in the control viewer. **Edit list** picks which controls it shows, from all of them.
-- **Control viewer:** see a bindings set's controls, or the game's current ones, sorted like the in-game Controls tabs, with each control's primary and secondary binding. Search by control name, key or device. Joysticks, HOTAS and gamepads read in plain words ("Button 10", "Hat 1 up", Xbox labels for pads), with device names from Windows or your own (**Devices**). **Filter by button**: press a key, mouse button or controller button to see what it's bound to. **Upload to EDRefCard** makes a printable reference card of a set on [edrefcard.info](https://edrefcard.info/) and opens it.
-- **Graphics sets:** the same for graphics settings, including resolution, monitor, and VR or flat, with versions too. **Key settings:** the selected set's resolution, window mode, refresh rate, frame rate limit, preset, supersampling and field of view at a glance. **View settings** shows every value of a set (or of the game's current settings) under readable names, following the set's preset; read-only, change them in game.
-- **Companion apps:** start EDMC, VoiceAttack, an ED-UP update and similar with a launch, and close them when the game closes. It finds EDMarketConnector, EDDiscovery, Odyssey Materials Helper, EDHM-UI, Elite Observatory, EDCoPilot, Elite Intel, Exploration Buddy, EDDI and ED-UP on your PC and adds the ones you tick.
-- **Several accounts at once:** secondary windows launch another CMDR alongside the first.
-- **Setup help:** a first-start setup finds the game (Steam or Frontier), installs min-ed-launcher, adds your first CMDR or the Steam account and ED-UP, and creates your first profile. **Log in...** opens min-ed-launcher's login for a CMDR.
-- **Updates:** the installer keeps Cobra Launcher up to date when you click Update, and the launcher tells you when a newer min-ed-launcher is out.
-- **Resizable window** that zooms its whole layout, and a dry-run mode for testing.
+| | |
+|---|---|
+| **Profiles** | Game version, VR or flat, bindings, graphics, companion apps and auto-restart in one pick. |
+| **CMDRs** | Listed next to the profiles, so any CMDR can launch any profile. |
+| **One-click launch** | Live output and Cancel at any point. Can launch your last pick by itself, and close when the game closes. |
+| **Bindings sets** | Different controls per profile, such as HOTAS or gamepad. Old versions are kept, and you can restore them. |
+| **Control viewer** | Search a set's controls, or press a button to see what it does. Can make a reference card on [EDRefCard](https://edrefcard.info/). |
+| **Graphics sets** | Different graphics settings per profile, with versions and a viewer too. |
+| **Companion apps** | Start and close with the game. Finds EDMC, EDDiscovery, Odyssey Materials Helper, EDHM-UI, Elite Observatory, EDCoPilot, Elite Intel, Exploration Buddy, EDDI and ED-UP, or add your own. |
+| **Several accounts at once** | A secondary window launches another CMDR alongside the first. |
+| **Updates** | Updates itself when you click Update, and tells you when a new min-ed-launcher is out. |
 
 ## Screenshots
-**Bindings sets**, and which profiles use each one:
+Click one to see it full size.
 
-![Bindings sets](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-cobra-launcher/main/docs/images/bindings-sets.png)
-
-**Companion apps**, started and closed with a launch:
-
-![Companion apps](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-cobra-launcher/main/docs/images/companion-apps.png)
-
-**General settings:** game folder, min-ed-launcher install, auto launch and close:
-
-![General settings](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-cobra-launcher/main/docs/images/general-settings.png)
+| Bindings sets and the control viewer | Companion apps |
+|---|---|
+| ![The Bindings tab with the control viewer open](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-cobra-launcher/main/docs/images/bindings-sets.png) | ![The Companion apps tab](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-cobra-launcher/main/docs/images/companion-apps.png) |
+| **Settings** | **Live output of a launch** |
+| ![The General tab](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-cobra-launcher/main/docs/images/general-settings.png) | ![The Console tab after a dry run](https://raw.githubusercontent.com/LCTFTW/elite-dangerous-cobra-launcher/main/docs/images/console.png) |
 
 ## Requirements
 - Windows 10 or 11 (64-bit).
@@ -40,44 +37,60 @@ Cobra Launcher is a Windows launcher for Elite Dangerous with profiles, bindings
 
 ## Download
 From [Releases](https://github.com/LCTFTW/elite-dangerous-cobra-launcher/releases):
-- **`cobra-launcher-…-setup.exe`** (recommended): installs Cobra Launcher for your Windows user (no admin rights) to `%LOCALAPPDATA%\CobraLauncher`, with Start menu and desktop shortcuts. It installs the .NET 10 Desktop Runtime first if it's missing. Updates: Configuration → General → Updates checks once a day (you can turn that off) and **Update** installs the new version and restarts.
-- **`…-standalone.zip`**: no install, runs as is. Put the exe in a folder of your own (the game folder works well if you start it from Steam). It tells you when an update is out; to update, replace the exe.
-- **`…-needs-dotnet10.zip`**: the same, much smaller, but needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
+
+| File | For |
+|---|---|
+| **`cobra-launcher-…-setup.exe`** (recommended) | Installs for your Windows user, no admin rights needed. Adds shortcuts, updates with one click, and installs the .NET 10 Desktop Runtime if it's missing. |
+| **`…-standalone.zip`** | No install: put the exe in a folder of your own. To update, replace the exe. |
+| **`…-needs-dotnet10.zip`** | The same but much smaller. Needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64). |
 
 To check a download, compare `Get-FileHash <file>` in PowerShell with `SHA256SUMS.txt` on the release, or run `gh attestation verify <file> --repo LCTFTW/elite-dangerous-cobra-launcher` to confirm it was built by this repo's GitHub workflow.
 
 **Windows SmartScreen:** the installer and the exe aren't signed, so the first start may show "Windows protected your PC". Click **More info**, then **Run anyway**.
 
-## Quick start
-On the first start a setup walks you through it: the game folder, min-ed-launcher, your first account and profile. To run it again later, start the launcher with `--setup`. By hand, or for more accounts:
-1. **Configuration → General:** check the game folder (usually found for you) and install min-ed-launcher with **Install selected version**.
-2. **Configuration → Profiles**, right list: add one CMDR per Frontier account (**Add CMDR**). The *alias* is min-ed-launcher's name for that account's login.
-3. **Log in once per CMDR:** select it and press **Log in...**. min-ed-launcher opens in its own window; enter your email, password and the code Frontier sends you there, then close it. min-ed-launcher remembers the login; this launcher never sees it.
-4. **Configuration → Profiles**, left list: add a profile (**Add profile**: game version, options). Then pick a profile and a CMDR in the main window and press **LAUNCH**.
+**Upgrading from v0.8 or older, or from a zip:** run Setup, then copy the Steam launch option again and update your shortcuts. Your settings and sets carry over.
+
+## Setup
+The first start walks you through it: it finds the game (Steam or Frontier), installs min-ed-launcher, adds your first CMDR or the Steam account, and creates your first profile. To run it again, start the launcher with `--setup`.
+
+**To add more accounts:**
+1. **Configuration → Profiles → Add CMDR...**, once per Frontier account. The *alias* is min-ed-launcher's name for that account's login.
+2. Select the CMDR and press **Log in...**. min-ed-launcher opens in its own window: enter your email, password and the code Frontier sends you, then close it. It remembers the login; Cobra Launcher never sees it.
+
+**To play:** pick a profile and a CMDR in the main window and press **LAUNCH**. Add more profiles under **Configuration → Profiles**.
 
 ## Starting from Steam
-In Steam: Elite Dangerous → Properties → Launch Options. With the game in a Steam library, Configuration → General shows the line to paste, with a Copy button. It looks like this, with your path:
-```
-"C:\Users\<you>\AppData\Local\CobraLauncher\current\cobra-launcher.exe" %command%
-```
-(installed with Setup; with a zip it's wherever you put the exe). The installed path stays the same across updates. If you installed v0.9 or v0.9.1 with Setup, copy the line again: theirs pointed at a file that doesn't exist.
-Started from Steam, the CMDR list shows **Steam account** at the top: pick it to log in with your Steam account (and get the Steam overlay). Every other CMDR logs in with its Frontier account. Only the window Steam started has it; secondary windows don't. (Up to v0.9 this was a "Use Steam login when started from Steam" tick in each profile; select Steam account instead.)
-
-**Upgrading from an older version** (a zip, or `elite-dangerous-advanced-launcher.exe` or `ed-min-launcher-gui.exe`, the old names): run Setup, or replace the exe with `cobra-launcher.exe`, and update the path in the launch option and any shortcuts. Your settings and sets carry over.
+Needed for the Steam overlay, or if you log in with your Steam account.
+1. In Cobra Launcher: **Configuration → General → Steam launch option → Copy**.
+2. In Steam: Elite Dangerous → Properties → Launch Options, and paste it.
+3. Start the game from Steam. Cobra Launcher opens, with **Steam account** at the top of the CMDR list.
 
 ## What it changes on your PC
-- Its settings (`gui_*.json`), bindings and graphics sets, their backups and versions (a deleted set's versions go to `backups\deleted-bindings`, which you can tidy by hand), and `gui_crash.log` (details of unexpected errors, for bug reports), all in `%LOCALAPPDATA%\ed-min-launcher-gui`. Settings from earlier versions (in min-ed-launcher's folder) are copied over on the first start and left in place there. It never changes min-ed-launcher's own files.
-- While a profile with a set is running, the game's `Options\Bindings` or `Options\Graphics` folder is a link to that set; the game's own folder comes back after the game closes.
-- The installer puts the program in `%LOCALAPPDATA%\CobraLauncher` (its own folder; updates replace what's inside), with shortcuts. The zips change nothing until you start the exe.
-- Network: only GitHub (to list and download min-ed-launcher releases, to check for updates once a day, and to download a Cobra Launcher update when you click Update) `ed-server-status.orerve.net` (server status, every 5 minutes while the window is open), and `edrefcard.info` (only when you click **Upload to EDRefCard**: it sends that bindings file, and anyone with the card's link can see it). Downloaded min-ed-launcher releases are checked against GitHub's checksum. Logins go through min-ed-launcher to Frontier, not through this launcher.
-- The control viewer reads the game's bindings files and the controller names Windows keeps in the registry, without changing either; your own device names are saved in its settings. Controllers are read only while **Filter by button** is on.
-- Companion apps it can find are listed in `known-apps.json` next to the exe. It only looks for those: at the paths listed there and in Windows' list of installed programs, which it reads but never changes.
+| What | Where |
+|---|---|
+| Your settings, sets, backups and crash log | `%LOCALAPPDATA%\ed-min-launcher-gui` |
+| The program, if you used Setup | `%LOCALAPPDATA%\CobraLauncher`, plus shortcuts |
+| min-ed-launcher, when you install it from here | The game folder |
+| Bindings or graphics, while a profile with a set runs | The game's `Options` folder links to the set; your own files come back when the game closes |
+| Internet | GitHub (updates and downloads), Frontier's server status, and edrefcard.info only when you upload a card |
+| min-ed-launcher's settings and logins | Never changed |
 
-To uninstall: Windows Settings → Apps → Cobra Launcher (installed), or delete the exe (zip). Your settings stay in `%LOCALAPPDATA%\ed-min-launcher-gui`; delete that folder too if you want them gone.
+**To uninstall:** Windows Settings → Apps → Cobra Launcher, or delete the exe if you used a zip. Delete the settings folder too if you want those gone.
+
+## Troubleshooting
+| Problem | What to do |
+|---|---|
+| "CMDR ... isn't logged in" | **Configuration → Profiles**, select the CMDR, **Log in...** |
+| The game doesn't start | If the button says **LAUNCH (DRY RUN)**, untick **Dry run** under Configuration → General. Otherwise the Console tab shows what min-ed-launcher said. |
+| No **Steam account** in the CMDR list | Start the game from Steam, see above. |
+| No Steam overlay | It only works with the Steam account. The game doesn't load it for Frontier logins. |
+| Steam says the game's exe is missing | Copy the Steam launch option again. The one from v0.9 and v0.9.1 was wrong, and a moved exe needs a new one. |
+| Windows or an antivirus warns about the download | It isn't signed. Check it as described under [Download](#download). |
+
+**Reporting a bug:** tick **Write the console to a log file** under Configuration → General, make it happen again, then press **Open log folder** and attach `console.log`. Login tokens, your name, email and Steam ID are hidden in it, but folder paths can show your Windows user name.
 
 ## Limitations
-- **Steam overlay:** only launches with the Steam account, started from Steam, get it. Profiles that log in with a Frontier account (alt accounts) have no overlay: the game loads it only with a Steam login.
-- **Logging in** to a Frontier account happens in min-ed-launcher's own window, once per CMDR (**Log in...**, see Quick start).
+- **Steam overlay:** only with the Steam account, started from Steam.
 - **Epic Games:** no Epic login, and the game folder isn't found automatically.
 
 ## Building
