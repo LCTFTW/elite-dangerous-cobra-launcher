@@ -138,6 +138,9 @@
                 {
                     page.UseVisualStyleBackColor = false;
                 }
+
+                Ui.KeepDark(this.comboBox_conf_general_gui_color_mode);
+                Ui.KeepDark(this.comboBox_minlauncher_version);
             }
         }
 

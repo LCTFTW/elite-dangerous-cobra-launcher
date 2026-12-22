@@ -33,6 +33,7 @@ The steps below. Steps 7 to 9 come last, together with the owner (owner, 2026-12
 6b. ~~Rename CMDR: the name only, not the alias (owner, 2026-12-22).~~
 6c. ~~Profiles and CMDRs: full right-click menus, CMDRs can be moved (owner, 2026-12-22).~~
 6d. ~~Console: hide the account's name and email with the tokens (owner, 2026-12-22).~~
+6e. ~~Dark mode: the General tab's two dropdowns stay dark (owner, 2026-12-22).~~
 7. ~~README: general rewrite, Troubleshooting (with the owner).~~
 8. ~~README screenshots (the owner takes them, after step 6).~~
 9. VirusTotal scan in `release.yml` (needs the owner's API key).
