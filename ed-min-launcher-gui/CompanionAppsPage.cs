@@ -21,8 +21,7 @@ internal sealed class CompanionAppsPage
     private readonly Button foundButton;
     private readonly ListView list;
     private readonly Button start;
-    private readonly Button startForLaunch;
-    private bool launchActive;
+    /// <summary>"Start for this launch" is starting an app: a second click must wait.</summary>
     private bool startingForLaunch;
     private readonly Button kill;
     private readonly ImageList icons = new() { ImageSize = new Size(16, 16), ColorDepth = ColorDepth.Depth32Bit };
@@ -79,23 +78,19 @@ internal sealed class CompanionAppsPage
         Button[] row = CodeLayout.PlaceRow(6, 62, font, scale, 75,
             Ui.NewButton("Add...", add_Click),
             Ui.NewButton("Edit...", edit_Click),
-            Ui.NewButton("Remove", remove_Click),
-            Ui.NewButton("Move up", (_, _) => move(down: false)),
-            Ui.NewButton("Move down", (_, _) => move(down: true)));
+            Ui.NewButton("Remove", remove_Click));
         this.start = Ui.NewButton("Start", start_Click);
-        this.startForLaunch = Ui.NewButton("Start for this launch", startForLaunch_Click);
-        this.startForLaunch.Enabled = false;
         this.kill = Ui.NewButton("Kill", kill_Click);
         this.kill.Enabled = false;
-        Button[] actions = CodeLayout.PlaceRow(6, 62, font, scale, 75, this.start, this.startForLaunch, this.kill);
+        Button[] actions = CodeLayout.PlaceRow(6, 62, font, scale, 75, this.start, this.kill);
         CodeLayout.AlignRight(width - 6, actions);
 
         var info = new Label
         {
             Location = new Point(9, 92),
-            Size = new Size(width - 15, 30),
+            Size = new Size(width - 15, 34),
             Text = "Pre-launch apps run and finish before the game starts (for example an updater). Parallel apps run alongside it. "
-                + "Choose the apps in each profile.",
+                + "Choose the apps in each profile. Right-click an app for more.",
         };
 
         this.list = new ListView
@@ -105,8 +100,8 @@ internal sealed class CompanionAppsPage
             MultiSelect = false,
             HideSelection = false,
             SmallImageList = this.icons,
-            Location = new Point(7, 126),
-            Size = new Size(width - 13, height - 132),
+            Location = new Point(7, 130),
+            Size = new Size(width - 13, height - 136),
         };
         this.list.Columns.Add("Name", CodeLayout.Scaled(240, scale));
         this.list.Columns.Add("Mode", CodeLayout.Scaled(80, scale));
@@ -134,7 +129,7 @@ internal sealed class CompanionAppsPage
         };
     }
 
-    /// <summary>The list's right-click menu (v0.14): everything the buttons do to the selected app, and Open folder.</summary>
+    /// <summary>The list's right-click menu (v0.14): the buttons' actions on the selected app, and the less used ones that are only here (owner).</summary>
     private ContextMenuStrip newMenu()
     {
         var startItem = new ToolStripMenuItem("Start", null, start_Click);
@@ -161,7 +156,7 @@ internal sealed class CompanionAppsPage
             int index = this.list.SelectedIndices[0];
             menu.Font = this.list.Font;   // follows the window zoom
             startItem.Enabled = this.start.Enabled;
-            startForLaunchItem.Enabled = this.startForLaunch.Enabled;
+            startForLaunchItem.Enabled = LaunchActive && !this.startingForLaunch;
             killItem.Enabled = this.kill.Enabled;
             up.Enabled = index > 0;
             down.Enabled = index < this.list.Items.Count - 1;
@@ -179,18 +174,7 @@ internal sealed class CompanionAppsPage
     public Func<CompanionApp, Task>? StartForLaunch { get; set; }
 
     /// <summary>Whether a launch is in progress: enables "Start for this launch" (unless it's busy starting one).</summary>
-    public bool LaunchActive
-    {
-        get => this.launchActive;
-        set
-        {
-            this.launchActive = value;
-            if (!this.startingForLaunch)
-            {
-                this.startForLaunch.Enabled = value;
-            }
-        }
-    }
+    public bool LaunchActive { get; set; }
 
     private bool closing => this.page.IsDisposed || this.page.Disposing;
 
@@ -642,19 +626,19 @@ internal sealed class CompanionAppsPage
             return;
         }
 
-        if (StartForLaunch is { } start)
+        if (StartForLaunch is { } start && !this.startingForLaunch)
         {
-            // Disabled while it runs, like Start and Kill, so a second click can't pass the "already running" check too.
+            // Off while it runs, like Start and Kill, so a second click can't pass the "already running" check too.
             this.startingForLaunch = true;
-            await whileDisabled(this.startForLaunch, async () =>
+            try
             {
                 await start(app);
                 await RefreshStatusAsync(force: true);
-            }, () =>
+            }
+            finally
             {
                 this.startingForLaunch = false;
-                this.startForLaunch.Enabled = this.launchActive;
-            });
+            }
         }
     }
 

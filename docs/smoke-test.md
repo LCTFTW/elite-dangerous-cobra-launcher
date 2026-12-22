@@ -368,7 +368,7 @@ Needs: the latest `dist\0.13.2-rc<n>`, Dry run on, a game folder in a Steam libr
 - [ ] **Versions:** a set's versions show as before (Saved by you, Before restore, Changed in game).
 
 ## AG. Polish update (v0.14)
-Older sections use the old labels: "Primary bindings" is now Main controls, "Why" is Reason, "Save current ... as" is Save as new set..., "Delete selected" is Delete, the ▲ ▼ buttons are Move up and Move down.
+On the Companion apps tab, Move up, Move down and Start for this launch are only in the right-click menu. Older sections use the old labels: "Primary bindings" is now Main controls, "Why" is Reason, "Save current ... as" is Save as new set..., "Delete selected" is Delete, the ▲ ▼ buttons are Move up and Move down.
 - [ ] Every tab and dialog at 100% and 150% scaling: no label cut off or overlapping, above all General's Dry run row and the Profiles buttons.
 - [ ] Add CMDR, and Add, Edit and Clone profile: the title fits, Enter saves, Esc and Cancel close without saving.
 - [ ] Companion apps: right-click an app: Start, Start for this launch, Kill, Edit..., Move up, Move down, Remove and Open folder act on that app. Start for this launch is grey without a launch, Kill while the app isn't running, Move up on the first app and Move down on the last. A right-click on empty space shows no menu.
