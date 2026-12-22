@@ -307,8 +307,8 @@
         }
 
         /// <summary>
-        /// The right-click menus of the two CMDR lists (v0.14: the same one, with Launch only in the launch panel) and
-        /// double-click to rename. The Steam account row and a secondary window have only Launch.
+        /// The right-click menus of the two CMDR lists (v0.14) and double-click to rename. Launch is only in the
+        /// launch panel's, Move up and Move down only in the Profiles tab's. The Steam account row and a secondary window have only Launch.
         /// </summary>
         private void initCmdrMenu()
         {
@@ -323,18 +323,19 @@
         private void addCmdrMenu(ListBox list, Action<Action> run, ToolStripMenuItem? launch)
         {
             void rename() => run(() => button_config_cmdr_rename_Click(this, EventArgs.Empty));
-            var up = new ToolStripMenuItem("Move up", null, (_, _) => run(() => moveSelectedCmdr(down: false)));
-            var down = new ToolStripMenuItem("Move down", null, (_, _) => run(() => moveSelectedCmdr(down: true)));
+            var up = new ToolStripMenuItem("Move up", null, (_, _) => moveSelectedCmdr(down: false));
+            var down = new ToolStripMenuItem("Move down", null, (_, _) => moveSelectedCmdr(down: true));
+            ToolStripItem[] moves = launch == null ? [up, down] : [];
             ToolStripItem[] items = this.secondary ? [] :
             [
                 new ToolStripMenuItem("Rename...", null, (_, _) => rename()),
                 new ToolStripMenuItem("Log in...", null, (_, _) => run(() => button_config_cmdr_login_Click(this, EventArgs.Empty))),
-                up, down,
+                .. moves,
                 new ToolStripMenuItem("Delete", null, (_, _) => run(() => button_config_cmdr_delete_Click(this, EventArgs.Empty))),
             ];
             addListMenu(list, launch, items, () =>
             {
-                // The launch panel's Steam account row isn't a CMDR and stays first.
+                // The launch panel's Steam account row isn't a CMDR.
                 List<int> order = [.. this.store.Cmdrs.Select(c => c.Index)];
                 int position = list.SelectedValue is int key ? order.IndexOf(key) : -1;
                 up.Enabled = position > 0;
@@ -364,8 +365,8 @@
         }
 
         /// <summary>
-        /// The right-click menus of the two profile lists (v0.8; v0.14: the same one, with Launch only in the launch panel)
-        /// and double-click to edit. A secondary window has only Launch: it has no Configuration tab.
+        /// The right-click menus of the two profile lists (v0.8) and double-click to edit. Launch is only in the
+        /// launch panel's, Move up and Move down only in the Profiles tab's (v0.14). A secondary window has only Launch: it has no Configuration tab.
         /// </summary>
         private void initProfileMenu()
         {
@@ -380,11 +381,12 @@
         {
             var up = new ToolStripMenuItem("Move up", null, (_, _) => moveProfile(list, down: false));
             var down = new ToolStripMenuItem("Move down", null, (_, _) => moveProfile(list, down: true));
+            ToolStripItem[] moves = launch == null ? [up, down] : [];
             ToolStripItem[] items = this.secondary ? [] :
             [
                 new ToolStripMenuItem("Edit...", null, (_, _) => editOrClone(list, clone: false)),
                 new ToolStripMenuItem("Clone...", null, (_, _) => editOrClone(list, clone: true)),
-                up, down,
+                .. moves,
                 new ToolStripMenuItem("Delete", null, (_, _) => deleteProfile(list)),
             ];
             addListMenu(list, launch, items, () =>
