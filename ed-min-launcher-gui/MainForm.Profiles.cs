@@ -161,28 +161,22 @@
             refreshLists();
         }
 
-        /// <summary>
-        /// Edits the selected CMDR's name and alias (v0.14). Not during a launch: a restart would log in with the new alias.
-        /// </summary>
-        private void button_config_cmdr_edit_Click(object? sender, EventArgs e)
+        /// <summary>Renames the selected CMDR (v0.14): only the name shown here, the alias is min-ed-launcher's.</summary>
+        private void button_config_cmdr_rename_Click(object? sender, EventArgs e)
         {
+            const string title = "Rename CMDR";
             Cmdr? cmdr = this.store.GetCmdr(this.listBox_config_cmdr.SelectedValue as int?);
             if (cmdr == null)
             {
-                Ui.Info(this, "Select a CMDR first.", "Edit CMDR");
+                Ui.Info(this, "Select a CMDR first.", title);
                 return;
             }
 
-            if (this.launch.State != LaunchState.Idle)
+            string? name = NamePrompt.Ask(this, title, "New name (the alias '" + cmdr.Alias + "' stays):", cmdr.Username, InputRules.CmdrName);
+            if (name != null && trySave(title, () => this.store.RenameCmdr(cmdr.Index, name)))
             {
-                Ui.Info(this, "Stop the current launch first.", "Edit CMDR");
-                return;
+                refreshLists();
             }
-
-            using var editCmdrForm = new AddCmdr(this.store, cmdr);
-            FormZoom.ZoomDialog(editCmdrForm, Zoom);
-            editCmdrForm.ShowDialog(this);
-            refreshLists();
         }
 
         /// <summary>Opens min-ed-launcher's login for the selected CMDR in its own window (v0.8.1, <see cref="MinEdLauncherLogin"/>).</summary>
@@ -313,21 +307,21 @@
         }
 
         /// <summary>
-        /// The launch panel's CMDR list (v0.10, like the profiles' menu): right-click for Launch, Edit..., Log in... and
-        /// Delete, which act as the Profiles tab's CMDR buttons do, and double-click to edit (v0.14; the Configuration list
+        /// The launch panel's CMDR list (v0.10, like the profiles' menu): right-click for Launch, Rename..., Log in... and
+        /// Delete, which act as the Profiles tab's CMDR buttons do, and double-click to rename (v0.14; the Configuration list
         /// too). The Steam account row and a secondary window have only Launch.
         /// </summary>
         private void initCmdrMenu()
         {
             var launch = new ToolStripMenuItem("Launch", null, (_, _) => button_launch_Click(this.button_launch, EventArgs.Empty));
-            var edit = new ToolStripMenuItem("Edit...", null, (_, _) => onConfigCmdr(() => button_config_cmdr_edit_Click(this, EventArgs.Empty)));
+            var rename = new ToolStripMenuItem("Rename...", null, (_, _) => onConfigCmdr(() => button_config_cmdr_rename_Click(this, EventArgs.Empty)));
             var login = new ToolStripMenuItem("Log in...", null, (_, _) => onConfigCmdr(() => button_config_cmdr_login_Click(this, EventArgs.Empty)));
             var delete = new ToolStripMenuItem("Delete", null, (_, _) => onConfigCmdr(() => button_config_cmdr_delete_Click(this, EventArgs.Empty)));
             var menu = new ContextMenuStrip();
             menu.Items.Add(launch);
             if (!this.secondary)
             {
-                menu.Items.AddRange([edit, login, delete]);
+                menu.Items.AddRange([rename, login, delete]);
             }
 
             menu.Opening += (_, e) =>
@@ -344,7 +338,7 @@
                 menu.Font = this.listBox_cmdrs.Font;   // follows the window zoom
                 bool cmdr = selectedAccount() is { IsSteam: false };
                 launch.Enabled = this.button_launch.Enabled && this.launch.State == LaunchState.Idle;
-                edit.Visible = cmdr;
+                rename.Visible = cmdr;
                 login.Visible = cmdr;
                 delete.Visible = cmdr;
             };
@@ -359,14 +353,14 @@
             {
                 if (isDoubleClickOnItem(this.listBox_cmdrs, e))
                 {
-                    onConfigCmdr(() => button_config_cmdr_edit_Click(this, EventArgs.Empty));
+                    onConfigCmdr(() => button_config_cmdr_rename_Click(this, EventArgs.Empty));
                 }
             };
             this.listBox_config_cmdr.MouseDoubleClick += (_, e) =>
             {
                 if (isDoubleClickOnItem(this.listBox_config_cmdr, e))
                 {
-                    button_config_cmdr_edit_Click(this, EventArgs.Empty);
+                    button_config_cmdr_rename_Click(this, EventArgs.Empty);
                 }
             };
         }

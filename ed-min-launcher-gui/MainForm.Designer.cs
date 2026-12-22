@@ -77,7 +77,7 @@
             this.button_config_cmdr_add = new System.Windows.Forms.Button();
             this.button_config_cmdr_delete = new System.Windows.Forms.Button();
             this.button_config_cmdr_login = new System.Windows.Forms.Button();
-            this.button_config_cmdr_edit = new System.Windows.Forms.Button();
+            this.button_config_cmdr_rename = new System.Windows.Forms.Button();
             this.tabPage_config_bindings = new System.Windows.Forms.TabPage();
             this.tabPage_config_graphics = new System.Windows.Forms.TabPage();
             groupBox_conf_general_gui = new System.Windows.Forms.GroupBox();
@@ -501,7 +501,7 @@
             this.tabPage_config_profiles.Controls.Add(this.button_config_cmdr_add);
             this.tabPage_config_profiles.Controls.Add(this.button_config_cmdr_delete);
             this.tabPage_config_profiles.Controls.Add(this.button_config_cmdr_login);
-            this.tabPage_config_profiles.Controls.Add(this.button_config_cmdr_edit);
+            this.tabPage_config_profiles.Controls.Add(this.button_config_cmdr_rename);
             this.tabPage_config_profiles.Controls.Add(label_config_profiles);
             this.tabPage_config_profiles.Controls.Add(label_config_cmdrs);
             this.tabPage_config_profiles.Location = new System.Drawing.Point(4, 22);
@@ -625,9 +625,9 @@
             // 
             // button_config_cmdr_delete
             // 
-            this.button_config_cmdr_delete.Location = new System.Drawing.Point(729, 28);
+            this.button_config_cmdr_delete.Location = new System.Drawing.Point(735, 28);
             this.button_config_cmdr_delete.Name = "button_config_cmdr_delete";
-            this.button_config_cmdr_delete.Size = new System.Drawing.Size(62, 23);
+            this.button_config_cmdr_delete.Size = new System.Drawing.Size(56, 23);
             this.button_config_cmdr_delete.TabIndex = 10;
             this.button_config_cmdr_delete.Text = "Delete";
             this.button_config_cmdr_delete.UseVisualStyleBackColor = true;
@@ -635,23 +635,23 @@
             // 
             // button_config_cmdr_login
             // 
-            this.button_config_cmdr_login.Location = new System.Drawing.Point(661, 28);
+            this.button_config_cmdr_login.Location = new System.Drawing.Point(673, 28);
             this.button_config_cmdr_login.Name = "button_config_cmdr_login";
-            this.button_config_cmdr_login.Size = new System.Drawing.Size(62, 23);
+            this.button_config_cmdr_login.Size = new System.Drawing.Size(56, 23);
             this.button_config_cmdr_login.TabIndex = 9;
             this.button_config_cmdr_login.Text = "Log in...";
             this.button_config_cmdr_login.UseVisualStyleBackColor = true;
             this.button_config_cmdr_login.Click += new System.EventHandler(this.button_config_cmdr_login_Click);
             // 
-            // button_config_cmdr_edit
+            // button_config_cmdr_rename
             // 
-            this.button_config_cmdr_edit.Location = new System.Drawing.Point(599, 28);
-            this.button_config_cmdr_edit.Name = "button_config_cmdr_edit";
-            this.button_config_cmdr_edit.Size = new System.Drawing.Size(56, 23);
-            this.button_config_cmdr_edit.TabIndex = 8;
-            this.button_config_cmdr_edit.Text = "Edit...";
-            this.button_config_cmdr_edit.UseVisualStyleBackColor = true;
-            this.button_config_cmdr_edit.Click += new System.EventHandler(this.button_config_cmdr_edit_Click);
+            this.button_config_cmdr_rename.Location = new System.Drawing.Point(599, 28);
+            this.button_config_cmdr_rename.Name = "button_config_cmdr_rename";
+            this.button_config_cmdr_rename.Size = new System.Drawing.Size(68, 23);
+            this.button_config_cmdr_rename.TabIndex = 8;
+            this.button_config_cmdr_rename.Text = "Rename...";
+            this.button_config_cmdr_rename.UseVisualStyleBackColor = true;
+            this.button_config_cmdr_rename.Click += new System.EventHandler(this.button_config_cmdr_rename_Click);
             // 
             // tabPage_config_bindings
             // 
@@ -720,7 +720,7 @@
         private System.Windows.Forms.Button button_config_cmdr_delete;
         private System.Windows.Forms.Button button_config_cmdr_add;
         private System.Windows.Forms.Button button_config_cmdr_login;
-        private System.Windows.Forms.Button button_config_cmdr_edit;
+        private System.Windows.Forms.Button button_config_cmdr_rename;
         private System.Windows.Forms.ListBox listBox_config_cmdr;
         private System.Windows.Forms.TabPage tabPage_config_bindings;
         private System.Windows.Forms.TabPage tabPage_config_graphics;

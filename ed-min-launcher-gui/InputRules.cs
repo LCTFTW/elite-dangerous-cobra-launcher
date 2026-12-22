@@ -6,30 +6,24 @@ namespace ed_min_launcher_gui;
 /// </summary>
 internal static class InputRules
 {
+    /// <summary>A CMDR's name, new or renamed: not empty.</summary>
+    public static string? CmdrName(string name) => name.Trim().Length == 0 ? "Enter the CMDR name." : null;
+
     /// <summary>
-    /// A new or edited CMDR: a name and an alias. The alias names min-ed-launcher's login file, so it must work as a file name
+    /// A new CMDR: a name and an alias. The alias names min-ed-launcher's login file, so it must work as a file name
     /// (no spaces, no characters Windows doesn't allow, not <c>.</c> or <c>..</c>) and be unique (case-insensitive).
-    /// An unchanged alias is always fine, so a CMDR from a file edited by hand can still get another name.
     /// </summary>
-    /// <param name="takenAliases">The aliases of all other CMDRs.</param>
-    /// <param name="currentAlias">The CMDR's saved alias, or null for a new one.</param>
-    public static string? Cmdr(string name, string alias, IEnumerable<string> takenAliases, string? currentAlias = null)
+    public static string? Cmdr(string name, string alias, IEnumerable<string> takenAliases)
     {
-        name = name.Trim();
         alias = alias.Trim();
-        if (name.Length == 0)
+        if (CmdrName(name) is string problem)
         {
-            return "Enter the CMDR name.";
+            return problem;
         }
 
         if (alias.Length == 0)
         {
             return "Enter an alias.";
-        }
-
-        if (alias == currentAlias?.Trim())
-        {
-            return null;
         }
 
         if (alias.Any(char.IsWhiteSpace))

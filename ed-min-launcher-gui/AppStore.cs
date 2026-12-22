@@ -109,22 +109,19 @@ internal sealed class AppStore
     }
 
     /// <summary>
-    /// Changes a CMDR's name and alias (v0.14); its index stays, so its profiles and the remembered launch keep it.
-    /// Returns false, and changes nothing, if there is no such CMDR or a new alias is another CMDR's (case-insensitive).
+    /// Changes a CMDR's name (v0.14), which only Cobra Launcher shows. The alias stays: min-ed-launcher keeps the login
+    /// under it. Returns false if there is no such CMDR.
     /// </summary>
-    /// <remarks>min-ed-launcher's login file is named after the alias and isn't ours to rename: a new alias needs its own login.</remarks>
-    public bool TryEditCmdr(int index, string username, string alias)
+    public bool RenameCmdr(int index, string username)
     {
-        if (GetCmdr(index) is not Cmdr old
-            || (alias != old.Alias && cmdrs.Any(c => c.Index != index && string.Equals(c.Alias, alias, StringComparison.OrdinalIgnoreCase))))
+        if (GetCmdr(index) is not Cmdr cmdr)
         {
             return false;
         }
 
-        Cmdr edited = old with { Username = username, Alias = alias };
-        if (edited != old)
+        if (cmdr.Username != username)
         {
-            SaveCmdrs([.. cmdrs.Select(c => c.Index == index ? edited : c)]);
+            SaveCmdrs([.. cmdrs.Select(c => c.Index == index ? c with { Username = username } : c)]);
         }
 
         return true;
