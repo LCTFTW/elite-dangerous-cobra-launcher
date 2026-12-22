@@ -13,7 +13,7 @@ The first real release is 1.0. Before it, besides v0.8.2 (rename, icon), v0.9 (i
 - **v0.12.3 (done 2026-12-21):** the primary bindings tab next to Versions (`docs/changelog.md`).
 - **v0.13 (done 2026-12-21):** the Graphics tab like Bindings: key settings, versions, the graphics viewer (`docs/changelog.md`).
 - **v0.13.1 (done 2026-12-21):** Profiles and CMDRs in one tab, profiles left (`docs/changelog.md`).
-- **Polish update (owner, 2026-12-18):** v0.14, in `docs/plan.md`.
+- **v0.14 (done 2026-12-22):** the polish update (`docs/changelog.md`).
 - **Proper release notes on GitHub, from 1.0 on (owner, 2026-12-22):** `release.yml` fills the draft release with GitHub's generated notes (`--generate-notes`). From 1.0 every release gets written notes instead. To decide at design: what goes in them, where the text lives, and how they fit with the VirusTotal links above.
 - **1.0 release-candidate test (owner, 2026-12-18):** after the polish update, on the owner's laptop with a fresh install of everything (Windows user, Steam, the game, min-ed-launcher, companion apps), with a Release build: Setup on a PC without .NET, a full pass over `docs/smoke-test.md`, a real Velopack update from the last 0.x to the release candidate, 150% scaling, light and dark. Replaces the open smoke test items in `docs/private/human-todo.md` (v0.7 to v0.11): Claude writes the checklist then and folds the old items into it.
 
