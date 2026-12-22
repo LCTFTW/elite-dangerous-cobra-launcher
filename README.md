@@ -10,13 +10,12 @@ Cobra Launcher is a Windows launcher for Elite Dangerous with profiles, bindings
 | | |
 |---|---|
 | **Profiles** | Game version, VR or flat, bindings, graphics, companion apps and auto-restart in one pick. |
-| **CMDRs** | Listed next to the profiles, so any CMDR can launch any profile. |
+| **Multiple Frontier accounts (CMDRs)** | Pick a CMDR next to the profile. Any CMDR can launch any profile. |
 | **One-click launch** | Live output and Cancel at any point. Can launch your last pick by itself, and close when the game closes. |
 | **Bindings sets** | Different controls per profile, such as HOTAS or gamepad. Old versions are kept, and you can restore them. |
 | **Control viewer** | Search a set's controls, or press a button to see what it does. Can make a reference card on [EDRefCard](https://edrefcard.info/). |
 | **Graphics sets** | Different graphics settings per profile, with versions and a viewer too. |
-| **Companion apps** | Start and close with the game. Finds EDMC, EDDiscovery, Odyssey Materials Helper, EDHM-UI, Elite Observatory, EDCoPilot, Elite Intel, Exploration Buddy, EDDI and ED-UP, or add your own. |
-| **Several accounts at once** | A secondary window launches another CMDR alongside the first. |
+| **Companion apps** | Start and close with the game. [Many are found automatically](https://github.com/LCTFTW/elite-dangerous-cobra-launcher/blob/main/docs/supported-apps.md), or add your own. |
 | **Updates** | Updates itself when you click Update, and tells you when a new min-ed-launcher is out. |
 
 ## Screenshots
