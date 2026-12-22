@@ -48,7 +48,7 @@ min-ed-launcher prints the game's full command line in a dry run (`App.fs`: a ta
 - Watchdog mode: `/MachineToken <t> … /AuthToken <t>`.
 - Epic: `"ConfigureEpic <refresh token> <sId> <dId>"`.
 
-Two lines name the account's owner (checked in upstream's source 2026-12-22): `Logged in via <platform> as <full name>` (`App.fs`) and the prompt `Enter verification code that was sent to <email>: ` (`Console.fs`). Masked like the tokens since v0.14; if the prompt is cut off, the rest of its line is dropped.
+Two lines name the account's owner (checked in upstream's source 2026-12-22): `Logged in via <platform> as <full name>` (`App.fs`) and the prompt `Enter verification code that was sent to <email>: ` (`Console.fs`). Masked like the tokens since v0.14; if the prompt is cut off, the rest of its line is dropped. With a Steam login, Steam's library also prints the account's 64-bit Steam ID (`Caching Steam ID:  7656119...`, seen 2026-12-22): any such number is masked.
 
 With `hideTokens` on (default; "Hide sensitive information in the console" on the General tab), `TokenMasker` replaces those values with `[hidden]`, per stream, in whole lines (an unfinished line waits for its line end, `\n` or `\r`, a login prompt or the end of the stream; `\r` counts so a progress line rewritten in place still shows). A quote between the keyword and its value (`"/AuthToken" "<t>"`) is allowed too.
 The **log file is always masked** (v0.8): `LauncherProcess` runs a `TokenMasker` per stream whatever the setting (`LauncherOutput`) and hands the form two texts, the console's (raw as it arrives when `hideTokens` is off) and the log's (masked whole lines). The form writes both in one UI-thread call.

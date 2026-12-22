@@ -25,7 +25,7 @@ All files are owned by the GUI, and their field names are fixed (existing user f
 | `lastSteamAccount` | bool (v0.10): the last launch used the Steam account (`lastCmdrIndex` is then null) | false |
 | `autoRunDelay` | int (seconds): the auto-launch countdown (at least 5 from v0.8, `LaunchDelay`) and the auto-close countdown (as is) | 5 |
 | `colorMode` | string: `system`, `light` or `dark` (v0.3) | `"system"`; case-insensitive, unknown values mean system |
-| `hideTokens` | bool (v0.3): mask login tokens, and from v0.14 the account's full name and email, in the console ("Hide sensitive information") | **true** (also when missing) |
+| `hideTokens` | bool (v0.3): mask login tokens, and from v0.14 the account's full name, email and Steam ID, in the console ("Hide sensitive information") | **true** (also when missing) |
 | `logToFile` | bool (v0.4): append the console to `launcher_gui_logs\console.log` next to the exe | false |
 | `windowZoom` | double (v0.5): main window zoom, 1.0 = the designed layout at the current Windows scale | 1.0; used clamped to 0.75–4.0 and to what fits the screen (fitting wins); the file isn't rewritten on load |
 | `windowLeft`, `windowTop` | int? (v0.5): main window position in screen pixels, saved on close | null = Windows' default position; also used when the saved position is no longer on a screen |
@@ -39,7 +39,7 @@ All files are owned by the GUI, and their field names are fixed (existing user f
 
 v0.1 resets the whole file to defaults if it doesn't have exactly 7 keys (so v0.1 can't read a v0.3 file; v0.2 ignores `colorMode` and `hideTokens`). v0.2 must tolerate extra and missing keys.
 
-**Console log (v0.4):** not in this folder. `launcher_gui_logs\console.log` sits next to the exe (an installed copy, v0.9: always the fallback, as updates replace the exe's folder; fallback `AppFolders.LogsFallback()`: `%LOCALAPPDATA%\ed-min-launcher-gui\launcher_gui_logs`, `-dev` in Debug builds from v0.8, when that can't be written), rolled over to `console.old.log` at 5 MB. It holds what the console showed, except that min-ed-launcher's login tokens, and from v0.14 the account's name and email, are always masked (v0.8, whatever `hideTokens` says).
+**Console log (v0.4):** not in this folder. `launcher_gui_logs\console.log` sits next to the exe (an installed copy, v0.9: always the fallback, as updates replace the exe's folder; fallback `AppFolders.LogsFallback()`: `%LOCALAPPDATA%\ed-min-launcher-gui\launcher_gui_logs`, `-dev` in Debug builds from v0.8, when that can't be written), rolled over to `console.old.log` at 5 MB. It holds what the console showed, except that min-ed-launcher's login tokens, and from v0.14 the account's name, email and Steam ID, are always masked (v0.8, whatever `hideTokens` says).
 
 ### `gui_cmdrs.json`: array
 `{ "index": int?, "username": string, "alias": string }`. `alias` is the min-ed-launcher `/frontier` profile name, and `username` is only shown in the UI and can be renamed (v0.14). `index` and `alias` never change. The array order is the display order (v0.14: Move up / Move down).

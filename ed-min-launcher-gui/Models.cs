@@ -23,7 +23,7 @@ internal sealed record AppConfig
     [JsonPropertyName("autoRunDelay")] public int AutoRunDelay { get; init; } = 5;
     /// <summary><c>system</c>, <c>light</c> or <c>dark</c> (see <see cref="ColorModes"/>). Applied at startup.</summary>
     [JsonPropertyName("colorMode")] public string ColorMode { get; init; } = ColorModes.System;
-    /// <summary>Mask min-ed-launcher's login tokens (ServerToken and similar) and, from v0.14, the account's name and email in the console.</summary>
+    /// <summary>Mask min-ed-launcher's login tokens (ServerToken and similar) and, from v0.14, the account's name, email and Steam ID in the console.</summary>
     [JsonPropertyName("hideTokens")] public bool HideTokens { get; init; } = true;
     /// <summary>Append everything the console shows to a log file (see <see cref="ConsoleLog"/>).</summary>
     [JsonPropertyName("logToFile")] public bool LogToFile { get; init; }

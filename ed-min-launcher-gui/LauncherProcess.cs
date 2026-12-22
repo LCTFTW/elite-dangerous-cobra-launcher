@@ -36,7 +36,7 @@ internal sealed class LauncherProcess
     private readonly bool hideTokens;
     private int loginRequired;
 
-    /// <param name="hideTokens">Mask login tokens, the account's name and its email in the console's text too (see <see cref="LauncherOutput"/>).</param>
+    /// <param name="hideTokens">Mask login tokens and the account's name, email and Steam ID in the console's text too (see <see cref="LauncherOutput"/>).</param>
     public LauncherProcess(string exePath, IReadOnlyList<string> arguments, bool hideTokens)
     {
         this.hideTokens = hideTokens;

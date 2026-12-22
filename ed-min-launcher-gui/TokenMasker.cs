@@ -7,7 +7,7 @@ namespace ed_min_launcher_gui;
 /// Hides the login tokens that min-ed-launcher prints with the game's command line (dry run, debug log):
 /// the two values after <c>ServerToken</c>, and the value after <c>/MachineToken</c>, <c>/AuthToken</c> and
 /// <c>ConfigureEpic</c>; and (v0.14) the account's name in "Logged in via ... as ..." and its email in the prompt for the
-/// verification code (see docs/launcher.md, "Tokens in the output"). Fed chunk by chunk: complete lines are
+/// verification code, and any Steam ID (see docs/launcher.md, "Tokens in the output"). Fed chunk by chunk: complete lines are
 /// masked and returned, and an unfinished line is held back until its line end (\n or \r) or <see cref="Flush"/>, so a token
 /// split across chunks can't slip through. One instance per output stream; not thread-safe.
 /// </summary>
@@ -60,12 +60,13 @@ internal sealed partial class TokenMasker
         return rest;
     }
 
-    /// <summary>Masks the tokens, name and email in <paramref name="text"/> (any number of lines).</summary>
+    /// <summary>Masks the tokens, name, email and Steam ID in <paramref name="text"/> (any number of lines).</summary>
     public static string MaskText(string text)
     {
         text = ServerTokenRegex().Replace(text, m =>
             m.Groups[1].Value + Mask + (m.Groups[2].Success ? m.Groups[2].Value + Mask : ""));
         text = SingleTokenRegex().Replace(text, m => m.Groups[1].Value + Mask);
+        text = SteamIdRegex().Replace(text, Mask);
         text = AccountNameRegex().Replace(text, m => m.Groups[1].Value + Mask);
         return EmailPromptRegex().Replace(text, m => m.Value[..m.Groups[1].Length] + " " + Mask);
     }
@@ -83,6 +84,11 @@ internal sealed partial class TokenMasker
     // "Logged in via Frontier as <full name>" (App.fs). Without a name the line has no "as".
     [GeneratedRegex(@"(Logged in via [^\r\n]+? as[ \t]+)[^\r\n]+", RegexOptions.IgnoreCase)]
     private static partial Regex AccountNameRegex();
+
+    // An account's 64-bit Steam ID, which leads to the Steam profile. Steam's own library prints it with a Steam login
+    // ("Caching Steam ID:  7656119...").
+    [GeneratedRegex(@"\b7656119[0-9]{10}\b")]
+    private static partial Regex SteamIdRegex();
 
     // "Enter verification code that was sent to <email>: " (Console.fs). Matches without the email too: it can still follow.
     [GeneratedRegex(@"(Enter verification code that was sent to)[^\r\n]*", RegexOptions.IgnoreCase)]
