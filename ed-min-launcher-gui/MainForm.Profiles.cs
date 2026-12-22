@@ -307,152 +307,201 @@
         }
 
         /// <summary>
-        /// The launch panel's CMDR list (v0.10, like the profiles' menu): right-click for Launch, Rename..., Log in... and
-        /// Delete, which act as the Profiles tab's CMDR buttons do, and double-click to rename (v0.14; the Configuration list
-        /// too). The Steam account row and a secondary window have only Launch.
+        /// The right-click menus of the two CMDR lists (v0.14: the same one, with Launch only in the launch panel) and
+        /// double-click to rename. The Steam account row and a secondary window have only Launch.
         /// </summary>
         private void initCmdrMenu()
         {
-            var launch = new ToolStripMenuItem("Launch", null, (_, _) => button_launch_Click(this.button_launch, EventArgs.Empty));
-            var rename = new ToolStripMenuItem("Rename...", null, (_, _) => onConfigCmdr(() => button_config_cmdr_rename_Click(this, EventArgs.Empty)));
-            var login = new ToolStripMenuItem("Log in...", null, (_, _) => onConfigCmdr(() => button_config_cmdr_login_Click(this, EventArgs.Empty)));
-            var delete = new ToolStripMenuItem("Delete", null, (_, _) => onConfigCmdr(() => button_config_cmdr_delete_Click(this, EventArgs.Empty)));
-            var menu = new ContextMenuStrip();
-            menu.Items.Add(launch);
+            addCmdrMenu(this.listBox_cmdrs, onConfigCmdr, newLaunchItem());
             if (!this.secondary)
             {
-                menu.Items.AddRange([rename, login, delete]);
+                addCmdrMenu(this.listBox_config_cmdr, action => action(), launch: null);
             }
-
-            menu.Opening += (_, e) =>
-            {
-                // Only over an item, which gets selected first (so the menu acts on what the user clicked).
-                int index = this.listBox_cmdrs.IndexFromPoint(this.listBox_cmdrs.PointToClient(Cursor.Position));
-                if (index < 0)
-                {
-                    e.Cancel = true;
-                    return;
-                }
-
-                this.listBox_cmdrs.SelectedIndex = index;
-                menu.Font = this.listBox_cmdrs.Font;   // follows the window zoom
-                bool cmdr = selectedAccount() is { IsSteam: false };
-                launch.Enabled = this.button_launch.Enabled && this.launch.State == LaunchState.Idle;
-                rename.Visible = cmdr;
-                login.Visible = cmdr;
-                delete.Visible = cmdr;
-            };
-            this.listBox_cmdrs.ContextMenuStrip = menu;
-            this.Disposed += (_, _) => menu.Dispose();
-            if (this.secondary)
-            {
-                return;
-            }
-
-            this.listBox_cmdrs.MouseDoubleClick += (_, e) =>
-            {
-                if (isDoubleClickOnItem(this.listBox_cmdrs, e))
-                {
-                    onConfigCmdr(() => button_config_cmdr_rename_Click(this, EventArgs.Empty));
-                }
-            };
-            this.listBox_config_cmdr.MouseDoubleClick += (_, e) =>
-            {
-                if (isDoubleClickOnItem(this.listBox_config_cmdr, e))
-                {
-                    button_config_cmdr_rename_Click(this, EventArgs.Empty);
-                }
-            };
         }
 
-        /// <summary>Runs a Profiles tab CMDR button's handler on the CMDR selected in the launch panel.</summary>
-        private void onConfigCmdr(Action handler)
+        /// <param name="run">Runs an action on the clicked CMDR: the actions work on the Profiles tab's selection.</param>
+        private void addCmdrMenu(ListBox list, Action<Action> run, ToolStripMenuItem? launch)
+        {
+            void rename() => run(() => button_config_cmdr_rename_Click(this, EventArgs.Empty));
+            var up = new ToolStripMenuItem("Move up", null, (_, _) => run(() => moveSelectedCmdr(down: false)));
+            var down = new ToolStripMenuItem("Move down", null, (_, _) => run(() => moveSelectedCmdr(down: true)));
+            ToolStripItem[] items = this.secondary ? [] :
+            [
+                new ToolStripMenuItem("Rename...", null, (_, _) => rename()),
+                new ToolStripMenuItem("Log in...", null, (_, _) => run(() => button_config_cmdr_login_Click(this, EventArgs.Empty))),
+                up, down,
+                new ToolStripMenuItem("Delete", null, (_, _) => run(() => button_config_cmdr_delete_Click(this, EventArgs.Empty))),
+            ];
+            addListMenu(list, launch, items, () =>
+            {
+                // The launch panel's Steam account row isn't a CMDR and stays first.
+                List<int> order = [.. this.store.Cmdrs.Select(c => c.Index)];
+                int position = list.SelectedValue is int key ? order.IndexOf(key) : -1;
+                up.Enabled = position > 0;
+                down.Enabled = position < order.Count - 1;
+                return position >= 0;
+            });
+            if (!this.secondary)
+            {
+                list.MouseDoubleClick += (_, e) =>
+                {
+                    if (isDoubleClickOnItem(list, e))
+                    {
+                        rename();
+                    }
+                };
+            }
+        }
+
+        /// <summary>Runs a Profiles tab CMDR action on the CMDR selected in the launch panel.</summary>
+        private void onConfigCmdr(Action action)
         {
             if (selectedAccount() is { IsSteam: false, CmdrIndex: int index })
             {
                 this.listBox_config_cmdr.SelectedValue = (int?)index;
-                handler();
+                action();
             }
         }
 
         /// <summary>
-        /// The launch tab's profile list (v0.8): a right-click menu (Launch, Edit..., Clone...) and double-click to edit.
-        /// A secondary window has only Launch and no double-click: it has no Configuration tab. The Configuration list
-        /// gets double-click to edit too.
+        /// The right-click menus of the two profile lists (v0.8; v0.14: the same one, with Launch only in the launch panel)
+        /// and double-click to edit. A secondary window has only Launch: it has no Configuration tab.
         /// </summary>
         private void initProfileMenu()
         {
-            var launch = new ToolStripMenuItem("Launch", null, (_, _) => button_launch_Click(this.button_launch, EventArgs.Empty));
-            var edit = new ToolStripMenuItem("Edit...", null, (_, _) => editOrClone(this.listBox_profiles, clone: false));
-            var clone = new ToolStripMenuItem("Clone...", null, (_, _) => editOrClone(this.listBox_profiles, clone: true));
-            var menu = new ContextMenuStrip();
-            menu.Items.Add(launch);
+            addProfileMenu(this.listBox_profiles, newLaunchItem());
             if (!this.secondary)
             {
-                menu.Items.AddRange([edit, clone]);
+                addProfileMenu(this.listBox_config_profiles, launch: null);
+            }
+        }
+
+        private void addProfileMenu(ListBox list, ToolStripMenuItem? launch)
+        {
+            var up = new ToolStripMenuItem("Move up", null, (_, _) => moveProfile(list, down: false));
+            var down = new ToolStripMenuItem("Move down", null, (_, _) => moveProfile(list, down: true));
+            ToolStripItem[] items = this.secondary ? [] :
+            [
+                new ToolStripMenuItem("Edit...", null, (_, _) => editOrClone(list, clone: false)),
+                new ToolStripMenuItem("Clone...", null, (_, _) => editOrClone(list, clone: true)),
+                up, down,
+                new ToolStripMenuItem("Delete", null, (_, _) => deleteProfile(list)),
+            ];
+            addListMenu(list, launch, items, () =>
+            {
+                up.Enabled = list.SelectedIndex > 0;
+                down.Enabled = list.SelectedIndex < list.Items.Count - 1;
+                return true;
+            });
+            if (!this.secondary)
+            {
+                list.MouseDoubleClick += (_, e) =>
+                {
+                    if (isDoubleClickOnItem(list, e))
+                    {
+                        editOrClone(list, clone: false);
+                    }
+                };
+            }
+        }
+
+        private ToolStripMenuItem newLaunchItem() => new("Launch", null, (_, _) => button_launch_Click(this.button_launch, EventArgs.Empty));
+
+        /// <summary>
+        /// Gives <paramref name="list"/> a right-click menu: <paramref name="launch"/> (if any), then <paramref name="items"/>.
+        /// A right-click selects the row under the mouse first; on empty space there is no menu. The menu key opens it for
+        /// the selected row.
+        /// </summary>
+        /// <param name="opening">Greys out items for the selected row; returns false if <paramref name="items"/> don't apply to it.</param>
+        private void addListMenu(ListBox list, ToolStripMenuItem? launch, ToolStripItem[] items, Func<bool> opening)
+        {
+            if (launch != null && items.Length > 0)
+            {
+                items = [new ToolStripSeparator(), .. items];
             }
 
+            var menu = new ContextMenuStrip();
+            if (launch != null)
+            {
+                menu.Items.Add(launch);
+            }
+
+            menu.Items.AddRange(items);
+            bool onEmptySpace = false;
+            list.MouseDown += (_, e) =>
+            {
+                if (e.Button == MouseButtons.Right)
+                {
+                    int index = list.IndexFromPoint(e.Location);
+                    onEmptySpace = index < 0;
+                    if (index >= 0)
+                    {
+                        list.SelectedIndex = index;
+                    }
+                }
+            };
             menu.Opening += (_, e) =>
             {
-                // Only over an item, which gets selected first (so the menu acts on what the user clicked).
-                int index = this.listBox_profiles.IndexFromPoint(this.listBox_profiles.PointToClient(Cursor.Position));
-                if (index < 0)
+                bool cancel = onEmptySpace || list.SelectedIndex < 0;
+                onEmptySpace = false;
+                if (cancel)
                 {
                     e.Cancel = true;
                     return;
                 }
 
-                this.listBox_profiles.SelectedIndex = index;
-                menu.Font = this.listBox_profiles.Font;   // follows the window zoom
-                launch.Enabled = this.button_launch.Enabled && this.launch.State == LaunchState.Idle;
-                edit.Enabled = this.button_config_profiles_edit.Enabled;
-                clone.Enabled = this.button_config_profiles_clone.Enabled;
-            };
-            this.listBox_profiles.ContextMenuStrip = menu;
-            this.Disposed += (_, _) => menu.Dispose();
-            if (this.secondary)
-            {
-                return;
-            }
+                menu.Font = list.Font;   // follows the window zoom
+                if (launch != null)
+                {
+                    launch.Enabled = this.button_launch.Enabled && this.launch.State == LaunchState.Idle;
+                }
 
-            this.listBox_profiles.MouseDoubleClick += (_, e) => editOnDoubleClick(this.listBox_profiles, e);
-            this.listBox_config_profiles.MouseDoubleClick += (_, e) => editOnDoubleClick(this.listBox_config_profiles, e);
+                bool applies = opening();
+                foreach (ToolStripItem item in items)
+                {
+                    item.Visible = applies;
+                }
+            };
+            list.ContextMenuStrip = menu;
+            this.Disposed += (_, _) => menu.Dispose();
         }
 
         private static bool isDoubleClickOnItem(ListBox list, MouseEventArgs e) =>
             e.Button == MouseButtons.Left && list.IndexFromPoint(e.Location) >= 0;
 
-        private void editOnDoubleClick(ListBox list, MouseEventArgs e)
+        /// <summary>Moves the profile selected in <paramref name="list"/> one place; the selection follows it (owner, 2026-12-08).</summary>
+        private void moveProfile(ListBox list, bool down)
         {
-            if (isDoubleClickOnItem(list, e) && this.button_config_profiles_edit.Enabled)
+            if (list.SelectedValue is int id)
             {
-                editOrClone(list, clone: false);
+                move(down ? "Move profile down" : "Move profile up", () => this.store.MoveProfile(id, down));
             }
         }
 
-        private void button_config_profiles_up_Click(object? sender, EventArgs e) => moveSelectedProfile(down: false);
-
-        private void button_config_profiles_down_Click(object? sender, EventArgs e) => moveSelectedProfile(down: true);
-
-        /// <summary>Moves the selected profile one place; the selection follows it (owner, 2026-12-08).</summary>
-        private void moveSelectedProfile(bool down)
+        /// <summary>Moves the CMDR selected on the Profiles tab one place (v0.14); the selection follows it.</summary>
+        private void moveSelectedCmdr(bool down)
         {
-            if (this.listBox_config_profiles.SelectedValue is not int id)
+            if (this.listBox_config_cmdr.SelectedValue is int index)
             {
-                Ui.Info(this, "Select a profile first.", down ? "Move profile down" : "Move profile up");
-                return;
+                move(down ? "Move CMDR down" : "Move CMDR up", () => this.store.MoveCmdr(index, down));
             }
+        }
 
+        private void move(string title, Func<bool> change)
+        {
             bool moved = false;
-            if (trySave(down ? "Move profile down" : "Move profile up", () => moved = this.store.MoveProfile(id, down)) && moved)
+            if (trySave(title, () => moved = change()) && moved)
             {
                 refreshLists();
             }
         }
 
-        private void button_config_profiles_delete_Click(object sender, EventArgs e)
+        private void button_config_profiles_delete_Click(object sender, EventArgs e) => deleteProfile(this.listBox_config_profiles);
+
+        /// <summary>Deletes the profile selected in <paramref name="list"/>, after asking.</summary>
+        private void deleteProfile(ListBox list)
         {
-            Profile? profile = this.store.GetProfile(this.listBox_config_profiles.SelectedValue as int?);
+            Profile? profile = this.store.GetProfile(list.SelectedValue as int?);
             if (profile == null)
             {
                 Ui.Info(this, "Select a profile first.", "Delete profile");
