@@ -15,7 +15,7 @@ internal sealed class OptionSetsPage
     /// <summary>The designer width of the Configuration sub-tab pages (797 at 100%).</summary>
     private const int DesignedPageWidth = 797;
 
-    /// <summary>The Primary bindings tab's Edit list button height, in 100% units: a little lower than the others (owner, rc4).</summary>
+    /// <summary>The Main controls tab's Edit list button height, in 100% units: a little lower than the others (owner, rc4).</summary>
     internal const int EditListHeight = 20;
 
     /// <summary>Where the right pane starts, in 100% units; the set list ends 6 before it.</summary>
@@ -185,7 +185,7 @@ internal sealed class OptionSetsPage
 
     public OptionsSwap Swap { get; }
 
-    /// <summary>The right pane's tab control: Primary bindings or Key settings, then Versions. For layout tests.</summary>
+    /// <summary>The right pane's tab control: Main controls or Key settings, then Versions. For layout tests.</summary>
     internal TabControl? Pane { get; private set; }
 
     public OptionsKind Kind => Swap.Kind;
@@ -493,7 +493,7 @@ internal sealed class OptionSetsPage
     }
 
     /// <summary>
-    /// The right half of the page: a tab control with Primary bindings (v0.12.3) or Key settings (v0.13), first and
+    /// The right half of the page: a tab control with Main controls (v0.12.3) or Key settings (v0.13), first and
     /// selected, and Versions (v0.12.2). Laid out in 100% units like the rest of the page.
     /// </summary>
     private TabControl buildPane(Font font, float factor, Rectangle bounds, bool bindings, out ListView versionsList, out Label status)
@@ -551,7 +551,7 @@ internal sealed class OptionSetsPage
     }
 
     /// <summary>
-    /// The Primary bindings tab (v0.12.3): a status line and a list (Control, Bound to), with a heading row per
+    /// The Main controls tab (v0.12.3): a status line and a list (Control, Bound to), with a heading row per
     /// in-game tab when the list spans several.
     /// Read-only; double-click or Enter opens the viewer at the control.
     /// </summary>

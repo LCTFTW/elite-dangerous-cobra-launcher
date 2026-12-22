@@ -14,7 +14,7 @@ internal sealed class CompanionAppsPage
     private readonly TabPage page;
     private readonly AppStore store;
     private readonly Action<string> log;
-    private readonly Action<string> appendConsole;
+    private readonly Action<string, string> appendConsole;
     private readonly Func<Profile?> currentProfile;
     private readonly CheckBox enabled;
     private readonly Label foundLabel;
@@ -44,11 +44,11 @@ internal sealed class CompanionAppsPage
 
     /// <param name="page">The empty tab page to fill.</param>
     /// <param name="log">A console message line.</param>
-    /// <param name="appendConsole">Console text as-is (companion output, already split into lines).</param>
+    /// <param name="appendConsole">Console text as-is and the log file's text for it (companion output, already split into lines).</param>
     /// <param name="currentProfile">The profile selected on the main window, for the folder tokens of a manual Start.</param>
     /// <param name="detectApps">The known apps installed on this PC; <see cref="KnownApps.DetectReal"/> when null (tests and previews pass their own).</param>
     /// <param name="tracker">The started apps' processes, shared with the launch (v0.11, <see cref="LaunchCoordinator"/>); a new one when null.</param>
-    public CompanionAppsPage(TabPage page, AppStore store, Action<string> log, Action<string> appendConsole, Func<Profile?> currentProfile,
+    public CompanionAppsPage(TabPage page, AppStore store, Action<string> log, Action<string, string> appendConsole, Func<Profile?> currentProfile,
         Func<IReadOnlyList<DetectedApp>>? detectApps = null, CompanionTracker? tracker = null)
     {
         this.detectApps = detectApps ?? KnownApps.DetectReal;
@@ -592,7 +592,7 @@ internal sealed class CompanionAppsPage
         this.log("Starting " + app.Name + " (" + app.Path + ")" + (args.Count > 0 ? " with: " + WindowsArgs.Join(args) : ""));
         if (app.IsPreLaunch)
         {
-            int? code = await CompanionProcesses.RunPreLaunchAsync(app, args, this.store.Config.HideTokens, appendRaw, this.manualRuns.Token);
+            int? code = await CompanionProcesses.RunPreLaunchAsync(app, args, this.store.Config.HideTokens, this.appendConsole, this.manualRuns.Token);
             if (this.closing)
             {
                 return;
@@ -675,5 +675,5 @@ internal sealed class CompanionAppsPage
         await RefreshStatusAsync(force: true);
     }
 
-    private void appendRaw(string text) => this.appendConsole(text);
+    private void appendRaw(string text) => this.appendConsole(text, text);
 }

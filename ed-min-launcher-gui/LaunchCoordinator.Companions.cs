@@ -85,7 +85,7 @@ internal sealed partial class LaunchCoordinator
             }
 
             log("Running " + app.Name + " before the game" + describeArgs(args) + "...");
-            int? code = await CompanionProcesses.RunPreLaunchAsync(app, args, this.store.Config.HideTokens, appendConsole, token);
+            int? code = await CompanionProcesses.RunPreLaunchAsync(app, args, this.store.Config.HideTokens, this.host.Append, token);
             if (token.IsCancellationRequested)
             {
                 log("Launch cancelled while " + app.Name + " ran.");

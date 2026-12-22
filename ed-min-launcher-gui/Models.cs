@@ -47,7 +47,7 @@ internal sealed record AppConfig
     /// </summary>
     [JsonPropertyName("deviceNames")] public NameMap DeviceNames { get; init; } = NameMap.Empty;
     /// <summary>
-    /// v0.12.3: the Primary bindings tab's list, by action id (a control's game name; for an axis paired with its
+    /// v0.12.3: the Main controls tab's list, by action id (a control's game name; for an axis paired with its
     /// buttons, the pair's first control). Null (missing or not a list) means the shipped defaults.
     /// </summary>
     [JsonPropertyName("primaryControls")] public NameList? PrimaryControls { get; init; }

@@ -1,7 +1,7 @@
 namespace ed_min_launcher_gui;
 
 /// <summary>
-/// The Primary bindings tab's "Edit list" window (v0.12.3): every control of <c>controls.json</c> as a checkbox in a tree
+/// The Main controls tab's "Edit list" window (v0.12.3): every control of <c>controls.json</c> as a checkbox in a tree
 /// by in-game tab and section (an axis paired with its buttons is one), a search box, and Defaults / OK / Cancel.
 /// Ticking a tab or section ticks everything under it that is shown. Returns the chosen ids. The logic is in
 /// <see cref="PrimaryBindings"/>; this is the UI only. Built in code, docked, so it can be resized.

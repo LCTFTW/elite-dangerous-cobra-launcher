@@ -38,7 +38,7 @@ internal sealed class CompanionTracker(Func<string, string?>? programOf = null)
 
         var start = new TrackedStart(root);
         list.Add(start);
-        _ = followAsync(start, this.stop.Token);
+        _ = followAsync(start, ProcessTree.IsBrowser(path), this.stop.Token);
     }
 
     /// <summary>The exes that are the app added as <paramref name="path"/>: that one, and the program a known launcher starts. Any thread.</summary>
@@ -72,7 +72,7 @@ internal sealed class CompanionTracker(Func<string, string?>? programOf = null)
         this.stop.Cancel();
     }
 
-    private static async Task followAsync(TrackedStart start, CancellationToken token)
+    private static async Task followAsync(TrackedStart start, bool browser, CancellationToken token)
     {
         DateTime end = DateTime.UtcNow + FollowTime;
         try
@@ -82,7 +82,7 @@ internal sealed class CompanionTracker(Func<string, string?>? programOf = null)
                 await Task.Delay(FollowPoll, token);
                 List<ProcessNode> before = [.. start.Nodes];
                 (List<ProcessNode> found, bool rootAlive) = await Task.Run(() => (
-                    ProcessTree.Follow(before, ProcessTree.Snapshot(), ProcessTree.CreatedOf),
+                    ProcessTree.Follow(before, ProcessTree.Snapshot(), ProcessTree.CreatedOf, browser),
                     ProcessTree.Alive([start.Root], ProcessTree.RunningCreatedOf).Count > 0), token);
                 start.Update(found, rootAlive);
             }

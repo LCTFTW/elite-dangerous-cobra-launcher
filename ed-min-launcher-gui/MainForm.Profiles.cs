@@ -442,6 +442,8 @@
                     }
                 }
             };
+            // The button can be released outside the list, and then no menu opens to clear it: the menu key must still work.
+            list.KeyDown += (_, _) => onEmptySpace = false;
             menu.Opening += (_, e) =>
             {
                 bool cancel = onEmptySpace || list.SelectedIndex < 0;

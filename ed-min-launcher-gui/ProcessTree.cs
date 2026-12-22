@@ -30,15 +30,27 @@ internal static class ProcessTree
         "librewolf.exe", "waterfox.exe", "zen.exe", "floorp.exe", "iexplore.exe",
     };
 
+    /// <summary>What a web app's shortcut starts: it starts the browser and exits.</summary>
+    private static readonly HashSet<string> BrowserStubs = new(StringComparer.OrdinalIgnoreCase) { "chrome_proxy.exe", "msedge_proxy.exe" };
+
+    /// <summary>True if <paramref name="path"/> is a web browser or its web app stub: then the browser is the app.</summary>
+    public static bool IsBrowser(string path)
+    {
+        string exe = Path.GetFileName(path.Trim());
+        return Browsers.Contains(exe) || BrowserStubs.Contains(exe);
+    }
+
     /// <summary>
     /// <paramref name="tracked"/> plus every process started by one of them, and by those in turn. A child counts only if
     /// it was created at or after its parent (a process whose parent id is a reused id is older than the reuse), and, when
     /// the parent's id now belongs to a newer process, before that process. When the parent's id belongs to a running
     /// process whose creation time can't be read (another user's, protected), it can't be told apart from a reuse, so
-    /// its children aren't taken (v0.8 review). A web browser (<see cref="Browsers"/>) is never taken.
+    /// its children aren't taken (v0.8 review). A web browser (<see cref="Browsers"/>) is only taken
+    /// with <paramref name="browsers"/>.
     /// </summary>
     /// <param name="createdOf">A process's creation time, or null when it's gone or can't be read.</param>
-    public static List<ProcessNode> Follow(IReadOnlyList<ProcessNode> tracked, IEnumerable<ProcessLink> processes, Func<int, long?> createdOf)
+    /// <param name="browsers">Take web browsers too: the app is one (<see cref="IsBrowser"/>).</param>
+    public static List<ProcessNode> Follow(IReadOnlyList<ProcessNode> tracked, IEnumerable<ProcessLink> processes, Func<int, long?> createdOf, bool browsers = false)
     {
         var result = new List<ProcessNode>(tracked);
         var ids = new HashSet<int>(tracked.Select(n => n.Id));
@@ -58,7 +70,7 @@ internal static class ProcessTree
             long reusedAt = now is long n && n != parent.Created ? n : long.MaxValue;
             foreach (ProcessLink child in byParent[parent.Id])
             {
-                if (child.Id == parent.Id || ids.Contains(child.Id) || Browsers.Contains(child.Exe))
+                if (child.Id == parent.Id || ids.Contains(child.Id) || (!browsers && Browsers.Contains(child.Exe)))
                 {
                     continue;
                 }

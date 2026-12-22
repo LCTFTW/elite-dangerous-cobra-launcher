@@ -82,6 +82,24 @@ public sealed class ProcessTreeTests
     }
 
     [Fact]
+    public void ABrowser_IsFound_WhenTheAppIsOne()
+    {
+        var created = new Dictionary<int, long> { [20] = 150 };
+
+        List<ProcessNode> result = ProcessTree.Follow([Stub], [new(20, 10, "msedge.exe")], Lookup(created), browsers: true);
+
+        Assert.Equal([Stub, new ProcessNode(20, 150)], result);
+    }
+
+    [Theory]
+    [InlineData(@"C:\Edge\MSEDGE_PROXY.exe", true)]
+    [InlineData(@"C:\Chrome\chrome_proxy.exe", true)]
+    [InlineData(@"C:\Chrome\chrome.exe", true)]
+    [InlineData(@"C:\Apps\EDMarketConnector.exe", false)]
+    [InlineData("", false)]
+    public void IsBrowser(string path, bool expected) => Assert.Equal(expected, ProcessTree.IsBrowser(path));
+
+    [Fact]
     public void AlreadyTracked_IsNotAddedTwice()
     {
         var created = new Dictionary<int, long> { [10] = 100, [20] = 150 };

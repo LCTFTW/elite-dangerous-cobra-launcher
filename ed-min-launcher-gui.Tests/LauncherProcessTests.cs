@@ -120,7 +120,7 @@ public sealed class LauncherProcessTests : IDisposable
     }
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task AKillThatFails_EndsTheRunAnyway_AndItsLaterOutputIsDropped()
+    public async Task AKillThatFails_EndsTheRunAnyway()
     {
         // Windows refuses the kill (min-ed-launcher running as administrator): stood in for by a kill that does nothing.
         System.Diagnostics.Process? started = null;
@@ -129,28 +129,22 @@ public sealed class LauncherProcessTests : IDisposable
             StopTimeout = TimeSpan.FromMilliseconds(300),
             KillProcess = p => started = System.Diagnostics.Process.GetProcessById(p.Id),
         };
-        int raised = 0;
-        process.Output += (_, _) => Interlocked.Increment(ref raised);
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancel.CancelAfter(TimeSpan.FromMilliseconds(500));
 
         int? exitCode = await process.RunAsync(cancel.Token);
 
         Assert.Null(exitCode);
-        int before = Volatile.Read(ref raised);
         using (started!)
         {
             Assert.False(started!.HasExited);
             started.Kill();
             await started.WaitForExitAsync(TestContext.Current.CancellationToken);
         }
-
-        await Task.Delay(200, TestContext.Current.CancellationToken);
-        Assert.Equal(before, Volatile.Read(ref raised));
     }
 
     [Fact(Timeout = TimeoutMs)]
-    public async Task AKillThatFails_LeavesStdinOpen_AndItsOutputIsStillRead()
+    public async Task AKillThatFails_LeavesStdinOpen_AndItsLaterOutputIsReadButDropped()
     {
         // The run ends within 3 s (the cancel, the stop, 2 s for the output). Later the fake writes more than a pipe holds,
         // which blocks if nobody reads it, and then reads stdin, which ends it if that was closed.
@@ -165,7 +159,11 @@ public sealed class LauncherProcessTests : IDisposable
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancel.CancelAfter(TimeSpan.FromMilliseconds(500));
 
+        int raised = 0;
+        process.Output += (_, _) => Interlocked.Increment(ref raised);
+
         Assert.Null(await process.RunAsync(cancel.Token));
+        int before = Volatile.Read(ref raised);
         Assert.False(File.Exists(written));
         GC.Collect();
         GC.WaitForPendingFinalizers();
@@ -175,6 +173,7 @@ public sealed class LauncherProcessTests : IDisposable
         }
 
         await Task.Delay(500, TestContext.Current.CancellationToken);
+        Assert.Equal(before, Volatile.Read(ref raised));
         using (started!)
         {
             Assert.False(started!.HasExited);
