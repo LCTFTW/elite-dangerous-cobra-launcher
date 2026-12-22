@@ -1,6 +1,4 @@
-<img src="https://raw.githubusercontent.com/LCTFTW/elite-dangerous-cobra-launcher/main/docs/images/logo.png" alt="Cobra Launcher logo" width="128" align="right">
-
-# Cobra Launcher for Elite Dangerous
+<h1><img src="https://raw.githubusercontent.com/LCTFTW/elite-dangerous-cobra-launcher/main/docs/images/logo.png" alt="Cobra Launcher logo" width="80" align="absmiddle"> Cobra Launcher for Elite Dangerous</h1>
 
 Cobra Launcher is a Windows launcher for Elite Dangerous with profiles, bindings and graphics sets, and companion apps. It's a graphical front end for [min-ed-launcher](https://github.com/rfvgyhn/min-ed-launcher), the community command-line launcher: you set up your CMDRs and profiles once, then pick a CMDR and a profile and start them with one click.
 
