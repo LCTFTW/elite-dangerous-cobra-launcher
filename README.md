@@ -7,14 +7,13 @@ Cobra Launcher is a Windows launcher for Elite Dangerous with profiles, bindings
 > **About this project:** much of the code was written with AI assistance (Claude). Everything sensitive (the Frontier login, your credentials, authenticating and starting the game) is done by min-ed-launcher, a well-maintained community project. Cobra Launcher never stores your password or login tokens.
 
 ## Features
-| | |
+| Feature | What it does |
 |---|---|
 | **Profiles** | Game version, VR or flat, bindings, graphics, companion apps and auto-restart in one pick. |
 | **Multiple Frontier accounts (CMDRs)** | Pick a CMDR next to the profile. Any CMDR can launch any profile. |
 | **One-click launch** | Live output and Cancel at any point. Can launch your last pick by itself, and close when the game closes. |
-| **Bindings sets** | Different controls per profile, such as HOTAS or gamepad. Old versions are kept, and you can restore them. |
+| **Bindings sets** | Different controls per profile, such as HOTAS or gamepad. Old versions are kept, and you can restore them. Works for graphics settings too. |
 | **Control viewer** | Search a set's controls, or press a button to see what it does. Can make a reference card on [EDRefCard](https://edrefcard.info/). |
-| **Graphics sets** | Different graphics settings per profile, with versions and a viewer too. |
 | **Companion apps** | Start and close with the game. [Many are found automatically](https://github.com/LCTFTW/elite-dangerous-cobra-launcher/blob/main/docs/supported-apps.md), or add your own. |
 | **Updates** | Updates itself when you click Update, and tells you when a new min-ed-launcher is out. |
 
@@ -32,7 +31,8 @@ Click one to see it full size.
 - Elite Dangerous from Steam or Frontier.
 - min-ed-launcher, which the launcher installs for you. Tested with min-ed-launcher 0.14.0.
 
-## Download
+## Download and setup
+### Download
 From [Releases](https://github.com/LCTFTW/elite-dangerous-cobra-launcher/releases):
 
 | File | For |
@@ -41,24 +41,32 @@ From [Releases](https://github.com/LCTFTW/elite-dangerous-cobra-launcher/release
 | **`…-standalone.zip`** | No install: put the exe in a folder of your own. To update, replace the exe. |
 | **`…-needs-dotnet10.zip`** | The same but much smaller. Needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64). |
 
-To check a download, compare `Get-FileHash <file>` in PowerShell with `SHA256SUMS.txt` on the release, or run `gh attestation verify <file> --repo LCTFTW/elite-dangerous-cobra-launcher` to confirm it was built by this repo's GitHub workflow.
-
 **Windows SmartScreen:** the installer and the exe aren't signed, so the first start may show "Windows protected your PC". Click **More info**, then **Run anyway**.
 
-**Upgrading from v0.8 or older, or from a zip:** run Setup, then copy the Steam launch option again and update your shortcuts. Your settings and sets carry over.
+<details>
+<summary>Check your download (optional)</summary>
 
-## Setup
+Compare `Get-FileHash <file>` in PowerShell with `SHA256SUMS.txt` on the release.
+
+Or run `gh attestation verify <file> --repo LCTFTW/elite-dangerous-cobra-launcher` to confirm it was built by this repo's GitHub workflow.
+
+</details>
+
+### First start
 The first start walks you through it: it finds the game (Steam or Frontier), installs min-ed-launcher, adds your first CMDR or the Steam account, and creates your first profile. To run it again, start the launcher with `--setup`.
-
-**To add more accounts:**
-1. **Configuration → Profiles → Add CMDR...**, once per Frontier account. The *alias* is min-ed-launcher's name for that account's login.
-2. Select the CMDR and press **Log in...**. min-ed-launcher opens in its own window: enter your email, password and the code Frontier sends you, then close it. It remembers the login; Cobra Launcher never sees it.
 
 **To play:** pick a profile and a CMDR in the main window and press **LAUNCH**. Add more profiles under **Configuration → Profiles**.
 
-## Starting from Steam
+### Adding more accounts
+1. **Configuration → Profiles → Add CMDR...**, once per Frontier account. The *alias* is min-ed-launcher's name for that account's login.
+2. Select the CMDR and press **Log in...**. min-ed-launcher opens in its own window: enter your email, password and the code Frontier sends you, then close it. It remembers the login; Cobra Launcher never sees it.
+
+### Starting from Steam
 Needed for the Steam overlay, or if you log in with your Steam account.
-1. In Cobra Launcher: **Configuration → General → Steam launch option → Copy**.
+1. In Cobra Launcher: **Configuration → General → Steam launch option → Copy**. If you used Setup, it looks like this, with your own Windows user name:
+   ```
+   "C:\Users\<you>\AppData\Local\CobraLauncher\current\cobra-launcher.exe" %command%
+   ```
 2. In Steam: Elite Dangerous → Properties → Launch Options, and paste it.
 3. Start the game from Steam. Cobra Launcher opens, with **Steam account** at the top of the CMDR list.
 
@@ -81,7 +89,7 @@ Needed for the Steam overlay, or if you log in with your Steam account.
 | The game doesn't start | If the button says **LAUNCH (DRY RUN)**, untick **Dry run** under Configuration → General. Otherwise the Console tab shows what min-ed-launcher said. |
 | No **Steam account** in the CMDR list | Start the game from Steam, see above. |
 | No Steam overlay | It only works with the Steam account. The game doesn't load it for Frontier logins. |
-| Steam says the game's exe is missing | Copy the Steam launch option again. The one from v0.9 and v0.9.1 was wrong, and a moved exe needs a new one. |
+| Steam says the game's exe is missing | Copy the Steam launch option again. It changes when you move the exe. |
 | Windows or an antivirus warns about the download | It isn't signed. Check it as described under [Download](#download). |
 
 **Reporting a bug:** tick **Write the console to a log file** under Configuration → General, make it happen again, then press **Open log folder** and attach `console.log`. Login tokens, your name, email and Steam ID are hidden in it, but folder paths can show your Windows user name.
