@@ -205,4 +205,18 @@ public sealed class LauncherProcessTests : IDisposable
             Assert.Contains("abc123 def456", Console);
         }
     }
+
+    [Theory(Timeout = TimeoutMs)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AccountName_IsAlwaysMaskedInTheLog_AndInTheConsoleWhenHidden(bool hideTokens)
+    {
+        LauncherProcess process = create(this.fake.ScriptArgs("out Logged in via Frontier as John Jameson"), hideTokens);
+
+        await process.RunAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains("Logged in via Frontier as " + TokenMasker.Mask, Log);
+        Assert.DoesNotContain("Jameson", Log);
+        Assert.Equal(!hideTokens, Console.Contains("John Jameson", StringComparison.Ordinal));
+    }
 }
