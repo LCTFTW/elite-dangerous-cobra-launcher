@@ -48,9 +48,11 @@
       "name": "Odyssey Materials Helper",
       "uninstall": {
         "name": "Elite Dangerous Odyssey Materials Helper",
-        "exe": "program\\Elite Dangerous Odyssey Materials Helper.exe"
+        "exe": "Elite Dangerous Odyssey Materials Helper Launcher.exe"
       },
+      "program": "program\\Elite Dangerous Odyssey Materials Helper.exe",
       "paths": [
+        "{localAppData}\\Elite Dangerous Odyssey Materials Helper Launcher\\Elite Dangerous Odyssey Materials Helper Launcher.exe",
         "{localAppData}\\Elite Dangerous Odyssey Materials Helper Launcher\\program\\Elite Dangerous Odyssey Materials Helper.exe"
       ],
       "args": "",

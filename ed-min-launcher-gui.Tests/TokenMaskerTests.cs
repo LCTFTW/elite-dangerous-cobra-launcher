@@ -40,6 +40,14 @@ public sealed class TokenMaskerTests
     [InlineData(
         "\"ServerToken\" \"ghi\" \"/novr\"",
         "\"ServerToken\" \"" + H + "\" \"/novr\"")]
+    // The account's name, whatever it contains, and nothing else on the line or after it.
+    [InlineData("[18:09:35 INF] Logged in via Frontier as John Jameson\r\n[18:09:36 INF] Checking for updates\r\n",
+        "[18:09:35 INF] Logged in via Frontier as " + H + "\r\n[18:09:36 INF] Checking for updates\r\n")]
+    [InlineData("[18:09:35 INF] Logged in via Steam as Known as José O'Neil", "[18:09:35 INF] Logged in via Steam as " + H)]
+    [InlineData("Enter verification code that was sent to jameson@example.com: ", "Enter verification code that was sent to " + H)]
+    // Printed by Steam's library with a Steam login. A made-up ID.
+    [InlineData("Steam_SetMinidumpSteamID:  Caching Steam ID:  76561190000000001 [API loaded no]",
+        "Steam_SetMinidumpSteamID:  Caching Steam ID:  " + H + " [API loaded no]")]
     public void MaskText_HidesTokens(string input, string expected)
     {
         Assert.Equal(expected, TokenMasker.MaskText(input));
@@ -48,6 +56,8 @@ public sealed class TokenMaskerTests
     [Theory]
     [InlineData("[18:09:35 INF] Logging in")]
     [InlineData("[18:09:35 INF] Elite Dangerous: Minimal Launcher - v0.14.0+139e4ff7")]
+    [InlineData("[18:09:35 INF] Logged in via Frontier\n[18:09:36 INF] Same as before")]
+    [InlineData("Setting breakpad minidump AppID = 359320")]
     [InlineData("Username (Email): ")]
     [InlineData("")]
     public void MaskText_LeavesOtherLinesAlone(string input)
@@ -76,6 +86,29 @@ public sealed class TokenMaskerTests
         Assert.Equal("done\r", masker.Feed("done\r"));
         Assert.Equal("\n", masker.Feed("\n"));
         Assert.Equal("", masker.Flush());
+    }
+
+    [Theory]
+    [InlineData("Enter verification code that was sent to", " jameson@example.com: ")]
+    [InlineData("Enter verification code that was sent to jame", "son@example.com: ")]
+    public void Flush_InsideTheEmailPrompt_DropsTheRestOfTheLine(string start, string rest)
+    {
+        var masker = new TokenMasker();
+        Assert.Equal("", masker.Feed(start));
+
+        Assert.Equal("Enter verification code that was sent to " + H, masker.Flush());
+
+        Assert.Equal("", masker.Feed(rest));
+        Assert.Equal("", masker.Flush());
+        Assert.Equal("\r\nnext\n", masker.Feed("\r\nnext\n"));
+    }
+
+    [Fact]
+    public void Feed_NameSplitAcrossChunks_IsHidden()
+    {
+        var masker = new TokenMasker();
+
+        Assert.Equal("Logged in via Frontier as " + H + "\n", masker.Feed("Logged in via Frontier as John Ja") + masker.Feed("meson\n"));
     }
 
     [Fact]

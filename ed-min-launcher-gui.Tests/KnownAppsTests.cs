@@ -340,6 +340,47 @@ public sealed class KnownAppsTests : IDisposable
     }
 
     [Fact]
+    public void ShippedFile_StartsOdysseyMaterialsHelperThroughItsLauncher_AndKnowsItsProgramExe()
+    {
+        // The launcher updates it (v0.14); the program exe, listed until then, still counts as already added.
+        KnownApp odmh = KnownApps.Load(Path.Combine(AppContext.BaseDirectory, KnownApps.FileName)).Apps.Single(a => a.Id == "odmh");
+        var folders = Folders with { LocalAppData = @"C:\Local" };
+        const string launcher = @"C:\Local\Elite Dangerous Odyssey Materials Helper Launcher\Elite Dangerous Odyssey Materials Helper Launcher.exe";
+        const string program = @"C:\Local\Elite Dangerous Odyssey Materials Helper Launcher\program\Elite Dangerous Odyssey Materials Helper.exe";
+
+        DetectedApp found = Assert.Single(KnownApps.Detect([odmh], folders, _ => true));
+
+        Assert.Equal(launcher, found.Path);
+        Assert.Empty(KnownApps.NotAdded([found], [new CompanionApp { Id = 1, Name = "ODMH", Path = program }]));
+
+        // The same in a folder the user chose.
+        UninstallEntry entry = new("Elite Dangerous Odyssey Materials Helper", @"D:\Tools\ODMH", null);
+        found = Assert.Single(KnownApps.Detect([odmh], folders, [entry], p => p.StartsWith(@"D:\", StringComparison.Ordinal)));
+        Assert.Equal(@"D:\Tools\ODMH\Elite Dangerous Odyssey Materials Helper Launcher.exe", found.Path);
+        const string customProgram = @"D:\Tools\ODMH\program\Elite Dangerous Odyssey Materials Helper.exe";
+        Assert.Empty(KnownApps.NotAdded([found], [new CompanionApp { Id = 1, Name = "ODMH", Path = customProgram }]));
+        Assert.Equal(customProgram, KnownApps.ProgramExe(found.Path, [odmh]));
+    }
+
+    [Theory]
+    [InlineData(@"D:\x\LAUNCHER.exe", @"D:\x\bin\app.exe")]
+    [InlineData(@"D:\x\stub.exe", @"D:\x\bin\app.exe")]
+    [InlineData(@"D:\x\bin\app.exe", null)]
+    [InlineData(@"D:\x\other.exe", null)]
+    [InlineData("", null)]
+    public void ProgramExe_OnlyForAKnownLauncher(string path, string? expected)
+    {
+        KnownApp app = App("a", @"{localAppData}\a\launcher.exe", @"{localAppData}\a\bin\app.exe") with
+        {
+            Uninstall = new() { Name = "A", Exe = "stub.exe" },
+            Program = @"bin\app.exe",
+        };
+
+        Assert.Equal(expected, KnownApps.ProgramExe(path, [App("none", @"C:\n\none.exe"), app]));
+        Assert.Null(KnownApps.ProgramExe(@"D:\x\launcher.exe", [app with { Program = @"..\out.exe" }]));
+    }
+
+    [Fact]
     public void ShippedFile_FindsEachApp_ByItsUninstallEntry_AndItsPaths()
     {
         KnownAppsList list = KnownApps.Load(Path.Combine(AppContext.BaseDirectory, KnownApps.FileName));

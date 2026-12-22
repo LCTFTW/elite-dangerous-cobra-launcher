@@ -2,7 +2,8 @@
 # <a>.<b>.<c> (c defaults to 0) must equal the csproj <Version>. A -suffix makes it a prerelease.
 # Builds both zips, the Velopack installer and update package with build-release.ps1 (tests included; v0.9), writes
 # SHA256SUMS.txt, attests the files' provenance (public repo only: GitHub doesn't offer attestations on private repos
-# without Enterprise) and creates a draft release. The owner checks and publishes the draft by hand. Installed copies only
+# without Enterprise), sends them to VirusTotal (v0.14; only where the VT_API_KEY secret is set) and creates a draft
+# release with the report links in its notes. The owner checks and publishes the draft by hand. Installed copies only
 # see published, non-pre-release releases, so a draft or an -rc never reaches them.
 name: Release
 
@@ -76,6 +77,16 @@ jobs:
             dist/${{ steps.version.outputs.version }}/*.exe
             dist/${{ steps.version.outputs.version }}/*.nupkg
 
+      # Never fails the release: without the key, or when VirusTotal can't be reached, the notes just have no links.
+      - name: Send the files to VirusTotal
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: pwsh
+        env:
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./.github/scripts/virustotal.ps1 -Folder "dist/$env:VERSION" -NotesFile "$env:RUNNER_TEMP/virustotal.md"
+
       - name: Create the draft release
         shell: pwsh
         working-directory: dist/${{ steps.version.outputs.version }}
@@ -87,6 +98,9 @@ jobs:
           # Zips, Setup, this version's update packages and the update feed (build-release.ps1 copies only those here).
           $files = @(Get-ChildItem -File | Where-Object { $_.Extension -in '.zip', '.exe', '.nupkg' } | ForEach-Object Name) + 'releases.win.json' + 'SHA256SUMS.txt'
           $flags = @('--draft', '--verify-tag', '--title', "Cobra Launcher $env:TAG", '--generate-notes')
+          # Put above GitHub's generated notes.
+          $reports = "$env:RUNNER_TEMP/virustotal.md"
+          if (Test-Path $reports) { $flags += @('--notes-file', $reports) }
           if ($env:PRERELEASE -eq 'true') { $flags += '--prerelease' }
           gh release create $env:TAG @files @flags --repo $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

@@ -2,7 +2,7 @@ namespace ed_min_launcher_gui;
 
 /// <summary>
 /// Splits one output stream of min-ed-launcher into the console's text and the log file's text. The log's is always
-/// masked (<see cref="TokenMasker"/>, whole lines only); the console's is masked too when "Hide login tokens" is on,
+/// masked (<see cref="TokenMasker"/>, whole lines only); the console's is masked too when "Hide sensitive information" is on,
 /// otherwise it's the raw text as it arrives (docs/decisions/v0.8.md). One instance per stream; not thread-safe.
 /// </summary>
 internal sealed class LauncherOutput

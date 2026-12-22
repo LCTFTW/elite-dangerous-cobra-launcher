@@ -38,6 +38,7 @@
             this.comboBox_game = new System.Windows.Forms.ComboBox();
             this.checkBox_vr = new System.Windows.Forms.CheckBox();
             this.button_save = new System.Windows.Forms.Button();
+            this.button_cancel = new System.Windows.Forms.Button();
             this.checkBox_auto_restart = new System.Windows.Forms.CheckBox();
             this.numericUpDown_restart_delay = new System.Windows.Forms.NumericUpDown();
             this.label_restart_delay = new System.Windows.Forms.Label();
@@ -157,18 +158,28 @@
             this.checkBox_vr.Name = "checkBox_vr";
             this.checkBox_vr.Size = new System.Drawing.Size(71, 17);
             this.checkBox_vr.TabIndex = 0;
-            this.checkBox_vr.Text = "VR Mode";
+            this.checkBox_vr.Text = "VR mode";
             this.checkBox_vr.UseVisualStyleBackColor = true;
             // 
             // button_save
             // 
-            this.button_save.Location = new System.Drawing.Point(532, 303);
+            this.button_save.Location = new System.Drawing.Point(451, 303);
             this.button_save.Name = "button_save";
             this.button_save.Size = new System.Drawing.Size(75, 23);
             this.button_save.TabIndex = 6;
             this.button_save.Text = "Save";
             this.button_save.UseVisualStyleBackColor = true;
             this.button_save.Click += new System.EventHandler(this.button_save_Click);
+            // 
+            // button_cancel
+            // 
+            this.button_cancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
+            this.button_cancel.Location = new System.Drawing.Point(532, 303);
+            this.button_cancel.Name = "button_cancel";
+            this.button_cancel.Size = new System.Drawing.Size(75, 23);
+            this.button_cancel.TabIndex = 7;
+            this.button_cancel.Text = "Cancel";
+            this.button_cancel.UseVisualStyleBackColor = true;
             // 
             // checkBox_auto_restart
             // 
@@ -253,7 +264,10 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(619, 335);
+            this.AcceptButton = this.button_save;
+            this.CancelButton = this.button_cancel;
             this.Controls.Add(this.button_save);
+            this.Controls.Add(this.button_cancel);
             this.Controls.Add(this.groupBox_launch_options);
             this.Controls.Add(groupBox_general);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
@@ -262,7 +276,7 @@
             this.Name = "EditProfile";
             this.SizeGripStyle = System.Windows.Forms.SizeGripStyle.Hide;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
-            this.Text = "Profile editor";
+            this.Text = "Add profile";
             groupBox_general.ResumeLayout(false);
             groupBox_general.PerformLayout();
             this.groupBox_launch_options.ResumeLayout(false);
@@ -278,6 +292,7 @@
         private System.Windows.Forms.ComboBox comboBox_cmdr;
         private System.Windows.Forms.CheckBox checkBox_vr;
         private System.Windows.Forms.Button button_save;
+        private System.Windows.Forms.Button button_cancel;
         private System.Windows.Forms.ComboBox comboBox_game;
         private System.Windows.Forms.Label label_game;
         private System.Windows.Forms.Label label_restart_delay;

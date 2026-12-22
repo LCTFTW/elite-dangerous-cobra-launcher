@@ -97,11 +97,10 @@
             // The version is here and in the console's first line, not in the title bar (v0.8.2).
             this.label_version.Text = AppTitle.WithVersion(AppVersion.Current);
             this.bindingsPage = newOptionsPage(this.tabPage_config_bindings, this.bindingsSwap, "bindings", "HOTAS or Keyboard",
-                "A set is a saved copy of the game's bindings. A profile that uses a set gets it for its launches; "
-                + "changes you make in game are saved into the set. Load into game copies a set over the game's own bindings for good (after a backup).");
+                "A set is a saved copy of the game's bindings. Profiles can use a set for their launches. Changes made in game are saved to the set.");
             this.graphicsPage = newOptionsPage(this.tabPage_config_graphics, this.graphicsSwap, "graphics settings", "VR or Flat",
-                "A set is a saved copy of the game's graphics settings, including resolution, monitor and VR or flat. A profile that uses a set gets it "
-                + "for its launches; changes you make in game are saved into the set. Load into game copies a set over the game's own settings for good (after a backup).");
+                "A set is a saved copy of the game's graphics settings, including resolution, monitor and VR or flat. Profiles can use a set for their "
+                + "launches. Changes made in game are saved to the set.");
 
             // Built here, before the zoom snapshot in OnLoad, at the console tab's size (docs/gotchas.md).
             this.tabPage_companions = new TabPage("Companion apps")
@@ -139,6 +138,9 @@
                 {
                     page.UseVisualStyleBackColor = false;
                 }
+
+                Ui.KeepDark(this.comboBox_conf_general_gui_color_mode);
+                Ui.KeepDark(this.comboBox_minlauncher_version);
             }
         }
 
@@ -170,8 +172,8 @@
             if (this.secondary)
             {
                 // No swap recovery, game folder detection or auto-run: those are the main window's.
-                log("Secondary window: it only launches. Settings, profiles, sets and companion apps are changed in the main window, "
-                    + "and changes made there show here after a restart of this window.");
+                log("Secondary window: it only launches. Change settings, profiles, sets and companion apps in the main window, "
+                    + "then reopen this one to see the changes.");
                 await showServerStatusAsync();
                 return;
             }
@@ -275,7 +277,7 @@
             string server_status;
             try
             {
-                server_status = "SERVER STATUS: " + await FrontierApi.GetServerStatusAsync();
+                server_status = "Server status: " + await FrontierApi.GetServerStatusAsync();
             }
             finally
             {
@@ -342,7 +344,7 @@
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                log("Could not save the settings on close: " + ex.Message);
+                log("Couldn't save the settings on close: " + ex.Message);
             }
 
             // Closing leaves companion apps running: no close wait, and the launch's end doesn't start one.

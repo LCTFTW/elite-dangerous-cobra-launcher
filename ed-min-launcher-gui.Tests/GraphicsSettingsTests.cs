@@ -273,7 +273,7 @@ public sealed class GraphicsSettingsTests : IDisposable
         var nothing = new GraphicsView(null, null, null, []);
 
         Assert.Equal("Set A: Custom preset (Custom.4.5.fxcfg).", OptionSetsPage.KeyStatus("A", custom, null));
-        Assert.Equal("Set A: preset High. Double-click one to see it in the viewer. Settings.xml is missing. The game folder isn't set. graphics.json is missing.",
+        Assert.Equal("Set A: preset High. Double-click a setting to see it in the viewer. Settings.xml is missing. The game folder isn't set. graphics.json is missing.",
             OptionSetsPage.KeyStatus("A", builtIn, "graphics.json is missing."));
         Assert.Equal("Set A.", OptionSetsPage.KeyStatus("A", nothing, null));
     }

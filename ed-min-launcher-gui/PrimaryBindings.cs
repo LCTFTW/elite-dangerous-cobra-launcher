@@ -154,7 +154,7 @@ internal static class PrimaryBindings
     public static string Summary(IReadOnlyList<PrimaryGroup> groups)
     {
         List<PrimaryRow> rows = [.. groups.SelectMany(g => g.Rows)];
-        return rows.Count(r => r.IsBound) + " of " + rows.Count + " primary controls bound";
+        return rows.Count(r => r.IsBound) + " of " + rows.Count + " main controls bound";
     }
 
     /// <summary>Whether any group has rows: false when every tab's bindings couldn't be read (or there are no groups).</summary>

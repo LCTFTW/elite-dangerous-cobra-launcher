@@ -36,6 +36,11 @@ public sealed class InputRulesTests
         Assert.StartsWith("The alias can't contain any of these characters", InputRules.Cmdr("Jameson", alias, Taken));
 
     [Theory]
+    [InlineData(" Jameson ", null)]
+    [InlineData("  ", "Enter the CMDR name.")]
+    public void CmdrName(string name, string? message) => Assert.Equal(message, InputRules.CmdrName(name));
+
+    [Theory]
     [InlineData("Main", null, new[] { "Alt" }, null)]
     [InlineData("", null, new string[0], "Enter a profile name.")]
     [InlineData("  ", "Main", new string[0], "Enter a profile name.")]

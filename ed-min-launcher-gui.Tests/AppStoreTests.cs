@@ -683,6 +683,48 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void RenameCmdr_ChangesOnlyTheName_AlsoOnDisk()
+    {
+        var store = new AppStore(dir.Path);
+        store.TryAddCmdr("a", "a");
+        store.TryAddCmdr("b", "b");
+        store.AddProfile(new Profile { Name = "One", CmdrIndex = 0 });
+
+        Assert.True(store.RenameCmdr(0, "Jameson"));
+        Assert.False(store.RenameCmdr(7, "Nobody"));
+
+        foreach (AppStore s in new[] { store, new AppStore(dir.Path) })
+        {
+            Assert.Equal([(0, "Jameson", "a"), (1, "b", "b")], s.Cmdrs.Select(c => (c.Index, c.Username, c.Alias)));
+            Assert.Equal(["One"], s.ProfilesUsingCmdr(0));
+        }
+    }
+
+    [Fact]
+    public void MoveCmdr_ChangesTheOrder_AlsoOnDisk_AndKeepsTheProfiles()
+    {
+        var store = new AppStore(dir.Path);
+        store.TryAddCmdr("a", "a");
+        store.TryAddCmdr("b", "b");
+        store.TryAddCmdr("c", "c");
+        store.AddProfile(new Profile { Name = "One", CmdrIndex = 2 });
+
+        Assert.True(store.MoveCmdr(2, down: false));
+        Assert.True(store.MoveCmdr(0, down: true));
+
+        // Already first or last, or unknown: nothing changes.
+        Assert.False(store.MoveCmdr(2, down: false));
+        Assert.False(store.MoveCmdr(1, down: true));
+        Assert.False(store.MoveCmdr(7, down: true));
+
+        foreach (AppStore s in new[] { store, new AppStore(dir.Path) })
+        {
+            Assert.Equal([(2, "c"), (0, "a"), (1, "b")], s.Cmdrs.Select(c => (c.Index, c.Alias)));
+            Assert.Equal("c", s.GetCmdr(s.Profiles[0].CmdrIndex)!.Alias);
+        }
+    }
+
+    [Fact]
     public void DeleteCmdr_UsedByProfiles_ClearsTheirCmdr_AlsoOnDisk()
     {
         var store = new AppStore(dir.Path);

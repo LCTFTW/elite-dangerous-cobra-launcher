@@ -1,2 +1,2 @@
 # Plan
-No version in progress. Next: the polish update, the last before 1.0 (`docs/backlog.md`, "Before 1.0").
+No version in progress. Next: v1.0, starting with its release-candidate test (`docs/backlog.md`, "Before 1.0").

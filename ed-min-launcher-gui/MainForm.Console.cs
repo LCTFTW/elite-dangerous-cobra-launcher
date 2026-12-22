@@ -243,14 +243,14 @@ namespace ed_min_launcher_gui
 
         /// <summary>
         /// Replaces <paramref name="previous"/> at the end of the console with <paramref name="text"/> (UI thread only).
-        /// If something else was appended since, appends <paramref name="text"/> instead. Returns <paramref name="text"/>.
+        /// If something else was appended since, <paramref name="text"/> starts a new line instead (v0.14).
         /// Console only: the caller writes the log file.
         /// </summary>
-        private string replaceConsoleTail(string previous, string text)
+        private void replaceConsoleTail(string previous, string text)
         {
             if (this.IsDisposed || this.Disposing)
             {
-                return text;
+                return;
             }
 
             RichTextBox console = this.richTextBox_console;
@@ -273,10 +273,8 @@ namespace ed_min_launcher_gui
 
             if (!replaced)
             {
-                appendConsole(" " + text, toLogFile: false);
+                appendConsole(Environment.NewLine + text, toLogFile: false);
             }
-
-            return text;
         }
 
         /// <summary>

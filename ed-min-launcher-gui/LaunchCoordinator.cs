@@ -17,8 +17,11 @@ internal interface ILaunchHost
     /// <summary>Text for the console and text for the log file. Any thread.</summary>
     void Append(string text, string logText);
 
-    /// <summary>Replaces <paramref name="previous"/> at the console's end (console only); returns <paramref name="text"/>.</summary>
-    string ReplaceConsoleTail(string previous, string text);
+    /// <summary>
+    /// Replaces <paramref name="previous"/> at the console's end (console only), or starts a new line with
+    /// <paramref name="text"/> if something was written after it.
+    /// </summary>
+    void ReplaceConsoleTail(string previous, string text);
 
     /// <summary>Text for the log file only.</summary>
     void WriteLogFile(string text);
@@ -252,8 +255,8 @@ internal sealed partial class LaunchCoordinator
             if (set.Length > 0)
             {
                 string noun = kind.FolderName.ToLowerInvariant();
-                log("Secondary window: " + noun + " set " + set + " isn't switched in, so the game uses its current " + noun
-                    + ". Switching sets happens only in the main window.");
+                log("Secondary window: " + noun + " set " + set + " isn't used, the game keeps its current " + noun
+                    + ". Only the main window switches sets.");
             }
         }
     }
@@ -318,7 +321,7 @@ internal sealed partial class LaunchCoordinator
         AppConfig config = this.store.Config;
         string startPath = Path.Combine(config.GameDir, MinEdLauncherInstaller.ExeNameIn(config));
         string login = LaunchArgs.UsesSteamLogin(account, this.startedBySteam) ? " (Steam login)" : " (Frontier login)";
-        log("Starting (" + startPath + ") with: " + string.Join(" ", args) + login);
+        log("Starting (" + startPath + ") with: " + WindowsArgs.Join(args) + login);
 
         var launcher = new LauncherProcess(startPath, args, config.HideTokens);
         launcher.Output += this.host.Append;
@@ -334,7 +337,7 @@ internal sealed partial class LaunchCoordinator
             log(ex.Message);
         }
 
-        int exitCode;
+        int? exitCode;
         try
         {
             exitCode = await launcher.RunAsync(token);
@@ -345,7 +348,8 @@ internal sealed partial class LaunchCoordinator
             return RunOutcome.Failed;
         }
 
-        log("min-ed-launcher exited: " + exitCode);
+        log(exitCode is int code ? "min-ed-launcher exited: " + code
+            : "min-ed-launcher couldn't be stopped and was left running (is it running as administrator?). Close it yourself before the next launch.");
 
         if (token.IsCancellationRequested)
         {
@@ -358,7 +362,7 @@ internal sealed partial class LaunchCoordinator
             Cmdr? cmdr = this.store.GetCmdr(account.CmdrIndex);
             string message = account.IsSteam
                 ? "The Steam account was used, but min-ed-launcher asked for a Frontier login. "
-                    + "Check that the Steam account owns Elite Dangerous and that Steam started this launcher."
+                    + "Check that the Steam account owns Elite Dangerous and that Steam started Cobra Launcher."
                 : "CMDR " + (cmdr?.Username ?? "?") + " (alias " + (cmdr?.Alias ?? "?") + ") isn't logged in. "
                 + "Log in under Configuration → Profiles → Log in..., then launch again.";
             log(message);
@@ -427,7 +431,10 @@ internal sealed partial class LaunchCoordinator
             for (int remaining = seconds; remaining > 0; remaining--)
             {
                 await this.delay(TimeSpan.FromSeconds(1), token);
-                shown = this.host.ReplaceConsoleTail(shown, (remaining - 1) + "s");
+                // The whole line, so it reads right on a new one when something was written after it (v0.14).
+                string next = (remaining - 1) + "s";
+                this.host.ReplaceConsoleTail(label + " " + shown, label + " " + next);
+                shown = next;
                 showButtonCountdown(button, remaining - 1);
             }
 

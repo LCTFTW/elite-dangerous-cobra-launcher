@@ -93,6 +93,18 @@ public sealed class CompanionProcessesRunTests : IDisposable
         }
     }
 
+    private readonly System.Text.StringBuilder logFile = new();
+
+    private void Append(string text, string logText)
+    {
+        lock (this.output)
+        {
+            this.logFile.Append(logText);
+        }
+
+        Append(text);
+    }
+
     private void Append(string text)
     {
         lock (this.output)
@@ -109,6 +121,20 @@ public sealed class CompanionProcessesRunTests : IDisposable
 
         Assert.Equal(3, code);
         Assert.Contains("[Tool] hello", Output);
+    }
+
+    [Theory(Timeout = TimeoutMs)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RunPreLaunch_IsAlwaysMaskedInTheLog_AndInTheConsoleWhenHidden(bool hideTokens)
+    {
+        // A made-up Steam ID.
+        await CompanionProcesses.RunPreLaunchAsync(App, this.fake.ScriptArgs("out Caching Steam ID:  76561190000000001", "outn end"), hideTokens, Append,
+            TestContext.Current.CancellationToken);
+
+        string log = this.logFile.ToString();
+        Assert.EndsWith("[Tool] Caching Steam ID:  " + TokenMasker.Mask + Environment.NewLine + "[Tool] end" + Environment.NewLine, log, StringComparison.Ordinal);
+        Assert.Equal(hideTokens ? log : log.Replace(TokenMasker.Mask, "76561190000000001", StringComparison.Ordinal), Output);
     }
 
     [Fact(Timeout = TimeoutMs)]
@@ -135,12 +161,91 @@ public sealed class CompanionProcessesRunTests : IDisposable
         Assert.True(CompanionProcesses.StartParallel(App, this.fake.ScriptArgs("wait"), Append, out _));
         Assert.NotNull(first);
 
-        CloseResult result = await CompanionProcesses.CloseAllAsync(this.fake.ExePath, "Tool", Append)
+        CloseResult result = await CompanionProcesses.CloseAllAsync([this.fake.ExePath], "Tool", Append)
             .WaitAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(new CloseResult(2, 0), result);
         Assert.Equal(0, this.fake.RunningCountAfterExit());
-        Assert.Equal(new CloseResult(0, 0), await CompanionProcesses.CloseAllAsync(this.fake.ExePath, "Tool", Append));
+        Assert.Equal(new CloseResult(0, 0), await CompanionProcesses.CloseAllAsync([this.fake.ExePath], "Tool", Append));
+    }
+
+    [Fact(Timeout = TimeoutMs)]
+    public async Task CloseAll_ForcedClose_EndsWhatTheAppStarted_ButNotABrowser()
+    {
+        // The fake has no window to ask, so it's always forced.
+        string browser = this.fake.CopyAs("waterfox.exe");
+        string helper = this.fake.CopyAs("helper-" + Guid.NewGuid().ToString("N")[..8] + ".exe");
+        string wait = this.fake.Script("wait");
+        Assert.True(CompanionProcesses.StartParallel(App, this.fake.ScriptArgs($"start {browser}|{wait}", $"start {helper}|{wait}", "wait"), Append, out _));
+        await waitForStart(browser);
+        await waitForStart(helper);
+
+        CloseResult result = await CompanionProcesses.CloseAllAsync([this.fake.ExePath], "Tool", Append)
+            .WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(new CloseResult(1, 0), result);
+        Assert.Equal(0, this.fake.RunningCountAfterExit());
+        Assert.Equal(0, this.fake.RunningCountAfterExit(exe: helper));
+        Assert.Equal(1, this.fake.RunningCount(browser));
+    }
+
+    [Fact(Timeout = TimeoutMs)]
+    public async Task AKnownLaunchersProgram_StartedByTheUser_CountsAsRunning_AndIsClosed()
+    {
+        // The app is added as its launcher; only the program that launcher would start runs, and nothing here started it.
+        string program = this.fake.CopyAs("program-" + Guid.NewGuid().ToString("N")[..8] + ".exe");
+        var tracker = new CompanionTracker(path => path == this.fake.ExePath ? program : null);
+        Assert.False(await tracker.IsRunningAsync(this.fake.ExePath));
+
+        using var started = System.Diagnostics.Process.Start(program, this.fake.ScriptArgs("wait"));
+        await waitForStart(program);
+
+        Assert.True(await tracker.IsRunningAsync(this.fake.ExePath));
+        Assert.Equal(new CloseResult(1, 0), await CompanionProcesses.CloseAllAsync(tracker.ExePaths(this.fake.ExePath), "Tool", Append)
+            .WaitAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(0, this.fake.RunningCountAfterExit(exe: program));
+    }
+
+    [Fact(Timeout = TimeoutMs)]
+    public Task AWebApp_StartedThroughTheBrowsersStub_CountsAsRunning() => UiThread.Run(async () =>
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        CompanionApp app = App with { Path = this.fake.CopyAs("msedge_proxy.exe") };
+        string browser = this.fake.CopyAs("waterfox.exe");
+        string wait = this.fake.Script("wait");
+        var tracker = new CompanionTracker(_ => null);
+        Assert.True(CompanionProcesses.StartParallel(app, this.fake.ScriptArgs($"start {browser}|{wait}"), Append, out ProcessNode? root));
+        tracker.Track(app.Path, root!.Value);
+        while (tracker.For(app.Path).Count < 2)
+        {
+            await Task.Delay(50, token);
+        }
+
+        Assert.Equal(0, this.fake.RunningCountAfterExit(exe: app.Path));
+        Assert.True(await tracker.IsRunningAsync(app.Path));
+        tracker.Stop();
+    });
+
+    [Fact]
+    public void KillAndFollow_AlsoKillsWhatWasStartedDuringTheKills_ButNotForever()
+    {
+        ProcessNode root = new(1, 10), helper = new(2, 20), late = new(3, 30);
+        var killed = new List<ProcessNode>();
+        CompanionProcesses.KillAndFollow(root, tree => killed.Count == 0 ? [root, helper] : [root, helper, late], killed.Add);
+        Assert.Equal([root, helper, late], killed);
+
+        // Something that can't be killed and starts a new one each time.
+        killed.Clear();
+        CompanionProcesses.KillAndFollow(root, tree => [.. tree, new ProcessNode(tree.Count + 1, 40)], killed.Add);
+        Assert.InRange(killed.Count, 2, 20);
+    }
+
+    private async Task waitForStart(string exe)
+    {
+        while (this.fake.RunningCount(exe) == 0)
+        {
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
     }
 
     [Fact]

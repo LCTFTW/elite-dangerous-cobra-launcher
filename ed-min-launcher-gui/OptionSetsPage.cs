@@ -15,7 +15,7 @@ internal sealed class OptionSetsPage
     /// <summary>The designer width of the Configuration sub-tab pages (797 at 100%).</summary>
     private const int DesignedPageWidth = 797;
 
-    /// <summary>The Primary bindings tab's Edit list button height, in 100% units: a little lower than the others (owner, rc4).</summary>
+    /// <summary>The Main controls tab's Edit list button height, in 100% units: a little lower than the others (owner, rc4).</summary>
     internal const int EditListHeight = 20;
 
     /// <summary>Where the right pane starts, in 100% units; the set list ends 6 before it.</summary>
@@ -99,9 +99,9 @@ internal sealed class OptionSetsPage
         string viewSet = bindings ? "View controls" : "View settings";
         Button[] row1 = CodeLayout.PlaceRow(6, 6, font, factor, 100,
         [
-            Ui.NewButton("Save current " + noun + " as", save_Click),
+            Ui.NewButton("Save as new set...", save_Click),
             Ui.NewButton("Load into game", load_Click),
-            Ui.NewButton("Rename", rename_Click),
+            Ui.NewButton("Rename...", rename_Click),
             Ui.NewButton(viewSet, viewSet_Click),
         ]);
         Button[] row2 = CodeLayout.PlaceRow(6, 35, font, factor, 100,
@@ -110,7 +110,7 @@ internal sealed class OptionSetsPage
             Ui.NewButton("Open game folder", openGame_Click),
             Ui.NewButton(bindings ? "View active controls" : "View active settings", viewGame_Click),
         ]);
-        Button[] delete = CodeLayout.PlaceRow(6, 6, font, factor, 121, Ui.NewButton("Delete selected", delete_Click));
+        Button[] delete = CodeLayout.PlaceRow(6, 6, font, factor, 75, Ui.NewButton("Delete", delete_Click));
         CodeLayout.AlignRight(width - 6, delete);
 
         var label = new Label
@@ -131,7 +131,7 @@ internal sealed class OptionSetsPage
         this.versions = new SetVersions(Swap);
         this.versionButtons =
         [
-            Ui.NewButton("Save version", saveVersion_Click),
+            Ui.NewButton("Save version...", saveVersion_Click),
             Ui.NewButton("Restore", restoreVersion_Click),
             Ui.NewButton("Delete", deleteVersion_Click),
             Ui.NewButton("Open folder", openVersion_Click),
@@ -185,7 +185,7 @@ internal sealed class OptionSetsPage
 
     public OptionsSwap Swap { get; }
 
-    /// <summary>The right pane's tab control: Primary bindings or Key settings, then Versions. For layout tests.</summary>
+    /// <summary>The right pane's tab control: Main controls or Key settings, then Versions. For layout tests.</summary>
     internal TabControl? Pane { get; private set; }
 
     public OptionsKind Kind => Swap.Kind;
@@ -221,7 +221,7 @@ internal sealed class OptionSetsPage
                 IReadOnlyList<string> usedBy = this.store.ProfilesUsingSet(Kind, set);
                 string text = set
                     + (usedBy.Count > 0 ? "    (profiles: " + string.Join(", ", usedBy) + ")" : "    (no profile uses it)")
-                    + (string.Equals(set, linked, StringComparison.OrdinalIgnoreCase) ? "    [linked in for the running game]" : "");
+                    + (string.Equals(set, linked, StringComparison.OrdinalIgnoreCase) ? "    [in use by the running game]" : "");
                 return new KeyValuePair<string, string>(set, text);
             })
             .ToList();
@@ -340,7 +340,7 @@ internal sealed class OptionSetsPage
             return;
         }
 
-        if (!Ui.Confirm(this.page, "Delete " + this.noun + " set " + set + "? Its versions move to " + Swap.DeletedBackupsFolder + ". This can't be undone.", title))
+        if (!Ui.Confirm(this.page, "Delete " + this.noun + " set " + set + "? Its saved versions are kept in the backups folder, but its current files are deleted for good.", title))
         {
             return;
         }
@@ -364,8 +364,8 @@ internal sealed class OptionSetsPage
         }
 
         DialogResult answer = MessageBox.Show(Ui.OwnerOf(this.page),
-            "Replace the game's own " + this.noun + " with set " + set + "? This is for good, also for profiles set to \"Don't switch\" "
-            + "and for launches outside this launcher. The current " + this.noun + " are backed up to " + Swap.GameBackupsFolder + " first.",
+            "Replace the game's own " + this.noun + " with set " + set + "? A backup is made first. "
+            + "Profiles set to \"Don't switch\" get the new " + this.noun + " too.",
             title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
         if (answer != DialogResult.Yes)
         {
@@ -414,7 +414,7 @@ internal sealed class OptionSetsPage
         string? linked = Swap.LinkedSet();
         if (linked != null)
         {
-            this.log(Kind.FolderName + " set " + linked + " is linked in for the running game, so the game folder shows that set's files.");
+            this.log(Kind.FolderName + " set " + linked + " is in use by the running game, so the game folder shows that set's files.");
         }
 
         Ui.OpenInExplorer(this.page, folder);
@@ -484,16 +484,16 @@ internal sealed class OptionSetsPage
         string? linked = Swap.LinkedSet();
         if (!bindings)
         {
-            await GraphicsViewer.ShowFor(this.page, this.store, linked == null ? "game's current settings" : "game's current settings (set " + linked + " is linked in)", folder);
+            await GraphicsViewer.ShowFor(this.page, this.store, linked == null ? "game's current settings" : "game's current settings (set " + linked + " is in use)", folder);
             return;
         }
 
-        await ControlViewer.ShowFor(this.page, this.store, linked == null ? "game's current bindings" : "game's current bindings (set " + linked + " is linked in)",
+        await ControlViewer.ShowFor(this.page, this.store, linked == null ? "game's current bindings" : "game's current bindings (set " + linked + " is in use)",
             folder, linked ?? "", this.log);
     }
 
     /// <summary>
-    /// The right half of the page: a tab control with Primary bindings (v0.12.3) or Key settings (v0.13), first and
+    /// The right half of the page: a tab control with Main controls (v0.12.3) or Key settings (v0.13), first and
     /// selected, and Versions (v0.12.2). Laid out in 100% units like the rest of the page.
     /// </summary>
     private TabControl buildPane(Font font, float factor, Rectangle bounds, bool bindings, out ListView versionsList, out Label status)
@@ -507,7 +507,7 @@ internal sealed class OptionSetsPage
             UseVisualStyleBackColor = !Application.IsDarkModeEnabled,
         };
 
-        TabPage first = newPage(bindings ? "Primary bindings" : "Key settings");
+        TabPage first = newPage(bindings ? "Main controls" : "Key settings");
         tabs.TabPages.Add(first);
         if (bindings)
         {
@@ -540,7 +540,7 @@ internal sealed class OptionSetsPage
         };
         // Column widths aren't scaled by Control.Scale: scale them here (the window zoom takes it from there).
         versionsList.Columns.Add("When", CodeLayout.Scaled(95, factor));
-        versionsList.Columns.Add("Why", CodeLayout.Scaled(190, factor));
+        versionsList.Columns.Add("Reason", CodeLayout.Scaled(190, factor));
         versionsList.Columns.Add("Note", CodeLayout.Scaled(innerWidth - 13 - 95 - 190 - 25, factor));
         versionsList.SelectedIndexChanged += (_, _) => updateVersionButtons();
         versionsList.DoubleClick += openVersion_Click;
@@ -551,7 +551,7 @@ internal sealed class OptionSetsPage
     }
 
     /// <summary>
-    /// The Primary bindings tab (v0.12.3): a status line and a list (Control, Bound to), with a heading row per
+    /// The Main controls tab (v0.12.3): a status line and a list (Control, Bound to), with a heading row per
     /// in-game tab when the list spans several.
     /// Read-only; double-click or Enter opens the viewer at the control.
     /// </summary>
@@ -559,7 +559,7 @@ internal sealed class OptionSetsPage
     {
         int innerWidth = tab.Width;
         // Edit list under the list, a little lower than the other buttons (owner, rc4).
-        Button[] row = CodeLayout.PlaceRow(6, tab.Height - 6 - EditListHeight, font, factor, 75, Ui.NewButton("Edit list", editPrimary_Click));
+        Button[] row = CodeLayout.PlaceRow(6, tab.Height - 6 - EditListHeight, font, factor, 75, Ui.NewButton("Edit list...", editPrimary_Click));
         foreach (Button button in row)
         {
             button.Height = EditListHeight;
@@ -569,7 +569,7 @@ internal sealed class OptionSetsPage
         {
             Location = new Point(7, 6),
             Size = new Size(innerWidth - 13, 30),
-            Text = "Select a set to see its primary bindings.",
+            Text = "Select a set to see its main controls.",
         };
         var list = new ListView
         {
@@ -602,7 +602,7 @@ internal sealed class OptionSetsPage
     /// </summary>
     private void editPrimary_Click(object? sender, EventArgs e)
     {
-        const string title = "Primary bindings";
+        const string title = "Main controls";
         ControlNames names = ControlNames.Real;
         IReadOnlyList<PrimaryAction> catalog = PrimaryBindings.Catalog(names);
         if (catalog.Count == 0)
@@ -648,7 +648,7 @@ internal sealed class OptionSetsPage
         string? set = selectedSet();
         if (set == null)
         {
-            showPrimary(null, [], "Select a set to see its primary bindings.");
+            showPrimary(null, [], "Select a set to see its main controls.");
             return;
         }
 
@@ -662,9 +662,9 @@ internal sealed class OptionSetsPage
         try
         {
             groups = await Task.Run(() => PrimaryBindings.Build(names, ControlViewer.LoadTree(names, gameDir, yours, folder).Tabs, chosen));
-            text = groups.Count == 0 ? "No primary bindings chosen: pick some with Edit list." + (names.Problem == null ? "" : " " + names.Problem)
+            text = groups.Count == 0 ? "No main controls chosen: pick some with Edit list." + (names.Problem == null ? "" : " " + names.Problem)
                 : !PrimaryBindings.AnyRows(groups) ? "The bindings of set " + set + " couldn't be read (below)."
-                : PrimaryBindings.Summary(groups) + " in set " + set + ". Double-click one to see it in the viewer."
+                : PrimaryBindings.Summary(groups) + " in set " + set + ". Double-click a control to see it in the viewer."
                     + (names.Problem == null ? "" : " " + names.Problem);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -805,7 +805,7 @@ internal sealed class OptionSetsPage
         string text = view.QualitySource != null ? "Set " + set + ": " + view.QualitySource + "."
             : view.PresetName != null ? "Set " + set + ": preset " + view.PresetName + "."
             : "Set " + set + ".";
-        string? hint = view.Sections.Count > 0 ? "Double-click one to see it in the viewer." : null;
+        string? hint = view.Sections.Count > 0 ? "Double-click a setting to see it in the viewer." : null;
         return string.Join(" ", new[] { text, hint, view.Problem, quality, tableProblem }.Where(p => !string.IsNullOrEmpty(p)));
     }
 
@@ -873,7 +873,7 @@ internal sealed class OptionSetsPage
 
         bool inUse = string.Equals(linked, set, StringComparison.OrdinalIgnoreCase);
         string text = problem
-            ?? (inUse ? "Set " + set + " is linked in for the running game; save or restore a version after the game has closed."
+            ?? (inUse ? "Set " + set + " is in use by the running game. Save or restore a version after it has closed."
                 : found.Count == 0 ? "No versions yet. One is kept when the game changes the set, or save one now."
                 : "Versions of set " + set + ", newest first. Restore keeps the current files as a version first.");
         showVersions(set, found, text, select, inUse);

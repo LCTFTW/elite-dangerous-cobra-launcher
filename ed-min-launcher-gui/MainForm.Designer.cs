@@ -35,6 +35,8 @@
             System.Windows.Forms.Label label_exe;
             System.Windows.Forms.Label label_config_profiles;
             System.Windows.Forms.Label label_config_cmdrs;
+            System.Windows.Forms.Label label_config_profiles_more;
+            System.Windows.Forms.Label label_config_cmdrs_more;
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
             this.numericUpDown_conf_general_gui_launch_delay = new System.Windows.Forms.NumericUpDown();
             this.checkBox_conf_general_gui_autoclose = new System.Windows.Forms.CheckBox();
@@ -68,8 +70,6 @@
             this.tabPage_config_profiles = new System.Windows.Forms.TabPage();
             this.button_config_profiles_edit = new System.Windows.Forms.Button();
             this.button_config_profiles_clone = new System.Windows.Forms.Button();
-            this.button_config_profiles_up = new System.Windows.Forms.Button();
-            this.button_config_profiles_down = new System.Windows.Forms.Button();
             this.listBox_config_profiles = new System.Windows.Forms.ListBox();
             this.button_config_profiles_add = new System.Windows.Forms.Button();
             this.button_config_profiles_delete = new System.Windows.Forms.Button();
@@ -77,6 +77,7 @@
             this.button_config_cmdr_add = new System.Windows.Forms.Button();
             this.button_config_cmdr_delete = new System.Windows.Forms.Button();
             this.button_config_cmdr_login = new System.Windows.Forms.Button();
+            this.button_config_cmdr_rename = new System.Windows.Forms.Button();
             this.tabPage_config_bindings = new System.Windows.Forms.TabPage();
             this.tabPage_config_graphics = new System.Windows.Forms.TabPage();
             groupBox_conf_general_gui = new System.Windows.Forms.GroupBox();
@@ -86,6 +87,8 @@
             label_exe = new System.Windows.Forms.Label();
             label_config_profiles = new System.Windows.Forms.Label();
             label_config_cmdrs = new System.Windows.Forms.Label();
+            label_config_profiles_more = new System.Windows.Forms.Label();
+            label_config_cmdrs_more = new System.Windows.Forms.Label();
             groupBox_conf_general_gui.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.numericUpDown_conf_general_gui_launch_delay)).BeginInit();
             groupBox_conf_general_launcher.SuspendLayout();
@@ -119,7 +122,7 @@
             groupBox_conf_general_gui.Size = new System.Drawing.Size(788, 100);
             groupBox_conf_general_gui.TabIndex = 0;
             groupBox_conf_general_gui.TabStop = false;
-            groupBox_conf_general_gui.Text = "GUI";
+            groupBox_conf_general_gui.Text = "Cobra Launcher";
             // 
             // label_launch_delay
             // 
@@ -128,7 +131,7 @@
             label_launch_delay.Name = "label_launch_delay";
             label_launch_delay.Size = new System.Drawing.Size(171, 13);
             label_launch_delay.TabIndex = 3;
-            label_launch_delay.Text = "Auto launch/close delay (seconds; auto launch waits at least 5)";
+            label_launch_delay.Text = "Auto launch/close delay in seconds (launch: at least 5)";
             // 
             // label_color_mode
             // 
@@ -160,7 +163,7 @@
             this.checkBox_conf_general_gui_hide_tokens.Name = "checkBox_conf_general_gui_hide_tokens";
             this.checkBox_conf_general_gui_hide_tokens.Size = new System.Drawing.Size(190, 17);
             this.checkBox_conf_general_gui_hide_tokens.TabIndex = 6;
-            this.checkBox_conf_general_gui_hide_tokens.Text = "Hide login tokens in the console (the log file always hides them)";
+            this.checkBox_conf_general_gui_hide_tokens.Text = "Hide sensitive information in the console (the log always hides it)";
             this.checkBox_conf_general_gui_hide_tokens.UseVisualStyleBackColor = true;
             this.checkBox_conf_general_gui_hide_tokens.CheckedChanged += new System.EventHandler(this.checkBox_conf_general_gui_hide_tokens_CheckedChanged);
             // 
@@ -205,7 +208,7 @@
             this.checkBox_conf_general_gui_autoclose.Name = "checkBox_conf_general_gui_autoclose";
             this.checkBox_conf_general_gui_autoclose.Size = new System.Drawing.Size(183, 17);
             this.checkBox_conf_general_gui_autoclose.TabIndex = 1;
-            this.checkBox_conf_general_gui_autoclose.Text = "Auto close launcher on game exit";
+            this.checkBox_conf_general_gui_autoclose.Text = "Auto close Cobra Launcher when the game closes";
             this.checkBox_conf_general_gui_autoclose.UseVisualStyleBackColor = true;
             this.checkBox_conf_general_gui_autoclose.CheckedChanged += new System.EventHandler(this.checkBox_conf_general_gui_autoclose_CheckedChanged);
             // 
@@ -237,7 +240,7 @@
             groupBox_conf_general_launcher.Size = new System.Drawing.Size(788, 137);
             groupBox_conf_general_launcher.TabIndex = 2;
             groupBox_conf_general_launcher.TabStop = false;
-            groupBox_conf_general_launcher.Text = "Launcher";
+            groupBox_conf_general_launcher.Text = "Game and min-ed-launcher";
             // 
             // button_download_minlauncher
             // 
@@ -253,9 +256,9 @@
             // 
             this.comboBox_minlauncher_version.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.comboBox_minlauncher_version.FormattingEnabled = true;
-            this.comboBox_minlauncher_version.Location = new System.Drawing.Point(331, 108);
+            this.comboBox_minlauncher_version.Location = new System.Drawing.Point(356, 108);
             this.comboBox_minlauncher_version.Name = "comboBox_minlauncher_version";
-            this.comboBox_minlauncher_version.Size = new System.Drawing.Size(220, 21);
+            this.comboBox_minlauncher_version.Size = new System.Drawing.Size(195, 21);
             this.comboBox_minlauncher_version.TabIndex = 8;
             // 
             // button_refresh_versions
@@ -271,7 +274,7 @@
             // label_minlauncher_installed
             // 
             this.label_minlauncher_installed.AutoSize = true;
-            this.label_minlauncher_installed.Location = new System.Drawing.Point(90, 112);
+            this.label_minlauncher_installed.Location = new System.Drawing.Point(212, 112);
             this.label_minlauncher_installed.Name = "label_minlauncher_installed";
             this.label_minlauncher_installed.Size = new System.Drawing.Size(100, 13);
             this.label_minlauncher_installed.TabIndex = 10;
@@ -302,7 +305,7 @@
             label_exe.Name = "label_exe";
             label_exe.Size = new System.Drawing.Size(137, 13);
             label_exe.TabIndex = 2;
-            label_exe.Text = "MinEdLauncher executable";
+            label_exe.Text = "min-ed-launcher program";
             // 
             // label_gamedir
             // 
@@ -311,7 +314,7 @@
             this.label_gamedir.Name = "label_gamedir";
             this.label_gamedir.Size = new System.Drawing.Size(127, 13);
             this.label_gamedir.TabIndex = 5;
-            this.label_gamedir.Text = "Elite Dangerous Directory";
+            this.label_gamedir.Text = "Game folder";
             // 
             // textBox_conf_general_launcher_exe
             // 
@@ -328,7 +331,7 @@
             this.checkBox_conf_general_launcher_dryrun.Name = "checkBox_conf_general_launcher_dryrun";
             this.checkBox_conf_general_launcher_dryrun.Size = new System.Drawing.Size(60, 17);
             this.checkBox_conf_general_launcher_dryrun.TabIndex = 0;
-            this.checkBox_conf_general_launcher_dryrun.Text = "Dry run";
+            this.checkBox_conf_general_launcher_dryrun.Text = "Dry run (don't start the game)";
             this.checkBox_conf_general_launcher_dryrun.UseVisualStyleBackColor = true;
             this.checkBox_conf_general_launcher_dryrun.CheckedChanged += new System.EventHandler(this.checkBox_conf_general_launcher_dryrun_CheckedChanged);
             // 
@@ -445,7 +448,7 @@
             this.button_open_gamedir.Name = "button_open_gamedir";
             this.button_open_gamedir.Size = new System.Drawing.Size(125, 23);
             this.button_open_gamedir.TabIndex = 3;
-            this.button_open_gamedir.Text = "Open game directory";
+            this.button_open_gamedir.Text = "Open game folder";
             this.button_open_gamedir.UseVisualStyleBackColor = true;
             this.button_open_gamedir.Click += new System.EventHandler(this.button_open_gamedir_Click);
             // 
@@ -455,7 +458,7 @@
             this.button_open_config.Name = "button_open_config";
             this.button_open_config.Size = new System.Drawing.Size(125, 23);
             this.button_open_config.TabIndex = 1;
-            this.button_open_config.Text = "Open config directory";
+            this.button_open_config.Text = "Open settings folder";
             this.button_open_config.UseVisualStyleBackColor = true;
             this.button_open_config.Click += new System.EventHandler(this.button_open_config_Click);
             //
@@ -475,7 +478,7 @@
             this.label_open_secondary.Name = "label_open_secondary";
             this.label_open_secondary.Size = new System.Drawing.Size(370, 30);
             this.label_open_secondary.TabIndex = 5;
-            this.label_open_secondary.Text = "For a second account at the same time. It only launches; settings, sets and companion apps stay in this window.";
+            this.label_open_secondary.Text = "Launches a second account at the same time. Settings, sets and companion apps stay in this window.";
             this.label_open_secondary.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             //
             // label_version
@@ -489,8 +492,6 @@
             //
             // tabPage_config_profiles
             // 
-            this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_down);
-            this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_up);
             this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_clone);
             this.tabPage_config_profiles.Controls.Add(this.button_config_profiles_edit);
             this.tabPage_config_profiles.Controls.Add(this.listBox_config_profiles);
@@ -500,8 +501,11 @@
             this.tabPage_config_profiles.Controls.Add(this.button_config_cmdr_add);
             this.tabPage_config_profiles.Controls.Add(this.button_config_cmdr_delete);
             this.tabPage_config_profiles.Controls.Add(this.button_config_cmdr_login);
+            this.tabPage_config_profiles.Controls.Add(this.button_config_cmdr_rename);
             this.tabPage_config_profiles.Controls.Add(label_config_profiles);
             this.tabPage_config_profiles.Controls.Add(label_config_cmdrs);
+            this.tabPage_config_profiles.Controls.Add(label_config_profiles_more);
+            this.tabPage_config_profiles.Controls.Add(label_config_cmdrs_more);
             this.tabPage_config_profiles.Location = new System.Drawing.Point(4, 22);
             this.tabPage_config_profiles.Name = "tabPage_config_profiles";
             this.tabPage_config_profiles.Padding = new System.Windows.Forms.Padding(3);
@@ -517,7 +521,7 @@
             label_config_profiles.Location = new System.Drawing.Point(3, 6);
             label_config_profiles.Name = "label_config_profiles";
             label_config_profiles.Size = new System.Drawing.Size(82, 17);
-            label_config_profiles.TabIndex = 11;
+            label_config_profiles.TabIndex = 12;
             label_config_profiles.Text = "PROFILES";
             //
             // label_config_cmdrs
@@ -527,8 +531,28 @@
             label_config_cmdrs.Location = new System.Drawing.Point(506, 6);
             label_config_cmdrs.Name = "label_config_cmdrs";
             label_config_cmdrs.Size = new System.Drawing.Size(58, 17);
-            label_config_cmdrs.TabIndex = 12;
+            label_config_cmdrs.TabIndex = 13;
             label_config_cmdrs.Text = "CMDRS";
+            //
+            // label_config_profiles_more
+            //
+            label_config_profiles_more.AutoSize = true;
+            label_config_profiles_more.ForeColor = System.Drawing.SystemColors.GrayText;
+            label_config_profiles_more.Location = new System.Drawing.Point(95, 9);
+            label_config_profiles_more.Name = "label_config_profiles_more";
+            label_config_profiles_more.Size = new System.Drawing.Size(150, 13);
+            label_config_profiles_more.TabIndex = 14;
+            label_config_profiles_more.Text = "Right-click a profile for more.";
+            //
+            // label_config_cmdrs_more
+            //
+            label_config_cmdrs_more.AutoSize = true;
+            label_config_cmdrs_more.ForeColor = System.Drawing.SystemColors.GrayText;
+            label_config_cmdrs_more.Location = new System.Drawing.Point(574, 9);
+            label_config_cmdrs_more.Name = "label_config_cmdrs_more";
+            label_config_cmdrs_more.Size = new System.Drawing.Size(152, 13);
+            label_config_cmdrs_more.TabIndex = 15;
+            label_config_cmdrs_more.Text = "Right-click a CMDR for more.";
             // 
             // button_config_profiles_edit
             // 
@@ -536,7 +560,7 @@
             this.button_config_profiles_edit.Name = "button_config_profiles_edit";
             this.button_config_profiles_edit.Size = new System.Drawing.Size(75, 23);
             this.button_config_profiles_edit.TabIndex = 2;
-            this.button_config_profiles_edit.Text = "Edit";
+            this.button_config_profiles_edit.Text = "Edit...";
             this.button_config_profiles_edit.UseVisualStyleBackColor = true;
             this.button_config_profiles_edit.Click += new System.EventHandler(this.button_config_profiles_edit_Click);
             // 
@@ -546,31 +570,9 @@
             this.button_config_profiles_clone.Name = "button_config_profiles_clone";
             this.button_config_profiles_clone.Size = new System.Drawing.Size(75, 23);
             this.button_config_profiles_clone.TabIndex = 3;
-            this.button_config_profiles_clone.Text = "Clone";
+            this.button_config_profiles_clone.Text = "Clone...";
             this.button_config_profiles_clone.UseVisualStyleBackColor = true;
             this.button_config_profiles_clone.Click += new System.EventHandler(this.button_config_profiles_clone_Click);
-            // 
-            // button_config_profiles_up
-            // 
-            this.button_config_profiles_up.AccessibleName = "Move profile up";
-            this.button_config_profiles_up.Location = new System.Drawing.Point(264, 28);
-            this.button_config_profiles_up.Name = "button_config_profiles_up";
-            this.button_config_profiles_up.Size = new System.Drawing.Size(27, 23);
-            this.button_config_profiles_up.TabIndex = 4;
-            this.button_config_profiles_up.Text = "▲";
-            this.button_config_profiles_up.UseVisualStyleBackColor = true;
-            this.button_config_profiles_up.Click += new System.EventHandler(this.button_config_profiles_up_Click);
-            // 
-            // button_config_profiles_down
-            // 
-            this.button_config_profiles_down.AccessibleName = "Move profile down";
-            this.button_config_profiles_down.Location = new System.Drawing.Point(293, 28);
-            this.button_config_profiles_down.Name = "button_config_profiles_down";
-            this.button_config_profiles_down.Size = new System.Drawing.Size(27, 23);
-            this.button_config_profiles_down.TabIndex = 5;
-            this.button_config_profiles_down.Text = "▼";
-            this.button_config_profiles_down.UseVisualStyleBackColor = true;
-            this.button_config_profiles_down.Click += new System.EventHandler(this.button_config_profiles_down_Click);
             // 
             // listBox_config_profiles
             // 
@@ -587,17 +589,17 @@
             this.button_config_profiles_add.Name = "button_config_profiles_add";
             this.button_config_profiles_add.Size = new System.Drawing.Size(90, 23);
             this.button_config_profiles_add.TabIndex = 0;
-            this.button_config_profiles_add.Text = "Add profile";
+            this.button_config_profiles_add.Text = "Add profile...";
             this.button_config_profiles_add.UseVisualStyleBackColor = true;
             this.button_config_profiles_add.Click += new System.EventHandler(this.button_config_profiles_add_Click);
             // 
             // button_config_profiles_delete
             // 
-            this.button_config_profiles_delete.Location = new System.Drawing.Point(376, 28);
+            this.button_config_profiles_delete.Location = new System.Drawing.Point(264, 28);
             this.button_config_profiles_delete.Name = "button_config_profiles_delete";
-            this.button_config_profiles_delete.Size = new System.Drawing.Size(121, 23);
+            this.button_config_profiles_delete.Size = new System.Drawing.Size(75, 23);
             this.button_config_profiles_delete.TabIndex = 6;
-            this.button_config_profiles_delete.Text = "Delete selected";
+            this.button_config_profiles_delete.Text = "Delete";
             this.button_config_profiles_delete.UseVisualStyleBackColor = true;
             this.button_config_profiles_delete.Click += new System.EventHandler(this.button_config_profiles_delete_Click);
             // 
@@ -609,37 +611,47 @@
             this.listBox_config_cmdr.Location = new System.Drawing.Point(509, 57);
             this.listBox_config_cmdr.Name = "listBox_config_cmdr";
             this.listBox_config_cmdr.Size = new System.Drawing.Size(282, 462);
-            this.listBox_config_cmdr.TabIndex = 10;
+            this.listBox_config_cmdr.TabIndex = 11;
             // 
             // button_config_cmdr_add
             // 
             this.button_config_cmdr_add.Location = new System.Drawing.Point(509, 28);
             this.button_config_cmdr_add.Name = "button_config_cmdr_add";
-            this.button_config_cmdr_add.Size = new System.Drawing.Size(90, 23);
+            this.button_config_cmdr_add.Size = new System.Drawing.Size(84, 23);
             this.button_config_cmdr_add.TabIndex = 7;
-            this.button_config_cmdr_add.Text = "Add CMDR";
+            this.button_config_cmdr_add.Text = "Add CMDR...";
             this.button_config_cmdr_add.UseVisualStyleBackColor = true;
             this.button_config_cmdr_add.Click += new System.EventHandler(this.button_config_cmdr_add_Click);
             // 
             // button_config_cmdr_delete
             // 
-            this.button_config_cmdr_delete.Location = new System.Drawing.Point(701, 28);
+            this.button_config_cmdr_delete.Location = new System.Drawing.Point(735, 28);
             this.button_config_cmdr_delete.Name = "button_config_cmdr_delete";
-            this.button_config_cmdr_delete.Size = new System.Drawing.Size(90, 23);
-            this.button_config_cmdr_delete.TabIndex = 9;
+            this.button_config_cmdr_delete.Size = new System.Drawing.Size(56, 23);
+            this.button_config_cmdr_delete.TabIndex = 10;
             this.button_config_cmdr_delete.Text = "Delete";
             this.button_config_cmdr_delete.UseVisualStyleBackColor = true;
             this.button_config_cmdr_delete.Click += new System.EventHandler(this.button_config_cmdr_delete_Click);
             // 
             // button_config_cmdr_login
             // 
-            this.button_config_cmdr_login.Location = new System.Drawing.Point(605, 28);
+            this.button_config_cmdr_login.Location = new System.Drawing.Point(673, 28);
             this.button_config_cmdr_login.Name = "button_config_cmdr_login";
-            this.button_config_cmdr_login.Size = new System.Drawing.Size(90, 23);
-            this.button_config_cmdr_login.TabIndex = 8;
+            this.button_config_cmdr_login.Size = new System.Drawing.Size(56, 23);
+            this.button_config_cmdr_login.TabIndex = 9;
             this.button_config_cmdr_login.Text = "Log in...";
             this.button_config_cmdr_login.UseVisualStyleBackColor = true;
             this.button_config_cmdr_login.Click += new System.EventHandler(this.button_config_cmdr_login_Click);
+            // 
+            // button_config_cmdr_rename
+            // 
+            this.button_config_cmdr_rename.Location = new System.Drawing.Point(599, 28);
+            this.button_config_cmdr_rename.Name = "button_config_cmdr_rename";
+            this.button_config_cmdr_rename.Size = new System.Drawing.Size(68, 23);
+            this.button_config_cmdr_rename.TabIndex = 8;
+            this.button_config_cmdr_rename.Text = "Rename...";
+            this.button_config_cmdr_rename.UseVisualStyleBackColor = true;
+            this.button_config_cmdr_rename.Click += new System.EventHandler(this.button_config_cmdr_rename_Click);
             // 
             // tabPage_config_bindings
             // 
@@ -708,6 +720,7 @@
         private System.Windows.Forms.Button button_config_cmdr_delete;
         private System.Windows.Forms.Button button_config_cmdr_add;
         private System.Windows.Forms.Button button_config_cmdr_login;
+        private System.Windows.Forms.Button button_config_cmdr_rename;
         private System.Windows.Forms.ListBox listBox_config_cmdr;
         private System.Windows.Forms.TabPage tabPage_config_bindings;
         private System.Windows.Forms.TabPage tabPage_config_graphics;
@@ -722,8 +735,6 @@
         private System.Windows.Forms.Button button_config_profiles_delete;
         private System.Windows.Forms.Button button_config_profiles_edit;
         private System.Windows.Forms.Button button_config_profiles_clone;
-        private System.Windows.Forms.Button button_config_profiles_up;
-        private System.Windows.Forms.Button button_config_profiles_down;
         private System.Windows.Forms.Button button_open_config;
         private System.Windows.Forms.Button button_open_secondary;
         private System.Windows.Forms.Label label_open_secondary;

@@ -3,6 +3,8 @@
 //   out <text>    a line on stdout          outn <text>   stdout without a newline (a login prompt)
 //   err <text>    a line on stderr          sleep <ms>    waits
 //   wait          blocks until killed       readkey       waits for a line on stdin (EOF ends it too)
+//   start <exe>|<script>   starts another copy of the fake with that script
+//   touch <path>  creates an empty file (a sign for the test, when stdout can't be)
 //   exit <code>   exits with that code (0 at the end of the script otherwise)
 // It never asks for, reads or stores a credential: a "login prompt" is only printed text.
 
@@ -50,6 +52,16 @@ foreach (string raw in File.ReadAllLines(args[scriptIndex + 1]))
             break;
         case "readkey":
             Console.In.ReadLine();
+            break;
+        case "start":
+            string[] parts = rest.Split('|');
+            var psi = new System.Diagnostics.ProcessStartInfo(parts[0]) { UseShellExecute = false };
+            psi.ArgumentList.Add("--fake-script");
+            psi.ArgumentList.Add(parts[1]);
+            System.Diagnostics.Process.Start(psi)?.Dispose();
+            break;
+        case "touch":
+            File.WriteAllText(rest, "");
             break;
         case "exit":
             return int.Parse(rest, System.Globalization.CultureInfo.InvariantCulture);

@@ -19,7 +19,7 @@
         internal const string NoPreferredText = "None (use the selected CMDR)";
 
         // v0.6 "Companion apps" group, built in code below the designer's groups.
-        private const int CompanionGroupHeight = 145;
+        private const int CompanionGroupHeight = 160;
         /// <summary>The designer width of the General and Launch options groups (595 at 100%).</summary>
         private const int DesignedGroupWidth = 595;
         private readonly CheckBox checkBox_companions = new() { Text = "Start companion apps", Location = new Point(6, 19), AutoSize = true };
@@ -46,7 +46,11 @@
             profile ??= new Profile();
 
             InitializeComponent();
-            if (this.cloneOf != null)
+            if (this.existing != null)
+            {
+                this.Text = "Edit profile";
+            }
+            else if (this.cloneOf != null)
             {
                 this.Text = "Clone profile";
             }
@@ -101,7 +105,7 @@
             };
             var note = new Label
             {
-                Text = this.store.Config.CompanionAppsEnabled ? "" : "Companion apps are switched off on the Companion apps tab.",
+                Text = this.store.Config.CompanionAppsEnabled ? "" : "Switched off for all profiles on the Companion apps tab.",
                 Location = new Point(160, 20),
                 AutoSize = true,
                 ForeColor = SystemColors.GrayText,
@@ -109,6 +113,13 @@
             var label = new Label { Text = "Product folder", Location = new Point(6, 116), AutoSize = true };
             var browse = new Button { Text = "Browse...", Location = new Point(514, 111), Size = new Size(75, 23), UseVisualStyleBackColor = true };
             browse.Click += browseProductDir_Click;
+            var help = new Label
+            {
+                Text = "Only for companion apps whose arguments use " + CompanionArgs.ProductDirToken + ". Empty: found automatically.",
+                Location = new Point(97, 137),
+                AutoSize = true,
+                ForeColor = SystemColors.GrayText,
+            };
 
             IReadOnlyList<CompanionApp> apps = this.store.Companions;
             bool isNew = this.source == null;
@@ -138,7 +149,7 @@
             this.comboBox_game.SelectedIndexChanged += (_, _) => showDetectedProductDir();
             showDetectedProductDir();
 
-            group.Controls.AddRange([this.checkBox_companions, note, this.checkedListBox_companions, label, this.textBox_product_dir, browse]);
+            group.Controls.AddRange([this.checkBox_companions, note, this.checkedListBox_companions, label, this.textBox_product_dir, browse, help]);
 
             // Windows may already have scaled the designer's controls for the display (it had in the v0.6 smoke test), so
             // the group's 100% layout is scaled by the factor they got, and placed below them (docs/gotchas.md).
@@ -150,7 +161,9 @@
             group.Location = new Point(launchOptions.Left, launchOptions.Bottom + gap);
             this.Controls.Add(group);
             this.button_save.Top = group.Bottom + gap;
+            this.button_cancel.Top = this.button_save.Top;
             this.button_save.TabIndex = 7;
+            this.button_cancel.TabIndex = 8;
             this.ClientSize = new Size(this.ClientSize.Width, this.button_save.Bottom + below);
         }
 
@@ -160,7 +173,7 @@
             string? detected = ProductFolder.Detect(this.store.Config.GameDir, this.comboBox_game.SelectedValue as string);
             this.textBox_product_dir.PlaceholderText = detected != null
                 ? "Detected: " + detected
-                : "Not found: set the game folder in Configuration, or choose the folder";
+                : "Not found: set the game folder in Configuration → General, or browse to it";
         }
 
         private void browseProductDir_Click(object? sender, EventArgs e)

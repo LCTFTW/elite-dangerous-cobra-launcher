@@ -5,7 +5,7 @@ namespace ed_min_launcher_gui;
 /// <summary>Frontier's public game server status.</summary>
 internal static class FrontierApi
 {
-    public const string Unknown = "UNKNOWN";
+    public const string Unknown = "unknown";
 
     private const string ServerStatusUrl = "https://ed-server-status.orerve.net/";
 

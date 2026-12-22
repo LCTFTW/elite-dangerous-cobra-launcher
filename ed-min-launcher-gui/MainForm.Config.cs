@@ -210,7 +210,7 @@ namespace ed_min_launcher_gui
             string gameDir = this.store.Config.GameDir;
             if (gameDir.Length == 0 || !Directory.Exists(gameDir))
             {
-                Ui.Info(this, "Set the Elite Dangerous folder first.", title);
+                Ui.Info(this, "Set the game folder first.", title);
                 return;
             }
 
@@ -313,8 +313,8 @@ namespace ed_min_launcher_gui
             if (gameDir.Length == 0 || !Directory.Exists(gameDir))
             {
                 Ui.Info(this, gameDir.Length == 0
-                    ? "Set the Elite Dangerous folder first."
-                    : "The Elite Dangerous folder doesn't exist: " + gameDir, "Open game folder");
+                    ? "Set the game folder first."
+                    : "The game folder doesn't exist: " + gameDir, "Open game folder");
                 return;
             }
 
@@ -396,7 +396,7 @@ namespace ed_min_launcher_gui
 
             if (trySaveSetting(() => this.store.UpdateConfig(c => c with { ColorMode = mode })))
             {
-                log("Colour mode changes apply the next time you start the GUI.");
+                log("Colour mode changes apply the next time you start Cobra Launcher.");
             }
         }
 
@@ -428,7 +428,7 @@ namespace ed_min_launcher_gui
         {
             using var dialog = new FolderBrowserDialog
             {
-                Description = "Select the Elite Dangerous folder (the one with EDLaunch.exe)",
+                Description = "Select the game folder (the one with EDLaunch.exe)",
                 UseDescriptionForTitle = true,
                 ShowNewFolderButton = false,
             };

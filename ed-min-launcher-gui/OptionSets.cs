@@ -172,7 +172,7 @@ internal sealed class OptionSets(OptionsSwap swap)
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Swap.Warn?.Invoke($"Could not move the old versions of set {name} to {Swap.DeletedBackupsFolder}: {e.Message}");
+            Swap.Warn?.Invoke($"Couldn't move the old versions of set {name} to {Swap.DeletedBackupsFolder}: {e.Message}");
         }
     }
 

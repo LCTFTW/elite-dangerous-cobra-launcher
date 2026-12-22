@@ -23,7 +23,7 @@ internal static class MinEdLauncherLogin
     {
         if (gameDir.Length == 0 || !Directory.Exists(gameDir))
         {
-            return "Set the Elite Dangerous folder first (Configuration → General).";
+            return "Set the game folder first (Configuration → General).";
         }
 
         if (!File.Exists(exePath))

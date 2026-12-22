@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace ed_min_launcher_gui;
 
@@ -44,6 +45,31 @@ internal static class Ui
             return false;
         }
     }
+
+    /// <summary>
+    /// Keeps a dropdown dark on a tab control's first page (v0.14). WinForms gives it the dark theme, but the tab control
+    /// takes that away again from every dropdown that exists when it's created, so it's set once more after that. Only call
+    /// this in dark mode.
+    /// </summary>
+    public static void KeepDark(ComboBox box)
+    {
+        box.HandleCreated += (_, _) => later();
+        if (box.IsHandleCreated)
+        {
+            later();
+        }
+
+        void later() => box.BeginInvoke(() =>
+        {
+            if (box.IsHandleCreated)
+            {
+                _ = SetWindowTheme(box.Handle, "DarkMode_CFD", null);
+            }
+        });
+    }
+
+    [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+    private static extern int SetWindowTheme(IntPtr window, string? app, string? idList);
 
     public static Button NewButton(string text, EventHandler click)
     {

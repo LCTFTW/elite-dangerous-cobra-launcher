@@ -2,6 +2,20 @@
 
 Newest first. A version's entry replaces its `docs/plan.md` section on wrap-up.
 
+## v0.14: the polish update (2026-12-22)
+Branch `v0.14-polish`. Decisions: `docs/decisions/v0.14.md`. Devlog: `docs/devlog/v0.14.md`.
+- **Texts:** one set of words over every tab, dialog, setup page and console line, and shorter explanations. The bindings pane's first tab is "Main controls". Add CMDR and the profile editor have Cancel, Enter and Esc.
+- **Right-click menus:** profiles, CMDRs and companion apps get full menus. CMDRs can be renamed (the name only, never the alias) and moved. Move up and Move down, "Start for this launch" and the new "Open folder" are only in the menus.
+- **Hide sensitive information:** the tokens option also hides the account's name, email and Steam ID. The log file always hides them, also in a pre-launch companion app's output.
+- **Companion apps:** Odyssey Materials Helper starts through its launcher, so it updates; one opened by the user counts as running. A browser an app opened stays open when the app is closed.
+- **Launch:** it ends when min-ed-launcher can't be stopped, instead of hanging; the countdown goes on in a new line after other text; arguments with spaces are quoted in the console.
+- **Fixed:** the General tab's dropdowns were white in dark mode; two failed settings copies in a row could lose the profiles.
+- **README:** rewritten, with new screenshots, Troubleshooting and `docs/supported-apps.md`.
+- **Release:** `release.yml` sends the files to VirusTotal and puts the report links in the notes (the key is on the public repo only).
+- Two review rounds (6 and 8 findings), all fixed.
+- Merged on the owner's request after rc12 (2026-12-22); smoke AG stays open and goes into the 1.0 release-candidate checklist.
+- 1005 unit tests.
+
 ## v0.13.2: review fixes (2026-12-21)
 Branch `v0.13.2-review-fixes`. Decisions: `docs/decisions/v0.13.2.md`. Devlog: `docs/devlog/v0.13.2.md`.
 - **Display scaling:** the General tab's Steam launch option and Updates boxes no longer overlap the boxes above them from 125% up.

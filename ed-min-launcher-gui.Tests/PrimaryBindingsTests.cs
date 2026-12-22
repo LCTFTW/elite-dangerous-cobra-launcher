@@ -171,7 +171,7 @@ public sealed class PrimaryBindingsTests : IDisposable
     public void Summary_CountsRowsOfGroupsWithoutProblems()
     {
         // Ship: Yaw, Pitch, Boost bound of 6; SRV: Steer 1 of 1; General: UI up 1 of 1; On foot has a problem.
-        Assert.Equal("5 of 8 primary controls bound", PrimaryBindings.Summary(build()));
+        Assert.Equal("5 of 8 main controls bound", PrimaryBindings.Summary(build()));
         Assert.True(PrimaryBindings.AnyRows(build()));
     }
 

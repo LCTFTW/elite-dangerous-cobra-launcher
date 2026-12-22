@@ -123,9 +123,11 @@ public sealed class LaunchCoordinatorTests : IDisposable
         Assert.Equal(3, this.delays);
         Assert.Equal(["CANCEL LAUNCH (3s)", "CANCEL LAUNCH (2s)", "CANCEL LAUNCH (1s)", "CANCEL LAUNCH (0s)"], this.host.ButtonTexts);
         Assert.Null(coordinator.ButtonCountdown);
-        Assert.Contains(Environment.NewLine + "Launching profile Test profile in 3s", this.host.Output);
+        // The console only replaces a line that is exactly what was written before it: the first one, then each new one.
+        Assert.Contains(Environment.NewLine + "Launching profile Test profile in 3s" + Environment.NewLine, this.host.Output);
         Assert.Contains(Environment.NewLine + "Launching profile Test profile in 3s", this.host.LogFile);
-        Assert.Equal(["2s", "1s", "0s"], this.host.Replaced);
+        string[] lines = [.. new[] { "3s", "2s", "1s", "0s" }.Select(s => "Launching profile Test profile in " + s)];
+        Assert.Equal(lines.Zip(lines.Skip(1)), this.host.Replaced);
         Assert.Equal(1, Runs);
     });
 
@@ -382,7 +384,7 @@ public sealed class LaunchCoordinatorTests : IDisposable
 
         await coordinator.RunAsync(profile.Id, Cmdr, 0).WaitAsync(TestContext.Current.CancellationToken);
 
-        Assert.Contains(this.host.Logs, l => l.StartsWith("Secondary window: bindings set Racing isn't switched in", StringComparison.Ordinal));
+        Assert.Contains(this.host.Logs, l => l.StartsWith("Secondary window: bindings set Racing isn't used", StringComparison.Ordinal));
         Assert.Equal(1, Runs);
     });
 
@@ -617,7 +619,7 @@ public sealed class LaunchCoordinatorTests : IDisposable
         }
         public List<LaunchState> States { get; } = [];
         public List<string> ButtonTexts { get; } = [];
-        public List<string> Replaced { get; } = [];
+        public List<(string Previous, string Text)> Replaced { get; } = [];
         public bool AutoClosed { get; private set; }
 
         public string Output
@@ -659,11 +661,7 @@ public sealed class LaunchCoordinatorTests : IDisposable
             }
         }
 
-        public string ReplaceConsoleTail(string previous, string text)
-        {
-            Replaced.Add(text);
-            return text;
-        }
+        public void ReplaceConsoleTail(string previous, string text) => Replaced.Add((previous, text));
 
         public void WriteLogFile(string text)
         {

@@ -85,7 +85,7 @@ internal sealed partial class LaunchCoordinator
             }
 
             log("Running " + app.Name + " before the game" + describeArgs(args) + "...");
-            int? code = await CompanionProcesses.RunPreLaunchAsync(app, args, this.store.Config.HideTokens, appendConsole, token);
+            int? code = await CompanionProcesses.RunPreLaunchAsync(app, args, this.store.Config.HideTokens, this.host.Append, token);
             if (token.IsCancellationRequested)
             {
                 log("Launch cancelled while " + app.Name + " ran.");
@@ -166,7 +166,7 @@ internal sealed partial class LaunchCoordinator
         return args;
     }
 
-    private static string describeArgs(List<string> args) => args.Count == 0 ? "" : " with: " + string.Join(" ", args);
+    private static string describeArgs(List<string> args) => args.Count == 0 ? "" : " with: " + WindowsArgs.Join(args);
 
     /// <summary>
     /// At the end of a launch (last run done, cancelled, failed; before the auto-close countdown): closes the apps the
@@ -233,7 +233,7 @@ internal sealed partial class LaunchCoordinator
                 string name = this.store.Companions.FirstOrDefault(a => string.Equals(a.Path, path, StringComparison.OrdinalIgnoreCase))?.Name
                     ?? Path.GetFileNameWithoutExtension(path);
                 List<ProcessNode> tracked = this.tracker.For(path);
-                CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(path, name, appendConsole, tracked));
+                CloseResult result = await Task.Run(() => CompanionProcesses.CloseAllAsync(this.tracker.ExePaths(path), name, appendConsole, tracked));
                 log(result.Message(name));
             }
 

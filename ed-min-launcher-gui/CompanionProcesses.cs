@@ -33,6 +33,7 @@ internal static class CompanionProcesses
 {
     private const int ErrorElevationRequired = 740;
     private const uint ProcessQueryLimitedInformation = 0x1000;
+    private const int MaxKillRounds = 5;
     private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan KillWaitTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan OutputDrainTimeout = TimeSpan.FromSeconds(2);
@@ -130,18 +131,19 @@ internal static class CompanionProcesses
     }
 
     /// <summary>
-    /// Runs a pre-launch app and waits for it. Its output goes to <paramref name="output"/> line by line with a
-    /// <c>[name] </c> prefix (masked when <paramref name="hideTokens"/>). stdin is closed at once, so a "press any key"
+    /// Runs a pre-launch app and waits for it. Its output goes to <paramref name="output"/> with a <c>[name] </c> prefix on
+    /// each line, as the console's text (masked when <paramref name="hideTokens"/>) and the log file's (always masked). stdin is closed at once, so a "press any key"
     /// can't hang it. Cancelling kills its process tree and waits up to 5 s for it; one still running then is left (logged).
     /// </summary>
     /// <returns>The exit code, or null if it couldn't be started (logged) or its exit code is unknown.</returns>
     public static async Task<int?> RunPreLaunchAsync(
-        CompanionApp app, IReadOnlyList<string> args, bool hideTokens, Action<string> output, CancellationToken cancellationToken)
+        CompanionApp app, IReadOnlyList<string> args, bool hideTokens, Action<string, string> output, CancellationToken cancellationToken)
     {
-        using Process? process = Start(app, args, redirect: true, output, out string? error);
+        void log(string text) => output(text, text);
+        using Process? process = Start(app, args, redirect: true, log, out string? error);
         if (error != null)
         {
-            output($"{app.Name}: couldn't start it: {error}" + Environment.NewLine);
+            log($"{app.Name}: couldn't start it: {error}" + Environment.NewLine);
             return null;
         }
 
@@ -152,14 +154,16 @@ internal static class CompanionProcesses
 
         // Killed at once, on the cancelling thread: when closing the GUI cancels, a later kill might never run and leave a
         // windowless app behind. It's quick, and KillTree doesn't throw.
-        using CancellationTokenRegistration registration = cancellationToken.Register(() => KillTree(process, output, app.Name));
+        using CancellationTokenRegistration registration = cancellationToken.Register(() => KillTree(process, log, app.Name));
         var tasks = new List<Task>();
         if (process.StartInfo.RedirectStandardOutput)
         {
             process.StandardInput.Close();
-            var streams = new PrefixedStreams($"[{app.Name}] ", 2);
-            tasks.Add(PumpAsync(process.StandardOutput, 0, hideTokens, streams, output));
-            tasks.Add(PumpAsync(process.StandardError, 1, hideTokens, streams, output));
+            // Two, as their unfinished lines can differ: the log gets whole lines only.
+            var console = new PrefixedStreams($"[{app.Name}] ", 2);
+            var logFile = new PrefixedStreams($"[{app.Name}] ", 2);
+            tasks.Add(PumpAsync(process.StandardOutput, 0, hideTokens, console, logFile, output));
+            tasks.Add(PumpAsync(process.StandardError, 1, hideTokens, console, logFile, output));
         }
 
         try
@@ -179,7 +183,7 @@ internal static class CompanionProcesses
                 }
                 catch (OperationCanceledException)
                 {
-                    output($"{app.Name} couldn't be stopped and was left running." + Environment.NewLine);
+                    log($"{app.Name} couldn't be stopped and was left running." + Environment.NewLine);
                     return null;
                 }
             }
@@ -194,15 +198,23 @@ internal static class CompanionProcesses
     }
 
     /// <summary>
-    /// Closes every instance of <paramref name="exePath"/> whose path could be read: asks each to close
-    /// (<c>CloseMainWindow</c>), waits up to 5 s, then kills the process trees left. Instances whose path couldn't be
+    /// Closes every instance of <paramref name="exePaths"/> (one app: <see cref="CompanionTracker.ExePaths"/>) whose path
+    /// could be read: asks each to close (<c>CloseMainWindow</c>), waits up to 5 s, then kills the process trees left. Instances whose path couldn't be
     /// read are left alone (they may be another exe with the same name) and logged. Returns how many were found, and how
     /// many of those still run afterwards (a kill that was refused). The <paramref name="tracked"/> processes the GUI
     /// started for it (<see cref="CompanionTracker"/>: an app a launcher stub started) that still run are closed with them.
     /// </summary>
-    public static async Task<CloseResult> CloseAllAsync(string exePath, string name, Action<string> log, IReadOnlyCollection<ProcessNode>? tracked = null)
+    public static async Task<CloseResult> CloseAllAsync(IReadOnlyList<string> exePaths, string name, Action<string> log, IReadOnlyCollection<ProcessNode>? tracked = null)
     {
-        int unsure = Matching(exePath, Snapshot(), out List<ProcessEntry> sure).Count - sure.Count;
+        List<ProcessEntry> running = Snapshot();
+        var sure = new List<ProcessEntry>();
+        int unsure = 0;
+        foreach (string exePath in exePaths)
+        {
+            unsure += Matching(exePath, running, out List<ProcessEntry> matches).Count - matches.Count;
+            sure.AddRange(matches);
+        }
+
         if (unsure > 0)
         {
             log($"{name}: {unsure} instance(s) couldn't be checked (probably running as administrator) and were left alone." + Environment.NewLine);
@@ -377,17 +389,16 @@ internal static class CompanionProcesses
         return psi;
     }
 
-    private static async Task PumpAsync(StreamReader reader, int stream, bool hideTokens, PrefixedStreams streams, Action<string> output)
+    private static async Task PumpAsync(StreamReader reader, int stream, bool hideTokens, PrefixedStreams console, PrefixedStreams logFile, Action<string, string> output)
     {
         var buffer = new char[4096];
-        TokenMasker? masker = hideTokens ? new TokenMasker() : null;
+        var texts = new LauncherOutput(hideTokens);
         try
         {
             int read;
             while ((read = await reader.ReadAsync(buffer.AsMemory()).ConfigureAwait(false)) > 0)
             {
-                string chunk = new(buffer, 0, read);
-                Emit(masker is null ? chunk : masker.Feed(chunk));
+                Emit(texts.Feed(new string(buffer, 0, read)));
             }
         }
         catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException)
@@ -395,55 +406,106 @@ internal static class CompanionProcesses
             // The pipe broke or was closed after a kill: the output ends here.
         }
 
-        Emit(masker?.Flush() ?? "");
-        lock (streams)
+        Emit(texts.Flush());
+        lock (console)
         {
-            string end = streams.Flush(stream);
-            if (end.Length > 0)
+            Send(console.Flush(stream), logFile.Flush(stream));
+        }
+
+        void Emit((string Console, string Log) text)
+        {
+            // One lock for both streams, so their chunks reach the console whole and in the order they're fed.
+            lock (console)
             {
-                output(end);
+                Send(console.Feed(stream, text.Console), logFile.Feed(stream, text.Log));
             }
         }
 
-        void Emit(string text)
+        void Send(string consoleText, string logText)
         {
-            if (text.Length == 0)
+            if (consoleText.Length > 0 || logText.Length > 0)
             {
-                return;
-            }
-
-            // One lock for both streams, so their chunks reach the console whole and in the order they're fed.
-            lock (streams)
-            {
-                string prefixed = streams.Feed(stream, text);
-                if (prefixed.Length > 0)
-                {
-                    output(prefixed);
-                }
+                output(consoleText, logText);
             }
         }
     }
 
-    private static void KillTree(Process process, Action<string> log, string? name = null)
+    /// <summary>
+    /// Ends the process and what it started, except a web browser it opened and what that started
+    /// (<see cref="ProcessTree.Follow"/>, v0.14: <c>Kill(entireProcessTree: true)</c> took the browser too).
+    /// </summary>
+    private static void KillTree(Process process, Action<string> log, string name)
+    {
+        if (HasExited(process))
+        {
+            return;
+        }
+
+        if (ProcessTree.CreatedOf(process.Id) is not long created)
+        {
+            Kill(process, log, name);
+            return;
+        }
+
+        KillAndFollow(new ProcessNode(process.Id, created), tree => ProcessTree.Follow(tree, ProcessTree.Snapshot(), ProcessTree.CreatedOf), kill);
+
+        void kill(ProcessNode node)
+        {
+            if (node.Id == process.Id)
+            {
+                Kill(process, log, name);
+                return;
+            }
+
+            try
+            {
+                using Process child = Process.GetProcessById(node.Id);
+                if (ProcessTree.CreatedOf(node.Id) == node.Created)
+                {
+                    Kill(child, log, name);
+                }
+            }
+            catch (ArgumentException)
+            {
+                // Already gone.
+            }
+        }
+    }
+
+    /// <summary>
+    /// Kills <paramref name="root"/> and what <paramref name="follow"/> finds below it, then looks again: one of them can
+    /// have started another process just before its own kill. Ends when nothing new turns up, or after
+    /// <see cref="MaxKillRounds"/> (a program that can't be killed may keep starting new ones).
+    /// </summary>
+    /// <param name="follow">Its argument plus what those started, in that order (<see cref="ProcessTree.Follow"/>).</param>
+    internal static void KillAndFollow(ProcessNode root, Func<List<ProcessNode>, List<ProcessNode>> follow, Action<ProcessNode> kill)
+    {
+        // Followed before the first kill too, while the root is there to follow.
+        List<ProcessNode> tree = follow([root]);
+        int killed = 0;
+        for (int round = 0; killed < tree.Count && round < MaxKillRounds; round++)
+        {
+            for (; killed < tree.Count; killed++)
+            {
+                kill(tree[killed]);
+            }
+
+            tree = follow(tree);
+        }
+    }
+
+    private static void Kill(Process process, Action<string> log, string name)
     {
         try
         {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-            }
+            process.Kill();
         }
         catch (Win32Exception e)
         {
-            log($"{name ?? "Companion app"}: couldn't close process {process.Id}: {e.Message}" + Environment.NewLine);
-        }
-        catch (AggregateException e)
-        {
-            // Kill(entireProcessTree: true) wraps every failure, access denied on the root included. A process that
-            // exited meanwhile (InvalidOperationException) isn't a failure.
-            foreach (Exception inner in e.Flatten().InnerExceptions.Where(i => i is not InvalidOperationException))
+            // Windows also refuses to end a process that is just exiting.
+            if (!HasExited(process))
             {
-                log($"{name ?? "Companion app"}: couldn't close process {process.Id}: {inner.Message}" + Environment.NewLine);
+                log($"{name}: couldn't close process {process.Id}: {e.Message}" + Environment.NewLine);
             }
         }
         catch (InvalidOperationException)

@@ -56,7 +56,7 @@ public sealed class LauncherProcessTests : IDisposable
         string script = this.fake.Script("out first", "err on stderr", "out second", "exit 3");
         LauncherProcess process = create(["/frontier", "my alias", "say \"hi\"", "--fake-script", script]);
 
-        int exitCode = await process.RunAsync(TestContext.Current.CancellationToken);
+        int? exitCode = await process.RunAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(3, exitCode);
         Assert.False(process.WasLoginRequired);
@@ -73,7 +73,7 @@ public sealed class LauncherProcessTests : IDisposable
     [Fact(Timeout = TimeoutMs)]
     public async Task Run_WithoutScript_ExitsZero()
     {
-        int exitCode = await create([]).RunAsync(TestContext.Current.CancellationToken);
+        int? exitCode = await create([]).RunAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(0, exitCode);
         Assert.Equal("ARGS: " + Environment.NewLine, Console);
@@ -119,6 +119,69 @@ public sealed class LauncherProcessTests : IDisposable
         Assert.Equal(0, this.fake.RunningCountAfterExit());
     }
 
+    [Fact(Timeout = TimeoutMs)]
+    public async Task AKillThatFails_EndsTheRunAnyway()
+    {
+        // Windows refuses the kill (min-ed-launcher running as administrator): stood in for by a kill that does nothing.
+        System.Diagnostics.Process? started = null;
+        var process = new LauncherProcess(this.fake.ExePath, this.fake.ScriptArgs("out started", "wait"), hideTokens: false)
+        {
+            StopTimeout = TimeSpan.FromMilliseconds(300),
+            KillProcess = p => started = System.Diagnostics.Process.GetProcessById(p.Id),
+        };
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        cancel.CancelAfter(TimeSpan.FromMilliseconds(500));
+
+        int? exitCode = await process.RunAsync(cancel.Token);
+
+        Assert.Null(exitCode);
+        using (started!)
+        {
+            Assert.False(started!.HasExited);
+            started.Kill();
+            await started.WaitForExitAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Fact(Timeout = TimeoutMs)]
+    public async Task AKillThatFails_LeavesStdinOpen_AndItsLaterOutputIsReadButDropped()
+    {
+        // The run ends within 3 s (the cancel, the stop, 2 s for the output). Later the fake writes more than a pipe holds,
+        // which blocks if nobody reads it, and then reads stdin, which ends it if that was closed.
+        string written = this.fake.Temp.File("written.txt");
+        string more = string.Join(Environment.NewLine, Enumerable.Repeat("out " + new string('x', 1000), 100));
+        System.Diagnostics.Process? started = null;
+        var process = new LauncherProcess(this.fake.ExePath, this.fake.ScriptArgs("out started", "sleep 5000", more, "touch " + written, "readkey"), hideTokens: false)
+        {
+            StopTimeout = TimeSpan.FromMilliseconds(300),
+            KillProcess = p => started = System.Diagnostics.Process.GetProcessById(p.Id),
+        };
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        cancel.CancelAfter(TimeSpan.FromMilliseconds(500));
+
+        int raised = 0;
+        process.Output += (_, _) => Interlocked.Increment(ref raised);
+
+        Assert.Null(await process.RunAsync(cancel.Token));
+        int before = Volatile.Read(ref raised);
+        Assert.False(File.Exists(written));
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        while (!File.Exists(written))
+        {
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        Assert.Equal(before, Volatile.Read(ref raised));
+        using (started!)
+        {
+            Assert.False(started!.HasExited);
+            started.Kill();
+            await started.WaitForExitAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
     [Theory(Timeout = TimeoutMs)]
     [InlineData(true)]
     [InlineData(false)]
@@ -140,5 +203,19 @@ public sealed class LauncherProcessTests : IDisposable
         {
             Assert.Contains("abc123 def456", Console);
         }
+    }
+
+    [Theory(Timeout = TimeoutMs)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AccountName_IsAlwaysMaskedInTheLog_AndInTheConsoleWhenHidden(bool hideTokens)
+    {
+        LauncherProcess process = create(this.fake.ScriptArgs("out Logged in via Frontier as John Jameson"), hideTokens);
+
+        await process.RunAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains("Logged in via Frontier as " + TokenMasker.Mask, Log);
+        Assert.DoesNotContain("Jameson", Log);
+        Assert.Equal(!hideTokens, Console.Contains("John Jameson", StringComparison.Ordinal));
     }
 }

@@ -13,14 +13,8 @@ The first real release is 1.0. Before it, besides v0.8.2 (rename, icon), v0.9 (i
 - **v0.12.3 (done 2026-12-21):** the primary bindings tab next to Versions (`docs/changelog.md`).
 - **v0.13 (done 2026-12-21):** the Graphics tab like Bindings: key settings, versions, the graphics viewer (`docs/changelog.md`).
 - **v0.13.1 (done 2026-12-21):** Profiles and CMDRs in one tab, profiles left (`docs/changelog.md`).
-- **Polish update, the last before 1.0 (owner, 2026-12-18):**
-  - **Two known bugs:** "Launch log hides argument boundaries" (quote empty or spaced arguments in the log line) and "Countdown can fall back to one number after another" (fresh line when the console tail doesn't match). The log-order bug can wait.
-  - **Open the exe's folder (owner, 2026-12-18):** an "Open folder" item in the Companion apps tab's right-click menu, opening the selected app's exe folder in Explorer (the folder only; nothing is run).
-  - **ODMH with its launcher, so it updates (owner, 2026-12-18):** the v0.9.1 preset starts `program\Elite Dangerous Odyssey Materials Helper.exe` directly (`docs/decisions/v0.9.1.md`), so ODMH never updates itself. Its launcher is a stub that updates, starts the program exe and exits; the v0.8 stub tracking (`CompanionTracker`) already counts and closes the program it started, and v0.11 fixed its exit check. Options: (a) the preset points at the launcher; (b) two presets, the launcher (updates) and the program (faster); (c) the program exe stays, with a note that updates need the launcher. Recommended: (a), after one check on the owner's PC that "close when the game quits" closes the program started through the launcher, an update included (the follow time is 2 minutes). The launcher's exe name has to come from a real install. The owner decides at design.
-  - **README work:** it needs work in general (owner). Includes the screenshots and check below, and the Troubleshooting section from "README polish".
-  - **VirusTotal scan in `release.yml`:** upload each release asset through the VirusTotal API v3 and put the report links in the draft release's notes. The link is `https://www.virustotal.com/gui/file/<sha256>`, known as soon as the hash is, so the workflow doesn't wait for the scan. Plain `curl` in the workflow, no third-party action. Files over 32 MB (the single-file exes) need `GET /files/upload_url` first. The owner makes a free VirusTotal account and stores its API key as a repository secret (`VT_API_KEY`); free keys allow 4 requests a minute, enough for a release's few files. If the key is missing, the step is skipped with a warning, not a failed release. Uploaded files are shared with VirusTotal's partners, which is fine for public release files. Note it in `docs/decisions/` when built.
-  - **README screenshots (owner, 2026-12-17):** retake `docs/images/*.png` after the v0.10 layout change (twin CMDR and profile lists), with the README check below. Check they show no real CMDR names.
-  - **README check (owner, 2026-12-17):** one pass over the whole README before 1.0, replacing the v0.8.1, v0.8.2 and v0.9 checks (`docs/decisions/v0.9.md`).
+- **v0.14 (done 2026-12-22):** the polish update (`docs/changelog.md`).
+- **Proper release notes on GitHub, from 1.0 on (owner, 2026-12-22):** `release.yml` fills the draft release with GitHub's generated notes (`--generate-notes`). From 1.0 every release gets written notes instead. To decide at design: what goes in them, where the text lives, and how they fit with the VirusTotal links above.
 - **1.0 release-candidate test (owner, 2026-12-18):** after the polish update, on the owner's laptop with a fresh install of everything (Windows user, Steam, the game, min-ed-launcher, companion apps), with a Release build: Setup on a PC without .NET, a full pass over `docs/smoke-test.md`, a real Velopack update from the last 0.x to the release candidate, 150% scaling, light and dark. Replaces the open smoke test items in `docs/private/human-todo.md` (v0.7 to v0.11): Claude writes the checklist then and folds the old items into it.
 
 ## After 1.0 (owner)
@@ -104,14 +98,11 @@ The UI overhaul, after 1.0, probably 2.0 itself. The owner had mockups made with
 
 ## After the public release (left from the v0.8 design, 2026-12-10)
 v0.8 took the license, rename, repo files, CI, release workflow and README (`docs/decisions/v0.8.md`). Left here:
-- **Signing:** apply to SignPath Foundation after launch. Scan each release with Defender and VirusTotal, and link the report.
+- **Signing:** apply to SignPath Foundation after launch. Scan each release with Defender (VirusTotal: v0.14).
 
 ## News tab (owner, 2026-12-09)
 **After 2.0 (owner, 2026-12-18):** UI work, and cAPI is available by then. Note: cAPI has `/communitygoals` but no news or GalNet endpoint in the community docs, so news itself would still come from the CMS JSON:API below.
 A tab with Elite news, like the official launcher. The page the official launcher loads (`https://hosting.zaonce.net/launcher/elite/en.html`, checked 2026-12-09) has no news: an old Drupal page in IE9 mode with a background image, links (account, support, forums, store, manual) and "For news, see https://www.elitedangerous.com/news". Real news comes from Frontier's CMS JSON:API, per community notes (unofficial, test before relying on them): `https://cms.zaonce.net/en-GB/jsonapi/node/news_article` and `.../galnet_article`. Idea: a native list (title, date, summary; click opens the browser), fetched async like the server status, no embedded browser (WebView2 would be a NuGet package and needs a decision; the built-in `WebBrowser` is IE-based).
-
-## README polish (owner, 2026-12-10)
-v0.8 got four screenshots (owner's, 2026-12-13, `docs/images/`). Later: retake them when the UI changes (without the mouse pointer), and make the README look nicer. A Troubleshooting section (owner, 2026-12-13: "later"): "isn't logged in", the game not starting (Console tab, min-ed-launcher's issues), antivirus false positives (checksums, attestation), and how to get a log file for a bug report.
 
 ## cAPI: CMDR status (after 1.0, owner 2026-12-17)
 The owner's Frontier Companion API (cAPI) access was approved. Read-only data, no game login or launch: `/profile` (name, credits, ranks, ship, last system and station), `/fleetcarrier`, `/market`, `/shipyard`, `/communitygoals`, `/journal`, `/visitedstars`. Live host `companion.orerve.net`, Legacy `legacy-companion.orerve.net`. Community docs: github.com/Athanasius/fd-api.

@@ -14,7 +14,7 @@ namespace ed_min_launcher_gui
                 return;
             }
 
-            log("First-start setup. To run it again later, start the launcher with " + StartupArgs.SetupOption + ".");
+            log("First-start setup. To run it again later, start Cobra Launcher with " + StartupArgs.SetupOption + ".");
             Profile? created;
             using (var setup = new SetupWizard(this.store, AppInstall.LaunchPath(), log, openLogin,
                        MinEdLauncherInstaller.GetReleasesAsync, OptionsSwap.DefaultOptionsFolder(), KnownApps.DetectReal()))
@@ -32,7 +32,7 @@ namespace ed_min_launcher_gui
             refreshUiData();
             if (created == null)
             {
-                log("Setup closed. What it saved is kept; add a profile under Configuration > Profiles.");
+                log("Setup closed. What it saved is kept; add a profile under Configuration → Profiles.");
                 return;
             }
 

@@ -97,7 +97,7 @@ public sealed class LaunchArgsTests
         Assert.Null(LaunchArgs.Build(new AppConfig(), new Profile(), LaunchAccount.Steam, null, startedBySteam: false));
         Assert.Null(LaunchArgs.Build(new AppConfig(), new Profile(), LaunchAccount.Steam, Main, startedBySteam: false));
         Assert.False(LaunchArgs.UsesSteamLogin(LaunchAccount.Steam, startedBySteam: false));
-        Assert.StartsWith("The Steam account only works when Steam starts this launcher.", LaunchArgs.WhyNot(LaunchAccount.Steam, secondary: false));
+        Assert.StartsWith("The Steam account only works when Steam starts Cobra Launcher.", LaunchArgs.WhyNot(LaunchAccount.Steam, secondary: false));
         Assert.Equal("The Steam account launches only from a main window started by Steam.", LaunchArgs.WhyNot(LaunchAccount.Steam, secondary: true));
     }
 

@@ -108,6 +108,38 @@ internal sealed class AppStore
         return true;
     }
 
+    /// <summary>
+    /// Changes a CMDR's name (v0.14), which only Cobra Launcher shows. The alias stays: min-ed-launcher keeps the login
+    /// under it. Returns false if there is no such CMDR.
+    /// </summary>
+    public bool RenameCmdr(int index, string username)
+    {
+        if (GetCmdr(index) is not Cmdr cmdr)
+        {
+            return false;
+        }
+
+        if (cmdr.Username != username)
+        {
+            SaveCmdrs([.. cmdrs.Select(c => c.Index == index ? c with { Username = username } : c)]);
+        }
+
+        return true;
+    }
+
+    /// <summary>Moves CMDR <paramref name="index"/> one place up, or down if <paramref name="down"/>, in the order every list shows (v0.14).</summary>
+    /// <returns>false (and nothing saved) if the CMDR doesn't exist or is already first or last.</returns>
+    public bool MoveCmdr(int index, bool down)
+    {
+        if (!TryMove(cmdrs, cmdrs.FindIndex(c => c.Index == index), down, out List<Cmdr> next))
+        {
+            return false;
+        }
+
+        SaveCmdrs(next);
+        return true;
+    }
+
     /// <summary>Names of the profiles that use CMDR <paramref name="index"/>.</summary>
     public IReadOnlyList<string> ProfilesUsingCmdr(int index) => [.. profiles.Where(p => p.CmdrIndex == index).Select(p => p.Name)];
 

@@ -116,6 +116,25 @@ public sealed class SettingsMigrationTests : IDisposable
     }
 
     [Fact]
+    public void ARedoThatFailsToo_KeepsTheMarker_SoTheNextStartCopiesAgain()
+    {
+        oldDir.Write(AppStore.SettingsFile, "{}");
+        oldDir.Write(AppStore.ProfilesFile, "[]");
+        Directory.CreateDirectory(newFolder);
+        File.WriteAllText(Path.Combine(newFolder, AppStore.CmdrsFile), "left over");
+        File.WriteAllText(Path.Combine(newFolder, SettingsMigration.MarkerFile), "");
+
+        using (new FileStream(oldDir.File(AppStore.SettingsFile), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.True(SettingsMigration.CopyFromOldFolder(newFolder, oldDir.Path).Failed);
+        }
+
+        Assert.True(SettingsMigration.IsPending(newFolder, oldDir.Path));
+        Assert.True(SettingsMigration.CopyFromOldFolder(newFolder, oldDir.Path).Copied);
+        Assert.Equal("[]", File.ReadAllText(Path.Combine(newFolder, AppStore.ProfilesFile)));
+    }
+
+    [Fact]
     public void AMarkerWithoutOldFiles_IsDropped_AndTheNewFolderKept()
     {
         Directory.CreateDirectory(newFolder);

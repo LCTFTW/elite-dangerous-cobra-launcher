@@ -66,6 +66,39 @@ public sealed class ProcessTreeTests
         Assert.Equal([Stub], result);
     }
 
+    [Theory]
+    [InlineData("Chrome.exe", false)]
+    [InlineData("msedge.exe", false)]
+    [InlineData("msedgewebview2.exe", true)]
+    [InlineData("EDMarketConnector.exe", true)]
+    public void ABrowserTheAppOpened_IsNotFound_NorWhatItStarts(string exe, bool found)
+    {
+        var created = new Dictionary<int, long> { [20] = 150, [30] = 200 };
+        ProcessLink[] processes = [new(20, 10, exe), new(30, 20, "helper.exe")];
+
+        List<ProcessNode> result = ProcessTree.Follow([Stub], processes, Lookup(created));
+
+        Assert.Equal(found ? [Stub, new ProcessNode(20, 150), new ProcessNode(30, 200)] : [Stub], result);
+    }
+
+    [Fact]
+    public void ABrowser_IsFound_WhenTheAppIsOne()
+    {
+        var created = new Dictionary<int, long> { [20] = 150 };
+
+        List<ProcessNode> result = ProcessTree.Follow([Stub], [new(20, 10, "msedge.exe")], Lookup(created), browsers: true);
+
+        Assert.Equal([Stub, new ProcessNode(20, 150)], result);
+    }
+
+    [Theory]
+    [InlineData(@"C:\Edge\MSEDGE_PROXY.exe", true)]
+    [InlineData(@"C:\Chrome\chrome_proxy.exe", true)]
+    [InlineData(@"C:\Chrome\chrome.exe", true)]
+    [InlineData(@"C:\Apps\EDMarketConnector.exe", false)]
+    [InlineData("", false)]
+    public void IsBrowser(string path, bool expected) => Assert.Equal(expected, ProcessTree.IsBrowser(path));
+
     [Fact]
     public void AlreadyTracked_IsNotAddedTwice()
     {

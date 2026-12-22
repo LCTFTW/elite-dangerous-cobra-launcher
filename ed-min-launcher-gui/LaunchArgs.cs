@@ -58,8 +58,8 @@ internal static class LaunchArgs
     public static string WhyNot(LaunchAccount? account, bool secondary) => account switch
     {
         { IsSteam: true } when secondary => "The Steam account launches only from a main window started by Steam.",
-        { IsSteam: true } => "The Steam account only works when Steam starts this launcher. Set it as the launch option of "
-            + "Elite Dangerous in Steam (see the README) and start the game from Steam.",
+        { IsSteam: true } => "The Steam account only works when Steam starts Cobra Launcher. Copy the Steam launch option from "
+            + "Configuration → General into Steam, then start the game there.",
         { CmdrIndex: not null } => "That CMDR no longer exists. Choose a CMDR.",
         _ => "Choose a CMDR.",
     };

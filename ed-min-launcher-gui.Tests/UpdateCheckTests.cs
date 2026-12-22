@@ -98,9 +98,9 @@ public sealed class UpdateCheckTests
         Assert.Equal(
         [
             "Cobra Launcher 0.9.1 is available (you have 0.9.0): Configuration → General → Update.",
-            "min-ed-launcher 0.14.2 is available (you have 0.14.0): Configuration → General → Install.",
+            "min-ed-launcher 0.14.2 is available (you have 0.14.0): Configuration → General → Install selected version.",
         ], UpdateCheck.Messages(result, installed: true, manual: false));
-        Assert.StartsWith("Cobra Launcher 0.9.1 is available (you have 0.9.0): Configuration → General → Download page.",
+        Assert.StartsWith("Cobra Launcher 0.9.1 is available (you have 0.9.0): Configuration → General → Open download page.",
             UpdateCheck.Messages(result, installed: false, manual: false)[0]);
     }
 
